@@ -28,8 +28,8 @@ puts no server of its own between your computer and your cloud.
 DriveCraft keeps real copies of your cloud files in a folder on your computer,
 and syncs them in both directions. You select the folders that sync; the
 other folders stay only online. It works with OneDrive, Dropbox, Box, pCloud,
-kDrive, HiDrive, Yandex Disk, iCloud Drive, and MEGA, and with more than one
-account at a time.
+kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, and Nextcloud, and with more
+than one account at a time.
 
 DriveCraft runs on macOS, Windows, and Linux. For the sync, it uses
 [rclone](https://rclone.org), a tool that people trust with their files for
@@ -228,6 +228,7 @@ DriveCraft refuses a folder that a different cloud app syncs, because two apps t
 - All systems: `~/pCloud Drive`, `~/kDrive`, and `~/Yandex.Disk`, the default folders of these apps.
 - iCloud Drive: `~/Library/Mobile Documents` on macOS, and `~/iCloudDrive` of the iCloud app for Windows.
 - All systems: `~/MEGA` and `~/MEGAsync`, the folders of the MEGA app.
+- All systems: the folders of the Nextcloud desktop app (from its `nextcloud.cfg`), and `~/Nextcloud`.
 
 Google Drive for desktop on Windows uses a separate drive letter (for example `G:`). DriveCraft refuses the root of that drive, but not yet a folder inside it.
 
@@ -245,13 +246,14 @@ DriveCraft has no server. Your files and your sign-in go only between your compu
 - **Open source.** Anyone can examine the code. GitHub builds the packages in public, and Apple notarizes the macOS app.
 - **Private settings.** On macOS and Linux, other users of this computer cannot open the settings folder.
 
-**One limit:** rclone keeps the sign-in token in a file in the settings folder. Other programs that you run can read this file. If you lose your computer, remove the access of "rclone" in the security settings of your cloud provider. For iCloud Drive and MEGA, change your password.
+**One limit:** rclone keeps the sign-in token in a file in the settings folder. Other programs that you run can read this file. If you lose your computer, remove the access of "rclone" in the security settings of your cloud provider. For Nextcloud, remove the device "DriveCraft" in **Settings > Security > Devices & sessions**. For iCloud Drive and MEGA, change your password.
 
 <details>
 <summary>Technical details</summary>
 
 - DriveCraft controls rclone through the rclone API on `127.0.0.1` only. Each start makes a new random password of 256 bits for this API.
 - Passwords go to rclone through this API, never on the command line. DriveCraft removes them from the rclone file after the sign-in, and also at the next start after a crash.
+- Nextcloud is different: WebDAV has no session, so rclone needs a password for each request. DriveCraft keeps the app password of this device (not your Nextcloud password) in the rclone file, in the obscured form of rclone. Obscured is not encrypted: the same limit as the sign-in tokens applies.
 - The settings folder has mode 700. `rclone.conf` and `rclone-session.json` have mode 600.
 - DriveCraft has its own `rclone.conf`. It does not read or change the accounts of your own rclone.
 - The build downloads one fixed rclone version from rclone.org and compares it with the SHA-256 list of that release. DriveCraft never uses a different rclone from your computer.
@@ -303,7 +305,7 @@ DriveCraft syncs each account every 10 minutes by default. To sync immediately, 
 ### Can DriveCraft see my files or my password?
 
 DriveCraft has no server. Your files go directly between your computer and your cloud.
-For most providers, you sign in in your browser, so DriveCraft never sees your password. For iCloud Drive and MEGA, DriveCraft gives the password to rclone for the sign-in only, and then removes it.
+For most providers, you sign in in your browser, so DriveCraft never sees your password. For Nextcloud, DriveCraft gets an app password for this device, which you can revoke in Nextcloud. For iCloud Drive and MEGA, DriveCraft gives the password to rclone for the sign-in only, and then removes it.
 DriveCraft sends no telemetry. The only request that it makes for itself is the daily check for updates, and you can turn it off.
 For more, see [Security](#security).
 
@@ -441,6 +443,14 @@ rclone cannot set the modification time of a file on MEGA, so the two-way sync c
 - DriveCraft finds new, deleted, and changed files on MEGA, but not a change that keeps the same file size.
 - A free MEGA account can transfer only a limited amount in some hours. When the limit is used up, the sync stops with a message, and continues at a later sync.
 
+**Nextcloud:** you type the address of your server, for example `cloud.example.com`. DriveCraft opens the login page of your server in your browser. Sign in there (with two-factor authentication or single sign-on, if your server uses them), and approve DriveCraft. Your server then gives DriveCraft an app password for this device. DriveCraft never sees your Nextcloud password.
+
+- DriveCraft keeps the app password in the rclone file, because rclone needs it for each request. In Nextcloud, **Settings > Security > Devices & sessions** shows the device "DriveCraft". Remove it there to stop the access, for example after you sign out of the account in DriveCraft.
+- When the app password stops working, DriveCraft asks you to sign in again. You must sign in with the same Nextcloud account: DriveCraft refuses a different user.
+- The address must start with `https://`. DriveCraft adds it when you type only the server name.
+- DriveCraft ignores the "remote wipe" of Nextcloud, and never deletes your local files because of it. After a remote wipe, sign out of the account in DriveCraft.
+- DriveCraft syncs Nextcloud at the interval, like the other providers. It does not use the push notifications of Nextcloud (`notify_push`).
+
 ## Google Drive
 
 Google Drive is not available yet. rclone's shared Google sign-in stops working during 2026.
@@ -448,7 +458,7 @@ DriveCraft needs a Google sign-in of its own first. The code for Google Drive is
 
 ## Plan
 
-- Phase 1 (this version): one or more accounts of OneDrive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, and MEGA; one local folder for each account with selective sync; sync at an interval.
+- Phase 1 (this version): one or more accounts of OneDrive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, and Nextcloud; one local folder for each account with selective sync; sync at an interval.
 - Phase 2: tray icon, immediate sync when a local file changes, notifications, a conflict window.
 - Phase 3: integration with Finder and Explorer (status icons, placeholder files).
 

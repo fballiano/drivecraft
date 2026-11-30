@@ -9,6 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -16,7 +17,8 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
-use crate::providers::{SignIn, provider_label};
+use crate::nextcloud::Login;
+use crate::providers::{SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
     Rclone, command as rclone_command, config_section, default_config_file, find_binary,
     write_private,
@@ -31,9 +33,10 @@ use crate::snapshot::{ChangeKind, FileChange, Snapshot, added, diff, mark_confli
 #[derive(Debug)]
 pub enum Command {
     /// Signs in to a new account of `provider` (for example "onedrive").
-    /// rclone opens the login page in the browser. `value` is the value of
-    /// `Provider::field`, if the provider has one. For a provider with
-    /// `SignIn::Password`, use `SignInWithPassword`.
+    /// rclone (or, for `SignIn::LoginFlow`, the UI) opens the login page in
+    /// the browser. `value` is the value of `Provider::field`, if the
+    /// provider has one. For a provider with `SignIn::Password`, use
+    /// `SignInWithPassword`.
     AddAccount {
         provider: String,
         value: Option<String>,
@@ -96,11 +99,17 @@ pub enum Command {
     },
     /// The answer to `SignInStep::Question`, for example the code.
     SignInAnswer(String),
-    /// Stops a sign-in that waits for an answer.
+    /// Stops a sign-in that waits for an answer, or a Login Flow sign-in.
     CancelSignIn,
     Shutdown,
     #[doc(hidden)]
     BrowserSignInResult(Result<(), String>),
+    /// The login page of a Login Flow sign-in.
+    #[doc(hidden)]
+    LoginFlowOpen(String),
+    /// The login and the user ID of a Login Flow sign-in.
+    #[doc(hidden)]
+    LoginFlowResult(Result<(Login, String), String>),
 }
 
 /// The app-wide settings that the user edits in Settings.
@@ -387,6 +396,12 @@ struct SignInRun {
     restart: bool,
     /// The config state that waits for the answer of the user.
     state: Option<String>,
+    /// Stops the thread of a Login Flow sign-in (`SignIn::LoginFlow`).
+    stop: Option<Arc<AtomicBool>>,
+    /// The WebDAV address of a Nextcloud account that signs in again. A
+    /// sign-in as a different user must not change it: bisync would see
+    /// different files and delete the local copies.
+    webdav_url: Option<String>,
 }
 
 impl SignInRun {
@@ -510,6 +525,9 @@ impl Engine {
             Command::CancelSignIn => self.cancel_sign_in(),
             Command::BrowserSignInResult(Ok(())) => self.sign_in_complete(),
             Command::BrowserSignInResult(Err(e)) => self.sign_in_failed(e),
+            Command::LoginFlowOpen(url) => self.login_flow_open(url),
+            Command::LoginFlowResult(Ok((login, user_id))) => self.login_flow_done(login, user_id),
+            Command::LoginFlowResult(Err(e)) => self.sign_in_failed(e),
             Command::RemoveAccount {
                 account,
                 trash_folder,
@@ -604,7 +622,7 @@ impl Engine {
             self.error(None, format!("DriveCraft does not support \"{provider}\"."));
             return;
         };
-        if !matches!(p.sign_in, SignIn::Browser) {
+        if !matches!(p.sign_in, SignIn::Browser | SignIn::LoginFlow) {
             self.error(
                 None,
                 format!("Cannot connect the account: {} needs a password.", p.label),
@@ -614,6 +632,7 @@ impl Engine {
         if self.sign_in_runs() {
             return;
         }
+        let mut accepted = None;
         let mut options: Vec<(String, String)> = p
             .options
             .iter()
@@ -632,20 +651,32 @@ impl Engine {
                 );
                 return;
             };
+            accepted = Some(v.clone());
             options.push((field.key.to_string(), v));
         }
         let id = self.unused_remote(&provider);
-        self.browser_sign_in(
-            SignInRun {
-                id,
-                provider,
-                again: false,
-                forget: Vec::new(),
-                restart: false,
-                state: None,
-            },
-            Some(options),
-        );
+        let run = SignInRun {
+            id,
+            provider,
+            again: false,
+            forget: Vec::new(),
+            restart: false,
+            state: None,
+            stop: None,
+            webdav_url: None,
+        };
+        if matches!(p.sign_in, SignIn::LoginFlow) {
+            // The value of the field is the server address.
+            match accepted.as_deref().and_then(crate::nextcloud::server) {
+                Some(server) => self.login_flow(run, server),
+                None => self.error(
+                    None,
+                    "Cannot connect the account: the server address is not valid.".into(),
+                ),
+            }
+            return;
+        }
+        self.browser_sign_in(run, Some(options));
     }
 
     /// A remote name that no remote and no account has. It never shows in
@@ -675,7 +706,9 @@ impl Engine {
     fn browser_sign_in(&mut self, run: SignInRun, options: Option<Vec<(String, String)>>) {
         self.emit.send(Event::SignIn(SignInStep::Browser {
             account: run.account(),
+            url: None,
         }));
+        let backend = crate::providers::provider(&run.provider).map_or("", |p| p.backend);
         self.log(
             run.account().as_deref(),
             format!(
@@ -684,7 +717,7 @@ impl Engine {
             ),
         );
         let mut args: Vec<String> = match options {
-            Some(options) => ["config", "create", &run.id, &run.provider]
+            Some(options) => ["config", "create", &run.id, backend]
                 .map(String::from)
                 .into_iter()
                 .chain(options.into_iter().flat_map(|(k, v)| [k, v]))
@@ -732,7 +765,7 @@ impl Engine {
         let Some(p) = crate::providers::provider(&account.provider) else {
             return;
         };
-        if !matches!(p.sign_in, SignIn::Browser) {
+        if !matches!(p.sign_in, SignIn::Browser | SignIn::LoginFlow) {
             self.error(
                 Some(id),
                 format!("Type your password to sign in to {} again.", p.label),
@@ -742,17 +775,121 @@ impl Engine {
         if self.sign_in_runs() {
             return;
         }
-        self.browser_sign_in(
-            SignInRun {
-                id: id.to_string(),
-                provider: account.provider.clone(),
-                again: true,
-                forget: Vec::new(),
-                restart: false,
-                state: None,
-            },
-            None,
+        let mut run = SignInRun {
+            id: id.to_string(),
+            provider: account.provider.clone(),
+            again: true,
+            forget: Vec::new(),
+            restart: false,
+            state: None,
+            stop: None,
+            webdav_url: None,
+        };
+        if matches!(p.sign_in, SignIn::LoginFlow) {
+            // The same server and the same user as before.
+            let url = self
+                .rc
+                .call("config/get", json!({ "name": id }))
+                .ok()
+                .and_then(|v| v["url"].as_str().map(String::from));
+            let Some(server) = url.as_deref().and_then(crate::nextcloud::server_of) else {
+                self.error(
+                    Some(id),
+                    "Cannot sign in again: the rclone file has no valid server address \
+                     for this account."
+                        .into(),
+                );
+                return;
+            };
+            run.webdav_url = url;
+            return self.login_flow(run, server);
+        }
+        self.browser_sign_in(run, None);
+    }
+
+    /// Starts a Login Flow sign-in (`SignIn::LoginFlow`). It can take
+    /// minutes, so it runs on its own thread. `Command::LoginFlowOpen`
+    /// gives the login page to the UI; `Command::LoginFlowResult` ends it.
+    fn login_flow(&mut self, mut run: SignInRun, server: String) {
+        let stop = Arc::new(AtomicBool::new(false));
+        run.stop = Some(stop.clone());
+        self.emit.send(Event::SignIn(SignInStep::Browser {
+            account: run.account(),
+            url: None,
+        }));
+        self.log(
+            run.account().as_deref(),
+            format!(
+                "Sign in to {} in the browser window that opens.",
+                provider_label(&run.provider)
+            ),
         );
+        self.signing_in = Some(run);
+        let tx = self.self_tx.clone();
+        thread::spawn(move || {
+            let result = (|| -> Result<(Login, String)> {
+                let flow = crate::nextcloud::start(&server)?;
+                let _ = tx.send(Command::LoginFlowOpen(flow.login.clone()));
+                let login = crate::nextcloud::wait(&flow, SIGN_IN_TIMEOUT, &stop)?;
+                let user_id = crate::nextcloud::user_id(&login)?;
+                Ok((login, user_id))
+            })()
+            .map_err(|e| format!("{e:#}"));
+            let _ = tx.send(Command::LoginFlowResult(result));
+        });
+    }
+
+    fn login_flow_open(&mut self, url: String) {
+        let Some(run) = self.signing_in.as_ref().filter(|r| r.stop.is_some()) else {
+            return;
+        };
+        self.emit.send(Event::SignIn(SignInStep::Browser {
+            account: run.account(),
+            url: Some(url),
+        }));
+    }
+
+    /// The user approved DriveCraft: the app password goes to rclone,
+    /// through its API (never on a command line), in its obscured form.
+    fn login_flow_done(&mut self, login: Login, user_id: String) {
+        let Some(run) = self.signing_in.as_ref() else {
+            return;
+        };
+        let Some(p) = crate::providers::provider(&run.provider) else {
+            return;
+        };
+        let url = crate::nextcloud::webdav_url(&login.server, &user_id);
+        if run.webdav_url.as_ref().is_some_and(|old| *old != url) {
+            return self.sign_in_failed(
+                "this is a different Nextcloud account. Sign in with the account that you \
+                 used before."
+                    .into(),
+            );
+        }
+        let mut parameters = serde_json::Map::new();
+        for (k, v) in p.options {
+            parameters.insert(k.to_string(), json!(v));
+        }
+        parameters.insert("url".into(), json!(url));
+        parameters.insert("user".into(), json!(login.user));
+        parameters.insert("pass".into(), json!(login.app_password));
+        let (id, again) = (run.id.clone(), run.again);
+        self.emit.send(Event::SignIn(SignInStep::Working {
+            account: run.account(),
+        }));
+        let opt = json!({ "nonInteractive": true, "obscure": true });
+        let out = if again {
+            self.rc.call(
+                "config/update",
+                json!({ "name": id, "parameters": parameters, "opt": opt }),
+            )
+        } else {
+            self.rc.call(
+                "config/create",
+                json!({ "name": id, "type": p.backend, "parameters": parameters, "opt": opt }),
+            )
+        };
+        self.config_answer(out);
     }
 
     /// Signs in with a password through the rclone config API. The answer
@@ -837,6 +974,8 @@ impl Engine {
             forget,
             restart,
             state: None,
+            stop: None,
+            webdav_url: None,
         };
         if again && !session_keys.is_empty() {
             // Without the old session, rclone signs in with the password.
@@ -861,7 +1000,7 @@ impl Engine {
         } else {
             self.rc.call(
                 "config/create",
-                json!({ "name": id, "type": provider, "parameters": parameters, "opt": opt }),
+                json!({ "name": id, "type": p.backend, "parameters": parameters, "opt": opt }),
             )
         };
         self.config_answer(out);
@@ -935,7 +1074,13 @@ impl Engine {
     }
 
     fn cancel_sign_in(&mut self) {
-        // A sign-in in the browser stops only with its time limit.
+        // The thread of a Login Flow sign-in stops, and its result ends the
+        // sign-in.
+        if let Some(stop) = self.signing_in.as_ref().and_then(|r| r.stop.as_ref()) {
+            stop.store(true, Ordering::Relaxed);
+            return;
+        }
+        // A sign-in in the browser with rclone stops only with its time limit.
         if self.signing_in.as_ref().is_some_and(|r| r.state.is_some()) {
             self.sign_in_failed("You stopped the sign-in.".into());
         }
@@ -1045,7 +1190,10 @@ impl Engine {
             return;
         };
         for (name, values) in remotes {
-            let Some(p) = values["type"].as_str().and_then(crate::providers::provider) else {
+            let Some(p) = values["type"]
+                .as_str()
+                .and_then(|t| provider_of_remote(t, values["vendor"].as_str()))
+            else {
                 continue;
             };
             let SignIn::Password {

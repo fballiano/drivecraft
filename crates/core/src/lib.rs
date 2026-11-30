@@ -4,6 +4,7 @@
 pub mod engine;
 pub mod flatpak;
 pub mod icloud;
+pub mod nextcloud;
 pub mod other_clients;
 pub mod providers;
 pub mod rclone;

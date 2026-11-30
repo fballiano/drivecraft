@@ -500,6 +500,11 @@ impl App {
                     if !matches!(step, SignInStep::Question { .. }) {
                         self.sign_in_answer.clear();
                     }
+                    // The login page of a Login Flow sign-in (Nextcloud). The
+                    // engine sends it once.
+                    if let SignInStep::Browser { url: Some(url), .. } = &step {
+                        open_url(url);
+                    }
                     self.sign_in = step;
                 }
                 Event::Dir {
@@ -1298,8 +1303,19 @@ mod preview {
             let mut browser = expired(personal());
             browser.sign_in = SignInStep::Browser {
                 account: Some("onedrive".into()),
+                url: None,
             };
             shoot("account-sign-in-browser", browser, dark);
+            // Nextcloud: the server address, then the Login Flow page.
+            let mut nextcloud = demo_app(Page::AddAccount);
+            nextcloud.add_field = Some(("nextcloud".into(), "cloud.example.com".into()));
+            shoot("add-account-nextcloud", nextcloud, dark);
+            let mut flow = demo_app(Page::AddAccount);
+            flow.sign_in = SignInStep::Browser {
+                account: None,
+                url: Some("https://cloud.example.com/login/v2/flow/x".into()),
+            };
+            shoot("add-account-nextcloud-browser", flow, dark);
             // iCloud: the password form, then the code.
             let mut icloud = demo_app(Page::AddAccount);
             icloud.password_form = Some(PasswordForm {

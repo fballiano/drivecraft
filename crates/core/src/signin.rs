@@ -11,8 +11,13 @@ pub enum SignInStep {
     /// No sign-in runs.
     #[default]
     Idle,
-    /// rclone waits for the sign-in on the website, in the browser.
-    Browser { account: Option<String> },
+    /// The sign-in waits on the website, in the browser. rclone opens the
+    /// browser itself. With `url` (Nextcloud Login Flow), the UI opens that
+    /// page, and the user can stop the sign-in (`Command::CancelSignIn`).
+    Browser {
+        account: Option<String>,
+        url: Option<String>,
+    },
     /// DriveCraft sends the password or the code to the provider.
     Working { account: Option<String> },
     /// The provider asks for a value, for example the code that it sent.
@@ -32,7 +37,7 @@ impl SignInStep {
     pub fn account(&self) -> Option<&str> {
         match self {
             SignInStep::Idle => None,
-            SignInStep::Browser { account }
+            SignInStep::Browser { account, .. }
             | SignInStep::Working { account }
             | SignInStep::Question { account, .. } => account.as_deref(),
         }
@@ -54,6 +59,8 @@ impl SignInStep {
 /// - iCloud: the trust token ended ("trust token expired, please reauth"),
 ///   or Apple refused the sign-in without the password ("sign in failed").
 /// - MEGA: the session ended ("login with previous auth keys failed").
+/// - Nextcloud: the user revoked the app password, or it is not valid
+///   ("Username or password was incorrect").
 pub fn expired(error: &str) -> bool {
     let e = error.to_lowercase();
     [
@@ -67,6 +74,7 @@ pub fn expired(error: &str) -> bool {
         "please reauth",
         "sign in failed:",
         "previous auth keys failed",
+        "username or password was incorrect",
     ]
     .iter()
     .any(|p| e.contains(p))
@@ -128,6 +136,9 @@ mod tests {
             "missing icloud trust token: try refreshing it with \"rclone config reconnect iclouddrive:\"",
             "sign in failed: incorrect username or password",
             "couldn't login: login with previous auth keys failed: EEXPIRED",
+            "about call failed: No public access to this resource., AppAPIAuth has not passed, \
+             This request is not for a federated calendar, Username or password was incorrect, \
+             No 'Authorization: Bearer' header found.",
         ] {
             assert!(expired(e), "{e}");
         }

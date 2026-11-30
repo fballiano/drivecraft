@@ -1731,6 +1731,7 @@ fn sign_in_step(app: &mut App, ui: &mut Ui) {
     let t = Tokens::of(ui);
     let text = match app.sign_in.clone() {
         SignInStep::Idle => return,
+        SignInStep::Browser { url: Some(url), .. } => return login_page_step(ui, app, &url),
         SignInStep::Browser { .. } => "Finish the sign-in in your browser…",
         SignInStep::Working { .. } => "DriveCraft signs in…",
         SignInStep::Question {
@@ -1740,6 +1741,29 @@ fn sign_in_step(app: &mut App, ui: &mut Ui) {
     ui.horizontal(|ui| {
         ui.add(egui::Spinner::new().size(18.0).color(t.accent));
         ui.label(RichText::new(text).font(medium(13.5)).color(t.text_dim));
+    });
+}
+
+/// A Login Flow sign-in (Nextcloud): the page in the browser can be closed
+/// by mistake, so the user can open it again, or stop the sign-in.
+fn login_page_step(ui: &mut Ui, app: &mut App, url: &str) {
+    let t = Tokens::of(ui);
+    ui.horizontal(|ui| {
+        ui.add(egui::Spinner::new().size(18.0).color(t.accent));
+        ui.label(
+            RichText::new("Sign in and approve DriveCraft in your browser…")
+                .font(medium(13.5))
+                .color(t.text_dim),
+        );
+    });
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        if secondary(ui, true, "Open the page again").clicked() {
+            crate::open_url(url);
+        }
+        if secondary(ui, true, "Cancel").clicked() {
+            app.engine.send(Command::CancelSignIn);
+        }
     });
 }
 
@@ -1946,7 +1970,7 @@ fn provider_field(app: &mut App, ui: &mut Ui) {
                     }
                     let edit = ui
                         .add_sized(
-                            vec2(140.0, 32.0),
+                            vec2(if field.key == "url" { 220.0 } else { 140.0 }, 32.0),
                             egui::TextEdit::singleline(value).align(Align2::LEFT_CENTER),
                         )
                         .labelled_by(title);

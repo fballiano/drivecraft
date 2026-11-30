@@ -17,7 +17,9 @@ use std::path::{Path, PathBuf};
 /// - the default folders of pCloud Drive, kDrive, and Yandex Disk;
 /// - iCloud Drive: `~/Library/Mobile Documents` on macOS (the system syncs
 ///   it), and `~/iCloudDrive` of the iCloud app for Windows;
-/// - the default folders of the MEGA app: `~/MEGA` and the older `~/MEGAsync`.
+/// - the default folders of the MEGA app: `~/MEGA` and the older `~/MEGAsync`;
+/// - Nextcloud: the folders in `nextcloud.cfg` of the desktop client, and
+///   its default folder `~/Nextcloud`.
 pub fn folders(home: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     #[cfg(windows)]
@@ -25,6 +27,11 @@ pub fn folders(home: &Path) -> Vec<PathBuf> {
     #[cfg(target_os = "linux")]
     if let Some(dir) = crate::flatpak::host_config_dir(home) {
         out.extend(abraunegg_folder(&dir.join("onedrive"), home));
+    }
+    for cfg in nextcloud_config_files(home) {
+        if let Ok(text) = std::fs::read_to_string(cfg) {
+            out.extend(nextcloud_folders(&text));
+        }
     }
     for info in dropbox_info_files(home) {
         if let Ok(text) = std::fs::read_to_string(info) {
@@ -49,10 +56,43 @@ pub fn folders(home: &Path) -> Vec<PathBuf> {
         "Yandex.Disk.localized",
         "MEGA",
         "MEGAsync",
+        "Nextcloud",
     ] {
         out.push(home.join(name));
     }
     out
+}
+
+/// The places where the Nextcloud desktop client writes `nextcloud.cfg`.
+fn nextcloud_config_files(home: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    if cfg!(target_os = "macos") {
+        files.push(home.join("Library/Preferences/Nextcloud/nextcloud.cfg"));
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(dir) = crate::flatpak::host_config_dir(home) {
+        files.push(dir.join("Nextcloud/nextcloud.cfg"));
+    }
+    if cfg!(windows)
+        && let Some(dir) = std::env::var_os("APPDATA")
+    {
+        files.push(PathBuf::from(dir).join("Nextcloud").join("nextcloud.cfg"));
+    }
+    files
+}
+
+/// The local folders in a `nextcloud.cfg`: each sync folder of each
+/// account, for example `0\Folders\1\localPath=/Users/me/Nextcloud/`. The
+/// folders with virtual files have a different group
+/// (`FoldersWithPlaceholders`), with the same key.
+fn nextcloud_folders(text: &str) -> Vec<PathBuf> {
+    text.lines()
+        .filter_map(|l| l.split_once('='))
+        .filter(|(key, _)| key.trim().ends_with("\\localPath"))
+        .map(|(_, value)| value.trim().trim_matches('"').trim_end_matches(['/', '\\']))
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .collect()
 }
 
 /// The places where the Dropbox app writes `info.json`.
@@ -139,6 +179,23 @@ mod tests {
         if let Some(dir) = icloud {
             assert!(folders(&home).contains(&dir));
         }
+    }
+
+    #[test]
+    fn nextcloud_folders_come_from_nextcloud_cfg() {
+        let text = "[General]\nclientVersion=3.16.0\n\n[Accounts]\n\
+                    0\\Folders\\1\\localPath=/Users/me/Nextcloud/\n\
+                    0\\Folders\\1\\targetPath=/\n\
+                    1\\FoldersWithPlaceholders\\2\\localPath=C:/Users/me/Work Cloud/\n\
+                    0\\url=https://cloud.example.com\n";
+        assert_eq!(
+            nextcloud_folders(text),
+            vec![
+                PathBuf::from("/Users/me/Nextcloud"),
+                PathBuf::from("C:/Users/me/Work Cloud")
+            ]
+        );
+        assert!(nextcloud_folders("").is_empty());
     }
 
     #[test]

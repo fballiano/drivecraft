@@ -4,13 +4,17 @@
 //! (OAuth), so `rclone config create <id> <backend> <options>` is the whole
 //! setup. Some need one value from the user first (`Provider::field`).
 //! Some sign in with a password and a code in DriveCraft (`SignIn::Password`).
+//! Nextcloud uses its own Login Flow in the browser (`SignIn::LoginFlow`).
 //! bisync needs modification times that rclone can set, or hashes (see
 //! https://rclone.org/overview/). A provider without them (Mega) has
 //! `computer_wins`: this computer is the master of the account.
 
 pub struct Provider {
-    /// The rclone backend, for example "drive".
+    /// The ID of the provider in the settings, for example "drive". It is
+    /// also the first rclone remote name of its accounts.
     pub id: &'static str,
+    /// The rclone backend, for example "drive", or "webdav" for Nextcloud.
+    pub backend: &'static str,
     /// The name of the service, for example "Google Drive".
     pub label: &'static str,
     /// rclone options for `config create`, as key and value.
@@ -54,11 +58,17 @@ pub enum SignIn {
         /// the session in memory (Mega).
         session_keys: &'static [&'static str],
     },
+    /// Nextcloud Login Flow v2 (`nextcloud.rs`): the user signs in on the
+    /// server, in the browser, and approves DriveCraft. The server gives an
+    /// app password for this device, and DriveCraft gives it to rclone. The
+    /// `Field` of the provider is the server address.
+    LoginFlow,
 }
 
 /// One value for `config create`, for example the drive ID of kDrive.
 pub struct Field {
-    /// The rclone option.
+    /// The rclone option. For `SignIn::LoginFlow`, the value is the server
+    /// address, and DriveCraft makes the rclone option from it.
     pub key: &'static str,
     pub label: &'static str,
     pub hint: &'static str,
@@ -78,9 +88,14 @@ fn digits(value: &str) -> bool {
     value.chars().all(|c| c.is_ascii_digit())
 }
 
+fn nextcloud_server(value: &str) -> bool {
+    crate::nextcloud::server(value).is_some()
+}
+
 pub const PROVIDERS: &[Provider] = &[
     Provider {
         id: "onedrive",
+        backend: "onedrive",
         label: "OneDrive",
         options: &[],
         available: true,
@@ -90,6 +105,7 @@ pub const PROVIDERS: &[Provider] = &[
     },
     Provider {
         id: "drive",
+        backend: "drive",
         label: "Google Drive",
         // Full access to "My Drive". Google Docs, Sheets, and Slides are not
         // real files: a local export of them is not safe in a two-way sync
@@ -106,6 +122,7 @@ pub const PROVIDERS: &[Provider] = &[
     },
     Provider {
         id: "dropbox",
+        backend: "dropbox",
         label: "Dropbox",
         options: &[],
         available: true,
@@ -115,6 +132,7 @@ pub const PROVIDERS: &[Provider] = &[
     },
     Provider {
         id: "box",
+        backend: "box",
         label: "Box",
         options: &[],
         available: true,
@@ -124,6 +142,7 @@ pub const PROVIDERS: &[Provider] = &[
     },
     Provider {
         id: "pcloud",
+        backend: "pcloud",
         label: "pCloud",
         options: &[],
         available: true,
@@ -133,6 +152,7 @@ pub const PROVIDERS: &[Provider] = &[
     },
     Provider {
         id: "kdrive",
+        backend: "kdrive",
         label: "kDrive",
         options: &[],
         available: true,
@@ -148,6 +168,7 @@ pub const PROVIDERS: &[Provider] = &[
     },
     Provider {
         id: "hidrive",
+        backend: "hidrive",
         label: "HiDrive",
         options: &[],
         available: true,
@@ -157,6 +178,7 @@ pub const PROVIDERS: &[Provider] = &[
     },
     Provider {
         id: "yandex",
+        backend: "yandex",
         label: "Yandex Disk",
         options: &[],
         available: true,
@@ -166,6 +188,7 @@ pub const PROVIDERS: &[Provider] = &[
     },
     Provider {
         id: "iclouddrive",
+        backend: "iclouddrive",
         label: "iCloud Drive",
         options: &[("service", "drive")],
         // "Access iCloud Data on the Web" must be on, and the trust token of
@@ -186,6 +209,7 @@ pub const PROVIDERS: &[Provider] = &[
     },
     Provider {
         id: "mega",
+        backend: "mega",
         label: "MEGA",
         options: &[],
         available: true,
@@ -201,6 +225,23 @@ pub const PROVIDERS: &[Provider] = &[
         // rclone cannot set modification times on MEGA.
         computer_wins: true,
     },
+    Provider {
+        id: "nextcloud",
+        // With `vendor = nextcloud`, rclone sets modification times and
+        // reads the SHA1 and MD5 hashes of the server.
+        backend: "webdav",
+        label: "Nextcloud",
+        options: &[("vendor", "nextcloud")],
+        available: true,
+        field: Some(Field {
+            key: "url",
+            label: "Server address",
+            hint: "The address of your Nextcloud, for example cloud.example.com.",
+            check: nextcloud_server,
+        }),
+        sign_in: SignIn::LoginFlow,
+        computer_wins: false,
+    },
 ];
 
 /// The providers that the user can add now.
@@ -210,6 +251,17 @@ pub fn available_providers() -> impl Iterator<Item = &'static Provider> {
 
 pub fn provider(id: &str) -> Option<&'static Provider> {
     PROVIDERS.iter().find(|p| p.id == id)
+}
+
+/// The provider of an rclone remote, from its type and its `vendor`.
+pub fn provider_of_remote(backend: &str, vendor: Option<&str>) -> Option<&'static Provider> {
+    PROVIDERS.iter().find(|p| {
+        p.backend == backend
+            && p.options
+                .iter()
+                .find(|(k, _)| *k == "vendor")
+                .is_none_or(|(_, v)| Some(*v) == vendor)
+    })
 }
 
 /// The name that the user sees for a provider.
@@ -249,6 +301,26 @@ mod tests {
         assert_eq!(field.accept(" 0654321 ").as_deref(), Some("0654321"));
         assert_eq!(field.accept(""), None);
         assert_eq!(field.accept("12 34"), None);
+        assert_eq!(field.accept("--config=/etc/x"), None);
+    }
+
+    #[test]
+    fn remotes_map_to_providers() {
+        let id = |backend, vendor| provider_of_remote(backend, vendor).map(|p| p.id);
+        assert_eq!(id("onedrive", None), Some("onedrive"));
+        assert_eq!(id("webdav", Some("nextcloud")), Some("nextcloud"));
+        assert_eq!(id("webdav", Some("owncloud")), None);
+        assert_eq!(id("webdav", None), None);
+        assert_eq!(id("s3", None), None);
+    }
+
+    #[test]
+    fn the_nextcloud_field_is_a_server_address() {
+        let field = provider("nextcloud")
+            .and_then(|p| p.field.as_ref())
+            .unwrap();
+        assert!(field.accept(" cloud.example.com ").is_some());
+        assert_eq!(field.accept("http://cloud.example.com"), None);
         assert_eq!(field.accept("--config=/etc/x"), None);
     }
 }
