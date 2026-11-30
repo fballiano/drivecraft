@@ -2370,6 +2370,13 @@ fn live_transfers(v: &Value, remote_fs: &str, seen: &mut HashSet<String>) -> Liv
             out.errors.push((name.to_string(), error.to_string()));
             continue;
         }
+        // A read that only compares the content has no destination: bisync
+        // reads both versions when a hash is missing (Nextcloud has no hash
+        // for a file that a different client uploaded without one). It
+        // copies nothing.
+        if t["dstFs"].as_str().is_none_or(str::is_empty) {
+            continue;
+        }
         let kind = if t["srcFs"].as_str() == Some(remote_fs) {
             ChangeKind::Downloaded
         } else {
@@ -2562,7 +2569,14 @@ mod tests {
               "started_at": "2026-11-18T23:08:44Z", "srcFs": "onedrive:",
               "error": "failed to open source object: {\"code\":\"malwareDetected\"}" },
             { "name": "same.txt", "error": "", "checked": true, "group": "job/6",
-              "started_at": "2026-11-18T23:08:45Z" }
+              "started_at": "2026-11-18T23:08:45Z" },
+            // A comparison that reads the file (no hash): no destination.
+            { "name": "Readme.md", "error": "", "checked": false, "group": "job/6",
+              "started_at": "2026-11-18T23:08:46Z", "srcFs": "onedrive:",
+              "what": "transferring" },
+            { "name": "Readme.md", "error": "", "checked": false, "group": "job/6",
+              "started_at": "2026-11-18T23:08:46Z", "srcFs": "onedrive:", "dstFs": "",
+              "what": "transferring" }
         ]});
         let mut seen = HashSet::new();
         let live = live_transfers(&v, "onedrive:", &mut seen);
