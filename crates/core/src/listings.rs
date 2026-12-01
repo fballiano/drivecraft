@@ -32,8 +32,8 @@ pub fn session_name(local_dir: &Path, remote: &str) -> String {
     )
 }
 
-/// rclone's `bilib.StripHexString`: removes the text from the first `{` to
-/// the first `}` after it, one time.
+/// rclone's `bilib.StripHexString`: if the first `}` comes after the first
+/// `{`, it removes the text from that `{` to that `}`.
 fn without_braces(name: String) -> String {
     match (name.find('{'), name.find('}')) {
         (Some(open), Some(close)) if close > open => {
@@ -162,6 +162,10 @@ mod tests {
         assert_eq!(
             session_name(Path::new("/Users/me/DriveCraft/two{1}m{2}n"), "mega"),
             "Users_me_DriveCraft_twom{2}n..mega_"
+        );
+        assert_eq!(
+            session_name(Path::new("/Users/me/DriveCraft/a}b{c}d"), "mega"),
+            "Users_me_DriveCraft_a}b{c}d..mega_"
         );
     }
 
