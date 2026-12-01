@@ -396,7 +396,8 @@ struct SignInRun {
     restart: bool,
     /// The config state that waits for the answer of the user.
     state: Option<String>,
-    /// Stops the thread of a Login Flow sign-in (`SignIn::LoginFlow`).
+    /// Stops the thread of a sign-in in the browser (`SignIn::Browser` and
+    /// `SignIn::LoginFlow`). None for a password sign-in.
     stop: Option<Arc<AtomicBool>>,
     /// The WebDAV address of a Nextcloud account that signs in again. A
     /// sign-in as a different user must not change it: bisync would see
@@ -703,7 +704,9 @@ impl Engine {
     /// Starts rclone for a sign-in in the browser: `config create` with
     /// `options` for a new account, else `config reconnect`. The sign-in
     /// can take minutes, so it runs on its own thread.
-    fn browser_sign_in(&mut self, run: SignInRun, options: Option<Vec<(String, String)>>) {
+    fn browser_sign_in(&mut self, mut run: SignInRun, options: Option<Vec<(String, String)>>) {
+        let stop = Arc::new(AtomicBool::new(false));
+        run.stop = Some(stop.clone());
         self.emit.send(Event::SignIn(SignInStep::Browser {
             account: run.account(),
             url: None,
@@ -753,7 +756,7 @@ impl Engine {
                 .stderr(Stdio::null())
                 .spawn()
                 .map_err(|e| e.to_string())
-                .and_then(|child| wait_for_sign_in(child, SIGN_IN_TIMEOUT));
+                .and_then(|child| wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop));
             let _ = tx.send(Command::BrowserSignInResult(result));
         });
     }
@@ -1074,13 +1077,12 @@ impl Engine {
     }
 
     fn cancel_sign_in(&mut self) {
-        // The thread of a Login Flow sign-in stops, and its result ends the
-        // sign-in.
+        // The thread of a sign-in in the browser stops (and stops rclone),
+        // and its result ends the sign-in.
         if let Some(stop) = self.signing_in.as_ref().and_then(|r| r.stop.as_ref()) {
             stop.store(true, Ordering::Relaxed);
             return;
         }
-        // A sign-in in the browser with rclone stops only with its time limit.
         if self.signing_in.as_ref().is_some_and(|r| r.state.is_some()) {
             self.sign_in_failed("You stopped the sign-in.".into());
         }
@@ -2448,10 +2450,19 @@ fn is_package_error(error: &str) -> bool {
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
 /// Waits for `rclone config create`. Its output goes to the log file, so
-/// the error text points there.
-fn wait_for_sign_in(mut child: std::process::Child, limit: Duration) -> Result<(), String> {
+/// the error text points there. `stop` (the user cancels) stops rclone.
+fn wait_for_sign_in(
+    mut child: std::process::Child,
+    limit: Duration,
+    stop: &AtomicBool,
+) -> Result<(), String> {
     let start = Instant::now();
     loop {
+        if stop.load(Ordering::Relaxed) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("You stopped the sign-in.".into());
+        }
         match child.try_wait() {
             Ok(Some(status)) if status.success() => return Ok(()),
             Ok(Some(_)) => {
@@ -2530,6 +2541,22 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Cancel stops the rclone of a sign-in in the browser at once, not
+    /// after the time limit.
+    #[cfg(unix)]
+    #[test]
+    fn a_stopped_sign_in_ends_its_process() {
+        let child = std::process::Command::new("sleep")
+            .arg("60")
+            .spawn()
+            .unwrap();
+        let stop = AtomicBool::new(true);
+        let start = Instant::now();
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop);
+        assert_eq!(result, Err("You stopped the sign-in.".into()));
+        assert!(start.elapsed() < Duration::from_secs(5));
+    }
 
     /// The shape of a real rclone 1.76 answer during a bisync.
     #[test]
