@@ -1,0 +1,273 @@
+# Українська (uk) catalog for DriveCraft.
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+#   context  empty for most rows. `@plural`: the English `one|other`; the translation lists the
+#            plural forms of the language in CLDR order, separated by `|`. `@id language.name`:
+#            the name of the language in itself. `unit`: a size unit, `{n}` is the number.
+#   escapes  \n  \t  \\  inside a column. `{name}` placeholders must appear in both columns (in
+#            any order), and a trailing "…" in one needs one in the other.
+#   A missing row shows in English. Lines that start with # and empty lines are ignored.
+#
+# Write each translation from the plain meaning of the English text. Do not copy the
+# translations of other products.
+
+@id	language.name	Українська
+	"{folder}" is now only online.	Папка «{folder}» тепер лише в хмарі.
+	"{name}" is a new folder on this computer. It does not sync until you select it in Overview.	«{name}» — нова папка на цьому комп’ютері. Вона не синхронізується, доки ви не виберете її на сторінці «Огляд».
+	"{name}" never synced, so the files in {folder} are not online. DriveCraft keeps the folder. Keep the folder on this computer when you sign out.	Обліковий запис «{name}» ще жодного разу не синхронізувався, тому файлів у {folder} немає в хмарі. DriveCraft залишає папку. Під час виходу виберіть «Залишити папку на цьому комп’ютері».
+	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Папку {folder} синхронізує інший обліковий запис. Кожному обліковому запису потрібна власна папка, і одна папка не може бути всередині іншої.
+	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Папку {folder} синхронізує інший хмарний застосунок. Два застосунки не можуть синхронізувати ту саму папку. Виберіть іншу папку або спершу вийдіть з іншого застосунку.
+	A parent folder syncs, so this folder syncs too	Батьківська папка синхронізується, тому ця папка теж синхронізується
+	Account	Обліковий запис
+	Accounts	Облікові записи
+	Accounts on this computer	Облікові записи на цьому комп’ютері
+	Activity	Активність
+	Add account	Додати обліковий запис
+	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Клієнт з відкритим кодом для OneDrive, Dropbox, Box та інших сервісів.\nУвійдіть у свій перший обліковий запис, щоб почати.
+	Answer	Відповідь
+	Answer the question	Дайте відповідь на запитання
+	Appearance	Вигляд
+	Apple ID	Apple ID
+	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple показує код на пристрої iPhone, iPad або Mac. Введіть цей код тут. Якщо у вас немає пристрою, введіть sms, щоб отримати код у текстовому повідомленні.
+	Apply	Застосувати
+	Cancel	Скасувати
+	Cannot change the start at login: {error}	Не вдалося змінити запуск під час входу: {error}
+	Cannot connect the account. The server address is not valid.	Не вдалося під’єднати обліковий запис. Адреса сервера недійсна.
+	Cannot connect the account. This value is not valid: {field}.	Не вдалося під’єднати обліковий запис. Це значення недійсне: {field}.
+	Cannot connect the account: {error}	Не вдалося під’єднати обліковий запис: {error}
+	Cannot connect the account: {provider} needs a password.	Не вдалося під’єднати обліковий запис: {provider} потребує пароля.
+	Cannot copy "{file}": {reason}	Не вдалося скопіювати «{file}»: {reason}
+	Cannot list the folders of "{name}": {error}	Не вдалося отримати список папок «{name}»: {error}
+	Cannot move {folder} to the Trash. DriveCraft did not sign out	Не вдалося перемістити {folder} у Кошик. DriveCraft не виконав вихід
+	Cannot read the storage use: {error}	Не вдалося отримати дані про використання сховища: {error}
+	cannot read the user of the Nextcloud account	не вдалося визначити користувача облікового запису Nextcloud
+	cannot read the user of the Nextcloud account (HTTP {status})	не вдалося визначити користувача облікового запису Nextcloud (HTTP {status})
+	Cannot remove the old session: {error}	Не вдалося видалити старий сеанс: {error}
+	Cannot remove the password from the rclone file: {error}	Не вдалося видалити пароль із файлу rclone: {error}
+	Cannot remove the rclone remote: {error}	Не вдалося видалити віддалене сховище rclone: {error}
+	Cannot remove {folder}: {error}	Не вдалося видалити {folder}: {error}
+	Cannot save the file list: {error}	Не вдалося зберегти список файлів: {error}
+	Cannot save the settings: {error}	Не вдалося зберегти налаштування: {error}
+	Cannot sign in again: {error}	Не вдалося знову ввійти: {error}
+	cannot start "{file}"	не вдалося запустити «{file}»
+	Cannot sync "{file}": {error}	Не вдалося синхронізувати «{file}»: {error}
+	Change the appearance	Змінити вигляд
+	Change…	Змінити…
+	Check for updates	Перевіряти оновлення
+	Checking for changes…	Пошук змін…
+	Choose folders	Вибрати папки
+	Choose the folders for this computer	Виберіть папки для цього комп’ютера
+	Choose the folders for this computer.	Виберіть папки для цього комп’ютера.
+	Choose the folders of {name}	Виберіть папки облікового запису {name}
+	Choose your folders	Виберіть свої папки
+	Cloud providers can block files that they mark as infected with a virus. Turn this on to download them anyway. Scan such files before you open them.	Хмарні сервіси можуть блокувати файли, які вони позначають як заражені вірусом. Увімкніть цей параметр, щоб усе одно їх завантажувати. Перевірте такі файли антивірусом, перш ніж відкрити їх.
+	Compares all synced files again. Use this after a sync problem.	Знову порівнює всі синхронізовані файли. Використовуйте це після проблеми із синхронізацією.
+	Conflict copy (changed on both sides)	Конфліктна копія (змінено з обох боків)
+	Continue	Продовжити
+	Dark	Темна
+	Deleted on this computer (deleted online)	Видалено на цьому комп’ютері (видалено в хмарі)
+	Deleted online (deleted on this computer)	Видалено в хмарі (видалено на цьому комп’ютері)
+	Do not copy or move files from the folder of that app. DriveCraft downloads your files from the cloud.	Не копіюйте і не переміщуйте файли з папки цієї програми. DriveCraft завантажує ваші файли з хмари.
+	Do not sync	Не синхронізувати
+	Do you use the official app of your cloud?	Ви користуєтеся офіційним застосунком своєї хмари?
+	Download	Завантажити
+	Download blocked files	Завантажувати заблоковані файли
+	Downloaded	Завантажено
+	Downloading	Завантаження
+	Downloads at next sync	Буде завантажено
+	DriveCraft cannot start	Не вдалося запустити DriveCraft
+	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft знову порівнює всі файли (повна ресинхронізація), бо попередня синхронізація зупинилася до завершення.
+	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft не вийшов з «{name}», бо остання синхронізація не вдалася. Обліковий запис і його папка залишаються.
+	DriveCraft does not save your password	DriveCraft не зберігає ваш пароль
+	DriveCraft does not support "{provider}".	DriveCraft не підтримує «{provider}».
+	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	Тепер DriveCraft має власний файл конфігурації rclone. Він скопіював у нього ці облікові записи: {accounts}.
+	DriveCraft signs in…	DriveCraft виконує вхід…
+	DriveCraft starts when you sign in to this computer, so your files stay in sync.	DriveCraft запускається, коли ви входите в систему на цьому комп’ютері, тож ваші файли залишаються синхронізованими.
+	DriveCraft stops syncing this account. You select what happens to the folder.	DriveCraft припиняє синхронізувати цей обліковий запис. Ви вибираєте, що станеться з папкою.
+	DriveCraft stops syncing this account. Your files stay in {provider}.	DriveCraft припиняє синхронізувати цей обліковий запис. Ваші файли залишаються в {provider}.
+	DriveCraft syncs "{name}" one last time. Then it signs out and moves the folder to the Trash.	DriveCraft востаннє синхронізує «{name}». Потім він виконає вихід і перемістить папку в Кошик.
+	DriveCraft syncs one last time, then moves the folder to the Trash. If the sync fails, the account and the folder stay.	DriveCraft востаннє синхронізує файли, а потім перемістить папку в Кошик. Якщо синхронізація не вдасться, обліковий запис і папка залишаться.
+	DriveCraft {version} is available	Доступна версія DriveCraft {version}
+	DriveCraft {version} · bundled rclone {rclone}	DriveCraft {version} · вбудований rclone {rclone}
+	Each account syncs to a folder of its own in ~/DriveCraft.	Кожен обліковий запис синхронізується у власну папку в ~/DriveCraft.
+	Email	Електронна пошта
+	Files	Файли
+	File Explorer	Провідник
+	Finish the sign-in in your browser…	Завершіть вхід у браузері…
+	Finish the sign-in that runs now first.	Спершу завершіть поточний вхід.
+	Folder on this computer	Папка на цьому комп’ютері
+	Folders	Папки
+	Follow the system, or select light or dark.	Як у системі, або виберіть світлу чи темну тему.
+	Full resync	Повна ресинхронізація
+	How often DriveCraft checks each account for changes.	Як часто DriveCraft перевіряє зміни в кожному обліковому записі.
+	iCloud answered with HTTP {status}	iCloud відповів кодом HTTP {status}
+	iCloud did not report the storage use	iCloud не повідомив дані про використання сховища
+	iCloud gives "{file}" only as an archive: it is a macOS package, for example a GarageBand or Logic project. DriveCraft skips it. It stays in iCloud.	iCloud надає «{file}» лише як архів: це пакет macOS, наприклад проєкт GarageBand або Logic. DriveCraft пропускає його. Він залишається в iCloud.
+	If you change it, the next sync fills the new folder. The old folder stays as it is.	Якщо ви її зміните, наступна синхронізація заповнить нову папку. Стара папка залишиться без змін.
+	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Якщо iPhone запитає доступ до ваших даних iCloud в інтернеті, один раз виберіть «Дозволити». Потім зачекайте: Apple може знадобитися хвилина.
+	In its settings, sign out, or unlink this computer.	У його налаштуваннях вийдіть з облікового запису або від’єднайте цей комп’ютер.
+	Included	Включено
+	Its first sync starts after you choose the folders for this computer.	Перша синхронізація почнеться, коли ви виберете папки для цього комп’ютера.
+	kDrive ID	Ідентифікатор kDrive
+	Keep the folder on this computer	Залишити папку на цьому комп’ютері
+	Keep this folder only on this computer	Залишити цю папку лише на цьому комп’ютері
+	Language	Мова
+	Language of DriveCraft	Мова DriveCraft
+	Light	Світла
+	Loading…	Отримання даних…
+	Location	Розташування
+	min	хв
+	Move the folder to the Trash	Перемістити папку в Кошик
+	Name	Назва
+	no connection to iCloud	немає з’єднання з iCloud
+	no connection to the Nextcloud server	немає з’єднання із сервером Nextcloud
+	no connection to {server}	немає з’єднання з {server}
+	Not now	Не зараз
+	Nothing yet.	Поки нічого.
+	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Раз на день DriveCraft перевіряє на GitHub, чи є нова версія. Він не надсилає жодних даних про вас. Homebrew, Scoop, Flatpak і AUR оновлюють DriveCraft самі.
+	Only on this computer. This folder does not sync.	Лише на цьому комп’ютері. Ця папка не синхронізується.
+	Only online	Лише в хмарі
+	Open	Відкрити
+	Open DriveCraft	Відкрити DriveCraft
+	Open DriveCraft folder	Відкрити папку DriveCraft
+	Open in {app}	Відкрити в застосунку {app}
+	Open the page again	Відкрити сторінку знову
+	Open the rclone log	Відкрити журнал rclone
+	Overview	Огляд
+	Password	Пароль
+	Preparing a full sync…	Підготовка повної синхронізації…
+	Quit DriveCraft	Завершити роботу DriveCraft
+	rclone could not finish the sign-in. The details are in {file}.	rclone не зміг завершити вхід. Подробиці у файлі {file}.
+	rclone did not answer in 15 seconds. See {file}	rclone не відповів за 15 секунд. Див. {file}
+	rclone did not finish the sign-in.	rclone не завершив вхід.
+	rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.	rclone зупинився ({status}). DriveCraft запускає його знову. Подробиці у файлі {file}.
+	rclone stopped at start ({status}). See {file}	rclone зупинився під час запуску ({status}). Див. {file}
+	rclone uses your password on this computer for the sign-in only. Then DriveCraft deletes it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone використовує його на цьому комп’ютері лише для входу. Потім DriveCraft видаляє його. DriveCraft не має сервера, тож нічого не надходить до DriveCraft.
+	Reading the storage use…	Отримання даних про використання сховища…
+	Recent activity	Нещодавня активність
+	Reload the folder list	Оновити список папок
+	Removed at next sync	Буде видалено
+	Rename	Перейменувати
+	Run full resync	Запустити повну ресинхронізацію
+	Select a folder inside your home folder, not {folder}.	Виберіть папку всередині домашньої папки, а не {folder}.
+	Select a folder outside the DriveCraft settings folder.	Виберіть папку поза папкою налаштувань DriveCraft.
+	Select a full folder path.	Виберіть повний шлях до папки.
+	Select your cloud	Виберіть свою хмару
+	Server address	Адреса сервера
+	Settings	Налаштування
+	Sign in	Увійти
+	Sign in again	Увійти знову
+	Sign in again. The sync waits.	Увійдіть знову. Синхронізація чекає.
+	Sign in and approve DriveCraft in your browser…	Увійдіть і надайте дозвіл DriveCraft у браузері…
+	Sign in to "{name}" again first: the last sync before the sign-out needs it. Or keep the folder on this computer when you sign out.	Спершу знову увійдіть у «{name}»: це потрібно для останньої синхронізації перед виходом. Або під час виходу виберіть «Залишити папку на цьому комп’ютері».
+	Sign in to {name} again	Знову увійдіть у {name}
+	Sign in to {provider}	Вхід у {provider}
+	Sign in to {provider} again.	Знову увійдіть у {provider}.
+	Sign in to {provider} in the browser window that opens.	Увійдіть у {provider} у вікні браузера, яке відкриється.
+	Sign out	Вийти
+	Sign out of {name}?	Вийти з {name}?
+	Sign out…	Вийти…
+	Start at login	Запускати під час входу
+	Start sync	Почати синхронізацію
+	Starting…	Запуск…
+	Storage	Сховище
+	Sync	Синхронізувати
+	Sync every	Синхронізувати кожні
+	Sync now	Синхронізувати зараз
+	Sync problem	Проблема синхронізації
+	Sync problem in {name}	Проблема синхронізації в {name}
+	Sync to this computer	Синхронізувати з цим комп’ютером
+	Sync {name} to this computer	Синхронізувати {name} з цим комп’ютером
+	Sync, appearance, and language, for all accounts.	Синхронізація, вигляд і мова для всіх облікових записів.
+	Synced	Синхронізовано
+	Syncing {name}	Синхронізація {name}
+	Syncing {name} now	Зараз синхронізується {name}
+	Syncing · {status}	Синхронізація · {status}
+	Syncing…	Синхронізація…
+	System	Системна
+	System ({language})	Системна ({language})
+	The account "{name}" is connected.	Обліковий запис «{name}» під’єднано.
+	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Обліковий запис «{name}» не налаштовано в DriveCraft. Увійдіть знову. Його папка {folder} залишається на цьому комп’ютері.
+	The address of your Nextcloud, for example cloud.example.com.	Адреса вашого сервера Nextcloud, наприклад cloud.example.com.
+	the bundled rclone is missing. Expected it at {file}	вбудованого rclone немає. Очікуване розташування: {file}
+	The default is the language of the system. Messages that DriveCraft showed before do not change.	Типово це мова системи. Повідомлення, які DriveCraft уже показав, не змінюються.
+	The folder of this account is now {folder}.	Тепер папка цього облікового запису — {folder}.
+	The installation is not complete. Install DriveCraft again.	Встановлення не завершене. Встановіть DriveCraft знову.
+	The name in DriveCraft. It does not change the folder.	Назва в DriveCraft. Вона не змінює папку.
+	the Nextcloud server answered with HTTP {status}	сервер Nextcloud відповів кодом HTTP {status}
+	the Nextcloud server sent an unexpected answer	сервер Nextcloud надіслав неочікувану відповідь
+	The number in the address of the kDrive web app, for example 0654321.	Число в адресі вебзастосунку kDrive, наприклад 0654321.
+	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	сервіс зупинив завантаження, бо ліміт трафіку вашого облікового запису вичерпано. Безкоштовний обліковий запис MEGA отримує більше трафіку через кілька годин. DriveCraft пробує знову під час кожної синхронізації та продовжує з місця зупинки.
+	the sign-in took too long. Try again.	вхід тривав надто довго. Спробуйте ще раз.
+	The sync failed: {error}	Синхронізація не вдалася: {error}
+	The sync is complete. Nothing changed.	Синхронізацію завершено. Нічого не змінилося.
+	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Синхронізація зупинилася на файлах, які DriveCraft не може синхронізувати. DriveCraft запускає її знову і пропускає ці файли.
+	The sync stopped: {reason}	Синхронізація зупинилася: {reason}
+	Theme	Тема
+	These folders are only on this computer. They go to the Trash too: {folders}.	Ці папки є лише на цьому комп’ютері. Вони теж потраплять у Кошик: {folders}.
+	This account does not exist any more.	Цього облікового запису більше немає.
+	This account has no folders.	У цьому обліковому записі немає папок.
+	This account syncs now. Wait until the sync is complete.	Цей обліковий запис зараз синхронізується. Зачекайте, доки синхронізація завершиться.
+	This computer has priority	Цей комп’ютер головний
+	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Вимкніть папки, які мають бути лише в хмарі. Нічого не завантажиться, доки ви не почнете першу синхронізацію.
+	Two-factor code (only if your account uses it)	Код двофакторної автентифікації (лише якщо ваш обліковий запис його використовує)
+	Type the code	Введіть код
+	Type the password, and this value: {field}.	Введіть пароль і це значення: {field}.
+	Type your password to sign in to {provider} again.	Введіть пароль, щоб знову ввійти в {provider}.
+	Uninstall the app.	Видаліть застосунок.
+	Up to date	Актуально
+	Up to date · last sync at {time}	Актуально · остання синхронізація о {time}
+	Upload this folder and keep it in sync	Вивантажити цю папку й синхронізувати її
+	Uploaded	Вивантажено
+	Uploading	Вивантаження
+	Use the email and the password of your MEGA account.	Використовуйте адресу електронної пошти та пароль облікового запису MEGA.
+	Use this when DriveCraft cannot connect to {provider}, for example after you changed your password.	Використовуйте це, коли DriveCraft не може під’єднатися до {provider}, наприклад після зміни пароля.
+	Use your normal Apple Account password, not an app-specific password. On your iPhone, turn on Settings > Apple Account > iCloud > Access iCloud Data on the Web.	Використовуйте звичайний пароль облікового запису Apple, а не пароль для програми. На iPhone увімкніть Параметри > Обліковий запис Apple > iCloud > Доступ до даних iCloud в Інтернеті.
+	Uses rclone {version}	Використовує rclone {version}
+	View all	Показати все
+	Wait until the app shows that your files are up to date.	Зачекайте, доки застосунок покаже, що ваші файли актуальні.
+	Wait until the sync is complete, then change the folder.	Зачекайте, доки синхронізація завершиться, а потім змініть папку.
+	Wait until the sync is complete, then sign in again.	Зачекайте, доки синхронізація завершиться, а потім увійдіть знову.
+	Wait until the sync of this account is complete, then sign out.	Зачекайте, доки синхронізація цього облікового запису завершиться, а потім вийдіть.
+	Waiting for the first sync.	Очікування першої синхронізації.
+	Welcome to DriveCraft	Вітаємо в DriveCraft
+	What DriveCraft did recently.	Що DriveCraft робив нещодавно.
+	You have version {version}. Download the new version and install it as the first time. Your accounts and settings stay.	У вас версія {version}. Завантажте нову версію та встановіть її, як і першого разу. Ваші облікові записи й налаштування залишаться.
+	You made these folders in {folder}. They do not sync yet. Select "Sync" to upload a folder to {provider}.	Ви створили ці папки в {folder}. Вони ще не синхронізуються. Виберіть «Синхронізувати», щоб вивантажити папку в {provider}.
+	You signed in to "{name}" again. The sync continues.	Ви знову ввійшли в «{name}». Синхронізація продовжується.
+	You signed out of "{name}". Its folder {folder} is in the Trash.	Ви вийшли з «{name}». Його папка {folder} тепер у Кошику.
+	You signed out of "{name}". Its folder {folder} stays on this computer.	Ви вийшли з «{name}». Його папка {folder} залишається на цьому комп’ютері.
+	You stopped the sign-in.	Ви скасували вхід.
+	Your account is in sync.	Ваш обліковий запис синхронізовано.
+	Your accounts on this computer.	Ваші облікові записи на цьому комп’ютері.
+	{action} · in {folder}	{action} · у {folder}
+	{action} · in the root	{action} · у кореневій папці
+	{action} · {account} · in {folder}	{action} · {account} · у {folder}
+	{action} · {account} · in the root	{action} · {account} · у кореневій папці
+	{folder} and its files stay as they are. They do not sync any more.	{folder} і його файли залишаються без змін. Вони більше не синхронізуються.
+	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} належить іншому хмарному застосунку (macOS CloudStorage). Виберіть іншу папку.
+	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} містить по одній папці для кожного облікового запису. Виберіть папку всередині неї, наприклад {example}.
+	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} блокує «{file}»: позначає файл як заражений вірусом. DriveCraft пропускає цей файл. Щоб завантажувати заблоковані файли, увімкніть «Завантажувати заблоковані файли» в налаштуваннях.
+	{provider} does not report the storage use.	{provider} не повідомляє дані про використання сховища.
+	{provider} does not use a password.	{provider} не використовує пароль.
+	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	Сервіс {provider} завершив сеанс входу «{name}». Увійдіть знову, щоб продовжити синхронізацію.
+	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	Сервіс {provider} завершив сеанс входу. DriveCraft не синхронізує цей обліковий запис, доки ви не ввійдете знову.
+	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider}: сеанс входу завершено. Синхронізація цього облікового запису чекає, доки ви не ввійдете знову.
+	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	{provider} не зберігає час змінення файлів. Коли файл відрізняється на цьому комп’ютері й у хмарі, перемагає копія з цього комп’ютера.
+	{server} is not a Nextcloud server	{server} не є сервером Nextcloud
+	{server} is not a Nextcloud server (HTTP {status})	{server} не є сервером Nextcloud (HTTP {status})
+	{used} of {total}	{used} з {total}
+	{used} of {total} used on {provider}.	Використано {used} з {total} у {provider}.
+heading	Sync	Синхронізація
+@plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} обліковий запис синхронізовано.|Усі {n} облікові записи синхронізовано.|Усі {n} облікових записів синхронізовано.
+@plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone зупинявся {n} раз за 10 хвилин ({status}). Його може зупиняти захисне програмне забезпечення. Подробиці у файлі {file}.|rclone зупинявся {n} рази за 10 хвилин ({status}). Його може зупиняти захисне програмне забезпечення. Подробиці у файлі {file}.|rclone зупинявся {n} разів за 10 хвилин ({status}). Його може зупиняти захисне програмне забезпечення. Подробиці у файлі {file}.
+@plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Вхід не завершився за {n} хвилину. Проксі-сервер або брандмауер може блокувати rclone. Подробиці у файлі {file}.|Вхід не завершився за {n} хвилини. Проксі-сервер або брандмауер може блокувати rclone. Подробиці у файлі {file}.|Вхід не завершився за {n} хвилин. Проксі-сервер або брандмауер може блокувати rclone. Подробиці у файлі {file}.
+@plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Синхронізацію завершено. Змінено {n} файл.|Синхронізацію завершено. Змінено {n} файли.|Синхронізацію завершено. Змінено {n} файлів.
+@plural	{done} of {n} file · {size} of {total}|{done} of {n} files · {size} of {total}	{done} з {n} файлу · {size} з {total}|{done} з {n} файлів · {size} з {total}|{done} з {n} файлів · {size} з {total}
+@plural	{n} file is blocked now.|{n} files are blocked now.	Зараз заблоковано {n} файл.|Зараз заблоковано {n} файли.|Зараз заблоковано {n} файлів.
+@plural	{n} more file changed.|{n} more files changed.	Змінено ще {n} файл.|Змінено ще {n} файли.|Змінено ще {n} файлів.
+@plural	{n} new folder in {name}|{n} new folders in {name}	{n} нова папка в {name}|{n} нові папки в {name}|{n} нових папок у {name}
+unit	{n} B	{n} Б
+unit	{n} GB	{n} ГБ
+unit	{n} KB	{n} КБ
+unit	{n} MB	{n} МБ
+unit	{n} TB	{n} ТБ

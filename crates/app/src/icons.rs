@@ -20,6 +20,7 @@ pub const FOLDER_PLUS: &str = "\u{e0d9}";
 pub const FOLDER_OPEN: &str = "\u{e247}";
 pub const HOUSE: &str = "\u{e0f5}";
 pub const INFO: &str = "\u{e0f9}";
+pub const LANGUAGES: &str = "\u{e0fe}";
 pub const LAPTOP: &str = "\u{e1cd}";
 pub const LOCK: &str = "\u{e10b}";
 pub const LIST_RESTART: &str = "\u{e452}";

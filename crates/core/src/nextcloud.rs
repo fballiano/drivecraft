@@ -18,6 +18,8 @@ use anyhow::{Context, Result, bail};
 use base64::Engine as _;
 use serde_json::Value;
 
+use crate::i18n::{t, tf};
+
 /// The name of the device in the Nextcloud settings.
 const USER_AGENT: &str = "DriveCraft";
 
@@ -130,16 +132,20 @@ pub fn start(server: &str) -> Result<Flow> {
         .post(format!("{server}/index.php/login/v2"))
         .header("User-Agent", USER_AGENT)
         .send_empty()
-        .with_context(|| format!("no connection to {server}"))?;
+        .with_context(|| tf("no connection to {server}", &[("server", server)]))?;
     let status = resp.status().as_u16();
     if status != 200 {
-        bail!("{server} is not a Nextcloud server (HTTP {status})");
+        bail!(tf(
+            "{server} is not a Nextcloud server (HTTP {status})",
+            &[("server", server), ("status", &status.to_string())]
+        ));
     }
     let body: Value = resp
         .body_mut()
         .read_json()
-        .with_context(|| format!("{server} is not a Nextcloud server"))?;
-    flow(&body, server).with_context(|| format!("{server} is not a Nextcloud server"))
+        .with_context(|| tf("{server} is not a Nextcloud server", &[("server", server)]))?;
+    flow(&body, server)
+        .with_context(|| tf("{server} is not a Nextcloud server", &[("server", server)]))
 }
 
 /// Reads the answer of `POST /index.php/login/v2`.
@@ -171,12 +177,12 @@ pub fn wait(flow: &Flow, limit: Duration, stop: &AtomicBool) -> Result<Login> {
         let next = Instant::now() + POLL_INTERVAL;
         while Instant::now() < next {
             if stop.load(Ordering::Relaxed) {
-                bail!("You stopped the sign-in.");
+                bail!(t("You stopped the sign-in."));
             }
             std::thread::sleep(Duration::from_millis(100));
         }
         if begin.elapsed() > limit {
-            bail!("the sign-in took too long. Try again.");
+            bail!(t("the sign-in took too long. Try again."));
         }
     }
 }
@@ -188,16 +194,19 @@ fn poll(flow: &Flow) -> Result<Option<Login>> {
         .post(&flow.endpoint)
         .header("User-Agent", USER_AGENT)
         .send_form([("token", flow.token.as_str())])
-        .context("no connection to the Nextcloud server")?;
+        .with_context(|| t("no connection to the Nextcloud server"))?;
     match resp.status().as_u16() {
         404 => Ok(None),
         200 => {
             let body: Value = resp.body_mut().read_json()?;
             login(&body)
                 .map(Some)
-                .context("the Nextcloud server sent an unexpected answer")
+                .with_context(|| t("the Nextcloud server sent an unexpected answer"))
         }
-        status => bail!("the Nextcloud server answered with HTTP {status}"),
+        status => bail!(tf(
+            "the Nextcloud server answered with HTTP {status}",
+            &[("status", &status.to_string())]
+        )),
     }
 }
 
@@ -225,17 +234,20 @@ pub fn user_id(login: &Login) -> Result<String> {
         .header("OCS-APIRequest", "true")
         .header("Authorization", &format!("Basic {auth}"))
         .call()
-        .context("no connection to the Nextcloud server")?;
+        .with_context(|| t("no connection to the Nextcloud server"))?;
     let status = resp.status().as_u16();
     if status != 200 {
-        bail!("cannot read the user of the Nextcloud account (HTTP {status})");
+        bail!(tf(
+            "cannot read the user of the Nextcloud account (HTTP {status})",
+            &[("status", &status.to_string())]
+        ));
     }
     let body: Value = resp.body_mut().read_json()?;
     body["ocs"]["data"]["id"]
         .as_str()
         .filter(|id| !id.is_empty())
         .map(String::from)
-        .context("cannot read the user of the Nextcloud account")
+        .with_context(|| t("cannot read the user of the Nextcloud account"))
 }
 
 #[cfg(test)]

@@ -5,6 +5,8 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
+
+use crate::i18n::{t, tf};
 use serde::{Deserialize, Serialize};
 
 /// The app-wide settings, and the accounts.
@@ -161,50 +163,55 @@ fn check_local_dir_with(
     other_accounts: &[PathBuf],
 ) -> Result<()> {
     if !dir.is_absolute() {
-        bail!("Select a full folder path.");
+        bail!(t("Select a full folder path."));
     }
     let real = resolve(dir);
     let real_home = resolve(home);
     if real.parent().is_none() || real == real_home {
-        bail!(
-            "Select a folder inside your home folder, not {}.",
-            dir.display()
-        );
+        bail!(tf(
+            "Select a folder inside your home folder, not {folder}.",
+            &[("folder", &dir.display().to_string())]
+        ));
     }
     if real == resolve(&accounts_root(home)) {
-        bail!(
-            "{} holds one folder for each account. Select a folder inside it, for example {}.",
-            dir.display(),
-            accounts_root(home).join("OneDrive").display()
-        );
+        bail!(tf(
+            "{folder} holds one folder for each account. Select a folder inside it, for example {example}.",
+            &[
+                ("folder", &dir.display().to_string()),
+                (
+                    "example",
+                    &accounts_root(home).join("OneDrive").display().to_string()
+                ),
+            ]
+        ));
     }
     if real.starts_with(real_home.join("Library/CloudStorage")) {
-        bail!(
-            "{} belongs to a different cloud app (macOS CloudStorage). Select a different folder.",
-            dir.display()
-        );
+        bail!(tf(
+            "{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.",
+            &[("folder", &dir.display().to_string())]
+        ));
     }
     if real.starts_with(resolve(&Settings::dir())) {
-        bail!("Select a folder outside the DriveCraft settings folder.");
+        bail!(t("Select a folder outside the DriveCraft settings folder."));
     }
     for other in other_clients {
         let other_real = resolve(other);
         if real.starts_with(&other_real) || other_real.starts_with(&real) {
-            bail!(
-                "A different cloud app syncs {}. Two apps must not sync the same folder. \
+            bail!(tf(
+                "A different cloud app syncs {folder}. Two apps must not sync the same folder. \
                  Select a different folder, or sign out of the other app first.",
-                other.display()
-            );
+                &[("folder", &other.display().to_string())]
+            ));
         }
     }
     for other in other_accounts {
         let other_real = resolve(other);
         if real.starts_with(&other_real) || other_real.starts_with(&real) {
-            bail!(
-                "A different account syncs {}. Each account needs a folder of its own, \
+            bail!(tf(
+                "A different account syncs {folder}. Each account needs a folder of its own, \
                  and one folder must not be inside the other.",
-                other.display()
-            );
+                &[("folder", &other.display().to_string())]
+            ));
         }
     }
     Ok(())

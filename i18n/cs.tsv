@@ -1,0 +1,273 @@
+# Čeština (cs) catalog for DriveCraft.
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+#   context  empty for most rows. `@plural`: the English `one|other`; the translation lists the
+#            plural forms of the language in CLDR order, separated by `|`. `@id language.name`:
+#            the name of the language in itself. `unit`: a size unit, `{n}` is the number.
+#   escapes  \n  \t  \\  inside a column. `{name}` placeholders must appear in both columns (in
+#            any order), and a trailing "…" in one needs one in the other.
+#   A missing row shows in English. Lines that start with # and empty lines are ignored.
+#
+# Write each translation from the plain meaning of the English text. Do not copy the
+# translations of other products.
+
+@id	language.name	Čeština
+	"{folder}" is now only online.	Složka „{folder}“ je nyní jen online.
+	"{name}" is a new folder on this computer. It does not sync until you select it in Overview.	„{name}“ je nová složka v tomto počítači. Nesynchronizuje se, dokud ji nevyberete na stránce Přehled.
+	"{name}" never synced, so the files in {folder} are not online. DriveCraft keeps the folder. Keep the folder on this computer when you sign out.	Účet „{name}“ se nikdy nesynchronizoval, takže soubory ve složce {folder} nejsou online. DriveCraft složku ponechá. Při odhlášení zvolte „Ponechat složku v tomto počítači“.
+	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Složku {folder} synchronizuje jiný účet. Každý účet potřebuje vlastní složku a jedna složka nesmí být uvnitř druhé.
+	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Složku {folder} synchronizuje jiná cloudová aplikace. Dvě aplikace nesmí synchronizovat stejnou složku. Vyberte jinou složku, nebo se nejprve odhlaste z druhé aplikace.
+	A parent folder syncs, so this folder syncs too	Nadřazená složka se synchronizuje, takže se synchronizuje i tato složka
+	Account	Účet
+	Accounts	Účty
+	Accounts on this computer	Účty v tomto počítači
+	Activity	Aktivita
+	Add account	Přidat účet
+	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Open source klient pro OneDrive, Dropbox, Box a další.\nZačněte přihlášením k prvnímu účtu.
+	Answer	Odpověď
+	Answer the question	Odpovězte na otázku
+	Appearance	Vzhled
+	Apple ID	Apple ID
+	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple zobrazí kód na vašem zařízení (iPhone, iPad nebo Mac). Zadejte kód sem. Pokud žádné zařízení nemáte, zadejte sms a kód dostanete v textové zprávě.
+	Apply	Použít
+	Cancel	Zrušit
+	Cannot change the start at login: {error}	Nelze změnit spouštění po přihlášení: {error}
+	Cannot connect the account. The server address is not valid.	Účet nelze připojit. Adresa serveru není platná.
+	Cannot connect the account. This value is not valid: {field}.	Účet nelze připojit. Tato hodnota není platná: {field}.
+	Cannot connect the account: {error}	Účet nelze připojit: {error}
+	Cannot connect the account: {provider} needs a password.	Účet nelze připojit: služba {provider} vyžaduje heslo.
+	Cannot copy "{file}": {reason}	Nelze zkopírovat „{file}“: {reason}
+	Cannot list the folders of "{name}": {error}	Nelze načíst složky účtu „{name}“: {error}
+	Cannot move {folder} to the Trash. DriveCraft did not sign out	Složku {folder} nelze přesunout do Koše. DriveCraft vás neodhlásil
+	Cannot read the storage use: {error}	Nelze načíst využití úložiště: {error}
+	cannot read the user of the Nextcloud account	nelze načíst uživatele účtu Nextcloud
+	cannot read the user of the Nextcloud account (HTTP {status})	nelze načíst uživatele účtu Nextcloud (HTTP {status})
+	Cannot remove the old session: {error}	Nelze odstranit starou relaci: {error}
+	Cannot remove the password from the rclone file: {error}	Nelze odstranit heslo ze souboru rclone: {error}
+	Cannot remove the rclone remote: {error}	Nelze odstranit vzdálené úložiště rclone: {error}
+	Cannot remove {folder}: {error}	Složku {folder} nelze odstranit: {error}
+	Cannot save the file list: {error}	Nelze uložit seznam souborů: {error}
+	Cannot save the settings: {error}	Nelze uložit nastavení: {error}
+	Cannot sign in again: {error}	Nelze se znovu přihlásit: {error}
+	cannot start "{file}"	nelze spustit „{file}“
+	Cannot sync "{file}": {error}	Účet „{file}“ nelze synchronizovat: {error}
+	Change the appearance	Změnit vzhled
+	Change…	Změnit…
+	Check for updates	Kontrolovat aktualizace
+	Checking for changes…	Hledání změn…
+	Choose folders	Vybrat složky
+	Choose the folders for this computer	Vyberte složky pro tento počítač
+	Choose the folders for this computer.	Vyberte složky pro tento počítač.
+	Choose the folders of {name}	Vyberte složky účtu {name}
+	Choose your folders	Vyberte své složky
+	Cloud providers can block files that they mark as infected with a virus. Turn this on to download them anyway. Scan such files before you open them.	Poskytovatelé cloudu mohou blokovat soubory, které označí jako napadené virem. Zapněte tuto volbu, chcete-li takové soubory přesto stáhnout. Před otevřením je zkontrolujte antivirem.
+	Compares all synced files again. Use this after a sync problem.	Znovu porovná všechny synchronizované soubory. Použijte po problému se synchronizací.
+	Conflict copy (changed on both sides)	Kopie při konfliktu (změněno na obou stranách)
+	Continue	Pokračovat
+	Dark	Tmavý
+	Deleted on this computer (deleted online)	Smazáno v tomto počítači (smazáno online)
+	Deleted online (deleted on this computer)	Smazáno online (smazáno v tomto počítači)
+	Do not copy or move files from the folder of that app. DriveCraft downloads your files from the cloud.	Nekopírujte ani nepřesouvejte soubory ze složky této aplikace. DriveCraft stáhne vaše soubory z cloudu.
+	Do not sync	Nesynchronizovat
+	Do you use the official app of your cloud?	Používáte oficiální aplikaci svého cloudu?
+	Download	Stáhnout
+	Download blocked files	Stahovat blokované soubory
+	Downloaded	Staženo
+	Downloading	Stahování
+	Downloads at next sync	Ke stažení
+	DriveCraft cannot start	DriveCraft nelze spustit
+	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft znovu porovná všechny soubory (úplná resynchronizace), protože předchozí synchronizace skončila předčasně.
+	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft se z účtu „{name}“ neodhlásil, protože poslední synchronizace selhala. Účet i jeho složka zůstávají.
+	DriveCraft does not save your password	DriveCraft vaše heslo neukládá
+	DriveCraft does not support "{provider}".	DriveCraft nepodporuje „{provider}“.
+	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	DriveCraft má nyní vlastní konfigurační soubor rclone. Zkopíroval do něj tyto účty: {accounts}.
+	DriveCraft signs in…	DriveCraft vás přihlašuje…
+	DriveCraft starts when you sign in to this computer, so your files stay in sync.	DriveCraft se spustí po přihlášení k tomuto počítači, aby vaše soubory zůstaly synchronizované.
+	DriveCraft stops syncing this account. You select what happens to the folder.	DriveCraft přestane synchronizovat tento účet. Vyberte, co se stane se složkou.
+	DriveCraft stops syncing this account. Your files stay in {provider}.	DriveCraft přestane synchronizovat tento účet. Vaše soubory zůstanou ve službě {provider}.
+	DriveCraft syncs "{name}" one last time. Then it signs out and moves the folder to the Trash.	DriveCraft naposledy synchronizuje účet „{name}“. Pak se odhlásí a přesune složku do Koše.
+	DriveCraft syncs one last time, then moves the folder to the Trash. If the sync fails, the account and the folder stay.	DriveCraft naposledy synchronizuje, pak přesune složku do Koše. Pokud synchronizace selže, účet i složka zůstanou.
+	DriveCraft {version} is available	Je k dispozici DriveCraft {version}
+	DriveCraft {version} · bundled rclone {rclone}	DriveCraft {version} · přibalený rclone {rclone}
+	Each account syncs to a folder of its own in ~/DriveCraft.	Každý účet se synchronizuje do vlastní složky v ~/DriveCraft.
+	Email	E-mail
+	Files	Soubory
+	File Explorer	Průzkumník souborů
+	Finish the sign-in in your browser…	Dokončete přihlášení v prohlížeči…
+	Finish the sign-in that runs now first.	Nejprve dokončete probíhající přihlášení.
+	Folder on this computer	Složka v tomto počítači
+	Folders	Složky
+	Follow the system, or select light or dark.	Podle systému, nebo vyberte světlý či tmavý.
+	Full resync	Úplná resynchronizace
+	How often DriveCraft checks each account for changes.	Jak často DriveCraft kontroluje změny v každém účtu.
+	iCloud answered with HTTP {status}	iCloud odpověděl kódem HTTP {status}
+	iCloud did not report the storage use	iCloud neposkytl využití úložiště
+	iCloud gives "{file}" only as an archive: it is a macOS package, for example a GarageBand or Logic project. DriveCraft skips it. It stays in iCloud.	iCloud poskytuje „{file}“ jen jako archiv: je to balíček macOS, například projekt GarageBand nebo Logic. DriveCraft ho přeskočí. Zůstane na iCloudu.
+	If you change it, the next sync fills the new folder. The old folder stays as it is.	Pokud ji změníte, příští synchronizace naplní novou složku. Stará složka zůstane beze změny.
+	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Pokud iPhone požádá o přístup k vašim datům na iCloudu na webu, jednou vyberte „Povolit“. Pak počkejte: může to trvat minutu.
+	In its settings, sign out, or unlink this computer.	V nastavení aplikace se odhlaste nebo odpojte tento počítač.
+	Included	Zahrnuto
+	Its first sync starts after you choose the folders for this computer.	První synchronizace začne, až vyberete složky pro tento počítač.
+	kDrive ID	ID kDrive
+	Keep the folder on this computer	Ponechat složku v tomto počítači
+	Keep this folder only on this computer	Ponechat tuto složku jen v tomto počítači
+	Language	Jazyk
+	Language of DriveCraft	Jazyk aplikace DriveCraft
+	Light	Světlý
+	Loading…	Načítání…
+	Location	Umístění
+	min	min
+	Move the folder to the Trash	Přesunout složku do Koše
+	Name	Název
+	no connection to iCloud	žádné připojení k iCloudu
+	no connection to the Nextcloud server	žádné připojení k serveru Nextcloud
+	no connection to {server}	žádné připojení k serveru {server}
+	Not now	Teď ne
+	Nothing yet.	Zatím nic.
+	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Jednou denně se DriveCraft zeptá GitHubu na novou verzi. Neposílá o vás žádná data. Homebrew, Scoop, Flatpak a AUR aktualizují DriveCraft samy.
+	Only on this computer. This folder does not sync.	Jen v tomto počítači. Tato složka se nesynchronizuje.
+	Only online	Jen online
+	Open	Otevřít
+	Open DriveCraft	Otevřít DriveCraft
+	Open DriveCraft folder	Otevřít složku DriveCraft
+	Open in {app}	Otevřít v aplikaci {app}
+	Open the page again	Znovu otevřít stránku
+	Open the rclone log	Otevřít protokol rclone
+	Overview	Přehled
+	Password	Heslo
+	Preparing a full sync…	Příprava úplné synchronizace…
+	Quit DriveCraft	Ukončit DriveCraft
+	rclone could not finish the sign-in. The details are in {file}.	rclone nemohl dokončit přihlášení. Podrobnosti jsou v souboru {file}.
+	rclone did not answer in 15 seconds. See {file}	rclone neodpověděl do 15 sekund. Viz {file}
+	rclone did not finish the sign-in.	rclone nedokončil přihlášení.
+	rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.	rclone se zastavil ({status}). DriveCraft ho znovu spustí. Podrobnosti jsou v souboru {file}.
+	rclone stopped at start ({status}). See {file}	rclone se zastavil při spuštění ({status}). Viz {file}
+	rclone uses your password on this computer for the sign-in only. Then DriveCraft deletes it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone heslo použije v tomto počítači jen k přihlášení. Pak ho DriveCraft smaže. DriveCraft nemá žádný server, takže k DriveCraftu nic neodchází.
+	Reading the storage use…	Načítání využití úložiště…
+	Recent activity	Nedávná aktivita
+	Reload the folder list	Znovu načíst seznam složek
+	Removed at next sync	K odstranění
+	Rename	Přejmenovat
+	Run full resync	Spustit úplnou resynchronizaci
+	Select a folder inside your home folder, not {folder}.	Vyberte složku uvnitř domovské složky, ne {folder}.
+	Select a folder outside the DriveCraft settings folder.	Vyberte složku mimo složku nastavení DriveCraft.
+	Select a full folder path.	Vyberte úplnou cestu ke složce.
+	Select your cloud	Vyberte svůj cloud
+	Server address	Adresa serveru
+	Settings	Nastavení
+	Sign in	Přihlásit se
+	Sign in again	Znovu se přihlásit
+	Sign in again. The sync waits.	Znovu se přihlaste. Synchronizace čeká.
+	Sign in and approve DriveCraft in your browser…	Přihlaste se a schvalte DriveCraft v prohlížeči…
+	Sign in to "{name}" again first: the last sync before the sign-out needs it. Or keep the folder on this computer when you sign out.	Nejprve se znovu přihlaste k účtu „{name}“: potřebuje to poslední synchronizace před odhlášením. Nebo při odhlášení ponechte složku v tomto počítači.
+	Sign in to {name} again	Znovu se přihlaste k účtu {name}
+	Sign in to {provider}	Přihlásit se ke službě {provider}
+	Sign in to {provider} again.	Znovu se přihlaste ke službě {provider}.
+	Sign in to {provider} in the browser window that opens.	Přihlaste se ke službě {provider} v okně prohlížeče, které se otevře.
+	Sign out	Odhlásit se
+	Sign out of {name}?	Odhlásit se z účtu {name}?
+	Sign out…	Odhlásit se…
+	Start at login	Spouštět po přihlášení
+	Start sync	Spustit synchronizaci
+	Starting…	Spouštění…
+	Storage	Úložiště
+	Sync	Synchronizovat
+	Sync every	Synchronizovat každých
+	Sync now	Synchronizovat nyní
+	Sync problem	Problém se synchronizací
+	Sync problem in {name}	Problém se synchronizací v účtu {name}
+	Sync to this computer	Synchronizovat do tohoto počítače
+	Sync {name} to this computer	Synchronizovat {name} do tohoto počítače
+	Sync, appearance, and language, for all accounts.	Synchronizace, vzhled a jazyk pro všechny účty.
+	Synced	Synchronizováno
+	Syncing {name}	Synchronizace účtu {name}
+	Syncing {name} now	Probíhá synchronizace účtu {name}
+	Syncing · {status}	Synchronizace · {status}
+	Syncing…	Synchronizace…
+	System	Systém
+	System ({language})	Systém ({language})
+	The account "{name}" is connected.	Účet „{name}“ je připojen.
+	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Účet „{name}“ není v DriveCraftu nastaven. Znovu se přihlaste. Jeho složka {folder} zůstává v tomto počítači.
+	The address of your Nextcloud, for example cloud.example.com.	Adresa vašeho Nextcloudu, například cloud.example.com.
+	the bundled rclone is missing. Expected it at {file}	přibalený rclone chybí. Očekávané umístění: {file}
+	The default is the language of the system. Messages that DriveCraft showed before do not change.	Výchozí je jazyk systému. Zprávy, které DriveCraft zobrazil dříve, se nezmění.
+	The folder of this account is now {folder}.	Složka tohoto účtu je nyní {folder}.
+	The installation is not complete. Install DriveCraft again.	Instalace není úplná. Nainstalujte DriveCraft znovu.
+	The name in DriveCraft. It does not change the folder.	Název v DriveCraftu. Nemění složku.
+	the Nextcloud server answered with HTTP {status}	server Nextcloud odpověděl kódem HTTP {status}
+	the Nextcloud server sent an unexpected answer	server Nextcloud poslal neočekávanou odpověď
+	The number in the address of the kDrive web app, for example 0654321.	Číslo v adrese webové aplikace kDrive, například 0654321.
+	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	poskytovatel zastavil stahování, protože limit přenosu vašeho účtu je vyčerpán. Bezplatný účet MEGA získá další přenos po několika hodinách. DriveCraft to zkusí znovu při každé synchronizaci a pokračuje tam, kde skončil.
+	the sign-in took too long. Try again.	přihlášení trvalo příliš dlouho. Zkuste to znovu.
+	The sync failed: {error}	Synchronizace selhala: {error}
+	The sync is complete. Nothing changed.	Synchronizace je dokončena. Nic se nezměnilo.
+	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synchronizace se zastavila u souborů, které DriveCraft nemůže synchronizovat. DriveCraft ji spustí znovu a tyto soubory přeskočí.
+	The sync stopped: {reason}	Synchronizace se zastavila: {reason}
+	Theme	Motiv
+	These folders are only on this computer. They go to the Trash too: {folders}.	Tyto složky jsou jen v tomto počítači. Také půjdou do Koše: {folders}.
+	This account does not exist any more.	Tento účet už neexistuje.
+	This account has no folders.	Tento účet nemá žádné složky.
+	This account syncs now. Wait until the sync is complete.	Tento účet se právě synchronizuje. Počkejte, až synchronizace skončí.
+	This computer has priority	Tento počítač má přednost
+	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Vypněte složky, které chcete mít jen online. Nic se nestáhne, dokud nespustíte první synchronizaci.
+	Two-factor code (only if your account uses it)	Kód dvoufázového ověření (jen pokud ho váš účet používá)
+	Type the code	Zadejte kód
+	Type the password, and this value: {field}.	Zadejte heslo a tuto hodnotu: {field}.
+	Type your password to sign in to {provider} again.	Zadejte heslo pro nové přihlášení ke službě {provider}.
+	Uninstall the app.	Odinstalujte aplikaci.
+	Up to date	Aktuální
+	Up to date · last sync at {time}	Aktuální · poslední synchronizace v {time}
+	Upload this folder and keep it in sync	Nahrát tuto složku a udržovat ji synchronizovanou
+	Uploaded	Nahráno
+	Uploading	Nahrávání
+	Use the email and the password of your MEGA account.	Použijte e-mail a heslo svého účtu MEGA.
+	Use this when DriveCraft cannot connect to {provider}, for example after you changed your password.	Použijte, když se DriveCraft nemůže připojit ke službě {provider}, například po změně hesla.
+	Use your normal Apple Account password, not an app-specific password. On your iPhone, turn on Settings > Apple Account > iCloud > Access iCloud Data on the Web.	Použijte běžné heslo k účtu Apple, ne heslo pro konkrétní aplikaci. Na iPhonu zapněte Nastavení > Účet Apple > iCloud > Přístup k datům na iCloudu přes web.
+	Uses rclone {version}	Používá rclone {version}
+	View all	Zobrazit vše
+	Wait until the app shows that your files are up to date.	Počkejte, až aplikace ukáže, že jsou vaše soubory aktuální.
+	Wait until the sync is complete, then change the folder.	Počkejte, až synchronizace skončí, a pak změňte složku.
+	Wait until the sync is complete, then sign in again.	Počkejte, až synchronizace skončí, a pak se znovu přihlaste.
+	Wait until the sync of this account is complete, then sign out.	Počkejte, až synchronizace tohoto účtu skončí, a pak se odhlaste.
+	Waiting for the first sync.	Čeká se na první synchronizaci.
+	Welcome to DriveCraft	Vítejte v DriveCraftu
+	What DriveCraft did recently.	Co DriveCraft nedávno udělal.
+	You have version {version}. Download the new version and install it as the first time. Your accounts and settings stay.	Máte verzi {version}. Stáhněte novou verzi a nainstalujte ji jako poprvé. Vaše účty a nastavení zůstanou.
+	You made these folders in {folder}. They do not sync yet. Select "Sync" to upload a folder to {provider}.	Tyto složky jste vytvořili ve složce {folder}. Zatím se nesynchronizují. Vyberte „Synchronizovat“ a nahrajte složku do služby {provider}.
+	You signed in to "{name}" again. The sync continues.	Znovu jste se přihlásili k účtu „{name}“. Synchronizace pokračuje.
+	You signed out of "{name}". Its folder {folder} is in the Trash.	Odhlásili jste se z účtu „{name}“. Jeho složka {folder} je v Koši.
+	You signed out of "{name}". Its folder {folder} stays on this computer.	Odhlásili jste se z účtu „{name}“. Jeho složka {folder} zůstává v tomto počítači.
+	You stopped the sign-in.	Přihlášení jste zastavili.
+	Your account is in sync.	Váš účet je synchronizován.
+	Your accounts on this computer.	Vaše účty v tomto počítači.
+	{action} · in {folder}	{action} · v {folder}
+	{action} · in the root	{action} · v kořenové složce
+	{action} · {account} · in {folder}	{action} · {account} · v {folder}
+	{action} · {account} · in the root	{action} · {account} · v kořenové složce
+	{folder} and its files stay as they are. They do not sync any more.	Složka {folder} a její soubory zůstanou beze změny. Už se nesynchronizují.
+	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	Složka {folder} patří jiné cloudové aplikaci (macOS CloudStorage). Vyberte jinou složku.
+	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	Složka {folder} obsahuje jednu složku pro každý účet. Vyberte složku uvnitř, například {example}.
+	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	Služba {provider} blokuje „{file}“: označuje soubor jako napadený virem. DriveCraft tento soubor přeskočí. Chcete-li stahovat blokované soubory, zapněte v Nastavení „Stahovat blokované soubory“.
+	{provider} does not report the storage use.	Služba {provider} neposkytuje využití úložiště.
+	{provider} does not use a password.	Služba {provider} nepoužívá heslo.
+	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	Služba {provider} ukončila přihlášení účtu „{name}“. Chcete-li pokračovat v synchronizaci, znovu se přihlaste.
+	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	Služba {provider} ukončila přihlášení. DriveCraft tento účet nesynchronizuje, dokud se znovu nepřihlásíte.
+	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider}: přihlášení skončilo. Synchronizace tohoto účtu čeká, až se znovu přihlásíte.
+	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	Služba {provider} neuchovává časy změn. Když se soubor v tomto počítači a online liší, vyhraje kopie z tohoto počítače.
+	{server} is not a Nextcloud server	{server} není server Nextcloud
+	{server} is not a Nextcloud server (HTTP {status})	{server} není server Nextcloud (HTTP {status})
+	{used} of {total}	{used} z {total}
+	{used} of {total} used on {provider}.	Ve službě {provider} je využito {used} z {total}.
+heading	Sync	Synchronizace
+@plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} účet je synchronizován.|Všechny {n} účty jsou synchronizovány.|Všech {n} účtů je synchronizováno.
+@plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone se za 10 minut zastavil {n}krát ({status}). Může ho zastavovat bezpečnostní software. Podrobnosti jsou v souboru {file}.|rclone se za 10 minut zastavil {n}krát ({status}). Může ho zastavovat bezpečnostní software. Podrobnosti jsou v souboru {file}.|rclone se za 10 minut zastavil {n}krát ({status}). Může ho zastavovat bezpečnostní software. Podrobnosti jsou v souboru {file}.
+@plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Přihlášení neskončilo do {n} minuty. Proxy server nebo firewall může blokovat rclone. Podrobnosti jsou v souboru {file}.|Přihlášení neskončilo do {n} minut. Proxy server nebo firewall může blokovat rclone. Podrobnosti jsou v souboru {file}.|Přihlášení neskončilo do {n} minut. Proxy server nebo firewall může blokovat rclone. Podrobnosti jsou v souboru {file}.
+@plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Synchronizace je dokončena. Změnil se {n} soubor.|Synchronizace je dokončena. Změnily se {n} soubory.|Synchronizace je dokončena. Změnilo se {n} souborů.
+@plural	{done} of {n} file · {size} of {total}|{done} of {n} files · {size} of {total}	{done} z {n} souboru · {size} z {total}|{done} z {n} souborů · {size} z {total}|{done} z {n} souborů · {size} z {total}
+@plural	{n} file is blocked now.|{n} files are blocked now.	{n} soubor je nyní blokován.|{n} soubory jsou nyní blokovány.|{n} souborů je nyní blokováno.
+@plural	{n} more file changed.|{n} more files changed.	Změnil se další {n} soubor.|Změnily se další {n} soubory.|Změnilo se dalších {n} souborů.
+@plural	{n} new folder in {name}|{n} new folders in {name}	{n} nová složka v účtu {name}|{n} nové složky v účtu {name}|{n} nových složek v účtu {name}
+unit	{n} B	{n} B
+unit	{n} GB	{n} GB
+unit	{n} KB	{n} kB
+unit	{n} MB	{n} MB
+unit	{n} TB	{n} TB

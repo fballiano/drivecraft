@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 
+use drivecraft_core::i18n::{self, t, tf, tn};
 use drivecraft_core::{
     Account, ChangeKind, Command, EngineHandle, Event, FileChange, Settings, SignInStep, Transfer,
 };
@@ -320,6 +321,10 @@ impl App {
             .map(|k| Appearance::from_key(&k))
             .unwrap_or(Appearance::System);
         cc.egui_ctx.set_theme(appearance.preference());
+        // Before the engine starts: it makes its messages in this language.
+        if let Some(code) = cc.storage.and_then(|s| s.get_string("language")) {
+            i18n::set_language(&code);
+        }
 
         let ctx = cc.egui_ctx.clone();
         let build_rclone = PathBuf::from(env!("DRIVECRAFT_BUILD_RCLONE"));
@@ -470,7 +475,7 @@ impl App {
     fn add_files(&mut self, account: &str, changes: Vec<FileChange>) {
         let extra = changes.len().saturating_sub(MAX_FILES_PER_SYNC);
         if extra > 0 {
-            let text = format!("{extra} more files changed.");
+            let text = tn(extra, "{n} more file changed.", "{n} more files changed.");
             self.add_activity(EntryKind::Info, Some(account.to_string()), text);
         }
         for change in changes.into_iter().take(MAX_FILES_PER_SYNC).rev() {
@@ -627,7 +632,10 @@ impl App {
         }
         self.autostart_applied = Some(wanted);
         if let Err(e) = autostart::set(wanted) {
-            let text = format!("Cannot change the start at login: {e}");
+            let text = tf(
+                "Cannot change the start at login: {error}",
+                &[("error", &e)],
+            );
             self.add_activity(EntryKind::Error, None, text);
         }
     }
@@ -762,12 +770,12 @@ impl App {
         }
 
         let (state, text) = match self.status() {
-            Status::Starting => (TrayState::Idle, "Starting…".to_string()),
-            Status::Syncing { .. } => (TrayState::Syncing, "Syncing…".to_string()),
-            Status::Error(_) => (TrayState::Error, "Sync problem".to_string()),
-            Status::ChooseFolders => (TrayState::Idle, "Choose your folders".to_string()),
-            Status::SignIn => (TrayState::Error, "Sign in again".to_string()),
-            Status::UpToDate => (TrayState::UpToDate, "Up to date".to_string()),
+            Status::Starting => (TrayState::Idle, t("Starting…")),
+            Status::Syncing { .. } => (TrayState::Syncing, t("Syncing…")),
+            Status::Error(_) => (TrayState::Error, t("Sync problem")),
+            Status::ChooseFolders => (TrayState::Idle, t("Choose your folders")),
+            Status::SignIn => (TrayState::Error, t("Sign in again")),
+            Status::UpToDate => (TrayState::UpToDate, t("Up to date")),
         };
         let state = if self.fatal.is_some() {
             TrayState::Error
@@ -775,7 +783,7 @@ impl App {
             state
         };
         if let Some(tray) = &mut self.tray {
-            tray.set_state(state, &text);
+            tray.set_state(state, text);
         }
     }
 
@@ -847,6 +855,7 @@ impl eframe::App for App {
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         storage.set_string("appearance", self.appearance.key().to_string());
+        storage.set_string("language", i18n::selected());
     }
 
     fn on_exit(&mut self) {
@@ -888,9 +897,9 @@ pub fn file_manager_name() -> &'static str {
     if cfg!(target_os = "macos") {
         "Finder"
     } else if cfg!(windows) {
-        "Explorer"
+        t("File Explorer")
     } else {
-        "Files"
+        t("Files")
     }
 }
 
@@ -917,19 +926,9 @@ pub fn open_in_file_manager(path: &Path) {
     let _ = std::process::Command::new(program).arg(path).spawn();
 }
 
+/// A size, for example "1.5 GB", with the decimal separator of the system.
 pub fn human_bytes(n: u64) -> String {
-    const UNITS: [&str; 6] = ["B", "KB", "MB", "GB", "TB", "PB"];
-    let mut v = n as f64;
-    let mut i = 0;
-    while v >= 1024.0 && i < UNITS.len() - 1 {
-        v /= 1024.0;
-        i += 1;
-    }
-    if i == 0 {
-        format!("{n} B")
-    } else {
-        format!("{v:.1} {}", UNITS[i])
-    }
+    i18n::bytes(n)
 }
 
 /// Renders each page with demo data to `target/screenshots/*.png`.
@@ -1034,30 +1033,44 @@ mod preview {
             work_tree.nodes.insert(p.into(), dirs(&[]));
         }
         let personal_id = Some("onedrive".to_string());
+        // Messages of the engine, in the language of the test.
         for (kind, account, text) in [
-            (EntryKind::Info, None, "DriveCraft started."),
+            (
+                EntryKind::Info,
+                None,
+                tf(
+                    "You signed out of \"{name}\". Its folder {folder} stays on this computer.",
+                    &[("name", "School"), ("folder", "~/DriveCraft/School")],
+                ),
+            ),
             (
                 EntryKind::Info,
                 Some("onedrive-2".to_string()),
-                "The account \"Work\" is connected.",
+                tf("The account \"{name}\" is connected.", &[("name", "Work")]),
             ),
             (
                 EntryKind::Info,
                 personal_id.clone(),
-                "\"Music\" is now only online.",
+                tf("\"{folder}\" is now only online.", &[("folder", "Music")]),
             ),
             (
                 EntryKind::Error,
                 personal_id.clone(),
-                "The sync failed: a file in \"Photos/2026\" changed during the sync.",
+                tf(
+                    "The sync failed: {error}",
+                    &[(
+                        "error",
+                        "a file in \"Photos/2026\" changed during the sync.",
+                    )],
+                ),
             ),
             (
                 EntryKind::Success,
                 personal_id.clone(),
-                "The sync is complete. Nothing changed.",
+                t("The sync is complete. Nothing changed.").to_string(),
             ),
         ] {
-            app.add_activity(kind, account, text.into());
+            app.add_activity(kind, account, text);
         }
         let change = |kind, path: &str| FileChange {
             kind,
@@ -1077,9 +1090,32 @@ mod preview {
         app.add_activity(
             EntryKind::Success,
             personal_id,
-            "The sync is complete. 5 files changed.".into(),
+            tn(
+                5,
+                "The sync is complete. {n} file changed.",
+                "The sync is complete. {n} files changed.",
+            ),
         );
         app
+    }
+
+    /// The progress text of the engine, for a demo sync.
+    fn progress_text(done: usize, files: usize, size: u64, total: u64) -> String {
+        drivecraft_core::i18n::tnf(
+            files,
+            "{done} of {n} file · {size} of {total}",
+            "{done} of {n} files · {size} of {total}",
+            &[
+                ("done", &done.to_string()),
+                ("size", &human_bytes(size)),
+                ("total", &human_bytes(total)),
+            ],
+        )
+    }
+
+    /// The tests draw in English, also on a computer in a different language.
+    fn english() {
+        i18n::set_thread_language(Some("en"));
     }
 
     /// The demo without the "Work" account that waits for its folders.
@@ -1101,14 +1137,18 @@ mod preview {
     }
 
     /// Renders `app` to `target/<dir>/<name>.png`.
-    fn render(mut app: App, dark: bool, width: f32, dir: &str, name: &str) {
+    fn render(app: App, dark: bool, width: f32, dir: &str, name: &str) {
+        render_at(app, dark, egui::vec2(width, 720.0), dir, name);
+    }
+
+    fn render_at(mut app: App, dark: bool, size: egui::Vec2, dir: &str, name: &str) {
         app.appearance = if dark {
             Appearance::Dark
         } else {
             Appearance::Light
         };
         let mut harness = Harness::builder()
-            .with_size(egui::vec2(width, 720.0))
+            .with_size(size)
             .with_pixels_per_point(2.0)
             .build_ui_state(
                 move |ui, (app, ready): &mut (App, bool)| {
@@ -1141,6 +1181,7 @@ mod preview {
     /// the window. The mouse wheel must bring its buttons into view.
     #[test]
     fn welcome_page_scrolls() {
+        english();
         let mut app = demo_app(Page::Overview);
         if let Some(s) = &mut app.settings {
             s.accounts.clear();
@@ -1185,6 +1226,7 @@ mod preview {
     #[test]
     #[ignore = "writes PNG files; run on demand"]
     fn demo_frames() {
+        english();
         let work = || Page::Account("onedrive-2".into());
         let set_work = |app: &mut App, f: &dyn Fn(&mut Account)| {
             if let Some(s) = &mut app.settings {
@@ -1196,7 +1238,12 @@ mod preview {
         };
         let syncing = |fraction: f32, done: u32, current: Vec<Transfer>| Syncing {
             account: "onedrive-2".into(),
-            text: format!("{done} of 418 files · {:.1} of 862.0 MB", 862.0 * fraction),
+            text: progress_text(
+                done as usize,
+                418,
+                (862e6 * fraction as f64) as u64,
+                862_000_000,
+            ),
             fraction: Some(fraction),
             current,
         };
@@ -1253,6 +1300,7 @@ mod preview {
     #[test]
     #[ignore = "writes PNG files; run on demand"]
     fn screenshots() {
+        english();
         let personal = || Page::Account("onedrive".into());
         for dark in [false, true] {
             shoot("overview", demo_synced(Page::Overview), dark);
@@ -1260,7 +1308,7 @@ mod preview {
             let mut syncing = demo_synced(Page::Overview);
             syncing.syncing = Some(Syncing {
                 account: "onedrive".into(),
-                text: "128 of 342 files · 1210.4 of 3402.0 MB".into(),
+                text: progress_text(128, 342, 1_210_400_000, 3_402_000_000),
                 fraction: Some(0.37),
                 current: Vec::new(),
             });
@@ -1295,7 +1343,7 @@ mod preview {
             let mut busy = demo_app(Page::Activity);
             busy.syncing = Some(Syncing {
                 account: "onedrive".into(),
-                text: "96 of 2294 files · 376.0 of 1752.0 MB".into(),
+                text: progress_text(96, 2294, 376_000_000, 1_752_000_000),
                 fraction: Some(0.21),
                 current: vec![
                     Transfer {
@@ -1411,5 +1459,64 @@ mod preview {
             });
             shoot("welcome-mega", welcome_mega, dark);
         }
+    }
+
+    /// The pages with the longest text, in each language, at the default
+    /// and at the smallest window width. Writes `target/screenshots/languages`.
+    #[test]
+    #[ignore = "writes PNG files; run on demand"]
+    fn screenshots_languages() {
+        let personal = || Page::Account("onedrive".into());
+        for (code, _) in i18n::languages() {
+            i18n::set_thread_language(Some(&code));
+            let shoot = |name: &str, app: App, width: f32| {
+                let file = format!("{code}-{name}-{width}");
+                // Higher than the window, so the Language card of Settings shows.
+                let size = egui::vec2(width, 940.0);
+                render_at(app, false, size, "screenshots/languages", &file);
+            };
+            for width in [1080.0, 780.0] {
+                shoot("overview", demo_app(Page::Overview), width);
+                let mut account = demo_app(personal());
+                account.account_tab = AccountTab::Account;
+                shoot("account-settings", account, width);
+                shoot("account-folders", demo_app(personal()), width);
+                let mut confirm = demo_app(personal());
+                confirm.account_tab = AccountTab::Account;
+                confirm.sign_out = Some(SignOut {
+                    account: "onedrive".into(),
+                    trash: true,
+                });
+                shoot("account-sign-out", confirm, width);
+                shoot("settings", demo_app(Page::Settings), width);
+                let mut busy = demo_app(Page::Activity);
+                busy.syncing = Some(Syncing {
+                    account: "onedrive".into(),
+                    text: progress_text(96, 2294, 376_000_000, 1_752_000_000),
+                    fraction: Some(0.21),
+                    current: vec![Transfer {
+                        kind: ChangeKind::Downloaded,
+                        path: "Personali/2019/contract.zip".into(),
+                        fraction: Some(0.64),
+                    }],
+                });
+                shoot("activity", busy, width);
+                let mut icloud = demo_app(Page::AddAccount);
+                icloud.password_form = Some(PasswordForm {
+                    provider: "mega".into(),
+                    account: None,
+                    user: String::new(),
+                    password: String::new(),
+                    code: String::new(),
+                });
+                shoot("add-account-mega", icloud, width);
+                let mut welcome = demo_app(Page::Overview);
+                if let Some(s) = &mut welcome.settings {
+                    s.accounts.clear();
+                }
+                shoot("welcome", welcome, width);
+            }
+        }
+        i18n::set_thread_language(None);
     }
 }

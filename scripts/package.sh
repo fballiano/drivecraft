@@ -140,6 +140,14 @@ case "$target" in
     <key>LSMinimumSystemVersion</key><string>11.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
+    <!-- The languages of i18n/*.tsv: macOS shows its own panels (the folder picker) in them. -->
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string><string>cs</string><string>da</string><string>de</string><string>es</string>
+        <string>fi</string><string>fr</string><string>it</string><string>nb</string><string>nl</string>
+        <string>pl</string><string>pt-BR</string><string>sv</string><string>tr</string><string>uk</string>
+    </array>
 </dict>
 </plist>
 EOF

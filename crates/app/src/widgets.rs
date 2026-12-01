@@ -332,7 +332,11 @@ pub fn provider_button(ui: &mut Ui, width: f32, label: &str) -> Response {
     let t = Tokens::of(ui);
     let (rect, resp) = ui.allocate_exact_size(vec2(width, 48.0), Sense::click());
     resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Sign in to {label}"))
+        egui::WidgetInfo::labeled(
+            egui::Role::Button,
+            true,
+            drivecraft_core::i18n::tf("Sign in to {provider}", &[("provider", label)]),
+        )
     });
     let p = ui.painter();
     let (fill, border) = if resp.hovered() {
@@ -406,10 +410,12 @@ pub fn account_item(
     if let Some((used, total)) = storage {
         let y = line + 19.0;
         let label = p.layout_no_wrap(
-            format!(
-                "{} of {}",
-                crate::human_bytes(used),
-                crate::human_bytes(total)
+            drivecraft_core::i18n::tf(
+                "{used} of {total}",
+                &[
+                    ("used", &crate::human_bytes(used)),
+                    ("total", &crate::human_bytes(total)),
+                ],
             ),
             regular(11.0),
             t.text_faint,

@@ -1,0 +1,273 @@
+# Türkçe (tr) catalog for DriveCraft.
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+#   context  empty for most rows. `@plural`: the English `one|other`; the translation lists the
+#            plural forms of the language in CLDR order, separated by `|`. `@id language.name`:
+#            the name of the language in itself. `unit`: a size unit, `{n}` is the number.
+#   escapes  \n  \t  \\  inside a column. `{name}` placeholders must appear in both columns (in
+#            any order), and a trailing "…" in one needs one in the other.
+#   A missing row shows in English. Lines that start with # and empty lines are ignored.
+#
+# Write each translation from the plain meaning of the English text. Do not copy the
+# translations of other products.
+
+@id	language.name	Türkçe
+	"{folder}" is now only online.	"{folder}" artık yalnızca çevrimiçi.
+	"{name}" is a new folder on this computer. It does not sync until you select it in Overview.	"{name}" bu bilgisayarda yeni bir klasör. Genel Bakış sayfasında seçene kadar eşitlenmez.
+	"{name}" never synced, so the files in {folder} are not online. DriveCraft keeps the folder. Keep the folder on this computer when you sign out.	"{name}" hesabı hiç eşitlenmedi, bu yüzden {folder} klasöründeki dosyalar çevrimiçi değil. DriveCraft klasörü korur. Oturumu kapatırken "Klasörü bu bilgisayarda tut" seçeneğini seçin.
+	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	{folder} klasörünü başka bir hesap eşitliyor. Her hesabın kendi klasörü olmalı ve bir klasör diğerinin içinde olmamalı.
+	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	{folder} klasörünü başka bir bulut uygulaması eşitliyor. İki uygulama aynı klasörü eşitlememeli. Başka bir klasör seçin veya önce diğer uygulamada oturumu kapatın.
+	A parent folder syncs, so this folder syncs too	Bir üst klasör eşitleniyor, bu yüzden bu klasör de eşitleniyor
+	Account	Hesap
+	Accounts	Hesaplar
+	Accounts on this computer	Bu bilgisayardaki hesaplar
+	Activity	Etkinlik
+	Add account	Hesap ekle
+	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	OneDrive, Dropbox, Box ve diğerleri için açık kaynaklı bir istemci.\nBaşlamak için ilk hesabınızda oturum açın.
+	Answer	Yanıt
+	Answer the question	Soruyu yanıtlayın
+	Appearance	Görünüm
+	Apple ID	Apple Kimliği
+	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple, iPhone, iPad veya Mac aygıtınızda bir kod gösterir. Kodu buraya yazın. Aygıtınız yoksa kodu kısa mesajla almak için sms yazın.
+	Apply	Uygula
+	Cancel	İptal
+	Cannot change the start at login: {error}	Oturum açılınca başlatma ayarı değiştirilemiyor: {error}
+	Cannot connect the account. The server address is not valid.	Hesap bağlanamıyor. Sunucu adresi geçerli değil.
+	Cannot connect the account. This value is not valid: {field}.	Hesap bağlanamıyor. Bu değer geçerli değil: {field}.
+	Cannot connect the account: {error}	Hesap bağlanamıyor: {error}
+	Cannot connect the account: {provider} needs a password.	Hesap bağlanamıyor: {provider} bir parola gerektiriyor.
+	Cannot copy "{file}": {reason}	"{file}" kopyalanamıyor: {reason}
+	Cannot list the folders of "{name}": {error}	"{name}" hesabının klasörleri listelenemiyor: {error}
+	Cannot move {folder} to the Trash. DriveCraft did not sign out	{folder} klasörü Çöp Sepeti'ne taşınamıyor. DriveCraft oturumu kapatmadı
+	Cannot read the storage use: {error}	Depolama kullanımı okunamıyor: {error}
+	cannot read the user of the Nextcloud account	Nextcloud hesabının kullanıcısı okunamıyor
+	cannot read the user of the Nextcloud account (HTTP {status})	Nextcloud hesabının kullanıcısı okunamıyor (HTTP {status})
+	Cannot remove the old session: {error}	Eski oturum kaldırılamıyor: {error}
+	Cannot remove the password from the rclone file: {error}	Parola rclone dosyasından kaldırılamıyor: {error}
+	Cannot remove the rclone remote: {error}	rclone uzak konumu kaldırılamıyor: {error}
+	Cannot remove {folder}: {error}	{folder} kaldırılamıyor: {error}
+	Cannot save the file list: {error}	Dosya listesi kaydedilemiyor: {error}
+	Cannot save the settings: {error}	Ayarlar kaydedilemiyor: {error}
+	Cannot sign in again: {error}	Yeniden oturum açılamıyor: {error}
+	cannot start "{file}"	"{file}" başlatılamıyor
+	Cannot sync "{file}": {error}	"{file}" eşitlenemiyor: {error}
+	Change the appearance	Görünümü değiştir
+	Change…	Değiştir…
+	Check for updates	Güncellemeleri denetle
+	Checking for changes…	Değişiklikler denetleniyor…
+	Choose folders	Klasörleri seç
+	Choose the folders for this computer	Bu bilgisayar için klasörleri seçin
+	Choose the folders for this computer.	Bu bilgisayar için klasörleri seçin.
+	Choose the folders of {name}	{name} hesabının klasörlerini seçin
+	Choose your folders	Klasörlerinizi seçin
+	Cloud providers can block files that they mark as infected with a virus. Turn this on to download them anyway. Scan such files before you open them.	Bulut sağlayıcıları virüslü olarak işaretledikleri dosyaları engelleyebilir. Bu dosyaları yine de indirmek için bu ayarı açın. Bu dosyaları açmadan önce virüs taramasından geçirin.
+	Compares all synced files again. Use this after a sync problem.	Eşitlenen tüm dosyaları yeniden karşılaştırır. Bir eşitleme sorunundan sonra kullanın.
+	Conflict copy (changed on both sides)	Çakışma kopyası (iki tarafta da değişti)
+	Continue	Devam
+	Dark	Koyu
+	Deleted on this computer (deleted online)	Bu bilgisayarda silindi (çevrimiçi silindi)
+	Deleted online (deleted on this computer)	Çevrimiçi silindi (bu bilgisayarda silindi)
+	Do not copy or move files from the folder of that app. DriveCraft downloads your files from the cloud.	Bu uygulamanın klasöründen dosya kopyalamayın veya taşımayın. DriveCraft dosyalarınızı buluttan indirir.
+	Do not sync	Eşitleme
+	Do you use the official app of your cloud?	Bulutunuzun resmi uygulamasını kullanıyor musunuz?
+	Download	İndir
+	Download blocked files	Engellenen dosyaları indir
+	Downloaded	İndirildi
+	Downloading	İndiriliyor
+	Downloads at next sync	İndirilecek
+	DriveCraft cannot start	DriveCraft başlatılamıyor
+	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	Önceki eşitleme bitmeden durduğu için DriveCraft tüm dosyaları yeniden karşılaştırıyor (tam yeniden eşitleme).
+	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	Son eşitleme başarısız olduğu için DriveCraft "{name}" hesabında oturumu kapatmadı. Hesap ve klasörü kalır.
+	DriveCraft does not save your password	DriveCraft parolanızı kaydetmez
+	DriveCraft does not support "{provider}".	DriveCraft "{provider}" sağlayıcısını desteklemiyor.
+	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	DriveCraft artık kendi rclone yapılandırma dosyasına sahip. Şu hesapları bu dosyaya kopyaladı: {accounts}.
+	DriveCraft signs in…	DriveCraft oturum açıyor…
+	DriveCraft starts when you sign in to this computer, so your files stay in sync.	DriveCraft, bu bilgisayarda oturum açtığınızda başlar; böylece dosyalarınız eşitlenmiş kalır.
+	DriveCraft stops syncing this account. You select what happens to the folder.	DriveCraft bu hesabı eşitlemeyi bırakır. Klasöre ne olacağını siz seçersiniz.
+	DriveCraft stops syncing this account. Your files stay in {provider}.	DriveCraft bu hesabı eşitlemeyi bırakır. Dosyalarınız {provider} hizmetinde kalır.
+	DriveCraft syncs "{name}" one last time. Then it signs out and moves the folder to the Trash.	DriveCraft "{name}" hesabını son bir kez eşitler. Sonra oturumu kapatır ve klasörü Çöp Sepeti'ne taşır.
+	DriveCraft syncs one last time, then moves the folder to the Trash. If the sync fails, the account and the folder stay.	DriveCraft son bir kez eşitler, sonra klasörü Çöp Sepeti'ne taşır. Eşitleme başarısız olursa hesap ve klasör kalır.
+	DriveCraft {version} is available	DriveCraft {version} kullanılabilir
+	DriveCraft {version} · bundled rclone {rclone}	DriveCraft {version} · paketteki rclone {rclone}
+	Each account syncs to a folder of its own in ~/DriveCraft.	Her hesap ~/DriveCraft içindeki kendi klasörüne eşitlenir.
+	Email	E-posta
+	Files	Dosyalar
+	File Explorer	Dosya Gezgini
+	Finish the sign-in in your browser…	Oturum açmayı tarayıcınızda tamamlayın…
+	Finish the sign-in that runs now first.	Önce devam eden oturum açmayı tamamlayın.
+	Folder on this computer	Bu bilgisayardaki klasör
+	Folders	Klasörler
+	Follow the system, or select light or dark.	Sistemi izleyin ya da açık veya koyu temayı seçin.
+	Full resync	Tam yeniden eşitleme
+	How often DriveCraft checks each account for changes.	DriveCraft'ın her hesapta değişiklikleri ne sıklıkla denetlediği.
+	iCloud answered with HTTP {status}	iCloud, HTTP {status} ile yanıt verdi
+	iCloud did not report the storage use	iCloud depolama kullanımını bildirmedi
+	iCloud gives "{file}" only as an archive: it is a macOS package, for example a GarageBand or Logic project. DriveCraft skips it. It stays in iCloud.	iCloud, "{file}" öğesini yalnızca arşiv olarak veriyor: bu bir macOS paketi, örneğin bir GarageBand veya Logic projesi. DriveCraft bu öğeyi atlar. Öğe iCloud'da kalır.
+	If you change it, the next sync fills the new folder. The old folder stays as it is.	Klasörü değiştirirseniz sonraki eşitleme yeni klasörü doldurur. Eski klasör olduğu gibi kalır.
+	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	iPhone'unuz web'deki iCloud verilerinize erişim isterse "İzin Ver" seçeneğini bir kez seçin. Sonra bekleyin: Apple'ın yanıtı bir dakika sürebilir.
+	In its settings, sign out, or unlink this computer.	Uygulamanın ayarlarında oturumu kapatın veya bu bilgisayarın bağlantısını kaldırın.
+	Included	Dahil
+	Its first sync starts after you choose the folders for this computer.	İlk eşitlemesi, bu bilgisayar için klasörleri seçtikten sonra başlar.
+	kDrive ID	kDrive ID
+	Keep the folder on this computer	Klasörü bu bilgisayarda tut
+	Keep this folder only on this computer	Bu klasörü yalnızca bu bilgisayarda tut
+	Language	Dil
+	Language of DriveCraft	DriveCraft dili
+	Light	Açık
+	Loading…	Yükleniyor…
+	Location	Konum
+	min	dk
+	Move the folder to the Trash	Klasörü Çöp Sepeti'ne taşı
+	Name	Ad
+	no connection to iCloud	iCloud ile bağlantı yok
+	no connection to the Nextcloud server	Nextcloud sunucusu ile bağlantı yok
+	no connection to {server}	{server} ile bağlantı yok
+	Not now	Şimdi değil
+	Nothing yet.	Henüz bir şey yok.
+	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	DriveCraft, günde bir kez GitHub'a yeni bir sürüm olup olmadığını sorar. Sizinle ilgili hiçbir veri göndermez. Homebrew, Scoop, Flatpak ve AUR, DriveCraft'ı kendileri günceller.
+	Only on this computer. This folder does not sync.	Yalnızca bu bilgisayarda. Bu klasör eşitlenmez.
+	Only online	Yalnızca çevrimiçi
+	Open	Aç
+	Open DriveCraft	DriveCraft'ı aç
+	Open DriveCraft folder	DriveCraft klasörünü aç
+	Open in {app}	{app} ile aç
+	Open the page again	Sayfayı yeniden aç
+	Open the rclone log	rclone günlüğünü aç
+	Overview	Genel Bakış
+	Password	Parola
+	Preparing a full sync…	Tam eşitleme hazırlanıyor…
+	Quit DriveCraft	DriveCraft'tan çık
+	rclone could not finish the sign-in. The details are in {file}.	rclone oturum açmayı tamamlayamadı. Ayrıntılar {file} dosyasında.
+	rclone did not answer in 15 seconds. See {file}	rclone 15 saniye içinde yanıt vermedi. Bakın: {file}
+	rclone did not finish the sign-in.	rclone oturum açmayı tamamlamadı.
+	rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.	rclone durdu ({status}). DriveCraft rclone'u yeniden başlatıyor. Ayrıntılar {file} dosyasında.
+	rclone stopped at start ({status}). See {file}	rclone başlangıçta durdu ({status}). Bakın: {file}
+	rclone uses your password on this computer for the sign-in only. Then DriveCraft deletes it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone parolayı bu bilgisayarda yalnızca oturum açmak için kullanır. Sonra DriveCraft parolayı siler. DriveCraft'ın sunucusu yoktur, bu yüzden DriveCraft'a hiçbir şey gitmez.
+	Reading the storage use…	Depolama kullanımı okunuyor…
+	Recent activity	Son etkinlik
+	Reload the folder list	Klasör listesini yeniden yükle
+	Removed at next sync	Kaldırılacak
+	Rename	Yeniden adlandır
+	Run full resync	Tam yeniden eşitleme yap
+	Select a folder inside your home folder, not {folder}.	Ana klasörünüzün içinde bir klasör seçin, {folder} değil.
+	Select a folder outside the DriveCraft settings folder.	DriveCraft ayarlar klasörünün dışında bir klasör seçin.
+	Select a full folder path.	Tam bir klasör yolu seçin.
+	Select your cloud	Bulutunuzu seçin
+	Server address	Sunucu adresi
+	Settings	Ayarlar
+	Sign in	Oturum aç
+	Sign in again	Yeniden oturum aç
+	Sign in again. The sync waits.	Yeniden oturum açın. Eşitleme bekliyor.
+	Sign in and approve DriveCraft in your browser…	Tarayıcınızda oturum açın ve DriveCraft'a izin verin…
+	Sign in to "{name}" again first: the last sync before the sign-out needs it. Or keep the folder on this computer when you sign out.	Önce "{name}" hesabında yeniden oturum açın: oturumu kapatmadan önceki son eşitleme bunu gerektirir. Ya da oturumu kapatırken klasörü bu bilgisayarda tutun.
+	Sign in to {name} again	{name} hesabında yeniden oturum açın
+	Sign in to {provider}	{provider} ile oturum aç
+	Sign in to {provider} again.	{provider} hesabınızda yeniden oturum açın.
+	Sign in to {provider} in the browser window that opens.	Açılan tarayıcı penceresinde {provider} hesabınızda oturum açın.
+	Sign out	Oturumu kapat
+	Sign out of {name}?	{name} hesabının oturumu kapatılsın mı?
+	Sign out…	Oturumu kapat…
+	Start at login	Oturum açılınca başlat
+	Start sync	Eşitlemeyi başlat
+	Starting…	Başlatılıyor…
+	Storage	Depolama
+	Sync	Eşitle
+	Sync every	Eşitleme aralığı
+	Sync now	Şimdi eşitle
+	Sync problem	Eşitleme sorunu
+	Sync problem in {name}	{name} hesabında eşitleme sorunu
+	Sync to this computer	Bu bilgisayara eşitle
+	Sync {name} to this computer	{name} klasörünü bu bilgisayara eşitle
+	Sync, appearance, and language, for all accounts.	Tüm hesaplar için eşitleme, görünüm ve dil.
+	Synced	Eşitlendi
+	Syncing {name}	{name} hesabı eşitleniyor
+	Syncing {name} now	{name} hesabı şu anda eşitleniyor
+	Syncing · {status}	Eşitleniyor · {status}
+	Syncing…	Eşitleniyor…
+	System	Sistem
+	System ({language})	Sistem ({language})
+	The account "{name}" is connected.	"{name}" hesabı bağlandı.
+	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	"{name}" hesabı DriveCraft'ta kurulu değil. Yeniden oturum açın. Hesabın {folder} klasörü bu bilgisayarda kalır.
+	The address of your Nextcloud, for example cloud.example.com.	Nextcloud sunucunuzun adresi, örneğin cloud.example.com.
+	the bundled rclone is missing. Expected it at {file}	paketteki rclone eksik. Beklenen konum: {file}
+	The default is the language of the system. Messages that DriveCraft showed before do not change.	Varsayılan dil, sistemin dilidir. DriveCraft'ın daha önce gösterdiği iletiler değişmez.
+	The folder of this account is now {folder}.	Bu hesabın klasörü artık {folder}.
+	The installation is not complete. Install DriveCraft again.	Kurulum tamamlanmamış. DriveCraft'ı yeniden kurun.
+	The name in DriveCraft. It does not change the folder.	DriveCraft'taki ad. Klasörü değiştirmez.
+	the Nextcloud server answered with HTTP {status}	Nextcloud sunucusu HTTP {status} ile yanıt verdi
+	the Nextcloud server sent an unexpected answer	Nextcloud sunucusu beklenmeyen bir yanıt gönderdi
+	The number in the address of the kDrive web app, for example 0654321.	kDrive web uygulamasının adresindeki sayı, örneğin 0654321.
+	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	sağlayıcı indirmeyi durdurdu, çünkü hesabınızın aktarım sınırı doldu. Ücretsiz bir MEGA hesabı birkaç saat sonra yeniden aktarım hakkı alır. DriveCraft her eşitlemede yeniden dener ve kaldığı yerden devam eder.
+	the sign-in took too long. Try again.	oturum açma çok uzun sürdü. Yeniden deneyin.
+	The sync failed: {error}	Eşitleme başarısız oldu: {error}
+	The sync is complete. Nothing changed.	Eşitleme tamamlandı. Hiçbir şey değişmedi.
+	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Eşitleme, DriveCraft'ın eşitleyemediği dosyalarda durdu. DriveCraft eşitlemeyi yeniden başlatır ve bu dosyaları atlar.
+	The sync stopped: {reason}	Eşitleme durdu: {reason}
+	Theme	Tema
+	These folders are only on this computer. They go to the Trash too: {folders}.	Bu klasörler yalnızca bu bilgisayarda. Bunlar da Çöp Sepeti'ne gider: {folders}.
+	This account does not exist any more.	Bu hesap artık yok.
+	This account has no folders.	Bu hesapta klasör yok.
+	This account syncs now. Wait until the sync is complete.	Bu hesap şu anda eşitleniyor. Eşitleme tamamlanana kadar bekleyin.
+	This computer has priority	Bu bilgisayar önceliklidir
+	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Yalnızca çevrimiçi olmasını istediğiniz klasörleri kapatın. İlk eşitlemeyi başlatana kadar hiçbir şey indirilmez.
+	Two-factor code (only if your account uses it)	İki aşamalı doğrulama kodu (yalnızca hesabınız kullanıyorsa)
+	Type the code	Kodu yazın
+	Type the password, and this value: {field}.	Parolayı ve şu değeri yazın: {field}.
+	Type your password to sign in to {provider} again.	{provider} hesabınızda yeniden oturum açmak için parolanızı yazın.
+	Uninstall the app.	Uygulamayı kaldırın.
+	Up to date	Güncel
+	Up to date · last sync at {time}	Güncel · son eşitleme {time}
+	Upload this folder and keep it in sync	Bu klasörü karşıya yükle ve eşitlenmiş tut
+	Uploaded	Karşıya yüklendi
+	Uploading	Karşıya yükleniyor
+	Use the email and the password of your MEGA account.	MEGA hesabınızın e-posta adresini ve parolasını kullanın.
+	Use this when DriveCraft cannot connect to {provider}, for example after you changed your password.	DriveCraft {provider} hizmetine bağlanamadığında kullanın, örneğin parolanızı değiştirdikten sonra.
+	Use your normal Apple Account password, not an app-specific password. On your iPhone, turn on Settings > Apple Account > iCloud > Access iCloud Data on the Web.	Uygulamaya özel parola değil, normal Apple Hesabı parolanızı kullanın. iPhone'unuzda Ayarlar > Apple Hesabı > iCloud > iCloud Verilerine Web'de Eriş seçeneğini açın.
+	Uses rclone {version}	rclone {version} kullanır
+	View all	Tümünü gör
+	Wait until the app shows that your files are up to date.	Uygulama dosyalarınızın güncel olduğunu gösterene kadar bekleyin.
+	Wait until the sync is complete, then change the folder.	Eşitleme tamamlanana kadar bekleyin, sonra klasörü değiştirin.
+	Wait until the sync is complete, then sign in again.	Eşitleme tamamlanana kadar bekleyin, sonra yeniden oturum açın.
+	Wait until the sync of this account is complete, then sign out.	Bu hesabın eşitlemesi tamamlanana kadar bekleyin, sonra oturumu kapatın.
+	Waiting for the first sync.	İlk eşitleme bekleniyor.
+	Welcome to DriveCraft	DriveCraft'a hoş geldiniz
+	What DriveCraft did recently.	DriveCraft'ın son yaptıkları.
+	You have version {version}. Download the new version and install it as the first time. Your accounts and settings stay.	Sizdeki sürüm: {version}. Yeni sürümü indirin ve ilk kurulumdaki gibi kurun. Hesaplarınız ve ayarlarınız kalır.
+	You made these folders in {folder}. They do not sync yet. Select "Sync" to upload a folder to {provider}.	Bu klasörleri {folder} içinde siz oluşturdunuz. Henüz eşitlenmiyorlar. Bir klasörü {provider} hizmetine karşıya yüklemek için "Eşitle" düğmesini seçin.
+	You signed in to "{name}" again. The sync continues.	"{name}" hesabında yeniden oturum açtınız. Eşitleme devam ediyor.
+	You signed out of "{name}". Its folder {folder} is in the Trash.	"{name}" hesabında oturumu kapattınız. Hesabın {folder} klasörü Çöp Sepeti'nde.
+	You signed out of "{name}". Its folder {folder} stays on this computer.	"{name}" hesabında oturumu kapattınız. Hesabın {folder} klasörü bu bilgisayarda kalır.
+	You stopped the sign-in.	Oturum açmayı durdurdunuz.
+	Your account is in sync.	Hesabınız eşitlenmiş durumda.
+	Your accounts on this computer.	Bu bilgisayardaki hesaplarınız.
+	{action} · in {folder}	{action} · {folder} klasöründe
+	{action} · in the root	{action} · kök klasörde
+	{action} · {account} · in {folder}	{action} · {account} · {folder} klasöründe
+	{action} · {account} · in the root	{action} · {account} · kök klasörde
+	{folder} and its files stay as they are. They do not sync any more.	{folder} ve dosyaları olduğu gibi kalır. Artık eşitlenmezler.
+	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} başka bir bulut uygulamasına ait (macOS CloudStorage). Başka bir klasör seçin.
+	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} her hesap için bir klasör içerir. Bunun içinde bir klasör seçin, örneğin {example}.
+	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider}, "{file}" dosyasını engelliyor: dosyayı virüslü olarak işaretliyor. DriveCraft bu dosyayı atlar. Engellenen dosyaları indirmek için Ayarlar'da "Engellenen dosyaları indir" seçeneğini açın.
+	{provider} does not report the storage use.	{provider} depolama kullanımını bildirmiyor.
+	{provider} does not use a password.	{provider} parola kullanmıyor.
+	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider}, "{name}" hesabının oturumunu sonlandırdı. Eşitlemeye devam etmek için yeniden oturum açın.
+	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} oturumu sonlandırdı. Yeniden oturum açana kadar DriveCraft bu hesabı eşitlemez.
+	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} oturumu sonlandırdı. Bu hesabın eşitlemesi, yeniden oturum açmanızı bekliyor.
+	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	{provider} değiştirilme zamanlarını saklamaz. Bir dosya bu bilgisayarda ve çevrimiçinde farklı olduğunda bu bilgisayardaki kopya kazanır.
+	{server} is not a Nextcloud server	{server} bir Nextcloud sunucusu değil
+	{server} is not a Nextcloud server (HTTP {status})	{server} bir Nextcloud sunucusu değil (HTTP {status})
+	{used} of {total}	{used} / {total}
+	{used} of {total} used on {provider}.	{provider}: {used} / {total} kullanılıyor.
+heading	Sync	Eşitleme
+@plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} hesap eşitlenmiş durumda.|{n} hesabın tümü eşitlenmiş durumda.
+@plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone 10 dakikada {n} kez durdu ({status}). Güvenlik yazılımı rclone'u durdurabilir. Ayrıntılar {file} dosyasında.|rclone 10 dakikada {n} kez durdu ({status}). Güvenlik yazılımı rclone'u durdurabilir. Ayrıntılar {file} dosyasında.
+@plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Oturum açma {n} dakikada tamamlanmadı. Bir proxy sunucusu veya güvenlik duvarı rclone'u engelleyebilir. Ayrıntılar {file} dosyasında.|Oturum açma {n} dakikada tamamlanmadı. Bir proxy sunucusu veya güvenlik duvarı rclone'u engelleyebilir. Ayrıntılar {file} dosyasında.
+@plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Eşitleme tamamlandı. {n} dosya değişti.|Eşitleme tamamlandı. {n} dosya değişti.
+@plural	{done} of {n} file · {size} of {total}|{done} of {n} files · {size} of {total}	{done}/{n} dosya · {size}/{total}|{done}/{n} dosya · {size}/{total}
+@plural	{n} file is blocked now.|{n} files are blocked now.	Şu anda {n} dosya engelli.|Şu anda {n} dosya engelli.
+@plural	{n} more file changed.|{n} more files changed.	{n} dosya daha değişti.|{n} dosya daha değişti.
+@plural	{n} new folder in {name}|{n} new folders in {name}	{name} hesabında {n} yeni klasör|{name} hesabında {n} yeni klasör
+unit	{n} B	{n} B
+unit	{n} GB	{n} GB
+unit	{n} KB	{n} KB
+unit	{n} MB	{n} MB
+unit	{n} TB	{n} TB

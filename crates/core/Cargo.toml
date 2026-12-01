@@ -19,6 +19,11 @@ md-5 = "0.11"
 getrandom = "0.4"
 # Sign out with "Move the folder to the Trash" (engine.rs, move_to_trash).
 trash = "5.4"
+# The UI text in the language of the user: lookup, CLDR plurals, the system
+# language, and language names (i18n.rs). The Craft apps use the same crate.
+# Its CLDR data fits ICU4X 2.3, so it keeps the icu_* crates at 2.3 (`~2.3`),
+# also for url and idna in Cargo.lock.
+craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "a9949872bd91ecf6bcec4e86339e3f50ad007fb9" }
 
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.100"

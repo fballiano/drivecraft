@@ -1,0 +1,273 @@
+# Dansk (da) catalog for DriveCraft.
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+#   context  empty for most rows. `@plural`: the English `one|other`; the translation lists the
+#            plural forms of the language in CLDR order, separated by `|`. `@id language.name`:
+#            the name of the language in itself. `unit`: a size unit, `{n}` is the number.
+#   escapes  \n  \t  \\  inside a column. `{name}` placeholders must appear in both columns (in
+#            any order), and a trailing "…" in one needs one in the other.
+#   A missing row shows in English. Lines that start with # and empty lines are ignored.
+#
+# Write each translation from the plain meaning of the English text. Do not copy the
+# translations of other products.
+
+@id	language.name	Dansk
+	"{folder}" is now only online.	"{folder}" er nu kun online.
+	"{name}" is a new folder on this computer. It does not sync until you select it in Overview.	"{name}" er en ny mappe på denne computer. Den synkroniseres ikke, før du vælger den i Oversigt.
+	"{name}" never synced, so the files in {folder} are not online. DriveCraft keeps the folder. Keep the folder on this computer when you sign out.	"{name}" blev aldrig synkroniseret, så filerne i {folder} er ikke online. DriveCraft beholder mappen. Behold mappen på denne computer, når du logger ud.
+	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	En anden konto synkroniserer {folder}. Hver konto skal have sin egen mappe, og den ene mappe må ikke ligge i den anden.
+	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	En anden cloudapp synkroniserer {folder}. To apps må ikke synkronisere den samme mappe. Vælg en anden mappe, eller log først ud af den anden app.
+	A parent folder syncs, so this folder syncs too	En overordnet mappe synkroniseres, så denne mappe synkroniseres også
+	Account	Konto
+	Accounts	Konti
+	Accounts on this computer	Konti på denne computer
+	Activity	Aktivitet
+	Add account	Tilføj konto
+	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	En open source-klient til OneDrive, Dropbox, Box og flere.\nLog ind på din første konto for at starte.
+	Answer	Svar
+	Answer the question	Besvar spørgsmålet
+	Appearance	Udseende
+	Apple ID	Apple-id
+	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple viser en kode på din iPhone, iPad eller Mac. Skriv koden her. Hvis du ikke har en enhed, så skriv sms for at få koden i en sms.
+	Apply	Anvend
+	Cancel	Annuller
+	Cannot change the start at login: {error}	Kan ikke ændre start ved login: {error}
+	Cannot connect the account. The server address is not valid.	Kan ikke forbinde kontoen. Serveradressen er ikke gyldig.
+	Cannot connect the account. This value is not valid: {field}.	Kan ikke forbinde kontoen. Denne værdi er ikke gyldig: {field}.
+	Cannot connect the account: {error}	Kan ikke forbinde kontoen: {error}
+	Cannot connect the account: {provider} needs a password.	Kan ikke forbinde kontoen: {provider} kræver en adgangskode.
+	Cannot copy "{file}": {reason}	Kan ikke kopiere "{file}": {reason}
+	Cannot list the folders of "{name}": {error}	Kan ikke vise mapperne i "{name}": {error}
+	Cannot move {folder} to the Trash. DriveCraft did not sign out	Kan ikke flytte {folder} til papirkurven. DriveCraft loggede ikke ud
+	Cannot read the storage use: {error}	Kan ikke læse lagerforbruget: {error}
+	cannot read the user of the Nextcloud account	kan ikke læse brugeren af Nextcloud-kontoen
+	cannot read the user of the Nextcloud account (HTTP {status})	kan ikke læse brugeren af Nextcloud-kontoen (HTTP {status})
+	Cannot remove the old session: {error}	Kan ikke fjerne den gamle session: {error}
+	Cannot remove the password from the rclone file: {error}	Kan ikke fjerne adgangskoden fra rclone-filen: {error}
+	Cannot remove the rclone remote: {error}	Kan ikke fjerne rclone-forbindelsen: {error}
+	Cannot remove {folder}: {error}	Kan ikke fjerne {folder}: {error}
+	Cannot save the file list: {error}	Kan ikke gemme fillisten: {error}
+	Cannot save the settings: {error}	Kan ikke gemme indstillingerne: {error}
+	Cannot sign in again: {error}	Kan ikke logge ind igen: {error}
+	cannot start "{file}"	kan ikke starte "{file}"
+	Cannot sync "{file}": {error}	Kan ikke synkronisere "{file}": {error}
+	Change the appearance	Skift udseendet
+	Change…	Skift…
+	Check for updates	Søg efter opdateringer
+	Checking for changes…	Søger efter ændringer…
+	Choose folders	Vælg mapper
+	Choose the folders for this computer	Vælg mapperne til denne computer
+	Choose the folders for this computer.	Vælg mapperne til denne computer.
+	Choose the folders of {name}	Vælg mapperne i {name}
+	Choose your folders	Vælg dine mapper
+	Cloud providers can block files that they mark as infected with a virus. Turn this on to download them anyway. Scan such files before you open them.	Cloududbydere kan blokere filer, som de markerer som inficeret med virus. Slå dette til for at downloade dem alligevel. Scan sådanne filer, før du åbner dem.
+	Compares all synced files again. Use this after a sync problem.	Sammenligner alle synkroniserede filer igen. Brug dette efter et synkroniseringsproblem.
+	Conflict copy (changed on both sides)	Konfliktkopi (ændret på begge sider)
+	Continue	Fortsæt
+	Dark	Mørkt
+	Deleted on this computer (deleted online)	Slettet på denne computer (slettet online)
+	Deleted online (deleted on this computer)	Slettet online (slettet på denne computer)
+	Do not copy or move files from the folder of that app. DriveCraft downloads your files from the cloud.	Kopier eller flyt ikke filer fra appens mappe. DriveCraft downloader dine filer fra skyen.
+	Do not sync	Synkroniser ikke
+	Do you use the official app of your cloud?	Bruger du den officielle app fra din cloudtjeneste?
+	Download	Download
+	Download blocked files	Download blokerede filer
+	Downloaded	Downloadet
+	Downloading	Downloader
+	Downloads at next sync	Downloades ved næste synk
+	DriveCraft cannot start	DriveCraft kan ikke starte
+	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft sammenligner alle filer igen (fuld resynkronisering), fordi den forrige synkronisering stoppede, før den var færdig.
+	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft loggede ikke ud af "{name}", fordi den sidste synkronisering mislykkedes. Kontoen og dens mappe bliver.
+	DriveCraft does not save your password	DriveCraft gemmer ikke din adgangskode
+	DriveCraft does not support "{provider}".	DriveCraft understøtter ikke "{provider}".
+	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	DriveCraft har nu sin egen rclone-konfigurationsfil. Disse konti er kopieret til den: {accounts}.
+	DriveCraft signs in…	DriveCraft logger ind…
+	DriveCraft starts when you sign in to this computer, so your files stay in sync.	DriveCraft starter, når du logger ind på denne computer, så dine filer forbliver synkroniseret.
+	DriveCraft stops syncing this account. You select what happens to the folder.	DriveCraft stopper synkroniseringen af denne konto. Du vælger, hvad der sker med mappen.
+	DriveCraft stops syncing this account. Your files stay in {provider}.	DriveCraft stopper synkroniseringen af denne konto. Dine filer bliver i {provider}.
+	DriveCraft syncs "{name}" one last time. Then it signs out and moves the folder to the Trash.	DriveCraft synkroniserer "{name}" en sidste gang. Derefter logger den ud og flytter mappen til papirkurven.
+	DriveCraft syncs one last time, then moves the folder to the Trash. If the sync fails, the account and the folder stay.	DriveCraft synkroniserer en sidste gang og flytter derefter mappen til papirkurven. Hvis synkroniseringen mislykkes, bliver kontoen og mappen.
+	DriveCraft {version} is available	DriveCraft {version} er tilgængelig
+	DriveCraft {version} · bundled rclone {rclone}	DriveCraft {version} · medfølgende rclone {rclone}
+	Each account syncs to a folder of its own in ~/DriveCraft.	Hver konto synkroniserer til sin egen mappe i ~/DriveCraft.
+	Email	E-mail
+	Files	Filer
+	File Explorer	Stifinder
+	Finish the sign-in in your browser…	Fuldfør login i din browser…
+	Finish the sign-in that runs now first.	Fuldfør først det login, der kører nu.
+	Folder on this computer	Mappe på denne computer
+	Folders	Mapper
+	Follow the system, or select light or dark.	Følg systemet, eller vælg lyst eller mørkt.
+	Full resync	Fuld resynkronisering
+	How often DriveCraft checks each account for changes.	Hvor ofte DriveCraft tjekker hver konto for ændringer.
+	iCloud answered with HTTP {status}	iCloud svarede med HTTP {status}
+	iCloud did not report the storage use	iCloud oplyste ikke lagerforbruget
+	iCloud gives "{file}" only as an archive: it is a macOS package, for example a GarageBand or Logic project. DriveCraft skips it. It stays in iCloud.	iCloud giver kun "{file}" som et arkiv: det er en macOS-pakke, for eksempel et GarageBand- eller Logic-projekt. DriveCraft springer den over. Den bliver i iCloud.
+	If you change it, the next sync fills the new folder. The old folder stays as it is.	Hvis du ændrer den, fylder den næste synkronisering den nye mappe. Den gamle mappe forbliver, som den er.
+	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Hvis din iPhone beder om adgang til dine iCloud-data på internettet, så vælg "Tillad" én gang. Vent derefter: Apple kan bruge et minut.
+	In its settings, sign out, or unlink this computer.	Log ud i appens indstillinger, eller fjern forbindelsen til denne computer.
+	Included	Inkluderet
+	Its first sync starts after you choose the folders for this computer.	Den første synkronisering starter, når du har valgt mapperne til denne computer.
+	kDrive ID	kDrive-id
+	Keep the folder on this computer	Behold mappen på denne computer
+	Keep this folder only on this computer	Behold kun denne mappe på denne computer
+	Language	Sprog
+	Language of DriveCraft	DriveCrafts sprog
+	Light	Lyst
+	Loading…	Indlæser…
+	Location	Placering
+	min	min
+	Move the folder to the Trash	Flyt mappen til papirkurven
+	Name	Navn
+	no connection to iCloud	ingen forbindelse til iCloud
+	no connection to the Nextcloud server	ingen forbindelse til Nextcloud-serveren
+	no connection to {server}	ingen forbindelse til {server}
+	Not now	Ikke nu
+	Nothing yet.	Intet endnu.
+	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	En gang om dagen spørger DriveCraft GitHub om en ny version. Den sender ingen data om dig. Homebrew, Scoop, Flatpak og AUR opdaterer selv DriveCraft.
+	Only on this computer. This folder does not sync.	Kun på denne computer. Denne mappe synkroniseres ikke.
+	Only online	Kun online
+	Open	Åbn
+	Open DriveCraft	Åbn DriveCraft
+	Open DriveCraft folder	Åbn DriveCraft-mappen
+	Open in {app}	Åbn i {app}
+	Open the page again	Åbn siden igen
+	Open the rclone log	Åbn rclone-loggen
+	Overview	Oversigt
+	Password	Adgangskode
+	Preparing a full sync…	Forbereder en fuld synkronisering…
+	Quit DriveCraft	Afslut DriveCraft
+	rclone could not finish the sign-in. The details are in {file}.	rclone kunne ikke fuldføre login. Detaljerne står i {file}.
+	rclone did not answer in 15 seconds. See {file}	rclone svarede ikke inden for 15 sekunder. Se {file}
+	rclone did not finish the sign-in.	rclone fuldførte ikke login.
+	rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.	rclone stoppede ({status}). DriveCraft starter den igen. Detaljerne står i {file}.
+	rclone stopped at start ({status}). See {file}	rclone stoppede ved start ({status}). Se {file}
+	rclone uses your password on this computer for the sign-in only. Then DriveCraft deletes it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone bruger den kun på denne computer til login. Derefter sletter DriveCraft den. DriveCraft har ingen server, så intet sendes til DriveCraft.
+	Reading the storage use…	Læser lagerforbruget…
+	Recent activity	Seneste aktivitet
+	Reload the folder list	Genindlæs mappelisten
+	Removed at next sync	Fjernes ved næste synk
+	Rename	Omdøb
+	Run full resync	Kør fuld resynkronisering
+	Select a folder inside your home folder, not {folder}.	Vælg en mappe i din hjemmemappe, ikke {folder}.
+	Select a folder outside the DriveCraft settings folder.	Vælg en mappe uden for DriveCrafts indstillingsmappe.
+	Select a full folder path.	Vælg en fuld mappesti.
+	Select your cloud	Vælg din cloudtjeneste
+	Server address	Serveradresse
+	Settings	Indstillinger
+	Sign in	Log ind
+	Sign in again	Log ind igen
+	Sign in again. The sync waits.	Log ind igen. Synkroniseringen venter.
+	Sign in and approve DriveCraft in your browser…	Log ind, og godkend DriveCraft i din browser…
+	Sign in to "{name}" again first: the last sync before the sign-out needs it. Or keep the folder on this computer when you sign out.	Log først ind på "{name}" igen: den sidste synkronisering, før du logger ud, kræver det. Eller behold mappen på denne computer, når du logger ud.
+	Sign in to {name} again	Log ind på {name} igen
+	Sign in to {provider}	Log ind på {provider}
+	Sign in to {provider} again.	Log ind på {provider} igen.
+	Sign in to {provider} in the browser window that opens.	Log ind på {provider} i det browservindue, der åbnes.
+	Sign out	Log ud
+	Sign out of {name}?	Log ud af {name}?
+	Sign out…	Log ud…
+	Start at login	Start ved login
+	Start sync	Start synkronisering
+	Starting…	Starter…
+	Storage	Lager
+	Sync	Synkroniser
+	Sync every	Synkroniser hvert
+	Sync now	Synkroniser nu
+	Sync problem	Synkroniseringsproblem
+	Sync problem in {name}	Synkroniseringsproblem i {name}
+	Sync to this computer	Synkroniser til denne computer
+	Sync {name} to this computer	Synkroniser {name} til denne computer
+	Sync, appearance, and language, for all accounts.	Synkronisering, udseende og sprog for alle konti.
+	Synced	Synkroniseret
+	Syncing {name}	Synkroniserer {name}
+	Syncing {name} now	Synkroniserer {name} nu
+	Syncing · {status}	Synkroniserer · {status}
+	Syncing…	Synkroniserer…
+	System	System
+	System ({language})	System ({language})
+	The account "{name}" is connected.	Kontoen "{name}" er forbundet.
+	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Kontoen "{name}" er ikke konfigureret i DriveCraft. Log ind igen. Dens mappe {folder} bliver på denne computer.
+	The address of your Nextcloud, for example cloud.example.com.	Adressen på din Nextcloud, for eksempel cloud.example.com.
+	the bundled rclone is missing. Expected it at {file}	den medfølgende rclone mangler. Den skulle ligge i {file}
+	The default is the language of the system. Messages that DriveCraft showed before do not change.	Standard er systemets sprog. Meddelelser, som DriveCraft allerede har vist, ændres ikke.
+	The folder of this account is now {folder}.	Kontoens mappe er nu {folder}.
+	The installation is not complete. Install DriveCraft again.	Installationen er ikke fuldstændig. Installer DriveCraft igen.
+	The name in DriveCraft. It does not change the folder.	Navnet i DriveCraft. Det ændrer ikke mappen.
+	the Nextcloud server answered with HTTP {status}	Nextcloud-serveren svarede med HTTP {status}
+	the Nextcloud server sent an unexpected answer	Nextcloud-serveren sendte et uventet svar
+	The number in the address of the kDrive web app, for example 0654321.	Tallet i adressen på kDrive-webappen, for eksempel 0654321.
+	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	udbyderen stoppede downloadet, fordi din kontos overførselsgrænse er brugt op. En gratis MEGA-konto får mere overførsel efter nogle timer. DriveCraft prøver igen ved hver synkronisering og fortsætter, hvor den stoppede.
+	the sign-in took too long. Try again.	login tog for lang tid. Prøv igen.
+	The sync failed: {error}	Synkroniseringen mislykkedes: {error}
+	The sync is complete. Nothing changed.	Synkroniseringen er færdig. Intet blev ændret.
+	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synkroniseringen stoppede ved filer, som DriveCraft ikke kan synkronisere. DriveCraft starter den igen og springer disse filer over.
+	The sync stopped: {reason}	Synkroniseringen stoppede: {reason}
+	Theme	Tema
+	These folders are only on this computer. They go to the Trash too: {folders}.	Disse mapper findes kun på denne computer. De flyttes også til papirkurven: {folders}.
+	This account does not exist any more.	Denne konto findes ikke længere.
+	This account has no folders.	Denne konto har ingen mapper.
+	This account syncs now. Wait until the sync is complete.	Denne konto synkroniserer nu. Vent, til synkroniseringen er færdig.
+	This computer has priority	Denne computer har forrang
+	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Slå de mapper fra, som du kun vil have online. Intet downloades, før du starter den første synkronisering.
+	Two-factor code (only if your account uses it)	Totrinskode (kun hvis din konto bruger det)
+	Type the code	Skriv koden
+	Type the password, and this value: {field}.	Skriv adgangskoden og denne værdi: {field}.
+	Type your password to sign in to {provider} again.	Skriv din adgangskode for at logge ind på {provider} igen.
+	Uninstall the app.	Afinstaller appen.
+	Up to date	Opdateret
+	Up to date · last sync at {time}	Opdateret · sidste synkronisering kl. {time}
+	Upload this folder and keep it in sync	Upload denne mappe, og hold den synkroniseret
+	Uploaded	Uploadet
+	Uploading	Uploader
+	Use the email and the password of your MEGA account.	Brug e-mailen og adgangskoden til din MEGA-konto.
+	Use this when DriveCraft cannot connect to {provider}, for example after you changed your password.	Brug dette, når DriveCraft ikke kan oprette forbindelse til {provider}, for eksempel når du har ændret din adgangskode.
+	Use your normal Apple Account password, not an app-specific password. On your iPhone, turn on Settings > Apple Account > iCloud > Access iCloud Data on the Web.	Brug din normale adgangskode til Apple-kontoen, ikke en appspecifik adgangskode. Slå Indstillinger > Apple-konto > iCloud > Adgang til iCloud-data på internettet til på din iPhone.
+	Uses rclone {version}	Bruger rclone {version}
+	View all	Vis alle
+	Wait until the app shows that your files are up to date.	Vent, til appen viser, at dine filer er opdaterede.
+	Wait until the sync is complete, then change the folder.	Vent, til synkroniseringen er færdig, og skift derefter mappen.
+	Wait until the sync is complete, then sign in again.	Vent, til synkroniseringen er færdig, og log derefter ind igen.
+	Wait until the sync of this account is complete, then sign out.	Vent, til synkroniseringen af denne konto er færdig, og log derefter ud.
+	Waiting for the first sync.	Venter på den første synkronisering.
+	Welcome to DriveCraft	Velkommen til DriveCraft
+	What DriveCraft did recently.	Hvad DriveCraft har lavet for nylig.
+	You have version {version}. Download the new version and install it as the first time. Your accounts and settings stay.	Du har version {version}. Download den nye version, og installer den som første gang. Dine konti og indstillinger bliver.
+	You made these folders in {folder}. They do not sync yet. Select "Sync" to upload a folder to {provider}.	Du har oprettet disse mapper i {folder}. De synkroniseres ikke endnu. Vælg "Synkroniser" for at uploade en mappe til {provider}.
+	You signed in to "{name}" again. The sync continues.	Du loggede ind på "{name}" igen. Synkroniseringen fortsætter.
+	You signed out of "{name}". Its folder {folder} is in the Trash.	Du loggede ud af "{name}". Dens mappe {folder} ligger i papirkurven.
+	You signed out of "{name}". Its folder {folder} stays on this computer.	Du loggede ud af "{name}". Dens mappe {folder} bliver på denne computer.
+	You stopped the sign-in.	Du stoppede login.
+	Your account is in sync.	Din konto er synkroniseret.
+	Your accounts on this computer.	Dine konti på denne computer.
+	{action} · in {folder}	{action} · i {folder}
+	{action} · in the root	{action} · i rodmappen
+	{action} · {account} · in {folder}	{action} · {account} · i {folder}
+	{action} · {account} · in the root	{action} · {account} · i rodmappen
+	{folder} and its files stay as they are. They do not sync any more.	{folder} og dens filer forbliver, som de er. De synkroniseres ikke længere.
+	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} tilhører en anden cloudapp (macOS CloudStorage). Vælg en anden mappe.
+	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} indeholder en mappe for hver konto. Vælg en mappe i den, for eksempel {example}.
+	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blokerer "{file}": filen er markeret som inficeret med virus. DriveCraft springer filen over. Slå "Download blokerede filer" til i Indstillinger for at downloade blokerede filer.
+	{provider} does not report the storage use.	{provider} oplyser ikke lagerforbruget.
+	{provider} does not use a password.	{provider} bruger ikke en adgangskode.
+	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider} afsluttede login for "{name}". Log ind igen for at fortsætte synkroniseringen.
+	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} afsluttede login. DriveCraft synkroniserer ikke denne konto, før du logger ind igen.
+	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} afsluttede login. Synkroniseringen af denne konto venter, til du logger ind igen.
+	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	{provider} gemmer ingen ændringstidspunkter. Når en fil er forskellig på denne computer og online, vinder kopien på denne computer.
+	{server} is not a Nextcloud server	{server} er ikke en Nextcloud-server
+	{server} is not a Nextcloud server (HTTP {status})	{server} er ikke en Nextcloud-server (HTTP {status})
+	{used} of {total}	{used} af {total}
+	{used} of {total} used on {provider}.	{used} af {total} brugt på {provider}.
+heading	Sync	Synkronisering
+@plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} konto er synkroniseret.|Alle {n} konti er synkroniseret.
+@plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone stoppede {n} gang på 10 minutter ({status}). Sikkerhedssoftware kan stoppe den. Detaljerne står i {file}.|rclone stoppede {n} gange på 10 minutter ({status}). Sikkerhedssoftware kan stoppe den. Detaljerne står i {file}.
+@plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Login blev ikke fuldført på {n} minut. En proxyserver eller en firewall kan blokere rclone. Detaljerne står i {file}.|Login blev ikke fuldført på {n} minutter. En proxyserver eller en firewall kan blokere rclone. Detaljerne står i {file}.
+@plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Synkroniseringen er færdig. {n} fil blev ændret.|Synkroniseringen er færdig. {n} filer blev ændret.
+@plural	{done} of {n} file · {size} of {total}|{done} of {n} files · {size} of {total}	{done} af {n} fil · {size} af {total}|{done} af {n} filer · {size} af {total}
+@plural	{n} file is blocked now.|{n} files are blocked now.	{n} fil er blokeret nu.|{n} filer er blokeret nu.
+@plural	{n} more file changed.|{n} more files changed.	{n} fil mere blev ændret.|{n} filer mere blev ændret.
+@plural	{n} new folder in {name}|{n} new folders in {name}	{n} ny mappe i {name}|{n} nye mapper i {name}
+unit	{n} B	{n} B
+unit	{n} GB	{n} GB
+unit	{n} KB	{n} KB
+unit	{n} MB	{n} MB
+unit	{n} TB	{n} TB

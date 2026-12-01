@@ -68,6 +68,7 @@ fn svg_for(state: TrayState) -> &'static str {
 mod imp {
     use super::*;
     use crate::art;
+    use drivecraft_core::i18n::{self, later, t};
     use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
     use tray_icon::{
         Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
@@ -76,7 +77,11 @@ mod imp {
     pub struct Tray {
         icon: TrayIcon,
         status: MenuItem,
+        /// The other items, with their English text, to translate them
+        /// again when the language changes.
+        items: Vec<(MenuItem, &'static str)>,
         shown: Option<(TrayState, String)>,
+        language: i18n::Lang,
     }
 
     fn icon_for(state: TrayState) -> Icon {
@@ -93,20 +98,23 @@ mod imp {
     }
 
     pub fn create(ctx: egui::Context, tx: Sender<TrayAction>) -> Result<Tray, String> {
-        let open = MenuItem::with_id("open", "Open DriveCraft", true, None);
-        let status = MenuItem::with_id("status", "Starting…", false, None);
-        let sync = MenuItem::with_id("sync", "Sync now", true, None);
-        let drive = MenuItem::with_id("drive", "Open DriveCraft folder", true, None);
-        let quit = MenuItem::with_id("quit", "Quit DriveCraft", true, None);
+        let item = |id: &str, english: &'static str| {
+            (MenuItem::with_id(id, t(english), true, None), english)
+        };
+        let open = item("open", later("Open DriveCraft"));
+        let status = MenuItem::with_id("status", t("Starting…"), false, None);
+        let sync = item("sync", later("Sync now"));
+        let drive = item("drive", later("Open DriveCraft folder"));
+        let quit = item("quit", later("Quit DriveCraft"));
         let menu = Menu::new();
         menu.append_items(&[
-            &open,
+            &open.0,
             &PredefinedMenuItem::separator(),
             &status,
-            &sync,
-            &drive,
+            &sync.0,
+            &drive.0,
             &PredefinedMenuItem::separator(),
-            &quit,
+            &quit.0,
         ])
         .map_err(|e| e.to_string())?;
 
@@ -148,12 +156,20 @@ mod imp {
         Ok(Tray {
             icon,
             status,
+            items: vec![open, sync, drive, quit],
             shown: None,
+            language: i18n::language(),
         })
     }
 
     impl Tray {
         pub fn set_state(&mut self, state: TrayState, text: &str) {
+            if self.language != i18n::language() {
+                self.language = i18n::language();
+                for (item, english) in &self.items {
+                    item.set_text(t(english));
+                }
+            }
             if self
                 .shown
                 .as_ref()
@@ -178,6 +194,7 @@ mod imp {
 mod imp {
     use super::*;
     use crate::art;
+    use drivecraft_core::i18n::{self, t};
     use ksni::blocking::{Handle, TrayMethods};
     use ksni::menu::StandardItem;
     use ksni::{Icon, MenuItem, ToolTip};
@@ -185,6 +202,7 @@ mod imp {
     pub struct Tray {
         handle: Handle<Item>,
         shown: Option<(TrayState, String)>,
+        language: i18n::Lang,
     }
 
     /// The data of the tray item. ksni reads it on its own thread.
@@ -260,7 +278,7 @@ mod imp {
                 .into()
             };
             vec![
-                item("Open DriveCraft", TrayAction::Open),
+                item(t("Open DriveCraft"), TrayAction::Open),
                 MenuItem::Separator,
                 StandardItem {
                     label: self.status.clone(),
@@ -268,10 +286,10 @@ mod imp {
                     ..Default::default()
                 }
                 .into(),
-                item("Sync now", TrayAction::SyncNow),
-                item("Open DriveCraft folder", TrayAction::OpenDrive),
+                item(t("Sync now"), TrayAction::SyncNow),
+                item(t("Open DriveCraft folder"), TrayAction::OpenDrive),
                 MenuItem::Separator,
-                item("Quit DriveCraft", TrayAction::Quit),
+                item(t("Quit DriveCraft"), TrayAction::Quit),
             ]
         }
     }
@@ -281,7 +299,7 @@ mod imp {
             tx,
             ctx,
             icon: icon_for(TrayState::Idle),
-            status: "Starting…".into(),
+            status: t("Starting…").into(),
         };
         // A Flatpak cannot own the D-Bus name `org.kde.StatusNotifierItem-*`.
         // Without a StatusNotifierWatcher, spawn returns an error.
@@ -292,11 +310,18 @@ mod imp {
         Ok(Tray {
             handle,
             shown: None,
+            language: i18n::language(),
         })
     }
 
     impl Tray {
         pub fn set_state(&mut self, state: TrayState, text: &str) {
+            // ksni reads the menu again after an update, in the new language.
+            let language = i18n::language();
+            if self.language != language {
+                self.language = language;
+                self.handle.update(|_| {});
+            }
             if self
                 .shown
                 .as_ref()

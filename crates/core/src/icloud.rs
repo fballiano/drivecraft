@@ -11,6 +11,8 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
+use crate::i18n::{t, tf};
+
 const STORAGE_URL: &str = "https://setup.icloud.com/setup/ws/1/storageUsageInfo";
 const WEBSITE: &str = "https://www.icloud.com";
 
@@ -32,13 +34,16 @@ pub fn storage(cookies: &str) -> Result<(u64, u64)> {
         .header("Origin", WEBSITE)
         .header("Referer", &format!("{WEBSITE}/"))
         .call()
-        .context("no connection to iCloud")?;
+        .with_context(|| t("no connection to iCloud"))?;
     let status = resp.status().as_u16();
     if status != 200 {
-        bail!("iCloud answered with HTTP {status}");
+        bail!(tf(
+            "iCloud answered with HTTP {status}",
+            &[("status", &status.to_string())]
+        ));
     }
     let body: Value = resp.body_mut().read_json()?;
-    parse(&body).context("iCloud did not report the storage use")
+    parse(&body).with_context(|| t("iCloud did not report the storage use"))
 }
 
 /// The account ID of Apple, from the cookie `X-APPLE-WEBAUTH-USER`, for

@@ -10,6 +10,9 @@
 //! `computer_wins`: this computer is the master of the account.
 //! Not added: Filen (rclone keeps the password, and the API key comes from
 //! the Filen CLI) and FileLu (no modification times and no hashes).
+//! The labels and hints are English: the UI translates them (`i18n::t`).
+
+use crate::i18n::later;
 
 pub struct Provider {
     /// The ID of the provider in the settings, for example "drive". It is
@@ -161,8 +164,8 @@ pub const PROVIDERS: &[Provider] = &[
         // rclone does not find the drive itself.
         field: Some(Field {
             key: "drive_id",
-            label: "kDrive ID",
-            hint: "The number in the address of the kDrive web app, for example 0654321.",
+            label: later("kDrive ID"),
+            hint: later("The number in the address of the kDrive web app, for example 0654321."),
             check: digits,
         }),
         sign_in: SignIn::Browser,
@@ -200,10 +203,12 @@ pub const PROVIDERS: &[Provider] = &[
         sign_in: SignIn::Password {
             user_key: "apple_id",
             password_key: "password",
-            user_label: "Apple ID",
-            hint: "Use your normal Apple Account password, not an app-specific password. \
-                   On your iPhone, turn on Settings > Apple Account > iCloud > \
-                   Access iCloud Data on the Web.",
+            user_label: later("Apple ID"),
+            hint: later(
+                "Use your normal Apple Account password, not an app-specific password. \
+                 On your iPhone, turn on Settings > Apple Account > iCloud > \
+                 Access iCloud Data on the Web.",
+            ),
             code: None,
             session_keys: &[],
         },
@@ -219,9 +224,12 @@ pub const PROVIDERS: &[Provider] = &[
         sign_in: SignIn::Password {
             user_key: "user",
             password_key: "pass",
-            user_label: "Email",
-            hint: "Use the email and the password of your MEGA account.",
-            code: Some(("2fa", "Two-factor code (only if your account uses it)")),
+            user_label: later("Email"),
+            hint: later("Use the email and the password of your MEGA account."),
+            code: Some((
+                "2fa",
+                later("Two-factor code (only if your account uses it)"),
+            )),
             session_keys: &["session_id", "master_key"],
         },
         // rclone cannot set modification times on MEGA.
@@ -237,8 +245,8 @@ pub const PROVIDERS: &[Provider] = &[
         available: true,
         field: Some(Field {
             key: "url",
-            label: "Server address",
-            hint: "The address of your Nextcloud, for example cloud.example.com.",
+            label: later("Server address"),
+            hint: later("The address of your Nextcloud, for example cloud.example.com."),
             check: nextcloud_server,
         }),
         sign_in: SignIn::LoginFlow,

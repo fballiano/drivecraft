@@ -1,0 +1,273 @@
+# Italiano (it) catalog for DriveCraft.
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+#   context  empty for most rows. `@plural`: the English `one|other`; the translation lists the
+#            plural forms of the language in CLDR order, separated by `|`. `@id language.name`:
+#            the name of the language in itself. `unit`: a size unit, `{n}` is the number.
+#   escapes  \n  \t  \\  inside a column. `{name}` placeholders must appear in both columns (in
+#            any order), and a trailing "…" in one needs one in the other.
+#   A missing row shows in English. Lines that start with # and empty lines are ignored.
+#
+# Write each translation from the plain meaning of the English text. Do not copy the
+# translations of other products.
+
+@id	language.name	Italiano
+	"{folder}" is now only online.	"{folder}" ora è solo online.
+	"{name}" is a new folder on this computer. It does not sync until you select it in Overview.	"{name}" è una nuova cartella su questo computer. Non si sincronizza finché non la selezioni in Panoramica.
+	"{name}" never synced, so the files in {folder} are not online. DriveCraft keeps the folder. Keep the folder on this computer when you sign out.	"{name}" non si è mai sincronizzato, quindi i file in {folder} non sono online. DriveCraft mantiene la cartella. Quando esci, scegli "Mantieni la cartella su questo computer".
+	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Un altro account sincronizza {folder}. Ogni account ha bisogno di una cartella propria, e una cartella non deve trovarsi dentro l'altra.
+	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Un'altra app cloud sincronizza {folder}. Due app non devono sincronizzare la stessa cartella. Seleziona un'altra cartella, oppure esci prima dall'altra app.
+	A parent folder syncs, so this folder syncs too	Una cartella superiore si sincronizza, quindi anche questa cartella si sincronizza
+	Account	Account
+	Accounts	Account
+	Accounts on this computer	Account su questo computer
+	Activity	Attività
+	Add account	Aggiungi account
+	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Un client open source per OneDrive, Dropbox, Box e altri.\nAccedi al tuo primo account per iniziare.
+	Answer	Risposta
+	Answer the question	Rispondi alla domanda
+	Appearance	Aspetto
+	Apple ID	ID Apple
+	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple mostra un codice su iPhone, iPad o Mac. Inserisci qui il codice. Se non hai un dispositivo, scrivi sms per ricevere il codice con un SMS.
+	Apply	Applica
+	Cancel	Annulla
+	Cannot change the start at login: {error}	Impossibile modificare l'avvio all'accesso: {error}
+	Cannot connect the account. The server address is not valid.	Impossibile collegare l'account. L'indirizzo del server non è valido.
+	Cannot connect the account. This value is not valid: {field}.	Impossibile collegare l'account. Questo valore non è valido: {field}.
+	Cannot connect the account: {error}	Impossibile collegare l'account: {error}
+	Cannot connect the account: {provider} needs a password.	Impossibile collegare l'account: {provider} richiede una password.
+	Cannot copy "{file}": {reason}	Impossibile copiare "{file}": {reason}
+	Cannot list the folders of "{name}": {error}	Impossibile elencare le cartelle di "{name}": {error}
+	Cannot move {folder} to the Trash. DriveCraft did not sign out	Impossibile spostare {folder} nel Cestino. DriveCraft non è uscito dall'account
+	Cannot read the storage use: {error}	Impossibile leggere lo spazio usato: {error}
+	cannot read the user of the Nextcloud account	impossibile leggere l'utente dell'account Nextcloud
+	cannot read the user of the Nextcloud account (HTTP {status})	impossibile leggere l'utente dell'account Nextcloud (HTTP {status})
+	Cannot remove the old session: {error}	Impossibile rimuovere la vecchia sessione: {error}
+	Cannot remove the password from the rclone file: {error}	Impossibile rimuovere la password dal file di rclone: {error}
+	Cannot remove the rclone remote: {error}	Impossibile rimuovere il remote di rclone: {error}
+	Cannot remove {folder}: {error}	Impossibile rimuovere {folder}: {error}
+	Cannot save the file list: {error}	Impossibile salvare l'elenco dei file: {error}
+	Cannot save the settings: {error}	Impossibile salvare le impostazioni: {error}
+	Cannot sign in again: {error}	Impossibile accedere di nuovo: {error}
+	cannot start "{file}"	impossibile avviare "{file}"
+	Cannot sync "{file}": {error}	Impossibile sincronizzare "{file}": {error}
+	Change the appearance	Cambia l'aspetto
+	Change…	Cambia…
+	Check for updates	Controlla aggiornamenti
+	Checking for changes…	Controllo delle modifiche…
+	Choose folders	Scegli cartelle
+	Choose the folders for this computer	Scegli le cartelle per questo computer
+	Choose the folders for this computer.	Scegli le cartelle per questo computer.
+	Choose the folders of {name}	Scegli le cartelle di {name}
+	Choose your folders	Scegli le tue cartelle
+	Cloud providers can block files that they mark as infected with a virus. Turn this on to download them anyway. Scan such files before you open them.	I servizi cloud possono bloccare i file che segnano come infetti da virus. Attiva questa opzione per scaricarli comunque. Controlla questi file con un antivirus prima di aprirli.
+	Compares all synced files again. Use this after a sync problem.	Confronta di nuovo tutti i file sincronizzati. Usala dopo un problema di sincronizzazione.
+	Conflict copy (changed on both sides)	Copia in conflitto (modificata da entrambe le parti)
+	Continue	Continua
+	Dark	Scuro
+	Deleted on this computer (deleted online)	Eliminato su questo computer (eliminato online)
+	Deleted online (deleted on this computer)	Eliminato online (eliminato su questo computer)
+	Do not copy or move files from the folder of that app. DriveCraft downloads your files from the cloud.	Non copiare né spostare file dalla cartella di quell'app. DriveCraft scarica i tuoi file dal cloud.
+	Do not sync	Non sincronizzare
+	Do you use the official app of your cloud?	Usi l'app ufficiale del tuo cloud?
+	Download	Scarica
+	Download blocked files	Scarica i file bloccati
+	Downloaded	Scaricato
+	Downloading	Download in corso
+	Downloads at next sync	Da scaricare
+	DriveCraft cannot start	DriveCraft non può avviarsi
+	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft confronta di nuovo tutti i file (risincronizzazione completa), perché la sincronizzazione precedente si è interrotta prima della fine.
+	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft non è uscito da "{name}", perché l'ultima sincronizzazione non è riuscita. L'account e la sua cartella restano.
+	DriveCraft does not save your password	DriveCraft non salva la tua password
+	DriveCraft does not support "{provider}".	DriveCraft non supporta "{provider}".
+	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	Ora DriveCraft ha un proprio file di configurazione di rclone. Vi ha copiato questi account: {accounts}.
+	DriveCraft signs in…	DriveCraft esegue l'accesso…
+	DriveCraft starts when you sign in to this computer, so your files stay in sync.	DriveCraft si avvia quando accedi a questo computer, così i tuoi file restano sincronizzati.
+	DriveCraft stops syncing this account. You select what happens to the folder.	DriveCraft smette di sincronizzare questo account. Scegli tu cosa succede alla cartella.
+	DriveCraft stops syncing this account. Your files stay in {provider}.	DriveCraft smette di sincronizzare questo account. I tuoi file restano su {provider}.
+	DriveCraft syncs "{name}" one last time. Then it signs out and moves the folder to the Trash.	DriveCraft sincronizza "{name}" un'ultima volta. Poi esce dall'account e sposta la cartella nel Cestino.
+	DriveCraft syncs one last time, then moves the folder to the Trash. If the sync fails, the account and the folder stay.	DriveCraft sincronizza un'ultima volta, poi sposta la cartella nel Cestino. Se la sincronizzazione non riesce, l'account e la cartella restano.
+	DriveCraft {version} is available	DriveCraft {version} è disponibile
+	DriveCraft {version} · bundled rclone {rclone}	DriveCraft {version} · rclone incluso {rclone}
+	Each account syncs to a folder of its own in ~/DriveCraft.	Ogni account si sincronizza in una cartella propria dentro ~/DriveCraft.
+	Email	Email
+	Files	File
+	File Explorer	Esplora file
+	Finish the sign-in in your browser…	Completa l'accesso nel browser…
+	Finish the sign-in that runs now first.	Prima completa l'accesso in corso.
+	Folder on this computer	Cartella su questo computer
+	Folders	Cartelle
+	Follow the system, or select light or dark.	Segui il sistema, oppure scegli chiaro o scuro.
+	Full resync	Risincronizzazione completa
+	How often DriveCraft checks each account for changes.	Ogni quanto DriveCraft controlla le modifiche di ciascun account.
+	iCloud answered with HTTP {status}	iCloud ha risposto con HTTP {status}
+	iCloud did not report the storage use	iCloud non ha indicato lo spazio usato
+	iCloud gives "{file}" only as an archive: it is a macOS package, for example a GarageBand or Logic project. DriveCraft skips it. It stays in iCloud.	iCloud fornisce "{file}" solo come archivio: è un pacchetto macOS, per esempio un progetto GarageBand o Logic. DriveCraft lo salta. Resta su iCloud.
+	If you change it, the next sync fills the new folder. The old folder stays as it is.	Se la cambi, la prossima sincronizzazione riempie la nuova cartella. La vecchia cartella resta com'è.
+	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Se iPhone chiede l'accesso ai tuoi dati di iCloud sul web, tocca "Consenti" una volta. Poi attendi: Apple può impiegare un minuto.
+	In its settings, sign out, or unlink this computer.	Nelle sue impostazioni, esci dall'account o scollega questo computer.
+	Included	Inclusa
+	Its first sync starts after you choose the folders for this computer.	La sua prima sincronizzazione inizia dopo che hai scelto le cartelle per questo computer.
+	kDrive ID	ID kDrive
+	Keep the folder on this computer	Mantieni la cartella su questo computer
+	Keep this folder only on this computer	Mantieni questa cartella solo su questo computer
+	Language	Lingua
+	Language of DriveCraft	Lingua di DriveCraft
+	Light	Chiaro
+	Loading…	Caricamento…
+	Location	Posizione
+	min	min
+	Move the folder to the Trash	Sposta la cartella nel Cestino
+	Name	Nome
+	no connection to iCloud	nessuna connessione a iCloud
+	no connection to the Nextcloud server	nessuna connessione al server Nextcloud
+	no connection to {server}	nessuna connessione a {server}
+	Not now	Non ora
+	Nothing yet.	Ancora niente.
+	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Una volta al giorno, DriveCraft chiede a GitHub se c'è una nuova versione. Non invia nessun dato su di te. Homebrew, Scoop, Flatpak e AUR aggiornano DriveCraft da soli.
+	Only on this computer. This folder does not sync.	Solo su questo computer. Questa cartella non si sincronizza.
+	Only online	Solo online
+	Open	Apri
+	Open DriveCraft	Apri DriveCraft
+	Open DriveCraft folder	Apri la cartella DriveCraft
+	Open in {app}	Apri in {app}
+	Open the page again	Riapri la pagina
+	Open the rclone log	Apri il log di rclone
+	Overview	Panoramica
+	Password	Password
+	Preparing a full sync…	Preparazione di una sincronizzazione completa…
+	Quit DriveCraft	Esci da DriveCraft
+	rclone could not finish the sign-in. The details are in {file}.	rclone non è riuscito a completare l'accesso. I dettagli sono in {file}.
+	rclone did not answer in 15 seconds. See {file}	rclone non ha risposto in 15 secondi. Vedi {file}
+	rclone did not finish the sign-in.	rclone non ha completato l'accesso.
+	rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.	rclone si è fermato ({status}). DriveCraft lo riavvia. I dettagli sono in {file}.
+	rclone stopped at start ({status}). See {file}	rclone si è fermato all'avvio ({status}). Vedi {file}
+	rclone uses your password on this computer for the sign-in only. Then DriveCraft deletes it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone la usa su questo computer solo per l'accesso. Poi DriveCraft la elimina. DriveCraft non ha un server, quindi niente arriva a DriveCraft.
+	Reading the storage use…	Lettura dello spazio usato…
+	Recent activity	Attività recente
+	Reload the folder list	Ricarica l'elenco delle cartelle
+	Removed at next sync	Da rimuovere
+	Rename	Rinomina
+	Run full resync	Esegui risincronizzazione completa
+	Select a folder inside your home folder, not {folder}.	Seleziona una cartella dentro la tua cartella home, non {folder}.
+	Select a folder outside the DriveCraft settings folder.	Seleziona una cartella fuori dalla cartella delle impostazioni di DriveCraft.
+	Select a full folder path.	Seleziona il percorso completo di una cartella.
+	Select your cloud	Seleziona il tuo cloud
+	Server address	Indirizzo del server
+	Settings	Impostazioni
+	Sign in	Accedi
+	Sign in again	Accedi di nuovo
+	Sign in again. The sync waits.	Accedi di nuovo. La sincronizzazione attende.
+	Sign in and approve DriveCraft in your browser…	Accedi e autorizza DriveCraft nel browser…
+	Sign in to "{name}" again first: the last sync before the sign-out needs it. Or keep the folder on this computer when you sign out.	Prima accedi di nuovo a "{name}": serve per l'ultima sincronizzazione prima dell'uscita. Oppure, quando esci, scegli "Mantieni la cartella su questo computer".
+	Sign in to {name} again	Accedi di nuovo a {name}
+	Sign in to {provider}	Accedi a {provider}
+	Sign in to {provider} again.	Accedi di nuovo a {provider}.
+	Sign in to {provider} in the browser window that opens.	Accedi a {provider} nella finestra del browser che si apre.
+	Sign out	Esci
+	Sign out of {name}?	Uscire da {name}?
+	Sign out…	Esci…
+	Start at login	Avvia all'accesso
+	Start sync	Avvia sincronizzazione
+	Starting…	Avvio…
+	Storage	Spazio
+	Sync	Sincronizza
+	Sync every	Sincronizza ogni
+	Sync now	Sincronizza ora
+	Sync problem	Problema di sincronizzazione
+	Sync problem in {name}	Problema di sincronizzazione in {name}
+	Sync to this computer	Sincronizza su questo computer
+	Sync {name} to this computer	Sincronizza {name} su questo computer
+	Sync, appearance, and language, for all accounts.	Sincronizzazione, aspetto e lingua, per tutti gli account.
+	Synced	Sincronizzata
+	Syncing {name}	Sincronizzazione di {name}
+	Syncing {name} now	Sincronizzazione di {name} in corso
+	Syncing · {status}	Sincronizzazione · {status}
+	Syncing…	Sincronizzazione…
+	System	Sistema
+	System ({language})	Sistema ({language})
+	The account "{name}" is connected.	L'account "{name}" è collegato.
+	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	L'account "{name}" non è configurato in DriveCraft. Accedi di nuovo. La sua cartella {folder} resta su questo computer.
+	The address of your Nextcloud, for example cloud.example.com.	L'indirizzo del tuo Nextcloud, per esempio cloud.example.com.
+	the bundled rclone is missing. Expected it at {file}	rclone incluso non trovato. Era previsto in {file}
+	The default is the language of the system. Messages that DriveCraft showed before do not change.	Il valore predefinito è la lingua del sistema. I messaggi che DriveCraft ha già mostrato non cambiano.
+	The folder of this account is now {folder}.	Ora la cartella di questo account è {folder}.
+	The installation is not complete. Install DriveCraft again.	L'installazione non è completa. Installa di nuovo DriveCraft.
+	The name in DriveCraft. It does not change the folder.	Il nome in DriveCraft. Non cambia la cartella.
+	the Nextcloud server answered with HTTP {status}	il server Nextcloud ha risposto con HTTP {status}
+	the Nextcloud server sent an unexpected answer	il server Nextcloud ha inviato una risposta inattesa
+	The number in the address of the kDrive web app, for example 0654321.	Il numero nell'indirizzo dell'app web di kDrive, per esempio 0654321.
+	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	il servizio ha fermato il download, perché il limite di trasferimento del tuo account è esaurito. Un account MEGA gratuito riceve altro trasferimento dopo alcune ore. DriveCraft riprova a ogni sincronizzazione e continua da dove si è fermato.
+	the sign-in took too long. Try again.	l'accesso ha richiesto troppo tempo. Riprova.
+	The sync failed: {error}	La sincronizzazione non è riuscita: {error}
+	The sync is complete. Nothing changed.	La sincronizzazione è completa. Non è cambiato niente.
+	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	La sincronizzazione si è fermata su file che DriveCraft non può sincronizzare. DriveCraft la riavvia e salta questi file.
+	The sync stopped: {reason}	La sincronizzazione si è fermata: {reason}
+	Theme	Tema
+	These folders are only on this computer. They go to the Trash too: {folders}.	Queste cartelle sono solo su questo computer. Anche loro vanno nel Cestino: {folders}.
+	This account does not exist any more.	Questo account non esiste più.
+	This account has no folders.	Questo account non ha cartelle.
+	This account syncs now. Wait until the sync is complete.	Questo account si sta sincronizzando. Attendi che la sincronizzazione sia completa.
+	This computer has priority	Questo computer ha la priorità
+	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Disattiva le cartelle che vuoi solo online. Non si scarica niente finché non avvii la prima sincronizzazione.
+	Two-factor code (only if your account uses it)	Codice a due fattori (solo se il tuo account lo usa)
+	Type the code	Inserisci il codice
+	Type the password, and this value: {field}.	Inserisci la password e questo valore: {field}.
+	Type your password to sign in to {provider} again.	Inserisci la password per accedere di nuovo a {provider}.
+	Uninstall the app.	Disinstalla l'app.
+	Up to date	Aggiornato
+	Up to date · last sync at {time}	Aggiornato · ultima sincronizzazione alle {time}
+	Upload this folder and keep it in sync	Carica questa cartella e mantienila sincronizzata
+	Uploaded	Caricato
+	Uploading	Caricamento in corso
+	Use the email and the password of your MEGA account.	Usa l'email e la password del tuo account MEGA.
+	Use this when DriveCraft cannot connect to {provider}, for example after you changed your password.	Usala quando DriveCraft non riesce a collegarsi a {provider}, per esempio dopo che hai cambiato la password.
+	Use your normal Apple Account password, not an app-specific password. On your iPhone, turn on Settings > Apple Account > iCloud > Access iCloud Data on the Web.	Usa la normale password dell'Account Apple, non una password specifica per le app. Su iPhone, attiva Impostazioni > Account Apple > iCloud > Accedi ai dati di iCloud sul web.
+	Uses rclone {version}	Usa rclone {version}
+	View all	Vedi tutto
+	Wait until the app shows that your files are up to date.	Attendi che l'app mostri che i tuoi file sono aggiornati.
+	Wait until the sync is complete, then change the folder.	Attendi che la sincronizzazione sia completa, poi cambia la cartella.
+	Wait until the sync is complete, then sign in again.	Attendi che la sincronizzazione sia completa, poi accedi di nuovo.
+	Wait until the sync of this account is complete, then sign out.	Attendi che la sincronizzazione di questo account sia completa, poi esci.
+	Waiting for the first sync.	In attesa della prima sincronizzazione.
+	Welcome to DriveCraft	Ti diamo il benvenuto in DriveCraft
+	What DriveCraft did recently.	Cosa ha fatto DriveCraft di recente.
+	You have version {version}. Download the new version and install it as the first time. Your accounts and settings stay.	Hai la versione {version}. Scarica la nuova versione e installala come la prima volta. I tuoi account e le impostazioni restano.
+	You made these folders in {folder}. They do not sync yet. Select "Sync" to upload a folder to {provider}.	Hai creato queste cartelle in {folder}. Non si sincronizzano ancora. Seleziona "Sincronizza" per caricare una cartella su {provider}.
+	You signed in to "{name}" again. The sync continues.	Accesso a "{name}" eseguito di nuovo. La sincronizzazione continua.
+	You signed out of "{name}". Its folder {folder} is in the Trash.	Uscita da "{name}" completata. La sua cartella {folder} è nel Cestino.
+	You signed out of "{name}". Its folder {folder} stays on this computer.	Uscita da "{name}" completata. La sua cartella {folder} resta su questo computer.
+	You stopped the sign-in.	Hai interrotto l'accesso.
+	Your account is in sync.	Il tuo account è sincronizzato.
+	Your accounts on this computer.	I tuoi account su questo computer.
+	{action} · in {folder}	{action} · in {folder}
+	{action} · in the root	{action} · nella cartella principale
+	{action} · {account} · in {folder}	{action} · {account} · in {folder}
+	{action} · {account} · in the root	{action} · {account} · nella cartella principale
+	{folder} and its files stay as they are. They do not sync any more.	{folder} e i suoi file restano come sono. Non si sincronizzano più.
+	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} appartiene a un'altra app cloud (macOS CloudStorage). Seleziona un'altra cartella.
+	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} contiene una cartella per ogni account. Seleziona una cartella al suo interno, per esempio {example}.
+	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blocca "{file}": segna il file come infetto da virus. DriveCraft salta questo file. Per scaricare i file bloccati, attiva "Scarica i file bloccati" in Impostazioni.
+	{provider} does not report the storage use.	{provider} non indica lo spazio usato.
+	{provider} does not use a password.	{provider} non usa una password.
+	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider} ha chiuso l'accesso di "{name}". Accedi di nuovo per continuare la sincronizzazione.
+	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} ha chiuso l'accesso. DriveCraft non sincronizza questo account finché non accedi di nuovo.
+	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} ha chiuso l'accesso. La sincronizzazione di questo account attende finché non accedi di nuovo.
+	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	{provider} non conserva le date di modifica. Quando un file è diverso su questo computer e online, vince la copia su questo computer.
+	{server} is not a Nextcloud server	{server} non è un server Nextcloud
+	{server} is not a Nextcloud server (HTTP {status})	{server} non è un server Nextcloud (HTTP {status})
+	{used} of {total}	{used} di {total}
+	{used} of {total} used on {provider}.	{used} usati di {total} su {provider}.
+heading	Sync	Sincronizzazione
+@plural	All {n} account is in sync.|All {n} accounts are in sync.	L'account ({n}) è sincronizzato.|Tutti i {n} account sono sincronizzati.
+@plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone si è fermato {n} volta in 10 minuti ({status}). Un software di sicurezza può fermarlo. I dettagli sono in {file}.|rclone si è fermato {n} volte in 10 minuti ({status}). Un software di sicurezza può fermarlo. I dettagli sono in {file}.
+@plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	L'accesso non si è completato in {n} minuto. Un server proxy o un firewall può bloccare rclone. I dettagli sono in {file}.|L'accesso non si è completato in {n} minuti. Un server proxy o un firewall può bloccare rclone. I dettagli sono in {file}.
+@plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	La sincronizzazione è completa. {n} file modificato.|La sincronizzazione è completa. {n} file modificati.
+@plural	{done} of {n} file · {size} of {total}|{done} of {n} files · {size} of {total}	{done} di {n} file · {size} di {total}|{done} di {n} file · {size} di {total}
+@plural	{n} file is blocked now.|{n} files are blocked now.	Ora {n} file è bloccato.|Ora {n} file sono bloccati.
+@plural	{n} more file changed.|{n} more files changed.	{n} altro file modificato.|{n} altri file modificati.
+@plural	{n} new folder in {name}|{n} new folders in {name}	{n} nuova cartella in {name}|{n} nuove cartelle in {name}
+unit	{n} B	{n} B
+unit	{n} GB	{n} GB
+unit	{n} KB	{n} KB
+unit	{n} MB	{n} MB
+unit	{n} TB	{n} TB

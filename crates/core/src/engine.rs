@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
+use crate::i18n::{later, t, tf, tn, tnf};
+
 use crate::nextcloud::Login;
 use crate::providers::{SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
@@ -437,10 +439,10 @@ impl Engine {
         if !copied.is_empty() {
             emit.send(Event::Log {
                 account: None,
-                text: format!(
+                text: tf(
                     "DriveCraft now has its own rclone configuration file. \
-                     It copied these accounts into it: {}.",
-                    copied.join(", ")
+                     It copied these accounts into it: {accounts}.",
+                    &[("accounts", &copied.join(", "))],
                 ),
             });
         }
@@ -482,11 +484,13 @@ impl Engine {
             for a in missing {
                 self.error(
                     None,
-                    format!(
-                        "The account \"{}\" is not set up in DriveCraft. Sign in again. \
-                         Its folder {} stays on this computer.",
-                        a.name,
-                        a.local_dir.display()
+                    tf(
+                        "The account \"{name}\" is not set up in DriveCraft. Sign in again. \
+                         Its folder {folder} stays on this computer.",
+                        &[
+                            ("name", &a.name),
+                            ("folder", &a.local_dir.display().to_string()),
+                        ],
                     ),
                 );
                 self.settings.accounts.retain(|x| x.id != a.id);
@@ -620,13 +624,22 @@ impl Engine {
 
     fn connect_account(&mut self, provider: String, value: Option<String>) {
         let Some(p) = crate::providers::provider(&provider).filter(|p| p.available) else {
-            self.error(None, format!("DriveCraft does not support \"{provider}\"."));
+            self.error(
+                None,
+                tf(
+                    "DriveCraft does not support \"{provider}\".",
+                    &[("provider", &provider)],
+                ),
+            );
             return;
         };
         if !matches!(p.sign_in, SignIn::Browser | SignIn::LoginFlow) {
             self.error(
                 None,
-                format!("Cannot connect the account: {} needs a password.", p.label),
+                tf(
+                    "Cannot connect the account: {provider} needs a password.",
+                    &[("provider", p.label)],
+                ),
             );
             return;
         }
@@ -645,9 +658,9 @@ impl Engine {
             let Some(v) = value.as_deref().and_then(|v| field.accept(v)) else {
                 self.error(
                     None,
-                    format!(
-                        "Cannot connect the account: the {} is not valid.",
-                        field.label
+                    tf(
+                        "Cannot connect the account. This value is not valid: {field}.",
+                        &[("field", t(field.label))],
                     ),
                 );
                 return;
@@ -672,7 +685,7 @@ impl Engine {
                 Some(server) => self.login_flow(run, server),
                 None => self.error(
                     None,
-                    "Cannot connect the account: the server address is not valid.".into(),
+                    t("Cannot connect the account. The server address is not valid.").into(),
                 ),
             }
             return;
@@ -696,7 +709,7 @@ impl Engine {
     /// True, with an error message, while a different sign-in runs.
     fn sign_in_runs(&mut self) -> bool {
         if self.signing_in.is_some() {
-            self.error(None, "Finish the sign-in that runs now first.".into());
+            self.error(None, t("Finish the sign-in that runs now first.").into());
         }
         self.signing_in.is_some()
     }
@@ -714,9 +727,9 @@ impl Engine {
         let backend = crate::providers::provider(&run.provider).map_or("", |p| p.backend);
         self.log(
             run.account().as_deref(),
-            format!(
-                "Sign in to {} in the browser window that opens.",
-                provider_label(&run.provider)
+            tf(
+                "Sign in to {provider} in the browser window that opens.",
+                &[("provider", provider_label(&run.provider))],
             ),
         );
         let mut args: Vec<String> = match options {
@@ -771,7 +784,10 @@ impl Engine {
         if !matches!(p.sign_in, SignIn::Browser | SignIn::LoginFlow) {
             self.error(
                 Some(id),
-                format!("Type your password to sign in to {} again.", p.label),
+                tf(
+                    "Type your password to sign in to {provider} again.",
+                    &[("provider", p.label)],
+                ),
             );
             return;
         }
@@ -822,9 +838,9 @@ impl Engine {
         }));
         self.log(
             run.account().as_deref(),
-            format!(
-                "Sign in to {} in the browser window that opens.",
-                provider_label(&run.provider)
+            tf(
+                "Sign in to {provider} in the browser window that opens.",
+                &[("provider", provider_label(&run.provider))],
             ),
         );
         self.signing_in = Some(run);
@@ -908,7 +924,13 @@ impl Engine {
         let Some(p) =
             crate::providers::provider(&provider).filter(|p| p.available || account.is_some())
         else {
-            self.error(None, format!("DriveCraft does not support \"{provider}\"."));
+            self.error(
+                None,
+                tf(
+                    "DriveCraft does not support \"{provider}\".",
+                    &[("provider", &provider)],
+                ),
+            );
             return;
         };
         let SignIn::Password {
@@ -920,7 +942,13 @@ impl Engine {
             ..
         } = p.sign_in
         else {
-            self.error(None, format!("{} does not use a password.", p.label));
+            self.error(
+                None,
+                tf(
+                    "{provider} does not use a password.",
+                    &[("provider", p.label)],
+                ),
+            );
             return;
         };
         if account
@@ -933,7 +961,10 @@ impl Engine {
         if (account.is_none() && user.is_empty()) || password.is_empty() {
             self.error(
                 account.as_deref(),
-                format!("Type your {user_label} and your password."),
+                tf(
+                    "Type the password, and this value: {field}.",
+                    &[("field", t(user_label))],
+                ),
             );
             return;
         }
@@ -942,7 +973,7 @@ impl Engine {
             // The new session needs a new rclone, and a sync uses it now.
             self.error(
                 account.as_deref(),
-                "Wait until the sync is complete, then sign in again.".into(),
+                t("Wait until the sync is complete, then sign in again.").into(),
             );
             return;
         }
@@ -986,7 +1017,13 @@ impl Engine {
                 .rc
                 .call("config/unset", json!({ "name": id, "keys": session_keys }))
             {
-                self.error(Some(&id), format!("Cannot remove the old session: {e:#}"));
+                self.error(
+                    Some(&id),
+                    tf(
+                        "Cannot remove the old session: {error}",
+                        &[("error", &format!("{e:#}"))],
+                    ),
+                );
             }
         }
         self.emit.send(Event::SignIn(SignInStep::Working {
@@ -1073,7 +1110,7 @@ impl Engine {
                 }
             }
         }
-        self.sign_in_failed("rclone did not finish the sign-in.".into());
+        self.sign_in_failed(t("rclone did not finish the sign-in.").into());
     }
 
     fn cancel_sign_in(&mut self) {
@@ -1084,7 +1121,7 @@ impl Engine {
             return;
         }
         if self.signing_in.as_ref().is_some_and(|r| r.state.is_some()) {
-            self.sign_in_failed("You stopped the sign-in.".into());
+            self.sign_in_failed(t("You stopped the sign-in.").into());
         }
     }
 
@@ -1095,11 +1132,17 @@ impl Engine {
         self.emit.send(Event::SignIn(SignInStep::Idle));
         if run.again {
             self.forget_password(&run);
-            self.error(Some(&run.id), format!("Cannot sign in again: {e}"));
+            self.error(
+                Some(&run.id),
+                tf("Cannot sign in again: {error}", &[("error", &e)]),
+            );
         } else {
             // No remote without an account: the next sign-in starts clean.
             let _ = self.rc.call("config/delete", json!({ "name": run.id }));
-            self.error(None, format!("Cannot connect the account: {e}"));
+            self.error(
+                None,
+                tf("Cannot connect the account: {error}", &[("error", &e)]),
+            );
         }
     }
 
@@ -1111,9 +1154,11 @@ impl Engine {
         if run.provider == "iclouddrive" {
             self.log(
                 run.account().as_deref(),
-                "If your iPhone asks for access to your iCloud data on the web, select \
-                 \"Allow\" one time. Then wait: Apple can take a minute."
-                    .into(),
+                t(
+                    "If your iPhone asks for access to your iCloud data on the web, select \
+                   \"Allow\" one time. Then wait: Apple can take a minute.",
+                )
+                .into(),
             );
         }
         // The spinner stays until the first folder list works: with
@@ -1129,7 +1174,13 @@ impl Engine {
         if !run.again {
             if let Err(e) = self.add_account(run.id.clone(), run.provider.clone()) {
                 let _ = self.rc.call("config/delete", json!({ "name": run.id }));
-                self.error(None, format!("Cannot connect the account: {e:#}"));
+                self.error(
+                    None,
+                    tf(
+                        "Cannot connect the account: {error}",
+                        &[("error", &format!("{e:#}"))],
+                    ),
+                );
                 return;
             }
             self.forget_password(&run);
@@ -1144,7 +1195,13 @@ impl Engine {
         let _ = self.rc.call("fscache/clear", json!({}));
         if let Err(e) = self.list_dir(&run.id, "") {
             self.forget_password(&run);
-            self.error(Some(&run.id), format!("Cannot sign in again: {e:#}"));
+            self.error(
+                Some(&run.id),
+                tf(
+                    "Cannot sign in again: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
             return;
         }
         self.forget_password(&run);
@@ -1156,7 +1213,10 @@ impl Engine {
         self.save();
         self.log(
             Some(&run.id),
-            format!("You signed in to \"{name}\" again. The sync continues."),
+            tf(
+                "You signed in to \"{name}\" again. The sync continues.",
+                &[("name", &name)],
+            ),
         );
         self.mark_due(&run.id);
         self.refresh_about(&run.id);
@@ -1174,7 +1234,10 @@ impl Engine {
         ) {
             self.error(
                 None,
-                format!("Cannot remove the password from the rclone file: {e:#}"),
+                tf(
+                    "Cannot remove the password from the rclone file: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
             );
         }
     }
@@ -1221,7 +1284,10 @@ impl Engine {
             if let Err(e) = result {
                 self.error(
                     None,
-                    format!("Cannot remove a password from the rclone file: {e:#}"),
+                    tf(
+                        "Cannot remove the password from the rclone file: {error}",
+                        &[("error", &format!("{e:#}"))],
+                    ),
                 );
             }
         }
@@ -1244,9 +1310,9 @@ impl Engine {
         self.save();
         self.error(
             Some(id),
-            format!(
-                "{} ended the sign-in of \"{name}\". Sign in again to continue the sync.",
-                provider_label(&provider)
+            tf(
+                "{provider} ended the sign-in of \"{name}\". Sign in again to continue the sync.",
+                &[("provider", provider_label(&provider)), ("name", &name)],
             ),
         );
     }
@@ -1296,13 +1362,19 @@ impl Engine {
             Ok(top) => account.pending_pin.extend(top),
             Err(e) => self.error(
                 Some(&id),
-                format!("Cannot list the folders of \"{name}\": {e:#}"),
+                tf(
+                    "Cannot list the folders of \"{name}\": {error}",
+                    &[("name", &name), ("error", &format!("{e:#}"))],
+                ),
             ),
         }
         if let Some(a) = self.settings.account_mut(&id) {
             *a = account;
         }
-        self.log(Some(&id), format!("The account \"{name}\" is connected."));
+        self.log(
+            Some(&id),
+            tf("The account \"{name}\" is connected.", &[("name", &name)]),
+        );
         self.save();
         self.refresh_about(&id);
         self.check_local_folders(&id);
@@ -1319,32 +1391,34 @@ impl Engine {
             return self.remove_account(id, false);
         }
         if account.needs_sign_in && !account.awaiting_selection {
-            bail!(
-                "Sign in to \"{}\" again first: the last sync before the sign-out needs it. \
-                 Or sign out with \"Keep the folder\".",
-                account.name
-            );
+            bail!(tf(
+                "Sign in to \"{name}\" again first: the last sync before the sign-out needs it. \
+                 Or keep the folder on this computer when you sign out.",
+                &[("name", &account.name)]
+            ));
         }
         if account.awaiting_selection {
             // Never synced: files in the folder are not online.
             let empty = fs::read_dir(&account.local_dir).map_or(true, |mut d| d.next().is_none());
             if !empty {
-                bail!(
-                    "\"{}\" never synced, so the files in {} are not online. \
-                     DriveCraft keeps the folder. Sign out with \"Keep the folder\".",
-                    account.name,
-                    account.local_dir.display()
-                );
+                bail!(tf(
+                    "\"{name}\" never synced, so the files in {folder} are not online. \
+                     DriveCraft keeps the folder. Keep the folder on this computer when you sign out.",
+                    &[
+                        ("name", &account.name),
+                        ("folder", &account.local_dir.display().to_string())
+                    ]
+                ));
             }
             return self.remove_account(id, true);
         }
         self.removing = Some(id.to_string());
         self.log(
             Some(id),
-            format!(
-                "DriveCraft syncs \"{}\" one last time. Then it signs out and moves the \
+            tf(
+                "DriveCraft syncs \"{name}\" one last time. Then it signs out and moves the \
                  folder to the Trash.",
-                account.name
+                &[("name", &account.name)],
             ),
         );
         self.mark_due(id);
@@ -1354,7 +1428,9 @@ impl Engine {
     /// Removes an account. Its folder stays, or goes to the Trash.
     fn remove_account(&mut self, id: &str, trash_folder: bool) -> Result<()> {
         if self.sync.as_ref().is_some_and(|s| s.account == id) {
-            bail!("Wait until the sync of this account is complete, then sign out.");
+            bail!(t(
+                "Wait until the sync of this account is complete, then sign out."
+            ));
         }
         let Some(account) = self.settings.account(id).cloned() else {
             return Ok(());
@@ -1369,9 +1445,9 @@ impl Engine {
                 &self.settings.other_account_dirs(id),
             )?;
             move_to_trash(&account.local_dir).with_context(|| {
-                format!(
-                    "Cannot move {} to the Trash. DriveCraft did not sign out",
-                    account.local_dir.display()
+                tf(
+                    "Cannot move {folder} to the Trash. DriveCraft did not sign out",
+                    &[("folder", &account.local_dir.display().to_string())],
                 )
             })?;
         }
@@ -1384,24 +1460,29 @@ impl Engine {
             let _ = fs::remove_file(file);
         }
         if let Err(e) = self.rc.call("config/delete", json!({ "name": id })) {
-            self.error(None, format!("Cannot remove the rclone remote: {e:#}"));
+            self.error(
+                None,
+                tf(
+                    "Cannot remove the rclone remote: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
         }
         self.save();
-        let folder = if trashed {
-            format!(
-                "Its folder {} is in the Trash.",
-                account.local_dir.display()
+        let folder = account.local_dir.display().to_string();
+        let args = [("name", account.name.as_str()), ("folder", &folder)];
+        let text = if trashed {
+            tf(
+                "You signed out of \"{name}\". Its folder {folder} is in the Trash.",
+                &args,
             )
         } else {
-            format!(
-                "Its folder {} stays on this computer.",
-                account.local_dir.display()
+            tf(
+                "You signed out of \"{name}\". Its folder {folder} stays on this computer.",
+                &args,
             )
         };
-        self.log(
-            None,
-            format!("You signed out of \"{}\". {folder}", account.name),
-        );
+        self.log(None, text);
         Ok(())
     }
 
@@ -1436,7 +1517,9 @@ impl Engine {
         }
         if account.local_dir != local_dir {
             if syncing {
-                bail!("Wait until the sync is complete, then change the folder.");
+                bail!(t(
+                    "Wait until the sync is complete, then change the folder."
+                ));
             }
             check_local_dir(&local_dir, &home(), &others)?;
             // The old folder stays as it is. The next sync fills the new folder.
@@ -1449,7 +1532,10 @@ impl Engine {
             self.check_local_folders(id);
             self.log(
                 Some(id),
-                format!("The folder of this account is now {}.", local_dir.display()),
+                tf(
+                    "The folder of this account is now {folder}.",
+                    &[("folder", &local_dir.display().to_string())],
+                ),
             );
         }
         self.save();
@@ -1491,19 +1577,27 @@ impl Engine {
             .retain(|t| t.elapsed() < RCLONE_EXIT_WINDOW);
         self.rclone_exits.push(Instant::now());
         if self.rclone_exits.len() > MAX_RCLONE_EXITS {
-            self.emit.send(Event::Fatal(format!(
-                "rclone stopped {} times in 10 minutes ({status}). Security software can \
-                 stop it. The details are in {}.",
+            self.emit.send(Event::Fatal(tnf(
                 self.rclone_exits.len(),
-                log.display()
+                "rclone stopped {n} time in 10 minutes ({status}). Security software can \
+                 stop it. The details are in {file}.",
+                "rclone stopped {n} times in 10 minutes ({status}). Security software can \
+                 stop it. The details are in {file}.",
+                &[
+                    ("status", &status.to_string()),
+                    ("file", &log.display().to_string()),
+                ],
             )));
             return;
         }
         self.error(
             None,
-            format!(
-                "rclone stopped ({status}). DriveCraft starts it again. The details are in {}.",
-                log.display()
+            tf(
+                "rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.",
+                &[
+                    ("status", &status.to_string()),
+                    ("file", &log.display().to_string()),
+                ],
             ),
         );
         self.restart_rclone = true;
@@ -1619,7 +1713,10 @@ impl Engine {
                 if let Err(e) = &result {
                     emit.send(Event::Log {
                         account: Some(id.clone()),
-                        text: format!("Cannot read the storage use: {e:#}"),
+                        text: tf(
+                            "Cannot read the storage use: {error}",
+                            &[("error", &format!("{e:#}"))],
+                        ),
                     });
                 }
                 let (used, total) = result.ok().unzip();
@@ -1638,14 +1735,17 @@ impl Engine {
             total: None,
         });
         self.check_sign_in(id, &e);
-        self.log(Some(id), format!("Cannot read the storage use: {e}"));
+        self.log(
+            Some(id),
+            tf("Cannot read the storage use: {error}", &[("error", &e)]),
+        );
     }
 
     // ----- folders -----
 
     fn list_dir(&self, id: &str, path: &str) -> Result<Vec<String>> {
         let Some(account) = self.settings.account(id) else {
-            bail!("This account does not exist any more.");
+            bail!(t("This account does not exist any more."));
         };
         let v = self.rc.call(
             "operations/list",
@@ -1844,9 +1944,9 @@ impl Engine {
             sync.files_before = Some(files_before);
         }
         let text = if resync {
-            "Preparing a full sync…"
+            t("Preparing a full sync…")
         } else {
-            "Checking for changes…"
+            t("Checking for changes…")
         };
         self.emit.send(Event::SyncProgress {
             account: id,
@@ -1901,9 +2001,11 @@ impl Engine {
                 // number is finite, so this cannot repeat for ever.
                 self.log(
                     Some(&id),
-                    "The sync stopped at files that DriveCraft cannot sync. DriveCraft \
-                     starts it again and skips these files."
-                        .into(),
+                    t(
+                        "The sync stopped at files that DriveCraft cannot sync. DriveCraft \
+                       starts it again and skips these files.",
+                    )
+                    .into(),
                 );
                 self.start_sync(&id);
                 return;
@@ -1926,9 +2028,11 @@ impl Engine {
                 self.save();
                 self.log(
                     Some(&id),
-                    "DriveCraft compares all files again (full resync), because the earlier \
-                     sync stopped before its end."
-                        .into(),
+                    t(
+                        "DriveCraft compares all files again (full resync), because the earlier \
+                       sync stopped before its end.",
+                    )
+                    .into(),
                 );
                 self.start_sync(&id);
                 return;
@@ -1936,8 +2040,8 @@ impl Engine {
             let hint =
                 (transfer_limit || transfer_limit_hint(err).is_some()).then_some(TRANSFER_LIMIT);
             let message = match hint {
-                Some(hint) => format!("The sync stopped: {hint}"),
-                None => format!("The sync failed: {err}"),
+                Some(hint) => tf("The sync stopped: {reason}", &[("reason", t(hint))]),
+                None => tf("The sync failed: {error}", &[("error", err)]),
             };
             self.finish(&id, false, message);
             return;
@@ -1968,9 +2072,12 @@ impl Engine {
                 }
                 let changed = self.sync.take().map_or(0, |s| s.changed_count);
                 let message = match changed {
-                    0 => "The sync is complete. Nothing changed.".to_string(),
-                    1 => "The sync is complete. 1 file changed.".to_string(),
-                    n => format!("The sync is complete. {n} files changed."),
+                    0 => t("The sync is complete. Nothing changed.").to_string(),
+                    n => tn(
+                        n,
+                        "The sync is complete. {n} file changed.",
+                        "The sync is complete. {n} files changed.",
+                    ),
                 };
                 self.finish(&id, true, message);
             }
@@ -1993,10 +2100,20 @@ impl Engine {
             let local = dir.join(&path);
             if local.exists() {
                 match fs::remove_dir_all(&local) {
-                    Ok(()) => self.log(Some(id), format!("\"{path}\" is now only online.")),
-                    Err(e) => {
-                        self.error(Some(id), format!("Cannot remove {}: {e}", local.display()))
-                    }
+                    Ok(()) => self.log(
+                        Some(id),
+                        tf("\"{folder}\" is now only online.", &[("folder", &path)]),
+                    ),
+                    Err(e) => self.error(
+                        Some(id),
+                        tf(
+                            "Cannot remove {folder}: {error}",
+                            &[
+                                ("folder", &local.display().to_string()),
+                                ("error", &e.to_string()),
+                            ],
+                        ),
+                    ),
                 }
             }
         }
@@ -2036,10 +2153,11 @@ impl Engine {
                 if account.blocked_files.insert(name.clone()) {
                     sync.newly_blocked += 1;
                     settings_changed = true;
-                    messages.push(format!(
-                        "{provider} blocks \"{name}\": it marks the file as infected with a \
+                    messages.push(tf(
+                        "{provider} blocks \"{file}\": it marks the file as infected with a \
                          virus. DriveCraft skips this file. To download blocked files, turn on \
-                         \"Download blocked files\" in Settings."
+                         \"Download blocked files\" in Settings.",
+                        &[("provider", &provider), ("file", &name)],
                     ));
                 }
             } else if account.provider == "iclouddrive" && is_package_error(&err) {
@@ -2047,19 +2165,26 @@ impl Engine {
                 if account.skipped_files.insert(name.clone()) {
                     sync.newly_blocked += 1;
                     settings_changed = true;
-                    messages.push(format!(
-                        "iCloud gives \"{name}\" only as an archive: it is a macOS package, for \
+                    messages.push(tf(
+                        "iCloud gives \"{file}\" only as an archive: it is a macOS package, for \
                          example a GarageBand or Logic project. DriveCraft skips it. It stays \
-                         in iCloud."
+                         in iCloud.",
+                        &[("file", &name)],
                     ));
                 }
             } else if let Some(hint) = transfer_limit_hint(&err) {
                 if !sync.transfer_limit {
                     sync.transfer_limit = true;
-                    errors.push(format!("Cannot copy \"{name}\": {hint}"));
+                    errors.push(tf(
+                        "Cannot copy \"{file}\": {reason}",
+                        &[("file", &name), ("reason", t(hint))],
+                    ));
                 }
             } else if sync.live_errors.insert(name.clone()) {
-                errors.push(format!("Cannot sync \"{name}\": {err}"));
+                errors.push(tf(
+                    "Cannot sync \"{file}\": {error}",
+                    &[("file", &name), ("error", &err)],
+                ));
             }
         }
         // A blocked file that downloads now (the switch is on) is not
@@ -2148,7 +2273,13 @@ impl Engine {
         let saved = after.save(&Settings::snapshot_file(&id));
         runtime.last_files = Some(after);
         if let Err(e) = saved {
-            self.error(Some(&id), format!("Cannot save the file list: {e:#}"));
+            self.error(
+                Some(&id),
+                tf(
+                    "Cannot save the file list: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
         }
         if !changes.is_empty() {
             self.emit.send(Event::FilesChanged {
@@ -2194,9 +2325,10 @@ impl Engine {
             }
             self.error(
                 Some(id),
-                format!(
+                tf(
                     "DriveCraft did not sign out of \"{name}\", because the last sync \
-                     failed. The account and its folder stay."
+                     failed. The account and its folder stay.",
+                    &[("name", &name)],
                 ),
             );
         }
@@ -2241,9 +2373,10 @@ impl Engine {
         for name in found.iter().filter(|n| !shown.contains(n)) {
             self.log(
                 Some(id),
-                format!(
+                tf(
                     "\"{name}\" is a new folder on this computer. It does not sync until \
-                     you select it in Overview."
+                     you select it in Overview.",
+                    &[("name", name)],
                 ),
             );
         }
@@ -2255,7 +2388,13 @@ impl Engine {
 
     fn save(&mut self) {
         if let Err(e) = self.settings.save() {
-            self.error(None, format!("Cannot save the settings: {e:#}"));
+            self.error(
+                None,
+                tf(
+                    "Cannot save the settings: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
         }
         self.emit.send(Event::Settings(self.settings.clone()));
     }
@@ -2407,9 +2546,12 @@ fn transfer_limit_hint(error: &str) -> Option<&'static str> {
         .then_some(TRANSFER_LIMIT)
 }
 
-const TRANSFER_LIMIT: &str = "the provider stopped the download, because the transfer limit of \
+/// English: the messages translate it (`t`).
+const TRANSFER_LIMIT: &str = later(
+    "the provider stopped the download, because the transfer limit of \
      your account is used up. A free MEGA account gets more transfer after some hours. \
-     DriveCraft tries again at each sync, and continues where it stopped.";
+     DriveCraft tries again at each sync, and continues where it stopped.",
+);
 
 /// The lock file in a bisync error "prior lock file found: <path>". Only a
 /// `.lck` file in a `bisync` folder.
@@ -2461,23 +2603,24 @@ fn wait_for_sign_in(
         if stop.load(Ordering::Relaxed) {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("You stopped the sign-in.".into());
+            return Err(t("You stopped the sign-in.").into());
         }
         match child.try_wait() {
             Ok(Some(status)) if status.success() => return Ok(()),
             Ok(Some(_)) => {
-                return Err(format!(
-                    "rclone could not finish the sign-in. The details are in {}.",
-                    Settings::log_file().display()
+                return Err(tf(
+                    "rclone could not finish the sign-in. The details are in {file}.",
+                    &[("file", &Settings::log_file().display().to_string())],
                 ));
             }
             Ok(None) if start.elapsed() > limit => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(format!(
-                    "The sign-in did not finish in {} minutes. A proxy server or a firewall can block rclone. The details are in {}.",
-                    limit.as_secs() / 60,
-                    Settings::log_file().display()
+                return Err(tnf(
+                    (limit.as_secs() / 60) as usize,
+                    "The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.",
+                    "The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.",
+                    &[("file", &Settings::log_file().display().to_string())],
                 ));
             }
             Ok(None) => thread::sleep(Duration::from_millis(500)),
@@ -2506,14 +2649,17 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
     let (done, total) = (n("bytes"), n("totalBytes"));
     let files = n("totalTransfers");
     let text = if files == 0 {
-        "Checking for changes…".to_string()
+        t("Checking for changes…").to_string()
     } else {
-        format!(
-            "{} of {} files · {:.1} of {:.1} MB",
-            n("transfers"),
-            files,
-            done as f64 / 1e6,
-            total as f64 / 1e6
+        tnf(
+            files as usize,
+            "{done} of {n} file · {size} of {total}",
+            "{done} of {n} files · {size} of {total}",
+            &[
+                ("done", &n("transfers").to_string()),
+                ("size", &crate::i18n::bytes(done)),
+                ("total", &crate::i18n::bytes(total)),
+            ],
         )
     };
     let fraction = (total > 0).then(|| (done as f64 / total as f64).clamp(0.0, 1.0) as f32);

@@ -151,6 +151,7 @@ Download a package for your computer (x64 or Arm) from the
 - The sidebar has three pages for all accounts: **Overview**, **Activity**, and **Settings**. Under them, **Accounts** shows each account with its status and its storage use, and **Add account**.
 - The page of an account has two tabs. **Folders** selects the folders that sync. **Account** shows the storage use, the local folder, **Full resync**, and **Sign out**.
 - The design follows the "Studio" look of the Craft apps: the Inter font, Lucide icons, and the Studio colors. It follows the light or dark mode of the system. You can also select a mode in **Settings**.
+- DriveCraft shows its text in the language of the system. To use a different language, select it in **Settings > Language**. See [Languages](#languages).
 
 On Linux, the tray icon shows on KDE Plasma, Cinnamon, XFCE, MATE, Budgie, LXQt, and Ubuntu. Plain GNOME shows it only with the "AppIndicator and KStatusNotifierItem Support" extension.
 On Wayland, an app cannot hide its window. There, closing the window minimizes it, and DriveCraft continues to sync. A click on the tray icon asks the desktop to show the window: the desktop shows it, or marks it in the taskbar. On X11, the tray works as on macOS and Windows.
@@ -164,6 +165,18 @@ cargo test -p drivecraft screenshots -- --ignored
 To test the tray icon on Linux in a Wayland session and in an X11 session, run `scripts/tray-test.sh`. It needs Docker, and writes screenshots and logs to `target/tray-test/`.
 
 To make `docs/demo.webp` again, run `scripts/demo-animation.sh` (it needs ImageMagick). To make the store screenshots in `docs/screenshots` again, run `scripts/store-screenshots.sh` (it needs ImageMagick). To make `docs/social-preview.png` again, run `scripts/social-preview.sh` (it needs ImageMagick).
+
+## Languages
+
+DriveCraft shows its text in the language of the system. For a language that is not in this list, it uses English. To select a different language, use **Settings > Language**.
+
+<table align=center>
+<tr><td align=center>🇬🇧<br />English</td><td align=center>🇨🇿<br />Čeština</td><td align=center>🇩🇰<br />Dansk</td><td align=center>🇩🇪<br />Deutsch</td><td align=center>🇪🇸<br />Español</td></tr>
+<tr><td align=center>🇫🇷<br />Français</td><td align=center>🇮🇹<br />Italiano</td><td align=center>🇳🇱<br />Nederlands</td><td align=center>🇳🇴<br />Norsk</td><td align=center>🇵🇱<br />Polski</td></tr>
+<tr><td align=center>🇧🇷<br />Português</td><td align=center>🇫🇮<br />Suomi</td><td align=center>🇸🇪<br />Svenska</td><td align=center>🇹🇷<br />Türkçe</td><td align=center>🇺🇦<br />Українська</td></tr>
+</table>
+
+To add a language or to correct a translation, see [Translate DriveCraft](#translate-drivecraft).
 
 ## Change from the official app
 
@@ -336,6 +349,7 @@ AI use in your pull requests is welcome. You do not have to declare it, but you 
 ```
 crates/core   The core. It controls rclone and contains all sync logic. It has no UI code.
 crates/app    The egui UI. It only sends commands to the core and shows events.
+i18n/         The translations, one catalog for each language.
 scripts/      Packaging scripts.
 ```
 
@@ -406,6 +420,31 @@ To make a package on your computer, run `scripts/package.sh <target> <name> <ver
 ```
 scripts/package.sh aarch64-apple-darwin macos-arm64 0.1.0
 ```
+
+## Translate DriveCraft
+
+The code keeps the English text. Each language has a catalog in `i18n/<code>.tsv`, for example `i18n/it.tsv` for Italian. The catalogs use the format of the Craft apps, and the `craft-i18n` crate of the Craft apps reads them.
+
+Each line of a catalog has three columns, with a TAB between them: the context, the English text, and the translation. Most lines have no context.
+
+```
+	Sync now	Sincronizza ora
+@plural	{n} new folder in {name}|{n} new folders in {name}	{n} nuova cartella in {name}|{n} nuove cartelle in {name}
+```
+
+To correct a translation, change its third column.
+
+To add a language:
+
+1. Copy a catalog to `i18n/<code>.tsv`. Use the language code in lowercase, for example `ro` for Romanian or `pt-br` for Brazilian Portuguese.
+2. Change the line `@id	language.name` to the name of the language in itself, for example `Română`.
+3. Translate the third column of each line. Do not change the first two columns.
+4. Keep each `{name}` placeholder: DriveCraft puts a name, a folder, or a number there. Keep a `…` at the end when the English has one.
+5. For a line with the context `@plural`, write the plural forms of the language, with a `|` between them. Romanian, for example, has three forms: one, few, and other.
+6. Keep the text short. Buttons and status labels have little space.
+7. Add one line for the catalog to `CATALOGS` in `crates/core/src/i18n.rs`.
+8. Run `cargo test -p drivecraft-core i18n`. The test shows each line that is missing, that the code does not use, or that has a different placeholder.
+9. Run `cargo test -p drivecraft screenshots_languages -- --ignored`, and look at the pages of your language in `target/screenshots/languages`.
 
 ## License
 
