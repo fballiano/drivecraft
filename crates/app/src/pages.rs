@@ -1871,6 +1871,7 @@ fn sign_in_step(app: &mut App, ui: &mut Ui) {
         SignInStep::Question {
             name, help, error, ..
         } => return sign_in_question(app, ui, &name, &help, &error),
+        SignInStep::Choose { drives, .. } => return choose_drive(app, ui, &drives),
     };
     ui.horizontal(|ui| {
         ui.add(egui::Spinner::new().size(18.0).color(tk.accent));
@@ -2087,8 +2088,46 @@ fn sign_in_question(app: &mut App, ui: &mut Ui, name: &str, help: &str, error: &
     }
 }
 
+/// The kDrive account has more than one drive: one button for each.
+fn choose_drive(app: &mut App, ui: &mut Ui, drives: &[drivecraft_core::kdrive::Drive]) {
+    let mut chosen = None;
+    let mut cancel = false;
+    form_frame(ui, |ui| {
+        widgets::setting_label(
+            ui,
+            t("Choose a kDrive"),
+            t(
+                "Your account has more than one kDrive. Choose the kDrive that syncs with \
+               this computer. To sync one more kDrive, add the account again.",
+            ),
+        );
+        ui.add_space(2.0);
+        ui.horizontal_wrapped(|ui| {
+            for d in drives {
+                // Two drives with the same name show their IDs.
+                let same = drives.iter().filter(|o| o.name == d.name).count() > 1;
+                let text = if same {
+                    format!("{} ({})", d.name, d.id)
+                } else {
+                    d.name.clone()
+                };
+                if secondary(ui, true, &text).clicked() {
+                    chosen = Some(d.id.clone());
+                }
+            }
+        });
+        ui.add_space(2.0);
+        cancel = secondary(ui, true, t("Cancel")).clicked();
+    });
+    if let Some(id) = chosen {
+        app.engine.send(Command::SignInChoice(id));
+    } else if cancel {
+        app.engine.send(Command::CancelSignIn);
+    }
+}
+
 /// The value that a provider needs before the sign-in, for example the
-/// drive ID of kDrive.
+/// server address of Nextcloud.
 fn provider_field(app: &mut App, ui: &mut Ui) {
     let tk = Tokens::of(ui);
     let Some((id, _)) = &app.add_field else {

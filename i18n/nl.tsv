@@ -64,6 +64,7 @@
 	Change…	Wijzigen…
 	Check for updates	Controleren op updates
 	Checking for changes…	Zoeken naar wijzigingen…
+	Choose a kDrive	Kies een kDrive
 	Choose folders	Mappen kiezen
 	Choose the folders for this computer	Kies de mappen voor deze computer
 	Choose the folders for this computer.	Kies de mappen voor deze computer.
@@ -118,7 +119,7 @@
 	In its settings, sign out, or unlink this computer.	Meld je af in de instellingen van de app, of ontkoppel deze computer.
 	Included	Inbegrepen
 	Its first sync starts after you choose the folders for this computer.	De eerste synchronisatie start nadat je de mappen voor deze computer hebt gekozen.
-	kDrive ID	kDrive-ID
+	kDrive did not give the list of your drives: {error}	kDrive gaf de lijst van je schijven niet: {error}
 	Keep the folder on this computer	Map op deze computer houden
 	Keep this folder only on this computer	Deze map alleen op deze computer houden
 	Language	Taal
@@ -130,6 +131,7 @@
 	Move the folder to the Trash	Map naar de prullenbak verplaatsen
 	Name	Naam
 	no connection to iCloud	geen verbinding met iCloud
+	no connection to kDrive	geen verbinding met kDrive
 	no connection to the Nextcloud server	geen verbinding met de Nextcloud-server
 	no connection to {server}	geen verbinding met {server}
 	no sync runs	er loopt geen synchronisatie
@@ -210,10 +212,10 @@
 	The folder of this account is now {folder}.	De map van dit account is nu {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	De map {folder} ontbreekt. Heb je hem verplaatst of hernoemd? Selecteer hem dan opnieuw in de instellingen van dit account. Tot dan synchroniseert DriveCraft hem niet.
 	The installation is not complete. Install DriveCraft again.	De installatie is niet volledig. Installeer DriveCraft opnieuw.
+	the kDrive token is not valid	het kDrive-token is niet geldig
 	The name in DriveCraft. It does not change the folder.	De naam in DriveCraft. Deze verandert de map niet.
 	the Nextcloud server answered with HTTP {status}	de Nextcloud-server antwoordde met HTTP {status}
 	the Nextcloud server sent an unexpected answer	de Nextcloud-server stuurde een onverwacht antwoord
-	The number in the address of the kDrive web app, for example 0654321.	Het nummer in het adres van de kDrive-webapp, bijvoorbeeld 0654321.
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	de provider heeft de download gestopt, omdat de transferlimiet van je account op is. Een gratis MEGA-account krijgt na een paar uur weer transfer. DriveCraft probeert het bij elke synchronisatie opnieuw en gaat verder waar het stopte.
 	the sign-in took too long. Try again.	het aanmelden duurde te lang. Probeer het opnieuw.
 	The sync failed: {error}	De synchronisatie is mislukt: {error}
@@ -227,6 +229,7 @@
 	This account has no folders.	Dit account heeft geen mappen.
 	This account syncs now. Wait until the sync is complete.	Dit account wordt nu gesynchroniseerd. Wacht tot de synchronisatie voltooid is.
 	This computer has priority	Deze computer heeft voorrang
+	this Infomaniak account has no kDrive	dit Infomaniak-account heeft geen kDrive
 	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Zet de mappen uit die je alleen online wilt. Er wordt niets gedownload tot je de eerste synchronisatie start.
 	Two-factor code (only if your account uses it)	Twee-factorcode (alleen als je account dit gebruikt)
 	Type the code	Typ de code
@@ -256,6 +259,7 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Je bent afgemeld bij "{name}". De map {folder} staat in de prullenbak.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Je bent afgemeld bij "{name}". De map {folder} blijft op deze computer.
 	You stopped the sign-in.	Je hebt het aanmelden gestopt.
+	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Je account heeft meer dan één kDrive. Kies de kDrive die met deze computer synchroniseert. Voeg het account opnieuw toe om nog een kDrive te synchroniseren.
 	Your account is in sync.	Je account is gesynchroniseerd.
 	Your accounts on this computer.	Je accounts op deze computer.
 	{action} · in {folder}	{action} · in {folder}

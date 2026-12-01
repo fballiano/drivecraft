@@ -64,6 +64,7 @@
 	Change…	Změnit…
 	Check for updates	Kontrolovat aktualizace
 	Checking for changes…	Hledání změn…
+	Choose a kDrive	Vyberte kDrive
 	Choose folders	Vybrat složky
 	Choose the folders for this computer	Vyberte složky pro tento počítač
 	Choose the folders for this computer.	Vyberte složky pro tento počítač.
@@ -118,7 +119,7 @@
 	In its settings, sign out, or unlink this computer.	V nastavení aplikace se odhlaste nebo odpojte tento počítač.
 	Included	Zahrnuto
 	Its first sync starts after you choose the folders for this computer.	První synchronizace začne, až vyberete složky pro tento počítač.
-	kDrive ID	ID kDrive
+	kDrive did not give the list of your drives: {error}	kDrive neposkytl seznam vašich disků: {error}
 	Keep the folder on this computer	Ponechat složku v tomto počítači
 	Keep this folder only on this computer	Ponechat tuto složku jen v tomto počítači
 	Language	Jazyk
@@ -130,6 +131,7 @@
 	Move the folder to the Trash	Přesunout složku do Koše
 	Name	Název
 	no connection to iCloud	žádné připojení k iCloudu
+	no connection to kDrive	žádné připojení ke kDrive
 	no connection to the Nextcloud server	žádné připojení k serveru Nextcloud
 	no connection to {server}	žádné připojení k serveru {server}
 	no sync runs	neběží žádná synchronizace
@@ -210,10 +212,10 @@
 	The folder of this account is now {folder}.	Složka tohoto účtu je nyní {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Složka {folder} chybí. Pokud jste ji přesunuli nebo přejmenovali, vyberte ji znovu v nastavení tohoto účtu. Do té doby ji DriveCraft nesynchronizuje.
 	The installation is not complete. Install DriveCraft again.	Instalace není úplná. Nainstalujte DriveCraft znovu.
+	the kDrive token is not valid	token kDrive není platný
 	The name in DriveCraft. It does not change the folder.	Název v DriveCraftu. Nemění složku.
 	the Nextcloud server answered with HTTP {status}	server Nextcloud odpověděl kódem HTTP {status}
 	the Nextcloud server sent an unexpected answer	server Nextcloud poslal neočekávanou odpověď
-	The number in the address of the kDrive web app, for example 0654321.	Číslo v adrese webové aplikace kDrive, například 0654321.
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	poskytovatel zastavil stahování, protože limit přenosu vašeho účtu je vyčerpán. Bezplatný účet MEGA získá další přenos po několika hodinách. DriveCraft to zkusí znovu při každé synchronizaci a pokračuje tam, kde skončil.
 	the sign-in took too long. Try again.	přihlášení trvalo příliš dlouho. Zkuste to znovu.
 	The sync failed: {error}	Synchronizace selhala: {error}
@@ -227,6 +229,7 @@
 	This account has no folders.	Tento účet nemá žádné složky.
 	This account syncs now. Wait until the sync is complete.	Tento účet se právě synchronizuje. Počkejte, až synchronizace skončí.
 	This computer has priority	Tento počítač má přednost
+	this Infomaniak account has no kDrive	tento účet Infomaniak nemá žádný kDrive
 	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Vypněte složky, které chcete mít jen online. Nic se nestáhne, dokud nespustíte první synchronizaci.
 	Two-factor code (only if your account uses it)	Kód dvoufázového ověření (jen pokud ho váš účet používá)
 	Type the code	Zadejte kód
@@ -256,6 +259,7 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Odhlásili jste se z účtu „{name}“. Jeho složka {folder} je v Koši.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Odhlásili jste se z účtu „{name}“. Jeho složka {folder} zůstává v tomto počítači.
 	You stopped the sign-in.	Přihlášení jste zastavili.
+	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Váš účet má více než jeden kDrive. Vyberte kDrive, který se synchronizuje s tímto počítačem. Chcete-li synchronizovat další kDrive, přidejte účet znovu.
 	Your account is in sync.	Váš účet je synchronizován.
 	Your accounts on this computer.	Vaše účty v tomto počítači.
 	{action} · in {folder}	{action} · v {folder}

@@ -5,6 +5,7 @@ pub mod engine;
 pub mod flatpak;
 pub mod i18n;
 pub mod icloud;
+pub mod kdrive;
 pub mod listings;
 pub mod nextcloud;
 pub mod other_clients;

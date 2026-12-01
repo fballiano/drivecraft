@@ -1312,8 +1312,19 @@ mod preview {
                 dark,
             );
             shoot("add-account", demo_app(Page::AddAccount), dark);
+            // kDrive: an account with more than one drive.
             let mut kdrive = demo_app(Page::AddAccount);
-            kdrive.add_field = Some(("kdrive".into(), "0654321".into()));
+            let drive = |id: &str, name: &str| drivecraft_core::kdrive::Drive {
+                id: id.into(),
+                name: name.into(),
+            };
+            kdrive.sign_in = SignInStep::Choose {
+                account: None,
+                drives: vec![
+                    drive("1111111", "someone@example.com"),
+                    drive("1234567", "Example Company"),
+                ],
+            };
             shoot("add-account-kdrive", kdrive, dark);
             shoot_sized(
                 "add-account-narrow",
@@ -1492,6 +1503,19 @@ mod preview {
                     code: String::new(),
                 });
                 shoot("add-account-mega", mega, width);
+                let mut kdrive = demo_app(Page::AddAccount);
+                let drive = |id: &str, name: &str| drivecraft_core::kdrive::Drive {
+                    id: id.into(),
+                    name: name.into(),
+                };
+                kdrive.sign_in = SignInStep::Choose {
+                    account: None,
+                    drives: vec![
+                        drive("1111111", "someone@example.com"),
+                        drive("1234567", "Example Company"),
+                    ],
+                };
+                shoot("add-account-kdrive", kdrive, width);
                 let mut welcome = demo_app(Page::Overview);
                 if let Some(s) = &mut welcome.settings {
                     s.accounts.clear();

@@ -64,6 +64,7 @@
 	Change…	Alterar…
 	Check for updates	Procurar atualizações
 	Checking for changes…	Verificando alterações…
+	Choose a kDrive	Escolha um kDrive
 	Choose folders	Escolher pastas
 	Choose the folders for this computer	Escolha as pastas para este computador
 	Choose the folders for this computer.	Escolha as pastas para este computador.
@@ -118,7 +119,7 @@
 	In its settings, sign out, or unlink this computer.	Nas configurações do programa, termine a sessão ou desvincule este computador.
 	Included	Incluída
 	Its first sync starts after you choose the folders for this computer.	A primeira sincronização começa depois de escolher as pastas para este computador.
-	kDrive ID	ID do kDrive
+	kDrive did not give the list of your drives: {error}	o kDrive não deu a lista das suas unidades: {error}
 	Keep the folder on this computer	Manter a pasta neste computador
 	Keep this folder only on this computer	Manter esta pasta só neste computador
 	Language	Idioma
@@ -130,6 +131,7 @@
 	Move the folder to the Trash	Mover a pasta para a Lixeira
 	Name	Nome
 	no connection to iCloud	sem conexão com o iCloud
+	no connection to kDrive	sem conexão com o kDrive
 	no connection to the Nextcloud server	sem conexão com o servidor Nextcloud
 	no connection to {server}	sem conexão com {server}
 	no sync runs	nenhuma sincronização em andamento
@@ -210,10 +212,10 @@
 	The folder of this account is now {folder}.	A pasta desta conta agora é {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	A pasta {folder} não existe mais. Se você a moveu ou renomeou, selecione-a novamente nas configurações desta conta. Até lá, o DriveCraft não a sincroniza.
 	The installation is not complete. Install DriveCraft again.	A instalação não está completa. Instale o DriveCraft novamente.
+	the kDrive token is not valid	o token do kDrive não é válido
 	The name in DriveCraft. It does not change the folder.	O nome no DriveCraft. Não altera a pasta.
 	the Nextcloud server answered with HTTP {status}	o servidor Nextcloud respondeu com HTTP {status}
 	the Nextcloud server sent an unexpected answer	o servidor Nextcloud enviou uma resposta inesperada
-	The number in the address of the kDrive web app, for example 0654321.	O número no endereço da versão web do kDrive, por exemplo 0654321.
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	o serviço parou o download, porque o limite de transferência da sua conta acabou. Uma conta MEGA gratuita recebe mais transferência depois de algumas horas. O DriveCraft tenta de novo em cada sincronização e continua de onde parou.
 	the sign-in took too long. Try again.	o início de sessão demorou demais. Tente novamente.
 	The sync failed: {error}	A sincronização falhou: {error}
@@ -227,6 +229,7 @@
 	This account has no folders.	Esta conta não tem pastas.
 	This account syncs now. Wait until the sync is complete.	Esta conta está em sincronização. Aguarde o fim da sincronização.
 	This computer has priority	Este computador tem prioridade
+	this Infomaniak account has no kDrive	esta conta Infomaniak não tem kDrive
 	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Desative as pastas que quer ter só online. Nenhum download começa antes de iniciar a primeira sincronização.
 	Two-factor code (only if your account uses it)	Código de dois fatores (só se a sua conta o usar)
 	Type the code	Escreva o código
@@ -256,6 +259,7 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Terminou a sessão de "{name}". A pasta {folder} está na Lixeira.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Terminou a sessão de "{name}". A pasta {folder} continua neste computador.
 	You stopped the sign-in.	O início de sessão foi cancelado.
+	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Sua conta tem mais de um kDrive. Escolha o kDrive que sincroniza com este computador. Para sincronizar outro kDrive, adicione a conta novamente.
 	Your account is in sync.	A sua conta está sincronizada.
 	Your accounts on this computer.	As suas contas neste computador.
 	{action} · in {folder}	{action} · na pasta {folder}

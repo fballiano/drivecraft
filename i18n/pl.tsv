@@ -64,6 +64,7 @@
 	Change…	Zmień…
 	Check for updates	Sprawdzaj aktualizacje
 	Checking for changes…	Sprawdzanie zmian…
+	Choose a kDrive	Wybierz kDrive
 	Choose folders	Wybierz foldery
 	Choose the folders for this computer	Wybierz foldery dla tego komputera
 	Choose the folders for this computer.	Wybierz foldery dla tego komputera.
@@ -118,7 +119,7 @@
 	In its settings, sign out, or unlink this computer.	W jej ustawieniach wyloguj się albo odłącz ten komputer.
 	Included	Uwzględniony
 	Its first sync starts after you choose the folders for this computer.	Pierwsza synchronizacja zacznie się, gdy wybierzesz foldery dla tego komputera.
-	kDrive ID	Identyfikator kDrive
+	kDrive did not give the list of your drives: {error}	kDrive nie podał listy Twoich dysków: {error}
 	Keep the folder on this computer	Zachowaj folder na tym komputerze
 	Keep this folder only on this computer	Zachowaj ten folder tylko na tym komputerze
 	Language	Język
@@ -130,6 +131,7 @@
 	Move the folder to the Trash	Przenieś folder do Kosza
 	Name	Nazwa
 	no connection to iCloud	brak połączenia z iCloud
+	no connection to kDrive	brak połączenia z kDrive
 	no connection to the Nextcloud server	brak połączenia z serwerem Nextcloud
 	no connection to {server}	brak połączenia z {server}
 	no sync runs	żadna synchronizacja nie trwa
@@ -210,10 +212,10 @@
 	The folder of this account is now {folder}.	Folder tego konta to teraz {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Brakuje folderu {folder}. Jeśli został przeniesiony lub ma nową nazwę, wybierz go ponownie w ustawieniach tego konta. Do tego czasu DriveCraft go nie synchronizuje.
 	The installation is not complete. Install DriveCraft again.	Instalacja jest niekompletna. Zainstaluj DriveCraft ponownie.
+	the kDrive token is not valid	token kDrive jest nieprawidłowy
 	The name in DriveCraft. It does not change the folder.	Nazwa w DriveCraft. Nie zmienia folderu.
 	the Nextcloud server answered with HTTP {status}	serwer Nextcloud odpowiedział kodem HTTP {status}
 	the Nextcloud server sent an unexpected answer	serwer Nextcloud wysłał nieoczekiwaną odpowiedź
-	The number in the address of the kDrive web app, for example 0654321.	Liczba w adresie aplikacji internetowej kDrive, na przykład 0654321.
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	dostawca zatrzymał pobieranie, ponieważ limit transferu Twojego konta się wyczerpał. Darmowe konto MEGA dostaje więcej transferu po kilku godzinach. DriveCraft próbuje ponownie przy każdej synchronizacji i kontynuuje od miejsca, w którym przerwał.
 	the sign-in took too long. Try again.	logowanie trwało zbyt długo. Spróbuj ponownie.
 	The sync failed: {error}	Synchronizacja nie powiodła się: {error}
@@ -227,6 +229,7 @@
 	This account has no folders.	To konto nie ma folderów.
 	This account syncs now. Wait until the sync is complete.	To konto jest teraz synchronizowane. Zaczekaj, aż synchronizacja się zakończy.
 	This computer has priority	Ten komputer jest nadrzędny
+	this Infomaniak account has no kDrive	to konto Infomaniak nie ma kDrive
 	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Wyłącz foldery, które mają być tylko w chmurze. Nic się nie pobierze, dopóki nie rozpoczniesz pierwszej synchronizacji.
 	Two-factor code (only if your account uses it)	Kod weryfikacji dwuetapowej (tylko jeśli Twoje konto go używa)
 	Type the code	Wpisz kod
@@ -256,6 +259,7 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Wylogowano z „{name}”. Jego folder {folder} jest w Koszu.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Wylogowano z „{name}”. Jego folder {folder} pozostaje na tym komputerze.
 	You stopped the sign-in.	Przerwano logowanie.
+	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Twoje konto ma więcej niż jeden kDrive. Wybierz kDrive, który będzie synchronizowany z tym komputerem. Aby synchronizować kolejny kDrive, dodaj konto ponownie.
 	Your account is in sync.	Twoje konto jest zsynchronizowane.
 	Your accounts on this computer.	Twoje konta na tym komputerze.
 	{action} · in {folder}	{action} · w {folder}

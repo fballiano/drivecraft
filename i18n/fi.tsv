@@ -64,6 +64,7 @@
 	Change…	Muuta…
 	Check for updates	Tarkista päivitykset
 	Checking for changes…	Etsitään muutoksia…
+	Choose a kDrive	Valitse kDrive
 	Choose folders	Valitse kansiot
 	Choose the folders for this computer	Valitse tämän tietokoneen kansiot
 	Choose the folders for this computer.	Valitse tämän tietokoneen kansiot.
@@ -118,7 +119,7 @@
 	In its settings, sign out, or unlink this computer.	Kirjaudu ulos sovelluksen asetuksissa tai poista tämän tietokoneen yhteys.
 	Included	Mukana
 	Its first sync starts after you choose the folders for this computer.	Ensimmäinen synkronointi alkaa, kun olet valinnut tämän tietokoneen kansiot.
-	kDrive ID	kDrive-tunnus
+	kDrive did not give the list of your drives: {error}	kDrive ei antanut asemiesi luetteloa: {error}
 	Keep the folder on this computer	Säilytä kansio tällä tietokoneella
 	Keep this folder only on this computer	Säilytä tämä kansio vain tällä tietokoneella
 	Language	Kieli
@@ -130,6 +131,7 @@
 	Move the folder to the Trash	Siirrä kansio roskakoriin
 	Name	Nimi
 	no connection to iCloud	ei yhteyttä iCloudiin
+	no connection to kDrive	ei yhteyttä kDriveen
 	no connection to the Nextcloud server	ei yhteyttä Nextcloud-palvelimeen
 	no connection to {server}	ei yhteyttä palvelimeen {server}
 	no sync runs	mikään synkronointi ei ole käynnissä
@@ -210,10 +212,10 @@
 	The folder of this account is now {folder}.	Tämän tilin kansio on nyt {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Kansio {folder} puuttuu. Jos siirsit tai nimesit sen uudelleen, valitse se uudelleen tämän tilin asetuksista. Siihen asti DriveCraft ei synkronoi sitä.
 	The installation is not complete. Install DriveCraft again.	Asennus on puutteellinen. Asenna DriveCraft uudelleen.
+	the kDrive token is not valid	kDrive-tunnus ei ole kelvollinen
 	The name in DriveCraft. It does not change the folder.	Nimi DriveCraftissa. Se ei muuta kansiota.
 	the Nextcloud server answered with HTTP {status}	Nextcloud-palvelin vastasi HTTP-koodilla {status}
 	the Nextcloud server sent an unexpected answer	Nextcloud-palvelin lähetti odottamattoman vastauksen
-	The number in the address of the kDrive web app, for example 0654321.	kDrive-verkkosovelluksen osoitteessa oleva numero, esimerkiksi 0654321.
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	palvelu keskeytti latauksen, koska tilisi siirtoraja on käytetty. Ilmainen MEGA-tili saa lisää siirtoa muutaman tunnin kuluttua. DriveCraft yrittää uudelleen jokaisessa synkronoinnissa ja jatkaa siitä, mihin se jäi.
 	the sign-in took too long. Try again.	kirjautuminen kesti liian kauan. Yritä uudelleen.
 	The sync failed: {error}	Synkronointi epäonnistui: {error}
@@ -227,6 +229,7 @@
 	This account has no folders.	Tällä tilillä ei ole kansioita.
 	This account syncs now. Wait until the sync is complete.	Tätä tiliä synkronoidaan nyt. Odota, kunnes synkronointi on valmis.
 	This computer has priority	Tämä tietokone on ensisijainen
+	this Infomaniak account has no kDrive	tällä Infomaniak-tilillä ei ole kDrivea
 	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Poista käytöstä kansiot, jotka haluat vain verkkoon. Mitään ei ladata, ennen kuin aloitat ensimmäisen synkronoinnin.
 	Two-factor code (only if your account uses it)	Kaksivaiheisen tunnistuksen koodi (vain jos tilisi käyttää sitä)
 	Type the code	Kirjoita koodi
@@ -256,6 +259,7 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Kirjauduit ulos tililtä "{name}". Sen kansio {folder} on roskakorissa.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Kirjauduit ulos tililtä "{name}". Sen kansio {folder} jää tälle tietokoneelle.
 	You stopped the sign-in.	Keskeytit kirjautumisen.
+	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Tililläsi on useampi kuin yksi kDrive. Valitse kDrive, joka synkronoidaan tämän tietokoneen kanssa. Jos haluat synkronoida toisen kDriven, lisää tili uudelleen.
 	Your account is in sync.	Tilisi on synkronoitu.
 	Your accounts on this computer.	Tilisi tällä tietokoneella.
 	{action} · in {folder}	{action} · sijainti: {folder}
