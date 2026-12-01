@@ -21,41 +21,46 @@ fn used_texts() -> BTreeSet<(String, String)> {
             continue;
         }
         let text = std::fs::read_to_string(&file).unwrap();
-        for call in calls(&text) {
-            let (row, wanted) = match (call.name, call.args.as_slice()) {
-                ("t" | "tf" | "later", [english]) => {
-                    ((String::new(), english.clone()), placeholders(english))
-                }
-                ("tc", [context, english]) => ((context.clone(), english.clone()), BTreeSet::new()),
-                ("tn" | "tnf", [one, other]) => {
-                    let mut wanted = placeholders(one);
-                    wanted.extend(placeholders(other));
-                    wanted.remove("n");
-                    (("@plural".into(), format!("{one}|{other}")), wanted)
-                }
-                // A variable with a text that `later` marks.
-                ("t", []) if !call.deeper => continue,
-                _ => panic!("{}: {} without its English text", file.display(), call.name),
-            };
-            // A call that passes its values in a variable has no names here.
-            if matches!(call.name, "tf" | "tnf") && !call.names.is_empty() {
-                assert_eq!(
-                    call.names,
-                    wanted,
-                    "{}: the values of {} do not match the placeholders of {:?}",
-                    file.display(),
-                    call.name,
-                    row.1
-                );
-            }
-            out.insert(row);
-        }
+        out.extend(rows(&text, &file.display().to_string()));
     }
     // The units of `bytes`.
     for unit in ["{n} B", "{n} KB", "{n} MB", "{n} GB", "{n} TB"] {
         out.insert(("unit".into(), unit.into()));
     }
     out.insert(("@id".into(), "language.name".into()));
+    out
+}
+
+/// The rows that the calls in `code` need. Panics at a call that the
+/// catalogs cannot translate; `origin` names the file.
+fn rows(code: &str, origin: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for call in calls(code) {
+        let (row, wanted) = match (call.name, call.args.as_slice()) {
+            ("t" | "tf" | "later", [english]) => {
+                ((String::new(), english.clone()), placeholders(english))
+            }
+            ("tc", [context, english]) => ((context.clone(), english.clone()), BTreeSet::new()),
+            ("tn" | "tnf", [one, other]) => {
+                let mut wanted = placeholders(one);
+                wanted.extend(placeholders(other));
+                wanted.remove("n");
+                (("@plural".into(), format!("{one}|{other}")), wanted)
+            }
+            // A variable with a text that `later` marks.
+            ("t", []) if !call.deeper => continue,
+            _ => panic!("{origin}: {} without its English text", call.name),
+        };
+        // A call that passes its values in a variable has no list here.
+        if matches!(call.name, "tf" | "tnf") && call.values {
+            assert_eq!(
+                call.names, wanted,
+                "{origin}: the values of {} do not match the placeholders of {:?}",
+                call.name, row.1
+            );
+        }
+        out.push(row);
+    }
     out
 }
 
@@ -88,6 +93,8 @@ struct Call {
     args: Vec<String>,
     /// The names of its `("name", value)` pairs.
     names: BTreeSet<String>,
+    /// Its values are in a `&[...]` list in the call.
+    values: bool,
     /// A string literal deeper inside its arguments.
     deeper: bool,
 }
@@ -119,6 +126,7 @@ fn calls(code: &str) -> Vec<Call> {
             name: name.trim_end_matches('('),
             args: Vec::new(),
             names: BTreeSet::new(),
+            values: false,
             deeper: false,
         };
         let mut after_paren = false;
@@ -144,6 +152,7 @@ fn calls(code: &str) -> Vec<Call> {
                     j += 1;
                     continue;
                 }
+                b'&' if depth == 1 && bytes.get(j + 1) == Some(&b'[') => call.values = true,
                 _ => {}
             }
             after_paren = bytes[j] == b'(';
@@ -232,6 +241,19 @@ fn the_scanner_finds_calls() {
     // A text that a `t` call builds with `format!` has no catalog row.
     assert!(calls(r#"t(&format!("Synced {}", n))"#)[0].deeper);
     assert!(!calls("t(hint)")[0].deeper);
+}
+
+#[test]
+fn the_catalog_test_rejects_calls_without_a_catalog_row() {
+    let rejected = |code: &'static str| std::panic::catch_unwind(|| rows(code, "test.rs")).is_err();
+    assert!(rejected(r#"tf("Sign in to {name}", &[("nme", &x)])"#));
+    assert!(rejected(r#"tf("Sign in to {name}", &[])"#));
+    assert!(rejected(r#"tf("Sign in to {name}", &[(NAME, &x)])"#));
+    assert!(rejected(r#"t(&format!("Synced {}", n))"#));
+    assert!(rejected(r#"t("Sync", "now")"#));
+    assert!(!rejected(r#"tf("Sign in to {name}", &[("name", &x)])"#));
+    assert!(!rejected(r#"tf("Sign in to {name}", &args)"#));
+    assert!(!rejected("t(hint)"));
 }
 
 #[test]
