@@ -244,7 +244,7 @@ fn the_scanner_finds_calls() {
 }
 
 #[test]
-fn the_catalog_test_rejects_calls_without_a_catalog_row() {
+fn the_catalog_test_rejects_calls_it_cannot_translate() {
     let rejected = |code: &'static str| std::panic::catch_unwind(|| rows(code, "test.rs")).is_err();
     assert!(rejected(r#"tf("Sign in to {name}", &[("nme", &x)])"#));
     assert!(rejected(r#"tf("Sign in to {name}", &[])"#));
