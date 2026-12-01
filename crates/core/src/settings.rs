@@ -688,6 +688,10 @@ mod tests {
         );
         assert!(check(&home.join("new/deeper/folder")).is_ok());
         assert!(check(&home).is_err());
+        assert!(
+            check(&Settings::data_dir().join("rclone/bisync")).is_err(),
+            "the data folder of DriveCraft"
+        );
         assert!(check(Path::new("/")).is_err());
         assert!(check(Path::new("relative")).is_err());
         assert!(check(&home.join("Library/CloudStorage/X")).is_err());

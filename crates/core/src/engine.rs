@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
-use crate::listings::{remove_listings, session_name};
+use crate::listings::{move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
 use crate::providers::{SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
@@ -441,7 +441,7 @@ impl Engine {
         // After the start: it stops an rclone that a crash left running, and
         // that rclone could still write to the old folder.
         if move_listings {
-            let moved = move_old_listings(&settings)?;
+            let moved = move_listings_from_rclone_cache(&settings)?;
             if moved > 0 {
                 emit.send(Event::Log {
                     account: None,
@@ -2445,14 +2445,9 @@ const TRANSFER_LIMIT: &str = "the provider stopped the download, because the tra
      your account is used up. A free MEGA account gets more transfer after some hours. \
      DriveCraft tries again at each sync, and continues where it stopped.";
 
-/// Moves the bisync files of the accounts from the default cache folder of
-/// rclone into `Settings::bisync_dir` (`listings.rs`). Returns the number of
-/// moved files. It creates the folder, so this runs only once.
-///
-/// The old folder is `<system cache folder>/rclone/bisync`. A bisync through
-/// the rc API used it also with `--cache-dir` or `RCLONE_CACHE_DIR` (tested
-/// with v1.76.0). `dirs::cache_dir` has the rules of Go's `os.UserCacheDir`.
-fn move_old_listings(settings: &Settings) -> Result<usize> {
+/// Moves the bisync files of the accounts from `<system cache folder>/rclone/bisync`
+/// into `Settings::bisync_dir`, which it creates, so this runs only once.
+fn move_listings_from_rclone_cache(settings: &Settings) -> Result<usize> {
     let new = Settings::bisync_dir();
     fs::create_dir_all(&new)?;
     let Some(cache) = dirs::cache_dir() else {
@@ -2463,7 +2458,7 @@ fn move_old_listings(settings: &Settings) -> Result<usize> {
         .iter()
         .map(|a| session_name(&a.local_dir, &a.id))
         .collect();
-    Ok(crate::listings::move_old_listings(
+    Ok(move_old_listings(
         &cache.join("rclone").join("bisync"),
         &new,
         &sessions,

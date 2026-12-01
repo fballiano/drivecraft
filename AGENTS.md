@@ -38,7 +38,7 @@ These protect the user's files on OneDrive. Every change to sync code keeps all 
 
 - A **missing local folder** after a previous sync stops the sync (`start_bisync`). Recreating it empty makes bisync delete everything on OneDrive.
 - Before a folder is switched off, a **pre-sync** with the old selection runs; only then is the local copy deleted (`Phase::Pre`, `apply_pending`).
-- `check_local_dir` refuses `~/Library/CloudStorage` (and links into it), the folders of other cloud clients (`other_clients.rs`), the folders of the other accounts (same, inside, or around), the home folder, the disk root, `~/DriveCraft` itself, and the settings folder.
+- `check_local_dir` refuses `~/Library/CloudStorage` (and links into it), the folders of other cloud clients (`other_clients.rs`), the folders of the other accounts (same, inside, or around), the home folder, the disk root, `~/DriveCraft` itself, the settings folder, and the data folder (`Settings::data_dir`).
 - A resync uses `resyncMode: "newer"`. rclone's default (`path1`) lets an old local copy overwrite a newer file on OneDrive.
 - DriveCraft uses its own `rclone.conf` in the settings folder (`--config` on every rclone call), never the user's default rclone file.
 - A resync never deletes, so only a resync may create the local folder.

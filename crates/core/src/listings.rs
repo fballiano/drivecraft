@@ -17,8 +17,30 @@ use std::path::Path;
 /// remote. Example: `Users_me_DriveCraft_OneDrive..onedrive_`.
 pub fn session_name(local_dir: &Path, remote: &str) -> String {
     let local = local_dir.to_string_lossy();
-    let local = local.strip_prefix(r"\\?\").unwrap_or(&local);
-    format!("{}..{}", canonical(local), canonical(&format!("{remote}:")))
+    // rclone gives a Windows network folder \\server\share as \\?\UNC\server\share.
+    let local = match local.strip_prefix(r"\\?\") {
+        Some(rest) => rest.to_string(),
+        None => match local.strip_prefix(r"\\") {
+            Some(share) => format!(r"UNC\{share}"),
+            None => local.to_string(),
+        },
+    };
+    format!(
+        "{}..{}",
+        without_braces(canonical(&local)),
+        without_braces(canonical(&format!("{remote}:")))
+    )
+}
+
+/// rclone's `bilib.StripHexString`: removes the text from the first `{` to
+/// the first `}` after it, one time.
+fn without_braces(name: String) -> String {
+    match (name.find('{'), name.find('}')) {
+        (Some(open), Some(close)) if close > open => {
+            format!("{}{}", &name[..open], &name[close + 1..])
+        }
+        _ => name,
+    }
 }
 
 /// rclone's `bilib.CanonicalPath`: no separator at the start or the end, and
@@ -125,6 +147,21 @@ mod tests {
                 "onedrive-2"
             ),
             "C__Users_me_DriveCraft_OneDrive..onedrive-2_"
+        );
+        // rclone gives a network folder as \\?\UNC\nas\home\..., and removes
+        // only \\?\.
+        assert_eq!(
+            session_name(Path::new(r"\\nas\home\DriveCraft\OneDrive"), "onedrive"),
+            "UNC_nas_home_DriveCraft_OneDrive..onedrive_"
+        );
+        // Names from the bundled rclone v1.76.0: it removes the first {...}.
+        assert_eq!(
+            session_name(Path::new("/Users/me/DriveCraft/a{x}b}c"), "mega"),
+            "Users_me_DriveCraft_ab}c..mega_"
+        );
+        assert_eq!(
+            session_name(Path::new("/Users/me/DriveCraft/two{1}m{2}n"), "mega"),
+            "Users_me_DriveCraft_twom{2}n..mega_"
         );
     }
 

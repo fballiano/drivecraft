@@ -432,7 +432,7 @@ DriveCraft is available under the MIT license or the Apache License 2.0, at your
 
 The settings folder has mode 700: only your user can open it.
 
-On Windows, the settings are in `%APPDATA%\drivecraft`, and the file lists of bisync are in `%LOCALAPPDATA%\drivecraft\rclone\bisync`. On Linux, the settings are in `~/.config/drivecraft`, and the file lists of bisync are in `~/.local/share/drivecraft/rclone/bisync`. DriveCraft gives bisync this folder, so it does not share the cache folder of your own rclone. Older versions used the cache folder of rclone. At the first start, DriveCraft moves the file lists of its accounts from there, so no full resync is necessary.
+On Windows, the settings are in `%APPDATA%\drivecraft`, and the file lists of bisync are in `%LOCALAPPDATA%\drivecraft\rclone\bisync`. On Linux, the settings are in `~/.config/drivecraft`, and the file lists of bisync are in `~/.local/share/drivecraft/rclone/bisync`. In a Flatpak, both folders are in `~/.var/app/io.github.fballiano.drivecraft`. DriveCraft gives bisync this folder, so it does not share the cache folder of your own rclone. Older versions used the cache folder of rclone. At the first start, DriveCraft moves the file lists of its accounts from there, so no full resync is necessary.
 
 `<id>` is the rclone remote of the account: `onedrive`, `onedrive-2`, and so on. Settings from a version with one account change to the new format at the first start. The files of that account get the new names, so no full resync is necessary.
 
