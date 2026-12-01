@@ -938,6 +938,7 @@ pub fn human_bytes(n: u64) -> String {
 mod preview {
     use super::*;
     use egui_kittest::Harness;
+    use egui_kittest::kittest::Queryable;
 
     /// Two accounts: "Personal" syncs, "Work" waits for its folder selection.
     fn demo_app(page: Page) -> App {
@@ -1134,6 +1135,49 @@ mod preview {
             .join(dir);
         std::fs::create_dir_all(&dir).unwrap();
         image.save(dir.join(format!("{name}.png"))).unwrap();
+    }
+
+    /// Issue #7: on the welcome page, an open sign-in form is lower than
+    /// the window. The mouse wheel must bring its buttons into view.
+    #[test]
+    fn welcome_page_scrolls() {
+        let mut app = demo_app(Page::Overview);
+        if let Some(s) = &mut app.settings {
+            s.accounts.clear();
+        }
+        app.password_form = Some(PasswordForm {
+            provider: "mega".into(),
+            account: None,
+            user: String::new(),
+            password: String::new(),
+            code: String::new(),
+        });
+        // The default window size.
+        let size = egui::vec2(980.0, 660.0);
+        let mut harness = Harness::builder().with_size(size).build_ui_state(
+            |ui, app: &mut App| {
+                theme::install(ui.ctx());
+                app.draw(ui);
+            },
+            app,
+        );
+        harness.run_steps(5);
+        let bottom = || harness.get_by_label("Sign in").rect().bottom();
+        assert!(bottom() > size.y, "the form must start below the window");
+        harness.hover_at(egui::pos2(size.x / 2.0, size.y / 2.0));
+        harness.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -2000.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        });
+        harness.run_steps(30);
+        let bottom = harness.get_by_label("Sign in").rect().bottom();
+        assert!(
+            bottom <= size.y,
+            "the button is at {bottom}, below the window"
+        );
     }
 
     /// The frames of `docs/demo.gif`: one more account, from the sign-in to the end of its first sync.
@@ -1353,6 +1397,19 @@ mod preview {
                 code: String::new(),
             });
             shoot("add-account-mega", mega, dark);
+            // Issue #7: the form is higher than the window, so the page scrolls.
+            let mut welcome_mega = demo_app(Page::Overview);
+            if let Some(s) = &mut welcome_mega.settings {
+                s.accounts.clear();
+            }
+            welcome_mega.password_form = Some(PasswordForm {
+                provider: "mega".into(),
+                account: None,
+                user: String::new(),
+                password: String::new(),
+                code: String::new(),
+            });
+            shoot("welcome-mega", welcome_mega, dark);
         }
     }
 }

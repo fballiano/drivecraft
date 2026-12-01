@@ -1725,8 +1725,8 @@ fn sign_in_again_card(app: &mut App, ui: &mut Ui, account: &Account) {
     ui.add_space(14.0);
 }
 
-/// The step of the sign-in that runs: a spinner, or the question of the
-/// provider.
+/// The step of the sign-in that runs: a spinner (with Cancel while it
+/// waits for the browser), or the question of the provider.
 fn sign_in_step(app: &mut App, ui: &mut Ui) {
     let t = Tokens::of(ui);
     let text = match app.sign_in.clone() {
@@ -1742,6 +1742,14 @@ fn sign_in_step(app: &mut App, ui: &mut Ui) {
         ui.add(egui::Spinner::new().size(18.0).color(t.accent));
         ui.label(RichText::new(text).font(medium(13.5)).color(t.text_dim));
     });
+    // The user can close the browser page, or select the wrong provider:
+    // Cancel stops the sign-in, and the provider buttons come back.
+    if matches!(app.sign_in, SignInStep::Browser { .. }) {
+        ui.add_space(6.0);
+        if secondary(ui, true, "Cancel").clicked() {
+            app.engine.send(Command::CancelSignIn);
+        }
+    }
 }
 
 /// A Login Flow sign-in (Nextcloud): the page in the browser can be closed
@@ -2060,25 +2068,36 @@ pub fn fatal(_app: &mut App, ui: &mut Ui, err: &str) {
 
 /// Puts a column of fixed width in the center of the available space.
 fn centered(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
-    let avail = ui.available_rect_before_wrap();
-    // Measure the content height in a first pass, then center it.
-    let id = ui.scope_id().with("centered-height");
-    let height: f32 = ui.ctx().data(|d| d.get_temp(id)).unwrap_or(400.0);
-    let top = avail.top() + ((avail.height() - height) / 2.0).max(24.0);
-    let rect = Rect::from_min_size(
-        pos2(avail.center().x - width / 2.0, top),
-        vec2(width, avail.height()),
-    );
-    let mut child = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(rect)
-            .layout(Layout::top_down(Align::Center)),
-    );
-    child.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-    add(&mut child);
-    let used = child.min_rect().height();
-    if (used - height).abs() > 1.0 {
-        ui.ctx().data_mut(|d| d.insert_temp(id, used));
-        ui.ctx().request_repaint();
-    }
+    // Content that is higher than the window (a small screen, a large
+    // display scale, an open sign-in form) scrolls.
+    ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+        let avail = ui.available_rect_before_wrap();
+        // Measure the content height in a first pass, then center it.
+        let id = ui.scope_id().with("centered-height");
+        let height: f32 = ui.ctx().data(|d| d.get_temp(id)).unwrap_or(400.0);
+        let top = avail.top() + ((avail.height() - height) / 2.0).max(24.0);
+        let rect = Rect::from_min_size(
+            pos2(avail.center().x - width / 2.0, top),
+            vec2(width, avail.height()),
+        );
+        // `scope_builder` allocates the content in the scroll area, so the
+        // scroll area knows its height.
+        let used = ui
+            .scope_builder(
+                egui::UiBuilder::new()
+                    .max_rect(rect)
+                    .layout(Layout::top_down(Align::Center)),
+                |child| {
+                    child.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                    add(child);
+                    child.min_rect().height()
+                },
+            )
+            .inner;
+        ui.add_space(24.0);
+        if (used - height).abs() > 1.0 {
+            ui.ctx().data_mut(|d| d.insert_temp(id, used));
+            ui.ctx().request_repaint();
+        }
+    });
 }
