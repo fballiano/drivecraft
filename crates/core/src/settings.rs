@@ -184,7 +184,9 @@ fn check_local_dir_with(
             dir.display()
         );
     }
-    if real.starts_with(resolve(&Settings::dir())) {
+    if real.starts_with(resolve(&Settings::dir()))
+        || real.starts_with(resolve(&Settings::data_dir()))
+    {
         bail!("Select a folder outside the DriveCraft settings folder.");
     }
     for other in other_clients {
@@ -275,6 +277,28 @@ impl Settings {
         dirs::config_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("drivecraft")
+    }
+
+    /// The local data folder of DriveCraft. On Windows it is in
+    /// `%LOCALAPPDATA%`, not in `%APPDATA%` with the settings: a roaming
+    /// profile copies `%APPDATA%` to other computers, and the data holds
+    /// large file lists with local paths. On macOS it is `Settings::dir`.
+    pub fn data_dir() -> PathBuf {
+        dirs::data_local_dir()
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("drivecraft")
+    }
+
+    /// The cache folder of DriveCraft's rclone (`--cache-dir`), so that no
+    /// rclone cache of DriveCraft is outside its own folders.
+    pub fn rclone_cache_dir() -> PathBuf {
+        Self::data_dir().join("rclone")
+    }
+
+    /// The folder of the bisync files: the file lists of each account
+    /// (`listings.rs`). Each bisync call gives it as `workdir`.
+    pub fn bisync_dir() -> PathBuf {
+        Self::rclone_cache_dir().join("bisync")
     }
 
     fn file() -> PathBuf {

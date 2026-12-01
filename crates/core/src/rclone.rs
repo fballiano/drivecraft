@@ -199,13 +199,14 @@ pub struct Rclone {
 }
 
 impl Rclone {
-    /// Starts rclone with its own configuration file `config`, so that
-    /// DriveCraft does not share accounts with the user's own rclone.
-    /// `env` sets extra rclone options, for example
-    /// `RCLONE_ONEDRIVE_AV_OVERRIDE`.
+    /// Starts rclone with its own configuration file `config` and its own
+    /// cache folder `cache_dir`, so that DriveCraft does not share accounts
+    /// or bisync files with the user's own rclone. `env` sets extra rclone
+    /// options, for example `RCLONE_ONEDRIVE_AV_OVERRIDE`.
     pub fn start(
         binary: &Path,
         config: &Path,
+        cache_dir: &Path,
         log_file: &Path,
         session_file: &Path,
         env: &[(&str, &str)],
@@ -218,6 +219,8 @@ impl Rclone {
             .arg("rcd")
             .arg("--config")
             .arg(config)
+            .arg("--cache-dir")
+            .arg(cache_dir)
             .arg(format!("--rc-addr=127.0.0.1:{port}"))
             .arg("--log-file")
             .arg(log_file)

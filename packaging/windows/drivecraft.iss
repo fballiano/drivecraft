@@ -5,7 +5,8 @@
 ;
 ; It installs for the current user (no administrator rights), into
 ; %LOCALAPPDATA%\Programs\DriveCraft, with a shortcut in the Start menu.
-; It never touches the synced folders or the settings.
+; It never touches the synced folders. The uninstall asks if it must also
+; remove the settings (not in a silent uninstall, for example from winget).
 
 #ifndef Version
   #error Give the version, for example /DVersion=0.1.2
@@ -88,4 +89,26 @@ begin
   { The start at login (autostart.rs). }
   RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'DriveCraft');
   Result := True;
+end;
+
+{ The folders of DriveCraft, without the synced folders:
+  - the settings, with the accounts and their sign-ins (Settings::dir);
+  - the file lists of bisync and the rclone cache (Settings::data_dir);
+  - the window state of eframe, which uses the app ID. }
+procedure RemoveSettings();
+begin
+  DelTree(ExpandConstant('{userappdata}\drivecraft'), True, True, True);
+  DelTree(ExpandConstant('{localappdata}\drivecraft'), True, True, True);
+  DelTree(ExpandConstant('{userappdata}\io.github.fballiano.drivecraft'), True, True, True);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep = usPostUninstall) and not UninstallSilent() then
+    if MsgBox('Do you also want to remove the settings of DriveCraft from this computer?' + #13#10#13#10 +
+      'The settings include your accounts, their sign-ins, and the file lists of the sync.' + #13#10#13#10 +
+      'If you install DriveCraft again later, select No. Then DriveCraft continues to sync your accounts.' + #13#10#13#10 +
+      'Your synced files stay in their folders.',
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      RemoveSettings();
 end;
