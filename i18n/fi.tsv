@@ -38,8 +38,10 @@
 	Cannot copy "{file}": {reason}	Kohdetta "{file}" ei voi kopioida: {reason}
 	cannot create {folder}	kansiota {folder} ei voi luoda
 	cannot find the DriveCraft binary	DriveCraftin ohjelmatiedostoa ei löydy
+	cannot find the DriveCraft binary: {error}	DriveCraftin ohjelmatiedostoa ei löydy: {error}
 	Cannot list the folders of "{name}": {error}	Kohteen "{name}" kansioita ei voi näyttää: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Kansiota {folder} ei voi siirtää roskakoriin. DriveCraft ei kirjautunut ulos
+	cannot open the Run key: {error}	Run-avainta ei voi avata: {error}
 	Cannot read the storage use: {error}	Tallennustilan käyttöä ei voi lukea: {error}
 	cannot read the user of the Nextcloud account	käyttäjää ei voi lukea Nextcloud-tililtä
 	cannot read the user of the Nextcloud account (HTTP {status})	käyttäjää ei voi lukea Nextcloud-tililtä (HTTP {status})
@@ -47,13 +49,17 @@
 	Cannot remove the old session: {error}	Vanhaa istuntoa ei voi poistaa: {error}
 	Cannot remove the password from the rclone file: {error}	Salasanaa ei voi poistaa rclone-tiedostosta: {error}
 	Cannot remove the rclone remote: {error}	rclone-yhteyttä ei voi poistaa: {error}
+	cannot remove {file}: {error}	tiedostoa {file} ei voi poistaa: {error}
 	Cannot remove {folder}: {error}	Kansiota {folder} ei voi poistaa: {error}
 	Cannot save the file list: {error}	Tiedostoluetteloa ei voi tallentaa: {error}
 	Cannot save the settings: {error}	Asetuksia ei voi tallentaa: {error}
 	Cannot sign in again: the rclone file has no valid server address for this account.	Uudelleen kirjautuminen ei onnistu: rclone-tiedostossa ei ole kelvollista palvelimen osoitetta tälle tilille.
 	Cannot sign in again: {error}	Uudelleen kirjautuminen ei onnistu: {error}
 	cannot start "{file}"	tiedostoa "{file}" ei voi käynnistää
+	cannot start gio	gio-ohjelmaa ei voi käynnistää
 	Cannot sync "{file}": {error}	Kohdetta "{file}" ei voi synkronoida: {error}
+	cannot write the Run key: {error}	Run-avainta ei voi kirjoittaa: {error}
+	cannot write {file}: {error}	tiedostoa {file} ei voi kirjoittaa: {error}
 	Change the appearance	Muuta ulkoasua
 	Change…	Muuta…
 	Check for updates	Tarkista päivitykset
@@ -102,6 +108,7 @@
 	Folders	Kansiot
 	Follow the system, or select light or dark.	Seuraa järjestelmää tai valitse vaalea tai tumma.
 	Full resync	Täysi uudelleensynkronointi
+	gio trash failed: {error}	gio trash epäonnistui: {error}
 	How often DriveCraft checks each account for changes.	Kuinka usein DriveCraft tarkistaa jokaisen tilin muutokset.
 	iCloud answered with HTTP {status}	iCloud vastasi HTTP-koodilla {status}
 	iCloud did not report the storage use	iCloud ei ilmoittanut tallennustilan käyttöä
@@ -196,6 +203,7 @@
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Tiliä "{name}" ei ole määritetty DriveCraftissa. Kirjaudu uudelleen. Sen kansio {folder} jää tälle tietokoneelle.
 	the account does not exist any more	tiliä ei ole enää olemassa
 	The address of your Nextcloud, for example cloud.example.com.	Nextcloud-palvelimesi osoite, esimerkiksi cloud.example.com.
+	the Background portal failed: {error}	Background-portaali epäonnistui: {error}
 	the bundled rclone is missing. Expected it at {file}	mukana toimitettu rclone puuttuu. Sen pitäisi olla tässä: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Oletus on järjestelmän kieli. Viestit, jotka DriveCraft näytti aiemmin, eivät muutu.
 	the DriveCraft binary has no folder	DriveCraftin ohjelmatiedostolla ei ole kansiota

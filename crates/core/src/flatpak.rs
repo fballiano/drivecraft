@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
+use crate::i18n::{t, tf};
+
 /// True when DriveCraft runs in a Flatpak sandbox.
 pub fn is_sandboxed() -> bool {
     Path::new("/.flatpak-info").exists()
@@ -45,12 +47,12 @@ pub fn trash(path: &Path) -> Result<()> {
         .arg("--")
         .arg(path)
         .output()
-        .context("cannot start gio")?;
+        .with_context(|| t("cannot start gio"))?;
     if !out.status.success() {
-        bail!(
-            "gio trash failed: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        );
+        bail!(tf(
+            "gio trash failed: {error}",
+            &[("error", String::from_utf8_lossy(&out.stderr).trim())]
+        ));
     }
     Ok(())
 }

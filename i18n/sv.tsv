@@ -38,8 +38,10 @@
 	Cannot copy "{file}": {reason}	Det går inte att kopiera "{file}": {reason}
 	cannot create {folder}	det går inte att skapa {folder}
 	cannot find the DriveCraft binary	det går inte att hitta programfilen för DriveCraft
+	cannot find the DriveCraft binary: {error}	det går inte att hitta programfilen för DriveCraft: {error}
 	Cannot list the folders of "{name}": {error}	Det går inte att visa mapparna i "{name}": {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Det går inte att flytta {folder} till papperskorgen. DriveCraft loggade inte ut
+	cannot open the Run key: {error}	det går inte att öppna Run-nyckeln: {error}
 	Cannot read the storage use: {error}	Det går inte att läsa lagringsanvändningen: {error}
 	cannot read the user of the Nextcloud account	det går inte att läsa användaren för Nextcloud-kontot
 	cannot read the user of the Nextcloud account (HTTP {status})	det går inte att läsa användaren för Nextcloud-kontot (HTTP {status})
@@ -47,13 +49,17 @@
 	Cannot remove the old session: {error}	Det går inte att ta bort den gamla sessionen: {error}
 	Cannot remove the password from the rclone file: {error}	Det går inte att ta bort lösenordet från rclone-filen: {error}
 	Cannot remove the rclone remote: {error}	Det går inte att ta bort rclone-anslutningen: {error}
+	cannot remove {file}: {error}	det går inte att ta bort {file}: {error}
 	Cannot remove {folder}: {error}	Det går inte att ta bort {folder}: {error}
 	Cannot save the file list: {error}	Det går inte att spara fillistan: {error}
 	Cannot save the settings: {error}	Det går inte att spara inställningarna: {error}
 	Cannot sign in again: the rclone file has no valid server address for this account.	Det går inte att logga in igen: rclone-filen har ingen giltig serveradress för det här kontot.
 	Cannot sign in again: {error}	Det går inte att logga in igen: {error}
 	cannot start "{file}"	det går inte att starta "{file}"
+	cannot start gio	det går inte att starta gio
 	Cannot sync "{file}": {error}	Det går inte att synkronisera "{file}": {error}
+	cannot write the Run key: {error}	det går inte att skriva Run-nyckeln: {error}
+	cannot write {file}: {error}	det går inte att skriva {file}: {error}
 	Change the appearance	Ändra utseendet
 	Change…	Ändra…
 	Check for updates	Sök efter uppdateringar
@@ -102,6 +108,7 @@
 	Folders	Mappar
 	Follow the system, or select light or dark.	Följ systemet, eller välj ljust eller mörkt.
 	Full resync	Fullständig omsynkronisering
+	gio trash failed: {error}	gio trash misslyckades: {error}
 	How often DriveCraft checks each account for changes.	Hur ofta DriveCraft söker efter ändringar i varje konto.
 	iCloud answered with HTTP {status}	iCloud svarade med HTTP {status}
 	iCloud did not report the storage use	iCloud angav inte lagringsanvändningen
@@ -196,6 +203,7 @@
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Kontot "{name}" är inte konfigurerat i DriveCraft. Logga in igen. Mappen {folder} finns kvar på den här datorn.
 	the account does not exist any more	kontot finns inte längre
 	The address of your Nextcloud, for example cloud.example.com.	Adressen till din Nextcloud, till exempel cloud.example.com.
+	the Background portal failed: {error}	Background-portalen misslyckades: {error}
 	the bundled rclone is missing. Expected it at {file}	den medföljande rclone saknas. Den skulle finnas i {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Standard är systemets språk. Meddelanden som DriveCraft redan har visat ändras inte.
 	the DriveCraft binary has no folder	programfilen för DriveCraft har ingen mapp

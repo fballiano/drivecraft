@@ -38,8 +38,10 @@
 	Cannot copy "{file}": {reason}	"{file}" kopyalanamıyor: {reason}
 	cannot create {folder}	{folder} oluşturulamıyor
 	cannot find the DriveCraft binary	DriveCraft program dosyası bulunamıyor
+	cannot find the DriveCraft binary: {error}	DriveCraft program dosyası bulunamıyor: {error}
 	Cannot list the folders of "{name}": {error}	"{name}" hesabının klasörleri listelenemiyor: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	{folder} klasörü Çöp Sepeti'ne taşınamıyor. DriveCraft oturumu kapatmadı
+	cannot open the Run key: {error}	Run anahtarı açılamıyor: {error}
 	Cannot read the storage use: {error}	Depolama kullanımı okunamıyor: {error}
 	cannot read the user of the Nextcloud account	Nextcloud hesabının kullanıcısı okunamıyor
 	cannot read the user of the Nextcloud account (HTTP {status})	Nextcloud hesabının kullanıcısı okunamıyor (HTTP {status})
@@ -47,13 +49,17 @@
 	Cannot remove the old session: {error}	Eski oturum kaldırılamıyor: {error}
 	Cannot remove the password from the rclone file: {error}	Parola rclone dosyasından kaldırılamıyor: {error}
 	Cannot remove the rclone remote: {error}	rclone uzak konumu kaldırılamıyor: {error}
+	cannot remove {file}: {error}	{file} kaldırılamıyor: {error}
 	Cannot remove {folder}: {error}	{folder} kaldırılamıyor: {error}
 	Cannot save the file list: {error}	Dosya listesi kaydedilemiyor: {error}
 	Cannot save the settings: {error}	Ayarlar kaydedilemiyor: {error}
 	Cannot sign in again: the rclone file has no valid server address for this account.	Yeniden oturum açılamıyor: rclone dosyasında bu hesap için geçerli bir sunucu adresi yok.
 	Cannot sign in again: {error}	Yeniden oturum açılamıyor: {error}
 	cannot start "{file}"	"{file}" başlatılamıyor
+	cannot start gio	gio başlatılamıyor
 	Cannot sync "{file}": {error}	"{file}" eşitlenemiyor: {error}
+	cannot write the Run key: {error}	Run anahtarı yazılamıyor: {error}
+	cannot write {file}: {error}	{file} yazılamıyor: {error}
 	Change the appearance	Görünümü değiştir
 	Change…	Değiştir…
 	Check for updates	Güncellemeleri denetle
@@ -102,6 +108,7 @@
 	Folders	Klasörler
 	Follow the system, or select light or dark.	Sistemi izleyin ya da açık veya koyu temayı seçin.
 	Full resync	Tam yeniden eşitleme
+	gio trash failed: {error}	gio trash başarısız oldu: {error}
 	How often DriveCraft checks each account for changes.	DriveCraft'ın her hesapta değişiklikleri ne sıklıkla denetlediği.
 	iCloud answered with HTTP {status}	iCloud, HTTP {status} ile yanıt verdi
 	iCloud did not report the storage use	iCloud depolama kullanımını bildirmedi
@@ -196,6 +203,7 @@
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	"{name}" hesabı DriveCraft'ta kurulu değil. Yeniden oturum açın. Hesabın {folder} klasörü bu bilgisayarda kalır.
 	the account does not exist any more	hesap artık yok
 	The address of your Nextcloud, for example cloud.example.com.	Nextcloud sunucunuzun adresi, örneğin cloud.example.com.
+	the Background portal failed: {error}	Background portalı başarısız oldu: {error}
 	the bundled rclone is missing. Expected it at {file}	paketteki rclone eksik. Beklenen konum: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Varsayılan dil, sistemin dilidir. DriveCraft'ın daha önce gösterdiği iletiler değişmez.
 	the DriveCraft binary has no folder	DriveCraft program dosyasının klasörü yok

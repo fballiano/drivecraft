@@ -38,8 +38,10 @@
 	Cannot copy "{file}": {reason}	Не вдалося скопіювати «{file}»: {reason}
 	cannot create {folder}	не вдалося створити {folder}
 	cannot find the DriveCraft binary	не вдалося знайти програму DriveCraft
+	cannot find the DriveCraft binary: {error}	не вдалося знайти програму DriveCraft: {error}
 	Cannot list the folders of "{name}": {error}	Не вдалося отримати список папок «{name}»: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Не вдалося перемістити {folder} у Кошик. DriveCraft не виконав вихід
+	cannot open the Run key: {error}	не вдалося відкрити ключ Run: {error}
 	Cannot read the storage use: {error}	Не вдалося отримати дані про використання сховища: {error}
 	cannot read the user of the Nextcloud account	не вдалося визначити користувача облікового запису Nextcloud
 	cannot read the user of the Nextcloud account (HTTP {status})	не вдалося визначити користувача облікового запису Nextcloud (HTTP {status})
@@ -47,13 +49,17 @@
 	Cannot remove the old session: {error}	Не вдалося видалити старий сеанс: {error}
 	Cannot remove the password from the rclone file: {error}	Не вдалося видалити пароль із файлу rclone: {error}
 	Cannot remove the rclone remote: {error}	Не вдалося видалити віддалене сховище rclone: {error}
+	cannot remove {file}: {error}	не вдалося видалити {file}: {error}
 	Cannot remove {folder}: {error}	Не вдалося видалити {folder}: {error}
 	Cannot save the file list: {error}	Не вдалося зберегти список файлів: {error}
 	Cannot save the settings: {error}	Не вдалося зберегти налаштування: {error}
 	Cannot sign in again: the rclone file has no valid server address for this account.	Не вдалося знову ввійти: у файлі rclone немає дійсної адреси сервера для цього облікового запису.
 	Cannot sign in again: {error}	Не вдалося знову ввійти: {error}
 	cannot start "{file}"	не вдалося запустити «{file}»
+	cannot start gio	не вдалося запустити gio
 	Cannot sync "{file}": {error}	Не вдалося синхронізувати «{file}»: {error}
+	cannot write the Run key: {error}	не вдалося записати ключ Run: {error}
+	cannot write {file}: {error}	не вдалося записати {file}: {error}
 	Change the appearance	Змінити вигляд
 	Change…	Змінити…
 	Check for updates	Перевіряти оновлення
@@ -102,6 +108,7 @@
 	Folders	Папки
 	Follow the system, or select light or dark.	Як у системі, або виберіть світлу чи темну тему.
 	Full resync	Повна ресинхронізація
+	gio trash failed: {error}	помилка gio trash: {error}
 	How often DriveCraft checks each account for changes.	Як часто DriveCraft перевіряє зміни в кожному обліковому записі.
 	iCloud answered with HTTP {status}	iCloud відповів кодом HTTP {status}
 	iCloud did not report the storage use	iCloud не повідомив дані про використання сховища
@@ -196,6 +203,7 @@
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Обліковий запис «{name}» не налаштовано в DriveCraft. Увійдіть знову. Його папка {folder} залишається на цьому комп’ютері.
 	the account does not exist any more	облікового запису більше немає
 	The address of your Nextcloud, for example cloud.example.com.	Адреса вашого сервера Nextcloud, наприклад cloud.example.com.
+	the Background portal failed: {error}	помилка порталу Background: {error}
 	the bundled rclone is missing. Expected it at {file}	вбудованого rclone немає. Очікуване розташування: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Типово це мова системи. Повідомлення, які DriveCraft уже показав, не змінюються.
 	the DriveCraft binary has no folder	програма DriveCraft не має папки

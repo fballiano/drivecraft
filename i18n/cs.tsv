@@ -38,8 +38,10 @@
 	Cannot copy "{file}": {reason}	Nelze zkopírovat „{file}“: {reason}
 	cannot create {folder}	nelze vytvořit {folder}
 	cannot find the DriveCraft binary	nelze najít program DriveCraft
+	cannot find the DriveCraft binary: {error}	nelze najít program DriveCraft: {error}
 	Cannot list the folders of "{name}": {error}	Nelze načíst složky účtu „{name}“: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Složku {folder} nelze přesunout do Koše. DriveCraft vás neodhlásil
+	cannot open the Run key: {error}	nelze otevřít klíč Run: {error}
 	Cannot read the storage use: {error}	Nelze načíst využití úložiště: {error}
 	cannot read the user of the Nextcloud account	nelze načíst uživatele účtu Nextcloud
 	cannot read the user of the Nextcloud account (HTTP {status})	nelze načíst uživatele účtu Nextcloud (HTTP {status})
@@ -47,13 +49,17 @@
 	Cannot remove the old session: {error}	Nelze odstranit starou relaci: {error}
 	Cannot remove the password from the rclone file: {error}	Nelze odstranit heslo ze souboru rclone: {error}
 	Cannot remove the rclone remote: {error}	Nelze odstranit vzdálené úložiště rclone: {error}
+	cannot remove {file}: {error}	nelze odstranit {file}: {error}
 	Cannot remove {folder}: {error}	Složku {folder} nelze odstranit: {error}
 	Cannot save the file list: {error}	Nelze uložit seznam souborů: {error}
 	Cannot save the settings: {error}	Nelze uložit nastavení: {error}
 	Cannot sign in again: the rclone file has no valid server address for this account.	Nelze se znovu přihlásit: soubor rclone nemá pro tento účet platnou adresu serveru.
 	Cannot sign in again: {error}	Nelze se znovu přihlásit: {error}
 	cannot start "{file}"	nelze spustit „{file}“
+	cannot start gio	nelze spustit gio
 	Cannot sync "{file}": {error}	Účet „{file}“ nelze synchronizovat: {error}
+	cannot write the Run key: {error}	nelze zapsat klíč Run: {error}
+	cannot write {file}: {error}	nelze zapsat {file}: {error}
 	Change the appearance	Změnit vzhled
 	Change…	Změnit…
 	Check for updates	Kontrolovat aktualizace
@@ -102,6 +108,7 @@
 	Folders	Složky
 	Follow the system, or select light or dark.	Podle systému, nebo vyberte světlý či tmavý.
 	Full resync	Úplná resynchronizace
+	gio trash failed: {error}	gio trash selhal: {error}
 	How often DriveCraft checks each account for changes.	Jak často DriveCraft kontroluje změny v každém účtu.
 	iCloud answered with HTTP {status}	iCloud odpověděl kódem HTTP {status}
 	iCloud did not report the storage use	iCloud neposkytl využití úložiště
@@ -196,6 +203,7 @@
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Účet „{name}“ není v DriveCraftu nastaven. Znovu se přihlaste. Jeho složka {folder} zůstává v tomto počítači.
 	the account does not exist any more	účet už neexistuje
 	The address of your Nextcloud, for example cloud.example.com.	Adresa vašeho Nextcloudu, například cloud.example.com.
+	the Background portal failed: {error}	portál Background selhal: {error}
 	the bundled rclone is missing. Expected it at {file}	přibalený rclone chybí. Očekávané umístění: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Výchozí je jazyk systému. Zprávy, které DriveCraft zobrazil dříve, se nezmění.
 	the DriveCraft binary has no folder	program DriveCraft nemá složku

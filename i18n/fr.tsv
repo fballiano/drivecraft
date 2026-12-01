@@ -38,8 +38,10 @@
 	Cannot copy "{file}": {reason}	Impossible de copier « {file} » : {reason}
 	cannot create {folder}	impossible de créer {folder}
 	cannot find the DriveCraft binary	impossible de trouver le programme DriveCraft
+	cannot find the DriveCraft binary: {error}	impossible de trouver le programme DriveCraft : {error}
 	Cannot list the folders of "{name}": {error}	Impossible de lister les dossiers de « {name} » : {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Impossible de placer {folder} dans la Corbeille. DriveCraft ne s'est pas déconnecté
+	cannot open the Run key: {error}	impossible d'ouvrir la clé Run : {error}
 	Cannot read the storage use: {error}	Impossible de lire l'espace utilisé : {error}
 	cannot read the user of the Nextcloud account	impossible de lire l'utilisateur du compte Nextcloud
 	cannot read the user of the Nextcloud account (HTTP {status})	impossible de lire l'utilisateur du compte Nextcloud (HTTP {status})
@@ -47,13 +49,17 @@
 	Cannot remove the old session: {error}	Impossible de supprimer l'ancienne session : {error}
 	Cannot remove the password from the rclone file: {error}	Impossible de supprimer le mot de passe du fichier rclone : {error}
 	Cannot remove the rclone remote: {error}	Impossible de supprimer le remote rclone : {error}
+	cannot remove {file}: {error}	impossible de supprimer {file} : {error}
 	Cannot remove {folder}: {error}	Impossible de supprimer {folder} : {error}
 	Cannot save the file list: {error}	Impossible d'enregistrer la liste des fichiers : {error}
 	Cannot save the settings: {error}	Impossible d'enregistrer les paramètres : {error}
 	Cannot sign in again: the rclone file has no valid server address for this account.	Impossible de se reconnecter : le fichier rclone n'a pas d'adresse de serveur valide pour ce compte.
 	Cannot sign in again: {error}	Impossible de se reconnecter : {error}
 	cannot start "{file}"	impossible de démarrer « {file} »
+	cannot start gio	impossible de démarrer gio
 	Cannot sync "{file}": {error}	Impossible de synchroniser « {file} » : {error}
+	cannot write the Run key: {error}	impossible d'écrire la clé Run : {error}
+	cannot write {file}: {error}	impossible d'écrire {file} : {error}
 	Change the appearance	Modifier l'apparence
 	Change…	Modifier…
 	Check for updates	Rechercher les mises à jour
@@ -102,6 +108,7 @@
 	Folders	Dossiers
 	Follow the system, or select light or dark.	Suivez le système, ou choisissez clair ou sombre.
 	Full resync	Resynchronisation complète
+	gio trash failed: {error}	gio trash a échoué : {error}
 	How often DriveCraft checks each account for changes.	La fréquence à laquelle DriveCraft recherche les modifications de chaque compte.
 	iCloud answered with HTTP {status}	iCloud a répondu avec HTTP {status}
 	iCloud did not report the storage use	iCloud n'a pas indiqué l'espace utilisé
@@ -196,6 +203,7 @@
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Le compte « {name} » n'est pas configuré dans DriveCraft. Reconnectez-vous. Son dossier {folder} reste sur cet ordinateur.
 	the account does not exist any more	le compte n'existe plus
 	The address of your Nextcloud, for example cloud.example.com.	L'adresse de votre Nextcloud, par exemple cloud.example.com.
+	the Background portal failed: {error}	le portail Background a échoué : {error}
 	the bundled rclone is missing. Expected it at {file}	le rclone intégré est manquant. Emplacement attendu : {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Par défaut, c'est la langue du système. Les messages que DriveCraft a déjà affichés ne changent pas.
 	the DriveCraft binary has no folder	le programme DriveCraft n'a pas de dossier

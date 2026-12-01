@@ -59,7 +59,12 @@ pub fn exe() -> Result<std::path::PathBuf, String> {
     if let Some(appimage) = appimage(std::env::var_os("APPIMAGE")) {
         return Ok(appimage);
     }
-    std::env::current_exe().map_err(|e| format!("cannot find the DriveCraft binary: {e}"))
+    std::env::current_exe().map_err(|e| {
+        drivecraft_core::i18n::tf(
+            "cannot find the DriveCraft binary: {error}",
+            &[("error", &e.to_string())],
+        )
+    })
 }
 
 /// The AppImage file from the value of `$APPIMAGE`, when it is a file.
@@ -99,7 +104,13 @@ mod macos {
         if !enabled {
             return match std::fs::remove_file(&path) {
                 Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                    Err(format!("cannot remove {}: {e}", path.display()))
+                    Err(drivecraft_core::i18n::tf(
+                        "cannot remove {file}: {error}",
+                        &[
+                            ("file", &path.display().to_string()),
+                            ("error", &e.to_string()),
+                        ],
+                    ))
                 }
                 _ => Ok(()),
             };
@@ -114,7 +125,15 @@ mod macos {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        std::fs::write(&path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))
+        std::fs::write(&path, text).map_err(|e| {
+            drivecraft_core::i18n::tf(
+                "cannot write {file}: {error}",
+                &[
+                    ("file", &path.display().to_string()),
+                    ("error", &e.to_string()),
+                ],
+            )
+        })
     }
 
     /// `open` starts the bundle through Launch Services, like a click in the
@@ -171,9 +190,12 @@ mod windows {
     const NAME: &str = "DriveCraft";
 
     pub fn set(enabled: bool) -> Result<(), String> {
-        let key = windows_registry::CURRENT_USER
-            .create(RUN)
-            .map_err(|e| format!("cannot open the Run key: {e}"))?;
+        let key = windows_registry::CURRENT_USER.create(RUN).map_err(|e| {
+            drivecraft_core::i18n::tf(
+                "cannot open the Run key: {error}",
+                &[("error", &e.to_string())],
+            )
+        })?;
         if !enabled {
             // The value can be missing already.
             let _ = key.remove_value(NAME);
@@ -183,8 +205,12 @@ mod windows {
         if key.get_string(NAME).is_ok_and(|old| old == command) {
             return Ok(());
         }
-        key.set_string(NAME, &command)
-            .map_err(|e| format!("cannot write the Run key: {e}"))
+        key.set_string(NAME, &command).map_err(|e| {
+            drivecraft_core::i18n::tf(
+                "cannot write the Run key: {error}",
+                &[("error", &e.to_string())],
+            )
+        })
     }
 }
 
@@ -208,7 +234,13 @@ mod linux {
         if !enabled {
             return match std::fs::remove_file(&path) {
                 Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                    Err(format!("cannot remove {}: {e}", path.display()))
+                    Err(drivecraft_core::i18n::tf(
+                        "cannot remove {file}: {error}",
+                        &[
+                            ("file", &path.display().to_string()),
+                            ("error", &e.to_string()),
+                        ],
+                    ))
                 }
                 _ => Ok(()),
             };
@@ -218,7 +250,15 @@ mod linux {
             return Ok(());
         }
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        std::fs::write(&path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))
+        std::fs::write(&path, text).map_err(|e| {
+            drivecraft_core::i18n::tf(
+                "cannot write {file}: {error}",
+                &[
+                    ("file", &path.display().to_string()),
+                    ("error", &e.to_string()),
+                ],
+            )
+        })
     }
 
     pub fn desktop_file(exe: &str) -> String {
@@ -288,7 +328,12 @@ mod linux {
             options.insert("commandline", Value::from(vec!["drivecraft", ARG]));
             let _request: OwnedObjectPath = proxy
                 .call("RequestBackground", &("", options))
-                .map_err(|e| format!("the Background portal failed: {e}"))?;
+                .map_err(|e| {
+                    drivecraft_core::i18n::tf(
+                        "the Background portal failed: {error}",
+                        &[("error", &e.to_string())],
+                    )
+                })?;
             Ok(())
         }
     }

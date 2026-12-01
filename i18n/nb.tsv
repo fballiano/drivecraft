@@ -38,8 +38,10 @@
 	Cannot copy "{file}": {reason}	Kan ikke kopiere "{file}": {reason}
 	cannot create {folder}	kan ikke opprette {folder}
 	cannot find the DriveCraft binary	finner ikke programfilen til DriveCraft
+	cannot find the DriveCraft binary: {error}	finner ikke programfilen til DriveCraft: {error}
 	Cannot list the folders of "{name}": {error}	Kan ikke vise mappene i "{name}": {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Kan ikke flytte {folder} til papirkurven. DriveCraft logget ikke av
+	cannot open the Run key: {error}	kan ikke åpne Run-nøkkelen: {error}
 	Cannot read the storage use: {error}	Kan ikke lese lagringsbruken: {error}
 	cannot read the user of the Nextcloud account	kan ikke lese brukeren til Nextcloud-kontoen
 	cannot read the user of the Nextcloud account (HTTP {status})	kan ikke lese brukeren til Nextcloud-kontoen (HTTP {status})
@@ -47,13 +49,17 @@
 	Cannot remove the old session: {error}	Kan ikke fjerne den gamle økten: {error}
 	Cannot remove the password from the rclone file: {error}	Kan ikke fjerne passordet fra rclone-filen: {error}
 	Cannot remove the rclone remote: {error}	Kan ikke fjerne rclone-tilkoblingen: {error}
+	cannot remove {file}: {error}	kan ikke fjerne {file}: {error}
 	Cannot remove {folder}: {error}	Kan ikke fjerne {folder}: {error}
 	Cannot save the file list: {error}	Kan ikke lagre fillisten: {error}
 	Cannot save the settings: {error}	Kan ikke lagre innstillingene: {error}
 	Cannot sign in again: the rclone file has no valid server address for this account.	Kan ikke logge på igjen: rclone-filen har ingen gyldig serveradresse for denne kontoen.
 	Cannot sign in again: {error}	Kan ikke logge på igjen: {error}
 	cannot start "{file}"	kan ikke starte "{file}"
+	cannot start gio	kan ikke starte gio
 	Cannot sync "{file}": {error}	Kan ikke synkronisere "{file}": {error}
+	cannot write the Run key: {error}	kan ikke skrive Run-nøkkelen: {error}
+	cannot write {file}: {error}	kan ikke skrive {file}: {error}
 	Change the appearance	Endre utseendet
 	Change…	Endre…
 	Check for updates	Se etter oppdateringer
@@ -102,6 +108,7 @@
 	Folders	Mapper
 	Follow the system, or select light or dark.	Følg systemet, eller velg lyst eller mørkt.
 	Full resync	Full resynkronisering
+	gio trash failed: {error}	gio trash mislyktes: {error}
 	How often DriveCraft checks each account for changes.	Hvor ofte DriveCraft ser etter endringer i hver konto.
 	iCloud answered with HTTP {status}	iCloud svarte med HTTP {status}
 	iCloud did not report the storage use	iCloud oppga ikke lagringsbruken
@@ -196,6 +203,7 @@
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Kontoen "{name}" er ikke satt opp i DriveCraft. Logg på igjen. Mappen {folder} blir værende på denne datamaskinen.
 	the account does not exist any more	kontoen finnes ikke lenger
 	The address of your Nextcloud, for example cloud.example.com.	Adressen til Nextcloud-serveren din, for eksempel cloud.example.com.
+	the Background portal failed: {error}	Background-portalen mislyktes: {error}
 	the bundled rclone is missing. Expected it at {file}	den inkluderte rclone mangler. Den skulle ligge i {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Standard er språket til systemet. Meldinger som DriveCraft har vist før, endres ikke.
 	the DriveCraft binary has no folder	programfilen til DriveCraft har ingen mappe
