@@ -39,10 +39,10 @@
 	cannot create {folder}	nelze vytvořit {folder}
 	cannot find the DriveCraft binary	nelze najít program DriveCraft
 	cannot find the DriveCraft binary: {error}	nelze najít program DriveCraft: {error}
-	Cannot find your own OneDrive: {error}. DriveCraft uses the first drive of the account.	Nelze najít váš vlastní OneDrive: {error}. DriveCraft použije první disk účtu.
 	Cannot list the folders of "{name}": {error}	Nelze načíst složky účtu „{name}“: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Složku {folder} nelze přesunout do Koše. DriveCraft vás neodhlásil
 	cannot open the Run key: {error}	nelze otevřít klíč Run: {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	Nelze načíst disky vašeho OneDrive: {error}. DriveCraft použije první disk účtu.
 	Cannot read the storage use: {error}	Nelze načíst využití úložiště: {error}
 	cannot read the user of the Nextcloud account	nelze načíst uživatele účtu Nextcloud
 	cannot read the user of the Nextcloud account (HTTP {status})	nelze načíst uživatele účtu Nextcloud (HTTP {status})
@@ -65,7 +65,7 @@
 	Change…	Změnit…
 	Check for updates	Kontrolovat aktualizace
 	Checking for changes…	Hledání změn…
-	Choose a kDrive	Vyberte kDrive
+	Choose a drive	Vyberte disk
 	Choose folders	Vybrat složky
 	Choose the folders for this computer	Vyberte složky pro tento počítač
 	Choose the folders for this computer.	Vyberte složky pro tento počítač.
@@ -261,9 +261,10 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Odhlásili jste se z účtu „{name}“. Jeho složka {folder} je v Koši.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Odhlásili jste se z účtu „{name}“. Jeho složka {folder} zůstává v tomto počítači.
 	You stopped the sign-in.	Přihlášení jste zastavili.
-	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Váš účet má více než jeden kDrive. Vyberte kDrive, který se synchronizuje s tímto počítačem. Chcete-li synchronizovat další kDrive, přidejte účet znovu.
 	Your account is in sync.	Váš účet je synchronizován.
 	Your accounts on this computer.	Vaše účty v tomto počítači.
+	Your OneDrive	Váš OneDrive
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Váš účet {provider} má více než jeden disk. Vyberte disk, který se synchronizuje s tímto počítačem. Chcete-li synchronizovat další disk, přidejte účet znovu.
 	{action} · in {folder}	{action} · v {folder}
 	{action} · in the root	{action} · v kořenové složce
 	{action} · {account} · in {folder}	{action} · {account} · v {folder}

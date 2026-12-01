@@ -1871,7 +1871,9 @@ fn sign_in_step(app: &mut App, ui: &mut Ui) {
         SignInStep::Question {
             name, help, error, ..
         } => return sign_in_question(app, ui, &name, &help, &error),
-        SignInStep::Choose { drives, .. } => return choose_drive(app, ui, &drives),
+        SignInStep::Choose {
+            provider, drives, ..
+        } => return choose_drive(app, ui, &provider, &drives),
     };
     ui.horizontal(|ui| {
         ui.add(egui::Spinner::new().size(18.0).color(tk.accent));
@@ -2088,17 +2090,24 @@ fn sign_in_question(app: &mut App, ui: &mut Ui, name: &str, help: &str, error: &
     }
 }
 
-/// The kDrive account has more than one drive: one button for each.
-fn choose_drive(app: &mut App, ui: &mut Ui, drives: &[drivecraft_core::kdrive::Drive]) {
+/// The account has more than one drive (kDrive, OneDrive): one button for
+/// each.
+fn choose_drive(
+    app: &mut App,
+    ui: &mut Ui,
+    provider: &str,
+    drives: &[drivecraft_core::signin::Drive],
+) {
     let mut chosen = None;
     let mut cancel = false;
     form_frame(ui, |ui| {
         widgets::setting_label(
             ui,
-            t("Choose a kDrive"),
-            t(
-                "Your account has more than one kDrive. Choose the kDrive that syncs with \
-               this computer. To sync one more kDrive, add the account again.",
+            t("Choose a drive"),
+            &tf(
+                "Your {provider} account has more than one drive. Choose the drive that \
+               syncs with this computer. To sync one more drive, add the account again.",
+                &[("provider", provider_label(provider))],
             ),
         );
         ui.add_space(2.0);

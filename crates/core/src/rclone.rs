@@ -63,16 +63,42 @@ pub fn command(binary: &Path) -> Command {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         c.creation_flags(CREATE_NO_WINDOW);
-        let has_proxy = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"]
-            .iter()
-            .any(|v| std::env::var_os(v).is_some());
-        if !has_proxy && let Some((proxy, no_proxy)) = windows_proxy() {
+        if !env_proxy()
+            && let Some((proxy, no_proxy)) = windows_proxy()
+        {
             c.env("HTTPS_PROXY", &proxy)
                 .env("HTTP_PROXY", &proxy)
                 .env("NO_PROXY", no_proxy);
         }
     }
     c
+}
+
+/// An HTTP client for the API of a provider (OneDrive, kDrive), with the
+/// proxy of rclone (`command`): the proxy variables, else the proxy server
+/// of Windows. The bypass list of Windows is not used: the API addresses
+/// are public. HTTP errors are answers, not errors.
+pub fn http_agent(timeout: std::time::Duration) -> ureq::Agent {
+    #[allow(unused_mut)]
+    let mut config = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .timeout_global(Some(timeout));
+    #[cfg(windows)]
+    if !env_proxy()
+        && let Some((proxy, _)) = windows_proxy()
+        && let Ok(proxy) = ureq::Proxy::new(&proxy)
+    {
+        config = config.proxy(Some(proxy));
+    }
+    config.build().into()
+}
+
+/// True when a proxy variable is set. rclone and ureq read them.
+#[cfg(windows)]
+fn env_proxy() -> bool {
+    ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"]
+        .iter()
+        .any(|v| std::env::var_os(v).is_some())
 }
 
 /// The fixed proxy server of Windows (Settings > Network > Proxy), and the

@@ -39,10 +39,10 @@
 	cannot create {folder}	kansiota {folder} ei voi luoda
 	cannot find the DriveCraft binary	DriveCraftin ohjelmatiedostoa ei löydy
 	cannot find the DriveCraft binary: {error}	DriveCraftin ohjelmatiedostoa ei löydy: {error}
-	Cannot find your own OneDrive: {error}. DriveCraft uses the first drive of the account.	Omaa OneDriveasi ei löydy: {error}. DriveCraft käyttää tilin ensimmäistä asemaa.
 	Cannot list the folders of "{name}": {error}	Kohteen "{name}" kansioita ei voi näyttää: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Kansiota {folder} ei voi siirtää roskakoriin. DriveCraft ei kirjautunut ulos
 	cannot open the Run key: {error}	Run-avainta ei voi avata: {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	OneDrivesi asemia ei voi lukea: {error}. DriveCraft käyttää tilin ensimmäistä asemaa.
 	Cannot read the storage use: {error}	Tallennustilan käyttöä ei voi lukea: {error}
 	cannot read the user of the Nextcloud account	käyttäjää ei voi lukea Nextcloud-tililtä
 	cannot read the user of the Nextcloud account (HTTP {status})	käyttäjää ei voi lukea Nextcloud-tililtä (HTTP {status})
@@ -65,7 +65,7 @@
 	Change…	Muuta…
 	Check for updates	Tarkista päivitykset
 	Checking for changes…	Etsitään muutoksia…
-	Choose a kDrive	Valitse kDrive
+	Choose a drive	Valitse asema
 	Choose folders	Valitse kansiot
 	Choose the folders for this computer	Valitse tämän tietokoneen kansiot
 	Choose the folders for this computer.	Valitse tämän tietokoneen kansiot.
@@ -261,9 +261,10 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Kirjauduit ulos tililtä "{name}". Sen kansio {folder} on roskakorissa.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Kirjauduit ulos tililtä "{name}". Sen kansio {folder} jää tälle tietokoneelle.
 	You stopped the sign-in.	Keskeytit kirjautumisen.
-	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Tililläsi on useampi kuin yksi kDrive. Valitse kDrive, joka synkronoidaan tämän tietokoneen kanssa. Jos haluat synkronoida toisen kDriven, lisää tili uudelleen.
 	Your account is in sync.	Tilisi on synkronoitu.
 	Your accounts on this computer.	Tilisi tällä tietokoneella.
+	Your OneDrive	Oma OneDrivesi
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	{provider}-tililläsi on useampi kuin yksi asema. Valitse asema, joka synkronoidaan tämän tietokoneen kanssa. Jos haluat synkronoida toisen aseman, lisää tili uudelleen.
 	{action} · in {folder}	{action} · sijainti: {folder}
 	{action} · in the root	{action} · juurikansiossa
 	{action} · {account} · in {folder}	{action} · {account} · sijainti: {folder}

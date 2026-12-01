@@ -39,10 +39,10 @@
 	cannot create {folder}	det går inte att skapa {folder}
 	cannot find the DriveCraft binary	det går inte att hitta programfilen för DriveCraft
 	cannot find the DriveCraft binary: {error}	det går inte att hitta programfilen för DriveCraft: {error}
-	Cannot find your own OneDrive: {error}. DriveCraft uses the first drive of the account.	Det går inte att hitta din egen OneDrive: {error}. DriveCraft använder kontots första enhet.
 	Cannot list the folders of "{name}": {error}	Det går inte att visa mapparna i "{name}": {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Det går inte att flytta {folder} till papperskorgen. DriveCraft loggade inte ut
 	cannot open the Run key: {error}	det går inte att öppna Run-nyckeln: {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	Det går inte att läsa enheterna i din OneDrive: {error}. DriveCraft använder kontots första enhet.
 	Cannot read the storage use: {error}	Det går inte att läsa lagringsanvändningen: {error}
 	cannot read the user of the Nextcloud account	det går inte att läsa användaren för Nextcloud-kontot
 	cannot read the user of the Nextcloud account (HTTP {status})	det går inte att läsa användaren för Nextcloud-kontot (HTTP {status})
@@ -65,7 +65,7 @@
 	Change…	Ändra…
 	Check for updates	Sök efter uppdateringar
 	Checking for changes…	Söker efter ändringar…
-	Choose a kDrive	Välj en kDrive
+	Choose a drive	Välj en enhet
 	Choose folders	Välj mappar
 	Choose the folders for this computer	Välj mapparna för den här datorn
 	Choose the folders for this computer.	Välj mapparna för den här datorn.
@@ -261,9 +261,10 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Du loggade ut från "{name}". Mappen {folder} ligger i papperskorgen.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Du loggade ut från "{name}". Mappen {folder} finns kvar på den här datorn.
 	You stopped the sign-in.	Du avbröt inloggningen.
-	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Ditt konto har mer än en kDrive. Välj den kDrive som ska synkroniseras med den här datorn. Lägg till kontot igen för att synkronisera ytterligare en kDrive.
 	Your account is in sync.	Ditt konto är synkroniserat.
 	Your accounts on this computer.	Dina konton på den här datorn.
+	Your OneDrive	Din OneDrive
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Ditt {provider}-konto har mer än en enhet. Välj den enhet som ska synkroniseras med den här datorn. Lägg till kontot igen för att synkronisera ytterligare en enhet.
 	{action} · in {folder}	{action} · i {folder}
 	{action} · in the root	{action} · i rotmappen
 	{action} · {account} · in {folder}	{action} · {account} · i {folder}

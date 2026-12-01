@@ -39,10 +39,10 @@
 	cannot create {folder}	impossible de créer {folder}
 	cannot find the DriveCraft binary	impossible de trouver le programme DriveCraft
 	cannot find the DriveCraft binary: {error}	impossible de trouver le programme DriveCraft : {error}
-	Cannot find your own OneDrive: {error}. DriveCraft uses the first drive of the account.	Impossible de trouver votre propre OneDrive : {error}. DriveCraft utilise le premier lecteur du compte.
 	Cannot list the folders of "{name}": {error}	Impossible de lister les dossiers de « {name} » : {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Impossible de placer {folder} dans la Corbeille. DriveCraft ne s'est pas déconnecté
 	cannot open the Run key: {error}	impossible d'ouvrir la clé Run : {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	Impossible de lire les lecteurs de votre OneDrive : {error}. DriveCraft utilise le premier lecteur du compte.
 	Cannot read the storage use: {error}	Impossible de lire l'espace utilisé : {error}
 	cannot read the user of the Nextcloud account	impossible de lire l'utilisateur du compte Nextcloud
 	cannot read the user of the Nextcloud account (HTTP {status})	impossible de lire l'utilisateur du compte Nextcloud (HTTP {status})
@@ -65,7 +65,7 @@
 	Change…	Modifier…
 	Check for updates	Rechercher les mises à jour
 	Checking for changes…	Recherche des modifications…
-	Choose a kDrive	Choisissez un kDrive
+	Choose a drive	Choisissez un lecteur
 	Choose folders	Choisir les dossiers
 	Choose the folders for this computer	Choisissez les dossiers pour cet ordinateur
 	Choose the folders for this computer.	Choisissez les dossiers pour cet ordinateur.
@@ -261,9 +261,10 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Déconnexion de « {name} » terminée. Son dossier {folder} est dans la Corbeille.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Déconnexion de « {name} » terminée. Son dossier {folder} reste sur cet ordinateur.
 	You stopped the sign-in.	Vous avez arrêté la connexion.
-	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Votre compte a plus d'un kDrive. Choisissez le kDrive qui se synchronise avec cet ordinateur. Pour synchroniser un autre kDrive, ajoutez de nouveau le compte.
 	Your account is in sync.	Votre compte est synchronisé.
 	Your accounts on this computer.	Vos comptes sur cet ordinateur.
+	Your OneDrive	Votre OneDrive
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Votre compte {provider} a plus d'un lecteur. Choisissez le lecteur qui se synchronise avec cet ordinateur. Pour synchroniser un autre lecteur, ajoutez de nouveau le compte.
 	{action} · in {folder}	{action} · dans {folder}
 	{action} · in the root	{action} · à la racine
 	{action} · {account} · in {folder}	{action} · {account} · dans {folder}

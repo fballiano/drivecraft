@@ -39,10 +39,10 @@
 	cannot create {folder}	no se puede crear {folder}
 	cannot find the DriveCraft binary	no se encuentra el programa de DriveCraft
 	cannot find the DriveCraft binary: {error}	no se encuentra el programa de DriveCraft: {error}
-	Cannot find your own OneDrive: {error}. DriveCraft uses the first drive of the account.	No se encuentra su propio OneDrive: {error}. DriveCraft usa la primera unidad de la cuenta.
 	Cannot list the folders of "{name}": {error}	No se pueden listar las carpetas de "{name}": {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	No se puede mover {folder} a la Papelera. DriveCraft no cerró la sesión
 	cannot open the Run key: {error}	no se puede abrir la clave Run: {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	No se pueden leer las unidades de tu OneDrive: {error}. DriveCraft usa la primera unidad de la cuenta.
 	Cannot read the storage use: {error}	No se puede leer el espacio usado: {error}
 	cannot read the user of the Nextcloud account	no se puede leer el usuario de la cuenta de Nextcloud
 	cannot read the user of the Nextcloud account (HTTP {status})	no se puede leer el usuario de la cuenta de Nextcloud (HTTP {status})
@@ -65,7 +65,7 @@
 	Change…	Cambiar…
 	Check for updates	Buscar actualizaciones
 	Checking for changes…	Buscando cambios…
-	Choose a kDrive	Elige un kDrive
+	Choose a drive	Elige una unidad
 	Choose folders	Elegir carpetas
 	Choose the folders for this computer	Elige las carpetas para este equipo
 	Choose the folders for this computer.	Elige las carpetas para este equipo.
@@ -261,9 +261,10 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Cerraste la sesión de "{name}". Su carpeta {folder} está en la Papelera.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Cerraste la sesión de "{name}". Su carpeta {folder} se queda en este equipo.
 	You stopped the sign-in.	Detuviste el inicio de sesión.
-	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Tu cuenta tiene más de un kDrive. Elige el kDrive que se sincroniza con este equipo. Para sincronizar otro kDrive, añade la cuenta de nuevo.
 	Your account is in sync.	Tu cuenta está sincronizada.
 	Your accounts on this computer.	Tus cuentas en este equipo.
+	Your OneDrive	Tu OneDrive
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Tu cuenta de {provider} tiene más de una unidad. Elige la unidad que se sincroniza con este equipo. Para sincronizar otra unidad, añade la cuenta de nuevo.
 	{action} · in {folder}	{action} · en {folder}
 	{action} · in the root	{action} · en la raíz
 	{action} · {account} · in {folder}	{action} · {account} · en {folder}

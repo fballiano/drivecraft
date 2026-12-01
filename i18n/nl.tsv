@@ -39,10 +39,10 @@
 	cannot create {folder}	kan {folder} niet maken
 	cannot find the DriveCraft binary	kan het programmabestand van DriveCraft niet vinden
 	cannot find the DriveCraft binary: {error}	kan het programmabestand van DriveCraft niet vinden: {error}
-	Cannot find your own OneDrive: {error}. DriveCraft uses the first drive of the account.	Kan uw eigen OneDrive niet vinden: {error}. DriveCraft gebruikt de eerste schijf van het account.
 	Cannot list the folders of "{name}": {error}	Kan de mappen van "{name}" niet weergeven: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Kan {folder} niet naar de prullenbak verplaatsen. DriveCraft heeft zich niet afgemeld
 	cannot open the Run key: {error}	kan de Run-sleutel niet openen: {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	Kan de schijven van je OneDrive niet lezen: {error}. DriveCraft gebruikt de eerste schijf van het account.
 	Cannot read the storage use: {error}	Kan het opslaggebruik niet lezen: {error}
 	cannot read the user of the Nextcloud account	kan de gebruiker van het Nextcloud-account niet lezen
 	cannot read the user of the Nextcloud account (HTTP {status})	kan de gebruiker van het Nextcloud-account niet lezen (HTTP {status})
@@ -65,7 +65,7 @@
 	Change…	Wijzigen…
 	Check for updates	Controleren op updates
 	Checking for changes…	Zoeken naar wijzigingen…
-	Choose a kDrive	Kies een kDrive
+	Choose a drive	Kies een schijf
 	Choose folders	Mappen kiezen
 	Choose the folders for this computer	Kies de mappen voor deze computer
 	Choose the folders for this computer.	Kies de mappen voor deze computer.
@@ -261,9 +261,10 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Je bent afgemeld bij "{name}". De map {folder} staat in de prullenbak.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Je bent afgemeld bij "{name}". De map {folder} blijft op deze computer.
 	You stopped the sign-in.	Je hebt het aanmelden gestopt.
-	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Je account heeft meer dan één kDrive. Kies de kDrive die met deze computer synchroniseert. Voeg het account opnieuw toe om nog een kDrive te synchroniseren.
 	Your account is in sync.	Je account is gesynchroniseerd.
 	Your accounts on this computer.	Je accounts op deze computer.
+	Your OneDrive	Jouw OneDrive
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Je {provider}-account heeft meer dan één schijf. Kies de schijf die met deze computer synchroniseert. Voeg het account opnieuw toe om nog een schijf te synchroniseren.
 	{action} · in {folder}	{action} · in {folder}
 	{action} · in the root	{action} · in de hoofdmap
 	{action} · {account} · in {folder}	{action} · {account} · in {folder}

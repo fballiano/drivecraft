@@ -39,10 +39,10 @@
 	cannot create {folder}	не вдалося створити {folder}
 	cannot find the DriveCraft binary	не вдалося знайти програму DriveCraft
 	cannot find the DriveCraft binary: {error}	не вдалося знайти програму DriveCraft: {error}
-	Cannot find your own OneDrive: {error}. DriveCraft uses the first drive of the account.	Не вдалося знайти ваш власний OneDrive: {error}. DriveCraft використовує перший диск облікового запису.
 	Cannot list the folders of "{name}": {error}	Не вдалося отримати список папок «{name}»: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Не вдалося перемістити {folder} у Кошик. DriveCraft не виконав вихід
 	cannot open the Run key: {error}	не вдалося відкрити ключ Run: {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	Не вдалося прочитати диски вашого OneDrive: {error}. DriveCraft використовує перший диск облікового запису.
 	Cannot read the storage use: {error}	Не вдалося отримати дані про використання сховища: {error}
 	cannot read the user of the Nextcloud account	не вдалося визначити користувача облікового запису Nextcloud
 	cannot read the user of the Nextcloud account (HTTP {status})	не вдалося визначити користувача облікового запису Nextcloud (HTTP {status})
@@ -65,7 +65,7 @@
 	Change…	Змінити…
 	Check for updates	Перевіряти оновлення
 	Checking for changes…	Пошук змін…
-	Choose a kDrive	Виберіть kDrive
+	Choose a drive	Виберіть диск
 	Choose folders	Вибрати папки
 	Choose the folders for this computer	Виберіть папки для цього комп’ютера
 	Choose the folders for this computer.	Виберіть папки для цього комп’ютера.
@@ -261,9 +261,10 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Ви вийшли з «{name}». Його папка {folder} тепер у Кошику.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Ви вийшли з «{name}». Його папка {folder} залишається на цьому комп’ютері.
 	You stopped the sign-in.	Ви скасували вхід.
-	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Ваш обліковий запис має більше ніж один kDrive. Виберіть kDrive, який синхронізується з цим комп’ютером. Щоб синхронізувати ще один kDrive, додайте обліковий запис ще раз.
 	Your account is in sync.	Ваш обліковий запис синхронізовано.
 	Your accounts on this computer.	Ваші облікові записи на цьому комп’ютері.
+	Your OneDrive	Ваш OneDrive
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Ваш обліковий запис {provider} має більше ніж один диск. Виберіть диск, який синхронізується з цим комп’ютером. Щоб синхронізувати ще один диск, додайте обліковий запис ще раз.
 	{action} · in {folder}	{action} · у {folder}
 	{action} · in the root	{action} · у кореневій папці
 	{action} · {account} · in {folder}	{action} · {account} · у {folder}

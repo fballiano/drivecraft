@@ -13,17 +13,10 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
 use crate::i18n::{t, tf};
+use crate::signin::Drive;
 
 /// The drives of the user. The `drive` scope of rclone's token can read it.
 const DRIVES_URL: &str = "https://api.infomaniak.com/2/drive/users/current/drives";
-
-/// A drive that the user can sync.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Drive {
-    /// The value of the `drive_id` option of rclone.
-    pub id: String,
-    pub name: String,
-}
 
 /// The drives of the user. `token` is the `token` option of the rclone
 /// remote: the JSON of the OAuth token.
@@ -32,11 +25,7 @@ pub fn drives(token: &str) -> Result<Vec<Drive>> {
     let Some(access) = token["access_token"].as_str() else {
         bail!(t("the kDrive token is not valid"));
     };
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .http_status_as_error(false)
-        .timeout_global(Some(Duration::from_secs(30)))
-        .build()
-        .into();
+    let agent = crate::rclone::http_agent(Duration::from_secs(30));
     let mut resp = agent
         .get(DRIVES_URL)
         .header("Authorization", &format!("Bearer {access}"))

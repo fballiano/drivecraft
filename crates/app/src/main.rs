@@ -935,6 +935,46 @@ mod preview {
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
 
+    /// The Add account page while a kDrive and a OneDrive sign-in wait for
+    /// the choice of a drive.
+    fn choose_drive_demos() -> Vec<(&'static str, App)> {
+        let drive = |id: &str, name: &str| drivecraft_core::signin::Drive {
+            id: id.into(),
+            name: name.into(),
+        };
+        let choose = |provider: &str, drives| {
+            let mut app = demo_app(Page::AddAccount);
+            app.sign_in = SignInStep::Choose {
+                account: None,
+                provider: provider.into(),
+                drives,
+            };
+            app
+        };
+        vec![
+            (
+                "add-account-kdrive",
+                choose(
+                    "kdrive",
+                    vec![
+                        drive("1111111", "someone@example.com"),
+                        drive("1234567", "Example Company"),
+                    ],
+                ),
+            ),
+            (
+                "add-account-onedrive-drives",
+                choose(
+                    "onedrive",
+                    vec![
+                        drive("b!mine", t("Your OneDrive")),
+                        drive("b!team", "Team Documents"),
+                    ],
+                ),
+            ),
+        ]
+    }
+
     /// Two accounts: "Personal" syncs, "Work" waits for its folder selection.
     fn demo_app(page: Page) -> App {
         let (engine, _events) = EngineHandle::detached();
@@ -1312,20 +1352,10 @@ mod preview {
                 dark,
             );
             shoot("add-account", demo_app(Page::AddAccount), dark);
-            // kDrive: an account with more than one drive.
-            let mut kdrive = demo_app(Page::AddAccount);
-            let drive = |id: &str, name: &str| drivecraft_core::kdrive::Drive {
-                id: id.into(),
-                name: name.into(),
-            };
-            kdrive.sign_in = SignInStep::Choose {
-                account: None,
-                drives: vec![
-                    drive("1111111", "someone@example.com"),
-                    drive("1234567", "Example Company"),
-                ],
-            };
-            shoot("add-account-kdrive", kdrive, dark);
+            // kDrive and OneDrive: an account with more than one drive.
+            for (name, app) in choose_drive_demos() {
+                shoot(name, app, dark);
+            }
             shoot_sized(
                 "add-account-narrow",
                 demo_app(Page::AddAccount),
@@ -1503,19 +1533,9 @@ mod preview {
                     code: String::new(),
                 });
                 shoot("add-account-mega", mega, width);
-                let mut kdrive = demo_app(Page::AddAccount);
-                let drive = |id: &str, name: &str| drivecraft_core::kdrive::Drive {
-                    id: id.into(),
-                    name: name.into(),
-                };
-                kdrive.sign_in = SignInStep::Choose {
-                    account: None,
-                    drives: vec![
-                        drive("1111111", "someone@example.com"),
-                        drive("1234567", "Example Company"),
-                    ],
-                };
-                shoot("add-account-kdrive", kdrive, width);
+                for (name, app) in choose_drive_demos() {
+                    shoot(name, app, width);
+                }
                 let mut welcome = demo_app(Page::Overview);
                 if let Some(s) = &mut welcome.settings {
                     s.accounts.clear();

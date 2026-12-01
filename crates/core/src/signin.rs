@@ -30,12 +30,22 @@ pub enum SignInStep {
         /// The problem with the last answer, if any.
         error: String,
     },
-    /// The account has more than one drive (kDrive). The user selects one
-    /// (`Command::SignInChoice` with its `id`).
+    /// The account has more than one drive (kDrive, OneDrive). The user
+    /// selects one (`Command::SignInChoice` with its `id`).
     Choose {
         account: Option<String>,
-        drives: Vec<crate::kdrive::Drive>,
+        /// The ID of the provider, for example "onedrive".
+        provider: String,
+        drives: Vec<Drive>,
     },
+}
+
+/// A drive that the user can sync, in `SignInStep::Choose`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Drive {
+    /// The value of the `drive_id` option of rclone.
+    pub id: String,
+    pub name: String,
 }
 
 impl SignInStep {
