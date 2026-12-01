@@ -382,6 +382,9 @@ const UPDATE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 const MAX_RCLONE_EXITS: usize = 3;
 const RCLONE_EXIT_WINDOW: Duration = Duration::from_secs(10 * 60);
 
+/// The rclone options that select the drive of a remote (OneDrive, kDrive).
+const KEPT_OPTIONS: &[&str] = &["drive_id", "drive_type"];
+
 /// A sign-in that runs.
 struct SignInRun {
     /// The rclone remote. For a new account, it exists only after the
@@ -405,6 +408,12 @@ struct SignInRun {
     /// sign-in as a different user must not change it: bisync would see
     /// different files and delete the local copies.
     webdav_url: Option<String>,
+    /// The drive options of an account that signs in again in the browser,
+    /// with their values before the sign-in. `config reconnect` answers
+    /// the drive question again with the first drive of the list (OneDrive
+    /// for work or school can have more). A different drive makes bisync
+    /// see different files and delete the local copies.
+    kept: Vec<(&'static str, String)>,
 }
 
 impl SignInRun {
@@ -699,6 +708,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
         };
         if matches!(p.sign_in, SignIn::LoginFlow) {
             // The value of the field is the server address.
@@ -830,6 +840,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
         };
         if matches!(p.sign_in, SignIn::LoginFlow) {
             // The same server and the same user as before.
@@ -851,6 +862,12 @@ impl Engine {
             };
             run.webdav_url = url;
             return self.login_flow(run, server);
+        }
+        if let Ok(remote) = self.rc.call("config/get", json!({ "name": id })) {
+            run.kept = KEPT_OPTIONS
+                .iter()
+                .filter_map(|&k| remote[k].as_str().map(|v| (k, v.to_string())))
+                .collect();
         }
         self.browser_sign_in(run, None);
     }
@@ -1039,6 +1056,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
         };
         if again && !session_keys.is_empty() {
             // Without the old session, rclone signs in with the password.
@@ -1195,8 +1213,60 @@ impl Engine {
         self.emit.send(Event::SignIn(SignInStep::Working {
             account: run.account(),
         }));
+        if run.provider == "onedrive" && !run.again {
+            self.use_my_onedrive(&run.id);
+        }
         self.sign_in_finish(run);
         self.emit.send(Event::SignIn(SignInStep::Idle));
+    }
+
+    /// rclone took the first drive of the list. A new OneDrive account uses
+    /// the OneDrive of the user (`onedrive.rs`). When Microsoft does not
+    /// give it, the account keeps the drive of rclone.
+    fn use_my_onedrive(&self, id: &str) {
+        let result = self
+            .rc
+            .call("config/get", json!({ "name": id }))
+            .and_then(|remote| {
+                let Some(token) = remote["token"].as_str() else {
+                    bail!(t("the OneDrive token is not valid"));
+                };
+                let drive = crate::onedrive::my_drive(token)?;
+                if crate::onedrive::differs(&remote, &drive) {
+                    self.set_options(
+                        id,
+                        &[("drive_id", drive.id), ("drive_type", drive.drive_type)],
+                    )?;
+                }
+                Ok(())
+            });
+        if let Err(e) = result {
+            self.log(
+                None,
+                tf(
+                    "Cannot find your own OneDrive: {error}. DriveCraft uses the first drive \
+                   of the account.",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
+        }
+    }
+
+    /// Writes options to the remote. Non-interactive: rclone saves the
+    /// values, then returns its next question ("Already have a token -
+    /// refresh?"). DriveCraft ignores the question, so the token stays
+    /// (tested with v1.76.0).
+    fn set_options(&self, id: &str, options: &[(&str, String)]) -> Result<()> {
+        let parameters: serde_json::Map<String, Value> = options
+            .iter()
+            .map(|(k, v)| (k.to_string(), Value::from(v.as_str())))
+            .collect();
+        self.rc.call(
+            "config/update",
+            json!({ "name": id, "parameters": parameters, "opt": { "nonInteractive": true } }),
+        )?;
+        let _ = self.rc.call("fscache/clear", json!({}));
+        Ok(())
     }
 
     fn sign_in_finish(&mut self, run: SignInRun) {
@@ -1220,6 +1290,17 @@ impl Engine {
         // runs: `sign_in_with_password` checks that).
         if run.restart && self.sync.is_none() {
             self.restart_rclone();
+        }
+        if let Err(e) = self.keep_drive(&run) {
+            self.forget_password(&run);
+            self.error(
+                Some(&run.id),
+                tf(
+                    "Cannot sign in again: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
+            return;
         }
         let _ = self.rc.call("fscache/clear", json!({}));
         if let Err(e) = self.list_dir(&run.id, "") {
@@ -1249,6 +1330,25 @@ impl Engine {
         );
         self.mark_due(&run.id);
         self.refresh_about(&run.id);
+    }
+
+    /// Writes back the drive options that `config reconnect` changed
+    /// (`SignInRun::kept`).
+    fn keep_drive(&self, run: &SignInRun) -> Result<()> {
+        if run.kept.is_empty() {
+            return Ok(());
+        }
+        let remote = self.rc.call("config/get", json!({ "name": run.id }))?;
+        let changed: Vec<(&str, String)> = run
+            .kept
+            .iter()
+            .filter(|(k, v)| remote[*k].as_str() != Some(v.as_str()))
+            .map(|(k, v)| (*k, v.clone()))
+            .collect();
+        if changed.is_empty() {
+            return Ok(());
+        }
+        self.set_options(&run.id, &changed)
     }
 
     /// Removes the password from the rclone file. rclone continues with

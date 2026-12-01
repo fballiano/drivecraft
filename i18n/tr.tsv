@@ -39,6 +39,7 @@
 	cannot create {folder}	{folder} oluşturulamıyor
 	cannot find the DriveCraft binary	DriveCraft program dosyası bulunamıyor
 	cannot find the DriveCraft binary: {error}	DriveCraft program dosyası bulunamıyor: {error}
+	Cannot find your own OneDrive: {error}. DriveCraft uses the first drive of the account.	Kendi OneDrive'ınız bulunamıyor: {error}. DriveCraft hesabın ilk sürücüsünü kullanıyor.
 	Cannot list the folders of "{name}": {error}	"{name}" hesabının klasörleri listelenemiyor: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	{folder} klasörü Çöp Sepeti'ne taşınamıyor. DriveCraft oturumu kapatmadı
 	cannot open the Run key: {error}	Run anahtarı açılamıyor: {error}
@@ -214,6 +215,7 @@
 	the Nextcloud server answered with HTTP {status}	Nextcloud sunucusu HTTP {status} ile yanıt verdi
 	the Nextcloud server sent an unexpected answer	Nextcloud sunucusu beklenmeyen bir yanıt gönderdi
 	The number in the address of the kDrive web app, for example 0654321.	kDrive web uygulamasının adresindeki sayı, örneğin 0654321.
+	the OneDrive token is not valid	OneDrive belirteci geçerli değil
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	sağlayıcı indirmeyi durdurdu, çünkü hesabınızın aktarım sınırı doldu. Ücretsiz bir MEGA hesabı birkaç saat sonra yeniden aktarım hakkı alır. DriveCraft her eşitlemede yeniden dener ve kaldığı yerden devam eder.
 	the sign-in took too long. Try again.	oturum açma çok uzun sürdü. Yeniden deneyin.
 	The sync failed: {error}	Eşitleme başarısız oldu: {error}

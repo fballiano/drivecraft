@@ -39,6 +39,7 @@
 	cannot create {folder}	impossibile creare {folder}
 	cannot find the DriveCraft binary	impossibile trovare il programma di DriveCraft
 	cannot find the DriveCraft binary: {error}	impossibile trovare il programma di DriveCraft: {error}
+	Cannot find your own OneDrive: {error}. DriveCraft uses the first drive of the account.	Impossibile trovare il tuo OneDrive: {error}. DriveCraft usa la prima unità dell'account.
 	Cannot list the folders of "{name}": {error}	Impossibile elencare le cartelle di "{name}": {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Impossibile spostare {folder} nel Cestino. DriveCraft non è uscito dall'account
 	cannot open the Run key: {error}	impossibile aprire la chiave Run: {error}
@@ -214,6 +215,7 @@
 	the Nextcloud server answered with HTTP {status}	il server Nextcloud ha risposto con HTTP {status}
 	the Nextcloud server sent an unexpected answer	il server Nextcloud ha inviato una risposta inattesa
 	The number in the address of the kDrive web app, for example 0654321.	Il numero nell'indirizzo dell'app web di kDrive, per esempio 0654321.
+	the OneDrive token is not valid	il token di OneDrive non è valido
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	il servizio ha fermato il download, perché il limite di trasferimento del tuo account è esaurito. Un account MEGA gratuito riceve altro trasferimento dopo alcune ore. DriveCraft riprova a ogni sincronizzazione e continua da dove si è fermato.
 	the sign-in took too long. Try again.	l'accesso ha richiesto troppo tempo. Riprova.
 	The sync failed: {error}	La sincronizzazione non è riuscita: {error}
