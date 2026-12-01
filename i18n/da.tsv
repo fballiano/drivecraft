@@ -36,17 +36,21 @@
 	Cannot connect the account: {error}	Kan ikke forbinde kontoen: {error}
 	Cannot connect the account: {provider} needs a password.	Kan ikke forbinde kontoen: {provider} kræver en adgangskode.
 	Cannot copy "{file}": {reason}	Kan ikke kopiere "{file}": {reason}
+	cannot create {folder}	kan ikke oprette {folder}
+	cannot find the DriveCraft binary	kan ikke finde DriveCraft-programfilen
 	Cannot list the folders of "{name}": {error}	Kan ikke vise mapperne i "{name}": {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Kan ikke flytte {folder} til papirkurven. DriveCraft loggede ikke ud
 	Cannot read the storage use: {error}	Kan ikke læse lagerforbruget: {error}
 	cannot read the user of the Nextcloud account	kan ikke læse brugeren af Nextcloud-kontoen
 	cannot read the user of the Nextcloud account (HTTP {status})	kan ikke læse brugeren af Nextcloud-kontoen (HTTP {status})
+	cannot read {file}	kan ikke læse {file}
 	Cannot remove the old session: {error}	Kan ikke fjerne den gamle session: {error}
 	Cannot remove the password from the rclone file: {error}	Kan ikke fjerne adgangskoden fra rclone-filen: {error}
 	Cannot remove the rclone remote: {error}	Kan ikke fjerne rclone-forbindelsen: {error}
 	Cannot remove {folder}: {error}	Kan ikke fjerne {folder}: {error}
 	Cannot save the file list: {error}	Kan ikke gemme fillisten: {error}
 	Cannot save the settings: {error}	Kan ikke gemme indstillingerne: {error}
+	Cannot sign in again: the rclone file has no valid server address for this account.	Kan ikke logge ind igen: rclone-filen har ingen gyldig serveradresse til denne konto.
 	Cannot sign in again: {error}	Kan ikke logge ind igen: {error}
 	cannot start "{file}"	kan ikke starte "{file}"
 	Cannot sync "{file}": {error}	Kan ikke synkronisere "{file}": {error}
@@ -121,6 +125,7 @@
 	no connection to iCloud	ingen forbindelse til iCloud
 	no connection to the Nextcloud server	ingen forbindelse til Nextcloud-serveren
 	no connection to {server}	ingen forbindelse til {server}
+	no sync runs	ingen synkronisering kører
 	Not now	Ikke nu
 	Nothing yet.	Intet endnu.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	En gang om dagen spørger DriveCraft GitHub om en ny version. Den sender ingen data om dig. Homebrew, Scoop, Flatpak og AUR opdaterer selv DriveCraft.
@@ -137,6 +142,7 @@
 	Preparing a full sync…	Forbereder en fuld synkronisering…
 	Quit DriveCraft	Afslut DriveCraft
 	rclone could not finish the sign-in. The details are in {file}.	rclone kunne ikke fuldføre login. Detaljerne står i {file}.
+	rclone did not return a job id	rclone returnerede ikke et job-id
 	rclone stopped at this error: "{error}". The details are in {file}.	rclone stoppede ved denne fejl: "{error}". Detaljerne står i {file}.
 	rclone did not answer in 15 seconds. See {file}	rclone svarede ikke inden for 15 sekunder. Se {file}
 	rclone did not finish the sign-in.	rclone fuldførte ikke login.
@@ -188,10 +194,13 @@
 	System ({language})	System ({language})
 	The account "{name}" is connected.	Kontoen "{name}" er forbundet.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Kontoen "{name}" er ikke konfigureret i DriveCraft. Log ind igen. Dens mappe {folder} bliver på denne computer.
+	the account does not exist any more	kontoen findes ikke længere
 	The address of your Nextcloud, for example cloud.example.com.	Adressen på din Nextcloud, for eksempel cloud.example.com.
 	the bundled rclone is missing. Expected it at {file}	den medfølgende rclone mangler. Den skulle ligge i {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Standard er systemets sprog. Meddelelser, som DriveCraft allerede har vist, ændres ikke.
+	the DriveCraft binary has no folder	DriveCraft-programfilen har ingen mappe
 	The folder of this account is now {folder}.	Kontoens mappe er nu {folder}.
+	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Mappen {folder} mangler. Hvis du har flyttet eller omdøbt den, så vælg den igen i indstillingerne for denne konto. DriveCraft synkroniserer den ikke før da.
 	The installation is not complete. Install DriveCraft again.	Installationen er ikke fuldstændig. Installer DriveCraft igen.
 	The name in DriveCraft. It does not change the folder.	Navnet i DriveCraft. Det ændrer ikke mappen.
 	the Nextcloud server answered with HTTP {status}	Nextcloud-serveren svarede med HTTP {status}
@@ -201,6 +210,7 @@
 	the sign-in took too long. Try again.	login tog for lang tid. Prøv igen.
 	The sync failed: {error}	Synkroniseringen mislykkedes: {error}
 	The sync is complete. Nothing changed.	Synkroniseringen er færdig. Intet blev ændret.
+	The sync rules changed, so this sync compares all files again. It deletes nothing.	Synkroniseringsreglerne er ændret, så denne synkronisering sammenligner alle filer igen. Den sletter intet.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synkroniseringen stoppede ved filer, som DriveCraft ikke kan synkronisere. DriveCraft starter den igen og springer disse filer over.
 	The sync stopped: {reason}	Synkroniseringen stoppede: {reason}
 	Theme	Tema
@@ -247,6 +257,7 @@
 	{folder} and its files stay as they are. They do not sync any more.	{folder} og dens filer forbliver, som de er. De synkroniseres ikke længere.
 	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} tilhører en anden cloudapp (macOS CloudStorage). Vælg en anden mappe.
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} indeholder en mappe for hver konto. Vælg en mappe i den, for eksempel {example}.
+	{method}: no connection to rclone	{method}: ingen forbindelse til rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blokerer "{file}": filen er markeret som inficeret med virus. DriveCraft springer filen over. Slå "Download blokerede filer" til i Indstillinger for at downloade blokerede filer.
 	{provider} does not report the storage use.	{provider} oplyser ikke lagerforbruget.
 	{provider} does not use a password.	{provider} bruger ikke en adgangskode.
@@ -260,6 +271,7 @@
 	{used} of {total} used on {provider}.	{used} af {total} brugt på {provider}.
 heading	Sync	Synkronisering
 @plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} konto er synkroniseret.|Alle {n} konti er synkroniseret.
+@plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	DriveCraft flyttede synkroniseringens fillister ({n} fil) til sin egen mappe {folder}.|DriveCraft flyttede synkroniseringens fillister ({n} filer) til sin egen mappe {folder}.
 @plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone stoppede {n} gang på 10 minutter ({status}). Sikkerhedssoftware kan stoppe den. Detaljerne står i {file}.|rclone stoppede {n} gange på 10 minutter ({status}). Sikkerhedssoftware kan stoppe den. Detaljerne står i {file}.
 @plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Login blev ikke fuldført på {n} minut. En proxyserver eller en firewall kan blokere rclone. Detaljerne står i {file}.|Login blev ikke fuldført på {n} minutter. En proxyserver eller en firewall kan blokere rclone. Detaljerne står i {file}.
 @plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Synkroniseringen er færdig. {n} fil blev ændret.|Synkroniseringen er færdig. {n} filer blev ændret.

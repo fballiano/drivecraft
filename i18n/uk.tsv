@@ -36,17 +36,21 @@
 	Cannot connect the account: {error}	Не вдалося під’єднати обліковий запис: {error}
 	Cannot connect the account: {provider} needs a password.	Не вдалося під’єднати обліковий запис: {provider} потребує пароля.
 	Cannot copy "{file}": {reason}	Не вдалося скопіювати «{file}»: {reason}
+	cannot create {folder}	не вдалося створити {folder}
+	cannot find the DriveCraft binary	не вдалося знайти програму DriveCraft
 	Cannot list the folders of "{name}": {error}	Не вдалося отримати список папок «{name}»: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Не вдалося перемістити {folder} у Кошик. DriveCraft не виконав вихід
 	Cannot read the storage use: {error}	Не вдалося отримати дані про використання сховища: {error}
 	cannot read the user of the Nextcloud account	не вдалося визначити користувача облікового запису Nextcloud
 	cannot read the user of the Nextcloud account (HTTP {status})	не вдалося визначити користувача облікового запису Nextcloud (HTTP {status})
+	cannot read {file}	не вдалося прочитати {file}
 	Cannot remove the old session: {error}	Не вдалося видалити старий сеанс: {error}
 	Cannot remove the password from the rclone file: {error}	Не вдалося видалити пароль із файлу rclone: {error}
 	Cannot remove the rclone remote: {error}	Не вдалося видалити віддалене сховище rclone: {error}
 	Cannot remove {folder}: {error}	Не вдалося видалити {folder}: {error}
 	Cannot save the file list: {error}	Не вдалося зберегти список файлів: {error}
 	Cannot save the settings: {error}	Не вдалося зберегти налаштування: {error}
+	Cannot sign in again: the rclone file has no valid server address for this account.	Не вдалося знову ввійти: у файлі rclone немає дійсної адреси сервера для цього облікового запису.
 	Cannot sign in again: {error}	Не вдалося знову ввійти: {error}
 	cannot start "{file}"	не вдалося запустити «{file}»
 	Cannot sync "{file}": {error}	Не вдалося синхронізувати «{file}»: {error}
@@ -121,6 +125,7 @@
 	no connection to iCloud	немає з’єднання з iCloud
 	no connection to the Nextcloud server	немає з’єднання із сервером Nextcloud
 	no connection to {server}	немає з’єднання з {server}
+	no sync runs	синхронізація не виконується
 	Not now	Не зараз
 	Nothing yet.	Поки нічого.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Раз на день DriveCraft перевіряє на GitHub, чи є нова версія. Він не надсилає жодних даних про вас. Homebrew, Scoop, Flatpak і AUR оновлюють DriveCraft самі.
@@ -137,6 +142,7 @@
 	Preparing a full sync…	Підготовка повної синхронізації…
 	Quit DriveCraft	Завершити роботу DriveCraft
 	rclone could not finish the sign-in. The details are in {file}.	rclone не зміг завершити вхід. Подробиці у файлі {file}.
+	rclone did not return a job id	rclone не повернув ідентифікатор завдання
 	rclone stopped at this error: "{error}". The details are in {file}.	rclone зупинився на цій помилці: «{error}». Подробиці у файлі {file}.
 	rclone did not answer in 15 seconds. See {file}	rclone не відповів за 15 секунд. Див. {file}
 	rclone did not finish the sign-in.	rclone не завершив вхід.
@@ -188,10 +194,13 @@
 	System ({language})	Системна ({language})
 	The account "{name}" is connected.	Обліковий запис «{name}» під’єднано.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Обліковий запис «{name}» не налаштовано в DriveCraft. Увійдіть знову. Його папка {folder} залишається на цьому комп’ютері.
+	the account does not exist any more	облікового запису більше немає
 	The address of your Nextcloud, for example cloud.example.com.	Адреса вашого сервера Nextcloud, наприклад cloud.example.com.
 	the bundled rclone is missing. Expected it at {file}	вбудованого rclone немає. Очікуване розташування: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Типово це мова системи. Повідомлення, які DriveCraft уже показав, не змінюються.
+	the DriveCraft binary has no folder	програма DriveCraft не має папки
 	The folder of this account is now {folder}.	Тепер папка цього облікового запису — {folder}.
+	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Папки {folder} немає. Якщо ви перемістили або перейменували її, виберіть її знову в налаштуваннях цього облікового запису. Доти DriveCraft її не синхронізує.
 	The installation is not complete. Install DriveCraft again.	Встановлення не завершене. Встановіть DriveCraft знову.
 	The name in DriveCraft. It does not change the folder.	Назва в DriveCraft. Вона не змінює папку.
 	the Nextcloud server answered with HTTP {status}	сервер Nextcloud відповів кодом HTTP {status}
@@ -201,6 +210,7 @@
 	the sign-in took too long. Try again.	вхід тривав надто довго. Спробуйте ще раз.
 	The sync failed: {error}	Синхронізація не вдалася: {error}
 	The sync is complete. Nothing changed.	Синхронізацію завершено. Нічого не змінилося.
+	The sync rules changed, so this sync compares all files again. It deletes nothing.	Правила синхронізації змінилися, тому ця синхронізація знову порівнює всі файли. Вона нічого не видаляє.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Синхронізація зупинилася на файлах, які DriveCraft не може синхронізувати. DriveCraft запускає її знову і пропускає ці файли.
 	The sync stopped: {reason}	Синхронізація зупинилася: {reason}
 	Theme	Тема
@@ -247,6 +257,7 @@
 	{folder} and its files stay as they are. They do not sync any more.	{folder} і його файли залишаються без змін. Вони більше не синхронізуються.
 	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} належить іншому хмарному застосунку (macOS CloudStorage). Виберіть іншу папку.
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} містить по одній папці для кожного облікового запису. Виберіть папку всередині неї, наприклад {example}.
+	{method}: no connection to rclone	{method}: немає з’єднання з rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} блокує «{file}»: позначає файл як заражений вірусом. DriveCraft пропускає цей файл. Щоб завантажувати заблоковані файли, увімкніть «Завантажувати заблоковані файли» в налаштуваннях.
 	{provider} does not report the storage use.	{provider} не повідомляє дані про використання сховища.
 	{provider} does not use a password.	{provider} не використовує пароль.
@@ -260,6 +271,7 @@
 	{used} of {total} used on {provider}.	Використано {used} з {total} у {provider}.
 heading	Sync	Синхронізація
 @plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} обліковий запис синхронізовано.|Усі {n} облікові записи синхронізовано.|Усі {n} облікових записів синхронізовано.
+@plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	DriveCraft переніс списки файлів синхронізації ({n} файл) до власної папки {folder}.|DriveCraft переніс списки файлів синхронізації ({n} файли) до власної папки {folder}.|DriveCraft переніс списки файлів синхронізації ({n} файлів) до власної папки {folder}.
 @plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone зупинявся {n} раз за 10 хвилин ({status}). Його може зупиняти захисне програмне забезпечення. Подробиці у файлі {file}.|rclone зупинявся {n} рази за 10 хвилин ({status}). Його може зупиняти захисне програмне забезпечення. Подробиці у файлі {file}.|rclone зупинявся {n} разів за 10 хвилин ({status}). Його може зупиняти захисне програмне забезпечення. Подробиці у файлі {file}.
 @plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Вхід не завершився за {n} хвилину. Проксі-сервер або брандмауер може блокувати rclone. Подробиці у файлі {file}.|Вхід не завершився за {n} хвилини. Проксі-сервер або брандмауер може блокувати rclone. Подробиці у файлі {file}.|Вхід не завершився за {n} хвилин. Проксі-сервер або брандмауер може блокувати rclone. Подробиці у файлі {file}.
 @plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Синхронізацію завершено. Змінено {n} файл.|Синхронізацію завершено. Змінено {n} файли.|Синхронізацію завершено. Змінено {n} файлів.

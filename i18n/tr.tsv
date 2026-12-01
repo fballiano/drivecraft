@@ -36,17 +36,21 @@
 	Cannot connect the account: {error}	Hesap bağlanamıyor: {error}
 	Cannot connect the account: {provider} needs a password.	Hesap bağlanamıyor: {provider} bir parola gerektiriyor.
 	Cannot copy "{file}": {reason}	"{file}" kopyalanamıyor: {reason}
+	cannot create {folder}	{folder} oluşturulamıyor
+	cannot find the DriveCraft binary	DriveCraft program dosyası bulunamıyor
 	Cannot list the folders of "{name}": {error}	"{name}" hesabının klasörleri listelenemiyor: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	{folder} klasörü Çöp Sepeti'ne taşınamıyor. DriveCraft oturumu kapatmadı
 	Cannot read the storage use: {error}	Depolama kullanımı okunamıyor: {error}
 	cannot read the user of the Nextcloud account	Nextcloud hesabının kullanıcısı okunamıyor
 	cannot read the user of the Nextcloud account (HTTP {status})	Nextcloud hesabının kullanıcısı okunamıyor (HTTP {status})
+	cannot read {file}	{file} okunamıyor
 	Cannot remove the old session: {error}	Eski oturum kaldırılamıyor: {error}
 	Cannot remove the password from the rclone file: {error}	Parola rclone dosyasından kaldırılamıyor: {error}
 	Cannot remove the rclone remote: {error}	rclone uzak konumu kaldırılamıyor: {error}
 	Cannot remove {folder}: {error}	{folder} kaldırılamıyor: {error}
 	Cannot save the file list: {error}	Dosya listesi kaydedilemiyor: {error}
 	Cannot save the settings: {error}	Ayarlar kaydedilemiyor: {error}
+	Cannot sign in again: the rclone file has no valid server address for this account.	Yeniden oturum açılamıyor: rclone dosyasında bu hesap için geçerli bir sunucu adresi yok.
 	Cannot sign in again: {error}	Yeniden oturum açılamıyor: {error}
 	cannot start "{file}"	"{file}" başlatılamıyor
 	Cannot sync "{file}": {error}	"{file}" eşitlenemiyor: {error}
@@ -121,6 +125,7 @@
 	no connection to iCloud	iCloud ile bağlantı yok
 	no connection to the Nextcloud server	Nextcloud sunucusu ile bağlantı yok
 	no connection to {server}	{server} ile bağlantı yok
+	no sync runs	çalışan eşitleme yok
 	Not now	Şimdi değil
 	Nothing yet.	Henüz bir şey yok.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	DriveCraft, günde bir kez GitHub'a yeni bir sürüm olup olmadığını sorar. Sizinle ilgili hiçbir veri göndermez. Homebrew, Scoop, Flatpak ve AUR, DriveCraft'ı kendileri günceller.
@@ -137,6 +142,7 @@
 	Preparing a full sync…	Tam eşitleme hazırlanıyor…
 	Quit DriveCraft	DriveCraft'tan çık
 	rclone could not finish the sign-in. The details are in {file}.	rclone oturum açmayı tamamlayamadı. Ayrıntılar {file} dosyasında.
+	rclone did not return a job id	rclone bir iş kimliği döndürmedi
 	rclone stopped at this error: "{error}". The details are in {file}.	rclone şu hatada durdu: "{error}". Ayrıntılar {file} dosyasında.
 	rclone did not answer in 15 seconds. See {file}	rclone 15 saniye içinde yanıt vermedi. Bakın: {file}
 	rclone did not finish the sign-in.	rclone oturum açmayı tamamlamadı.
@@ -188,10 +194,13 @@
 	System ({language})	Sistem ({language})
 	The account "{name}" is connected.	"{name}" hesabı bağlandı.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	"{name}" hesabı DriveCraft'ta kurulu değil. Yeniden oturum açın. Hesabın {folder} klasörü bu bilgisayarda kalır.
+	the account does not exist any more	hesap artık yok
 	The address of your Nextcloud, for example cloud.example.com.	Nextcloud sunucunuzun adresi, örneğin cloud.example.com.
 	the bundled rclone is missing. Expected it at {file}	paketteki rclone eksik. Beklenen konum: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Varsayılan dil, sistemin dilidir. DriveCraft'ın daha önce gösterdiği iletiler değişmez.
+	the DriveCraft binary has no folder	DriveCraft program dosyasının klasörü yok
 	The folder of this account is now {folder}.	Bu hesabın klasörü artık {folder}.
+	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	{folder} klasörü yok. Taşıdıysanız veya yeniden adlandırdıysanız bu hesabın ayarlarında yeniden seçin. O zamana kadar DriveCraft onu eşitlemez.
 	The installation is not complete. Install DriveCraft again.	Kurulum tamamlanmamış. DriveCraft'ı yeniden kurun.
 	The name in DriveCraft. It does not change the folder.	DriveCraft'taki ad. Klasörü değiştirmez.
 	the Nextcloud server answered with HTTP {status}	Nextcloud sunucusu HTTP {status} ile yanıt verdi
@@ -201,6 +210,7 @@
 	the sign-in took too long. Try again.	oturum açma çok uzun sürdü. Yeniden deneyin.
 	The sync failed: {error}	Eşitleme başarısız oldu: {error}
 	The sync is complete. Nothing changed.	Eşitleme tamamlandı. Hiçbir şey değişmedi.
+	The sync rules changed, so this sync compares all files again. It deletes nothing.	Eşitleme kuralları değişti, bu yüzden bu eşitleme tüm dosyaları yeniden karşılaştırıyor. Hiçbir şeyi silmez.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Eşitleme, DriveCraft'ın eşitleyemediği dosyalarda durdu. DriveCraft eşitlemeyi yeniden başlatır ve bu dosyaları atlar.
 	The sync stopped: {reason}	Eşitleme durdu: {reason}
 	Theme	Tema
@@ -247,6 +257,7 @@
 	{folder} and its files stay as they are. They do not sync any more.	{folder} ve dosyaları olduğu gibi kalır. Artık eşitlenmezler.
 	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} başka bir bulut uygulamasına ait (macOS CloudStorage). Başka bir klasör seçin.
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} her hesap için bir klasör içerir. Bunun içinde bir klasör seçin, örneğin {example}.
+	{method}: no connection to rclone	{method}: rclone ile bağlantı yok
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider}, "{file}" dosyasını engelliyor: dosyayı virüslü olarak işaretliyor. DriveCraft bu dosyayı atlar. Engellenen dosyaları indirmek için Ayarlar'da "Engellenen dosyaları indir" seçeneğini açın.
 	{provider} does not report the storage use.	{provider} depolama kullanımını bildirmiyor.
 	{provider} does not use a password.	{provider} parola kullanmıyor.
@@ -260,6 +271,7 @@
 	{used} of {total} used on {provider}.	{provider}: {used} / {total} kullanılıyor.
 heading	Sync	Eşitleme
 @plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} hesap eşitlenmiş durumda.|{n} hesabın tümü eşitlenmiş durumda.
+@plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	DriveCraft eşitlemenin dosya listelerini ({n} dosya) kendi klasörüne taşıdı: {folder}.|DriveCraft eşitlemenin dosya listelerini ({n} dosya) kendi klasörüne taşıdı: {folder}.
 @plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone 10 dakikada {n} kez durdu ({status}). Güvenlik yazılımı rclone'u durdurabilir. Ayrıntılar {file} dosyasında.|rclone 10 dakikada {n} kez durdu ({status}). Güvenlik yazılımı rclone'u durdurabilir. Ayrıntılar {file} dosyasında.
 @plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Oturum açma {n} dakikada tamamlanmadı. Bir proxy sunucusu veya güvenlik duvarı rclone'u engelleyebilir. Ayrıntılar {file} dosyasında.|Oturum açma {n} dakikada tamamlanmadı. Bir proxy sunucusu veya güvenlik duvarı rclone'u engelleyebilir. Ayrıntılar {file} dosyasında.
 @plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Eşitleme tamamlandı. {n} dosya değişti.|Eşitleme tamamlandı. {n} dosya değişti.

@@ -36,17 +36,21 @@
 	Cannot connect the account: {error}	Účet nelze připojit: {error}
 	Cannot connect the account: {provider} needs a password.	Účet nelze připojit: služba {provider} vyžaduje heslo.
 	Cannot copy "{file}": {reason}	Nelze zkopírovat „{file}“: {reason}
+	cannot create {folder}	nelze vytvořit {folder}
+	cannot find the DriveCraft binary	nelze najít program DriveCraft
 	Cannot list the folders of "{name}": {error}	Nelze načíst složky účtu „{name}“: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Složku {folder} nelze přesunout do Koše. DriveCraft vás neodhlásil
 	Cannot read the storage use: {error}	Nelze načíst využití úložiště: {error}
 	cannot read the user of the Nextcloud account	nelze načíst uživatele účtu Nextcloud
 	cannot read the user of the Nextcloud account (HTTP {status})	nelze načíst uživatele účtu Nextcloud (HTTP {status})
+	cannot read {file}	nelze přečíst {file}
 	Cannot remove the old session: {error}	Nelze odstranit starou relaci: {error}
 	Cannot remove the password from the rclone file: {error}	Nelze odstranit heslo ze souboru rclone: {error}
 	Cannot remove the rclone remote: {error}	Nelze odstranit vzdálené úložiště rclone: {error}
 	Cannot remove {folder}: {error}	Složku {folder} nelze odstranit: {error}
 	Cannot save the file list: {error}	Nelze uložit seznam souborů: {error}
 	Cannot save the settings: {error}	Nelze uložit nastavení: {error}
+	Cannot sign in again: the rclone file has no valid server address for this account.	Nelze se znovu přihlásit: soubor rclone nemá pro tento účet platnou adresu serveru.
 	Cannot sign in again: {error}	Nelze se znovu přihlásit: {error}
 	cannot start "{file}"	nelze spustit „{file}“
 	Cannot sync "{file}": {error}	Účet „{file}“ nelze synchronizovat: {error}
@@ -121,6 +125,7 @@
 	no connection to iCloud	žádné připojení k iCloudu
 	no connection to the Nextcloud server	žádné připojení k serveru Nextcloud
 	no connection to {server}	žádné připojení k serveru {server}
+	no sync runs	neběží žádná synchronizace
 	Not now	Teď ne
 	Nothing yet.	Zatím nic.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Jednou denně se DriveCraft zeptá GitHubu na novou verzi. Neposílá o vás žádná data. Homebrew, Scoop, Flatpak a AUR aktualizují DriveCraft samy.
@@ -137,6 +142,7 @@
 	Preparing a full sync…	Příprava úplné synchronizace…
 	Quit DriveCraft	Ukončit DriveCraft
 	rclone could not finish the sign-in. The details are in {file}.	rclone nemohl dokončit přihlášení. Podrobnosti jsou v souboru {file}.
+	rclone did not return a job id	rclone nevrátil ID úlohy
 	rclone stopped at this error: "{error}". The details are in {file}.	rclone se zastavil na této chybě: „{error}“. Podrobnosti jsou v {file}.
 	rclone did not answer in 15 seconds. See {file}	rclone neodpověděl do 15 sekund. Viz {file}
 	rclone did not finish the sign-in.	rclone nedokončil přihlášení.
@@ -188,10 +194,13 @@
 	System ({language})	Systém ({language})
 	The account "{name}" is connected.	Účet „{name}“ je připojen.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Účet „{name}“ není v DriveCraftu nastaven. Znovu se přihlaste. Jeho složka {folder} zůstává v tomto počítači.
+	the account does not exist any more	účet už neexistuje
 	The address of your Nextcloud, for example cloud.example.com.	Adresa vašeho Nextcloudu, například cloud.example.com.
 	the bundled rclone is missing. Expected it at {file}	přibalený rclone chybí. Očekávané umístění: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Výchozí je jazyk systému. Zprávy, které DriveCraft zobrazil dříve, se nezmění.
+	the DriveCraft binary has no folder	program DriveCraft nemá složku
 	The folder of this account is now {folder}.	Složka tohoto účtu je nyní {folder}.
+	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Složka {folder} chybí. Pokud jste ji přesunuli nebo přejmenovali, vyberte ji znovu v nastavení tohoto účtu. Do té doby ji DriveCraft nesynchronizuje.
 	The installation is not complete. Install DriveCraft again.	Instalace není úplná. Nainstalujte DriveCraft znovu.
 	The name in DriveCraft. It does not change the folder.	Název v DriveCraftu. Nemění složku.
 	the Nextcloud server answered with HTTP {status}	server Nextcloud odpověděl kódem HTTP {status}
@@ -201,6 +210,7 @@
 	the sign-in took too long. Try again.	přihlášení trvalo příliš dlouho. Zkuste to znovu.
 	The sync failed: {error}	Synchronizace selhala: {error}
 	The sync is complete. Nothing changed.	Synchronizace je dokončena. Nic se nezměnilo.
+	The sync rules changed, so this sync compares all files again. It deletes nothing.	Pravidla synchronizace se změnila, proto tato synchronizace znovu porovná všechny soubory. Nic nesmaže.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synchronizace se zastavila u souborů, které DriveCraft nemůže synchronizovat. DriveCraft ji spustí znovu a tyto soubory přeskočí.
 	The sync stopped: {reason}	Synchronizace se zastavila: {reason}
 	Theme	Motiv
@@ -247,6 +257,7 @@
 	{folder} and its files stay as they are. They do not sync any more.	Složka {folder} a její soubory zůstanou beze změny. Už se nesynchronizují.
 	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	Složka {folder} patří jiné cloudové aplikaci (macOS CloudStorage). Vyberte jinou složku.
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	Složka {folder} obsahuje jednu složku pro každý účet. Vyberte složku uvnitř, například {example}.
+	{method}: no connection to rclone	{method}: žádné připojení k rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	Služba {provider} blokuje „{file}“: označuje soubor jako napadený virem. DriveCraft tento soubor přeskočí. Chcete-li stahovat blokované soubory, zapněte v Nastavení „Stahovat blokované soubory“.
 	{provider} does not report the storage use.	Služba {provider} neposkytuje využití úložiště.
 	{provider} does not use a password.	Služba {provider} nepoužívá heslo.
@@ -260,6 +271,7 @@
 	{used} of {total} used on {provider}.	Ve službě {provider} je využito {used} z {total}.
 heading	Sync	Synchronizace
 @plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} účet je synchronizován.|Všechny {n} účty jsou synchronizovány.|Všech {n} účtů je synchronizováno.
+@plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	DriveCraft přesunul seznamy souborů synchronizace ({n} soubor) do své vlastní složky {folder}.|DriveCraft přesunul seznamy souborů synchronizace ({n} soubory) do své vlastní složky {folder}.|DriveCraft přesunul seznamy souborů synchronizace ({n} souborů) do své vlastní složky {folder}.
 @plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone se za 10 minut zastavil {n}krát ({status}). Může ho zastavovat bezpečnostní software. Podrobnosti jsou v souboru {file}.|rclone se za 10 minut zastavil {n}krát ({status}). Může ho zastavovat bezpečnostní software. Podrobnosti jsou v souboru {file}.|rclone se za 10 minut zastavil {n}krát ({status}). Může ho zastavovat bezpečnostní software. Podrobnosti jsou v souboru {file}.
 @plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Přihlášení neskončilo do {n} minuty. Proxy server nebo firewall může blokovat rclone. Podrobnosti jsou v souboru {file}.|Přihlášení neskončilo do {n} minut. Proxy server nebo firewall může blokovat rclone. Podrobnosti jsou v souboru {file}.|Přihlášení neskončilo do {n} minut. Proxy server nebo firewall může blokovat rclone. Podrobnosti jsou v souboru {file}.
 @plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Synchronizace je dokončena. Změnil se {n} soubor.|Synchronizace je dokončena. Změnily se {n} soubory.|Synchronizace je dokončena. Změnilo se {n} souborů.

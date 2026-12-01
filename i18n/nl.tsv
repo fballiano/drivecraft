@@ -36,17 +36,21 @@
 	Cannot connect the account: {error}	Kan het account niet verbinden: {error}
 	Cannot connect the account: {provider} needs a password.	Kan het account niet verbinden: {provider} heeft een wachtwoord nodig.
 	Cannot copy "{file}": {reason}	Kan "{file}" niet kopiëren: {reason}
+	cannot create {folder}	kan {folder} niet maken
+	cannot find the DriveCraft binary	kan het programmabestand van DriveCraft niet vinden
 	Cannot list the folders of "{name}": {error}	Kan de mappen van "{name}" niet weergeven: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Kan {folder} niet naar de prullenbak verplaatsen. DriveCraft heeft zich niet afgemeld
 	Cannot read the storage use: {error}	Kan het opslaggebruik niet lezen: {error}
 	cannot read the user of the Nextcloud account	kan de gebruiker van het Nextcloud-account niet lezen
 	cannot read the user of the Nextcloud account (HTTP {status})	kan de gebruiker van het Nextcloud-account niet lezen (HTTP {status})
+	cannot read {file}	kan {file} niet lezen
 	Cannot remove the old session: {error}	Kan de oude sessie niet verwijderen: {error}
 	Cannot remove the password from the rclone file: {error}	Kan het wachtwoord niet uit het rclone-bestand verwijderen: {error}
 	Cannot remove the rclone remote: {error}	Kan de rclone-remote niet verwijderen: {error}
 	Cannot remove {folder}: {error}	Kan {folder} niet verwijderen: {error}
 	Cannot save the file list: {error}	Kan de bestandslijst niet opslaan: {error}
 	Cannot save the settings: {error}	Kan de instellingen niet opslaan: {error}
+	Cannot sign in again: the rclone file has no valid server address for this account.	Kan niet opnieuw aanmelden: het rclone-bestand heeft geen geldig serveradres voor dit account.
 	Cannot sign in again: {error}	Kan niet opnieuw aanmelden: {error}
 	cannot start "{file}"	kan "{file}" niet starten
 	Cannot sync "{file}": {error}	Kan "{file}" niet synchroniseren: {error}
@@ -121,6 +125,7 @@
 	no connection to iCloud	geen verbinding met iCloud
 	no connection to the Nextcloud server	geen verbinding met de Nextcloud-server
 	no connection to {server}	geen verbinding met {server}
+	no sync runs	er loopt geen synchronisatie
 	Not now	Niet nu
 	Nothing yet.	Nog niets.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Eén keer per dag vraagt DriveCraft GitHub om een nieuwe versie. Het stuurt geen gegevens over jou. Homebrew, Scoop, Flatpak en de AUR werken DriveCraft zelf bij.
@@ -137,6 +142,7 @@
 	Preparing a full sync…	Volledige synchronisatie voorbereiden…
 	Quit DriveCraft	DriveCraft afsluiten
 	rclone could not finish the sign-in. The details are in {file}.	rclone kon het aanmelden niet voltooien. De details staan in {file}.
+	rclone did not return a job id	rclone gaf geen taak-ID terug
 	rclone stopped at this error: "{error}". The details are in {file}.	rclone is gestopt bij deze fout: "{error}". De details staan in {file}.
 	rclone did not answer in 15 seconds. See {file}	rclone antwoordde niet binnen 15 seconden. Zie {file}
 	rclone did not finish the sign-in.	rclone heeft het aanmelden niet voltooid.
@@ -188,10 +194,13 @@
 	System ({language})	Systeem ({language})
 	The account "{name}" is connected.	Het account "{name}" is verbonden.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Het account "{name}" is niet ingesteld in DriveCraft. Meld je opnieuw aan. De map {folder} blijft op deze computer.
+	the account does not exist any more	het account bestaat niet meer
 	The address of your Nextcloud, for example cloud.example.com.	Het adres van je Nextcloud, bijvoorbeeld cloud.example.com.
 	the bundled rclone is missing. Expected it at {file}	de meegeleverde rclone ontbreekt. Verwacht in {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	De standaard is de taal van het systeem. Berichten die DriveCraft al eerder toonde, veranderen niet.
+	the DriveCraft binary has no folder	het programmabestand van DriveCraft heeft geen map
 	The folder of this account is now {folder}.	De map van dit account is nu {folder}.
+	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	De map {folder} ontbreekt. Heb je hem verplaatst of hernoemd? Selecteer hem dan opnieuw in de instellingen van dit account. Tot dan synchroniseert DriveCraft hem niet.
 	The installation is not complete. Install DriveCraft again.	De installatie is niet volledig. Installeer DriveCraft opnieuw.
 	The name in DriveCraft. It does not change the folder.	De naam in DriveCraft. Deze verandert de map niet.
 	the Nextcloud server answered with HTTP {status}	de Nextcloud-server antwoordde met HTTP {status}
@@ -201,6 +210,7 @@
 	the sign-in took too long. Try again.	het aanmelden duurde te lang. Probeer het opnieuw.
 	The sync failed: {error}	De synchronisatie is mislukt: {error}
 	The sync is complete. Nothing changed.	De synchronisatie is voltooid. Er is niets gewijzigd.
+	The sync rules changed, so this sync compares all files again. It deletes nothing.	De synchronisatieregels zijn gewijzigd, dus deze synchronisatie vergelijkt alle bestanden opnieuw. Er wordt niets verwijderd.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	De synchronisatie stopte bij bestanden die DriveCraft niet kan synchroniseren. DriveCraft start de synchronisatie opnieuw en slaat deze bestanden over.
 	The sync stopped: {reason}	De synchronisatie is gestopt: {reason}
 	Theme	Thema
@@ -247,6 +257,7 @@
 	{folder} and its files stay as they are. They do not sync any more.	{folder} en de bestanden erin blijven zoals ze zijn. Ze worden niet meer gesynchroniseerd.
 	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} hoort bij een andere cloud-app (macOS CloudStorage). Kies een andere map.
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} bevat één map voor elk account. Kies een map daarin, bijvoorbeeld {example}.
+	{method}: no connection to rclone	{method}: geen verbinding met rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blokkeert "{file}": het markeert het bestand als besmet met een virus. DriveCraft slaat dit bestand over. Zet "Geblokkeerde bestanden downloaden" aan in Instellingen om geblokkeerde bestanden te downloaden.
 	{provider} does not report the storage use.	{provider} meldt het opslaggebruik niet.
 	{provider} does not use a password.	{provider} gebruikt geen wachtwoord.
@@ -260,6 +271,7 @@
 	{used} of {total} used on {provider}.	{used} van {total} gebruikt op {provider}.
 heading	Sync	Synchronisatie
 @plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} account is gesynchroniseerd.|Alle {n} accounts zijn gesynchroniseerd.
+@plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	DriveCraft heeft de bestandslijsten van de synchronisatie ({n} bestand) naar zijn eigen map {folder} verplaatst.|DriveCraft heeft de bestandslijsten van de synchronisatie ({n} bestanden) naar zijn eigen map {folder} verplaatst.
 @plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone is {n} keer gestopt in 10 minuten ({status}). Beveiligingssoftware kan het stoppen. De details staan in {file}.|rclone is {n} keer gestopt in 10 minuten ({status}). Beveiligingssoftware kan het stoppen. De details staan in {file}.
 @plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Het aanmelden is niet binnen {n} minuut voltooid. Een proxyserver of een firewall kan rclone blokkeren. De details staan in {file}.|Het aanmelden is niet binnen {n} minuten voltooid. Een proxyserver of een firewall kan rclone blokkeren. De details staan in {file}.
 @plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	De synchronisatie is voltooid. {n} bestand is gewijzigd.|De synchronisatie is voltooid. {n} bestanden zijn gewijzigd.

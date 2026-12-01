@@ -926,16 +926,12 @@ pub fn open_in_file_manager(path: &Path) {
     let _ = std::process::Command::new(program).arg(path).spawn();
 }
 
-/// A size, for example "1.5 GB", with the decimal separator of the system.
-pub fn human_bytes(n: u64) -> String {
-    i18n::bytes(n)
-}
-
 /// Renders each page with demo data to `target/screenshots/*.png`.
 /// Run it with `cargo test -p drivecraft screenshots -- --ignored`.
 #[cfg(test)]
 mod preview {
     use super::*;
+    use drivecraft_core::engine::progress_text;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
 
@@ -1099,20 +1095,6 @@ mod preview {
         app
     }
 
-    /// The progress text of the engine, for a demo sync.
-    fn progress_text(done: usize, files: usize, size: u64, total: u64) -> String {
-        drivecraft_core::i18n::tnf(
-            files,
-            "{done} of {n} file · {size} of {total}",
-            "{done} of {n} files · {size} of {total}",
-            &[
-                ("done", &done.to_string()),
-                ("size", &human_bytes(size)),
-                ("total", &human_bytes(total)),
-            ],
-        )
-    }
-
     /// The tests draw in English, also on a computer in a different language.
     fn english() {
         i18n::set_thread_language(Some("en"));
@@ -1239,7 +1221,7 @@ mod preview {
         let syncing = |fraction: f32, done: u32, current: Vec<Transfer>| Syncing {
             account: "onedrive-2".into(),
             text: progress_text(
-                done as usize,
+                done.into(),
                 418,
                 (862e6 * fraction as f64) as u64,
                 862_000_000,
@@ -1501,15 +1483,15 @@ mod preview {
                     }],
                 });
                 shoot("activity", busy, width);
-                let mut icloud = demo_app(Page::AddAccount);
-                icloud.password_form = Some(PasswordForm {
+                let mut mega = demo_app(Page::AddAccount);
+                mega.password_form = Some(PasswordForm {
                     provider: "mega".into(),
                     account: None,
                     user: String::new(),
                     password: String::new(),
                     code: String::new(),
                 });
-                shoot("add-account-mega", icloud, width);
+                shoot("add-account-mega", mega, width);
                 let mut welcome = demo_app(Page::Overview);
                 if let Some(s) = &mut welcome.settings {
                     s.accounts.clear();

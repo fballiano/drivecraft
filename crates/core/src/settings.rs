@@ -344,8 +344,12 @@ impl Settings {
             return Ok(Settings::default());
         }
         let text = fs::read_to_string(&path)?;
-        let (settings, migrated) =
-            Self::parse(&text).with_context(|| format!("cannot read {}", path.display()))?;
+        let (settings, migrated) = Self::parse(&text).with_context(|| {
+            tf(
+                "cannot read {file}",
+                &[("file", &path.display().to_string())],
+            )
+        })?;
         if let Some(id) = migrated {
             rename_one_account_files(&Self::dir(), &id);
             settings.save()?;

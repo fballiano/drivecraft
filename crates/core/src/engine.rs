@@ -446,10 +446,13 @@ impl Engine {
             if moved > 0 {
                 emit.send(Event::Log {
                     account: None,
-                    text: format!(
-                        "DriveCraft moved the file lists of the sync ({moved} files) into its \
-                         own folder {}.",
-                        Settings::bisync_dir().display()
+                    text: tnf(
+                        moved,
+                        "DriveCraft moved the file lists of the sync ({n} file) into its own \
+                         folder {folder}.",
+                        "DriveCraft moved the file lists of the sync ({n} files) into its own \
+                         folder {folder}.",
+                        &[("folder", &Settings::bisync_dir().display().to_string())],
                     ),
                 });
             }
@@ -838,9 +841,11 @@ impl Engine {
             let Some(server) = url.as_deref().and_then(crate::nextcloud::server_of) else {
                 self.error(
                     Some(id),
-                    "Cannot sign in again: the rclone file has no valid server address \
-                     for this account."
-                        .into(),
+                    t(
+                        "Cannot sign in again: the rclone file has no valid server address \
+                       for this account.",
+                    )
+                    .into(),
                 );
                 return;
             };
@@ -1886,12 +1891,17 @@ impl Engine {
     }
 
     fn start_bisync(&mut self, phase: Phase) -> Result<()> {
-        let id = self.sync.as_ref().context("no sync runs")?.account.clone();
+        let id = self
+            .sync
+            .as_ref()
+            .with_context(|| t("no sync runs"))?
+            .account
+            .clone();
         let a = self
             .settings
             .account(&id)
             .cloned()
-            .context("the account does not exist any more")?;
+            .with_context(|| t("the account does not exist any more"))?;
         let resync = match phase {
             Phase::Pre => a.needs_resync,
             Phase::Main { resync } => resync,
@@ -1906,14 +1916,18 @@ impl Engine {
             // deleted. A new empty folder would make bisync delete all files
             // online. A resync never deletes, so it can create the folder.
             if !resync {
-                bail!(
-                    "The folder {} is missing. If you moved or renamed it, select it again \
-                     in the settings of this account. DriveCraft does not sync it until then.",
-                    a.local_dir.display()
-                );
+                bail!(tf(
+                    "The folder {folder} is missing. If you moved or renamed it, select it \
+                     again in the settings of this account. DriveCraft does not sync it until then.",
+                    &[("folder", &a.local_dir.display().to_string())]
+                ));
             }
-            fs::create_dir_all(&a.local_dir)
-                .with_context(|| format!("cannot create {}", a.local_dir.display()))?;
+            fs::create_dir_all(&a.local_dir).with_context(|| {
+                tf(
+                    "cannot create {folder}",
+                    &[("folder", &a.local_dir.display().to_string())],
+                )
+            })?;
         }
         let rules = a.filter_rules(self.settings.download_blocked_files);
         let filters = Settings::filters_file(&id);
@@ -1929,9 +1943,11 @@ impl Engine {
         let resync = if !resync && !filters_match_last_resync(&rules, stored.as_deref()) {
             self.log(
                 Some(&id),
-                "The sync rules changed, so this sync compares all files again. \
-                 It deletes nothing."
-                    .into(),
+                t(
+                    "The sync rules changed, so this sync compares all files again. \
+                   It deletes nothing.",
+                )
+                .into(),
             );
             true
         } else {
@@ -1974,7 +1990,7 @@ impl Engine {
         let v = self.rc.call("sync/bisync", params)?;
         let job = v["jobid"]
             .as_i64()
-            .context("rclone did not return a job id")?;
+            .with_context(|| t("rclone did not return a job id"))?;
         if let Some(sync) = self.sync.as_mut() {
             sync.job = job;
             sync.phase = phase;
@@ -2814,6 +2830,20 @@ fn rclone_env(settings: &Settings) -> Vec<(&'static str, &'static str)> {
     }
 }
 
+/// The progress text of a sync: `done` of `files` files, `size` of `total` bytes.
+pub fn progress_text(done: u64, files: u64, size: u64, total: u64) -> String {
+    tnf(
+        files as usize,
+        "{done} of {n} file · {size} of {total}",
+        "{done} of {n} files · {size} of {total}",
+        &[
+            ("done", &crate::i18n::integer(done)),
+            ("size", &crate::i18n::bytes(size)),
+            ("total", &crate::i18n::bytes(total)),
+        ],
+    )
+}
+
 /// The text, the done fraction, and the current transfers of a sync, from
 /// an rclone `core/stats` answer.
 fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>) {
@@ -2823,16 +2853,7 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
     let text = if files == 0 {
         t("Checking for changes…").to_string()
     } else {
-        tnf(
-            files as usize,
-            "{done} of {n} file · {size} of {total}",
-            "{done} of {n} files · {size} of {total}",
-            &[
-                ("done", &n("transfers").to_string()),
-                ("size", &crate::i18n::bytes(done)),
-                ("total", &crate::i18n::bytes(total)),
-            ],
-        )
+        progress_text(n("transfers"), files, done, total)
     };
     let fraction = (total > 0).then(|| (done as f64 / total as f64).clamp(0.0, 1.0) as f32);
     let current = st["transferring"]

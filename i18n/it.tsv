@@ -36,17 +36,21 @@
 	Cannot connect the account: {error}	Impossibile collegare l'account: {error}
 	Cannot connect the account: {provider} needs a password.	Impossibile collegare l'account: {provider} richiede una password.
 	Cannot copy "{file}": {reason}	Impossibile copiare "{file}": {reason}
+	cannot create {folder}	impossibile creare {folder}
+	cannot find the DriveCraft binary	impossibile trovare il programma di DriveCraft
 	Cannot list the folders of "{name}": {error}	Impossibile elencare le cartelle di "{name}": {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Impossibile spostare {folder} nel Cestino. DriveCraft non è uscito dall'account
 	Cannot read the storage use: {error}	Impossibile leggere lo spazio usato: {error}
 	cannot read the user of the Nextcloud account	impossibile leggere l'utente dell'account Nextcloud
 	cannot read the user of the Nextcloud account (HTTP {status})	impossibile leggere l'utente dell'account Nextcloud (HTTP {status})
+	cannot read {file}	impossibile leggere {file}
 	Cannot remove the old session: {error}	Impossibile rimuovere la vecchia sessione: {error}
 	Cannot remove the password from the rclone file: {error}	Impossibile rimuovere la password dal file di rclone: {error}
 	Cannot remove the rclone remote: {error}	Impossibile rimuovere il remote di rclone: {error}
 	Cannot remove {folder}: {error}	Impossibile rimuovere {folder}: {error}
 	Cannot save the file list: {error}	Impossibile salvare l'elenco dei file: {error}
 	Cannot save the settings: {error}	Impossibile salvare le impostazioni: {error}
+	Cannot sign in again: the rclone file has no valid server address for this account.	Impossibile accedere di nuovo: il file di rclone non ha un indirizzo del server valido per questo account.
 	Cannot sign in again: {error}	Impossibile accedere di nuovo: {error}
 	cannot start "{file}"	impossibile avviare "{file}"
 	Cannot sync "{file}": {error}	Impossibile sincronizzare "{file}": {error}
@@ -121,6 +125,7 @@
 	no connection to iCloud	nessuna connessione a iCloud
 	no connection to the Nextcloud server	nessuna connessione al server Nextcloud
 	no connection to {server}	nessuna connessione a {server}
+	no sync runs	nessuna sincronizzazione in corso
 	Not now	Non ora
 	Nothing yet.	Ancora niente.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Una volta al giorno, DriveCraft chiede a GitHub se c'è una nuova versione. Non invia nessun dato su di te. Homebrew, Scoop, Flatpak e AUR aggiornano DriveCraft da soli.
@@ -137,6 +142,7 @@
 	Preparing a full sync…	Preparazione di una sincronizzazione completa…
 	Quit DriveCraft	Esci da DriveCraft
 	rclone could not finish the sign-in. The details are in {file}.	rclone non è riuscito a completare l'accesso. I dettagli sono in {file}.
+	rclone did not return a job id	rclone non ha restituito un ID del processo
 	rclone stopped at this error: "{error}". The details are in {file}.	rclone si è fermato con questo errore: "{error}". I dettagli sono in {file}.
 	rclone did not answer in 15 seconds. See {file}	rclone non ha risposto in 15 secondi. Vedi {file}
 	rclone did not finish the sign-in.	rclone non ha completato l'accesso.
@@ -188,10 +194,13 @@
 	System ({language})	Sistema ({language})
 	The account "{name}" is connected.	L'account "{name}" è collegato.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	L'account "{name}" non è configurato in DriveCraft. Accedi di nuovo. La sua cartella {folder} resta su questo computer.
+	the account does not exist any more	l'account non esiste più
 	The address of your Nextcloud, for example cloud.example.com.	L'indirizzo del tuo Nextcloud, per esempio cloud.example.com.
 	the bundled rclone is missing. Expected it at {file}	rclone incluso non trovato. Era previsto in {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Il valore predefinito è la lingua del sistema. I messaggi che DriveCraft ha già mostrato non cambiano.
+	the DriveCraft binary has no folder	il programma di DriveCraft non ha una cartella
 	The folder of this account is now {folder}.	Ora la cartella di questo account è {folder}.
+	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Manca la cartella {folder}. Se l'hai spostata o rinominata, selezionala di nuovo nelle impostazioni di questo account. Fino ad allora DriveCraft non la sincronizza.
 	The installation is not complete. Install DriveCraft again.	L'installazione non è completa. Installa di nuovo DriveCraft.
 	The name in DriveCraft. It does not change the folder.	Il nome in DriveCraft. Non cambia la cartella.
 	the Nextcloud server answered with HTTP {status}	il server Nextcloud ha risposto con HTTP {status}
@@ -201,6 +210,7 @@
 	the sign-in took too long. Try again.	l'accesso ha richiesto troppo tempo. Riprova.
 	The sync failed: {error}	La sincronizzazione non è riuscita: {error}
 	The sync is complete. Nothing changed.	La sincronizzazione è completa. Non è cambiato niente.
+	The sync rules changed, so this sync compares all files again. It deletes nothing.	Le regole di sincronizzazione sono cambiate, quindi questa sincronizzazione confronta di nuovo tutti i file. Non elimina nulla.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	La sincronizzazione si è fermata su file che DriveCraft non può sincronizzare. DriveCraft la riavvia e salta questi file.
 	The sync stopped: {reason}	La sincronizzazione si è fermata: {reason}
 	Theme	Tema
@@ -247,6 +257,7 @@
 	{folder} and its files stay as they are. They do not sync any more.	{folder} e i suoi file restano come sono. Non si sincronizzano più.
 	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} appartiene a un'altra app cloud (macOS CloudStorage). Seleziona un'altra cartella.
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} contiene una cartella per ogni account. Seleziona una cartella al suo interno, per esempio {example}.
+	{method}: no connection to rclone	{method}: nessuna connessione a rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blocca "{file}": segna il file come infetto da virus. DriveCraft salta questo file. Per scaricare i file bloccati, attiva "Scarica i file bloccati" in Impostazioni.
 	{provider} does not report the storage use.	{provider} non indica lo spazio usato.
 	{provider} does not use a password.	{provider} non usa una password.
@@ -260,6 +271,7 @@
 	{used} of {total} used on {provider}.	{used} usati di {total} su {provider}.
 heading	Sync	Sincronizzazione
 @plural	All {n} account is in sync.|All {n} accounts are in sync.	L'account ({n}) è sincronizzato.|Tutti i {n} account sono sincronizzati.
+@plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	DriveCraft ha spostato gli elenchi dei file della sincronizzazione ({n} file) nella sua cartella {folder}.|DriveCraft ha spostato gli elenchi dei file della sincronizzazione ({n} file) nella sua cartella {folder}.
 @plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone si è fermato {n} volta in 10 minuti ({status}). Un software di sicurezza può fermarlo. I dettagli sono in {file}.|rclone si è fermato {n} volte in 10 minuti ({status}). Un software di sicurezza può fermarlo. I dettagli sono in {file}.
 @plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	L'accesso non si è completato in {n} minuto. Un server proxy o un firewall può bloccare rclone. I dettagli sono in {file}.|L'accesso non si è completato in {n} minuti. Un server proxy o un firewall può bloccare rclone. I dettagli sono in {file}.
 @plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	La sincronizzazione è completa. {n} file modificato.|La sincronizzazione è completa. {n} file modificati.

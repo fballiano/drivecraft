@@ -413,8 +413,8 @@ pub fn account_item(
             drivecraft_core::i18n::tf(
                 "{used} of {total}",
                 &[
-                    ("used", &crate::human_bytes(used)),
-                    ("total", &crate::human_bytes(total)),
+                    ("used", &drivecraft_core::i18n::bytes(used)),
+                    ("total", &drivecraft_core::i18n::bytes(total)),
                 ],
             ),
             regular(11.0),

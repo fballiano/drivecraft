@@ -14,27 +14,41 @@ fn used_texts() -> BTreeSet<(String, String)> {
     let mut out = BTreeSet::new();
     for file in files {
         // This module calls the lookups with variables.
-        if file.components().any(|c| c.as_os_str() == "i18n")
+        let path = file.strip_prefix(&root).unwrap();
+        if path.components().any(|c| c.as_os_str() == "i18n")
             || file.file_name().is_some_and(|n| n == "i18n.rs")
         {
             continue;
         }
         let text = std::fs::read_to_string(&file).unwrap();
-        for (call, args) in calls(&text) {
-            match (call, args.as_slice()) {
-                ("t" | "tf" | "later", [english, ..]) => {
-                    out.insert((String::new(), english.clone()));
+        for call in calls(&text) {
+            let (row, wanted) = match (call.name, call.args.as_slice()) {
+                ("t" | "tf" | "later", [english]) => {
+                    ((String::new(), english.clone()), placeholders(english))
                 }
-                ("tc", [context, english]) => {
-                    out.insert((context.clone(), english.clone()));
-                }
-                ("tn" | "tnf", [one, other, ..]) => {
-                    out.insert(("@plural".into(), format!("{one}|{other}")));
+                ("tc", [context, english]) => ((context.clone(), english.clone()), BTreeSet::new()),
+                ("tn" | "tnf", [one, other]) => {
+                    let mut wanted = placeholders(one);
+                    wanted.extend(placeholders(other));
+                    wanted.remove("n");
+                    (("@plural".into(), format!("{one}|{other}")), wanted)
                 }
                 // A variable with a text that `later` marks.
-                ("t", []) => {}
-                _ => panic!("{}: {call} without its English text", file.display()),
+                ("t", []) if !call.deeper => continue,
+                _ => panic!("{}: {} without its English text", file.display(), call.name),
+            };
+            // A call that passes its values in a variable has no names here.
+            if matches!(call.name, "tf" | "tnf") && !call.names.is_empty() {
+                assert_eq!(
+                    call.names,
+                    wanted,
+                    "{}: the values of {} do not match the placeholders of {:?}",
+                    file.display(),
+                    call.name,
+                    row.1
+                );
             }
+            out.insert(row);
         }
     }
     // The units of `bytes`.
@@ -56,10 +70,30 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Each call of `t`, `tc`, `tf`, `tn`, `tnf`, or `later` in Rust code, with the
-/// string literals of its own arguments. A call inside the arguments of a
-/// call counts too.
-fn calls(code: &str) -> Vec<(&'static str, Vec<String>)> {
+/// The `{name}` placeholders of an English text.
+fn placeholders(english: &str) -> BTreeSet<String> {
+    english
+        .split('{')
+        .skip(1)
+        .filter_map(|s| s.split_once('}'))
+        .map(|(name, _)| name.to_string())
+        .collect()
+}
+
+/// A call of `t`, `tc`, `tf`, `tn`, `tnf`, or `later` in Rust code.
+#[derive(Debug)]
+struct Call {
+    name: &'static str,
+    /// The string literals of its own arguments.
+    args: Vec<String>,
+    /// The names of its `("name", value)` pairs.
+    names: BTreeSet<String>,
+    /// A string literal deeper inside its arguments.
+    deeper: bool,
+}
+
+/// Each call in Rust code. A call inside the arguments of a call counts too.
+fn calls(code: &str) -> Vec<Call> {
     let bytes = code.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
@@ -81,7 +115,13 @@ fn calls(code: &str) -> Vec<(&'static str, Vec<String>)> {
         }
         let mut j = i + name.len();
         let mut depth = 1;
-        let mut args = Vec::new();
+        let mut call = Call {
+            name: name.trim_end_matches('('),
+            args: Vec::new(),
+            names: BTreeSet::new(),
+            deeper: false,
+        };
+        let mut after_paren = false;
         while j < bytes.len() && depth > 0 {
             match bytes[j] {
                 b'(' => depth += 1,
@@ -89,16 +129,27 @@ fn calls(code: &str) -> Vec<(&'static str, Vec<String>)> {
                 b'"' => {
                     let (literal, end) = string_literal(code, j);
                     if depth == 1 {
-                        args.push(literal);
+                        call.args.push(literal);
+                    } else {
+                        call.deeper = true;
+                        if depth == 2 && after_paren {
+                            call.names.insert(literal);
+                        }
                     }
                     j = end;
+                    after_paren = false;
+                    continue;
+                }
+                b if b.is_ascii_whitespace() => {
+                    j += 1;
                     continue;
                 }
                 _ => {}
             }
+            after_paren = bytes[j] == b'(';
             j += 1;
         }
-        out.push((name.trim_end_matches('('), args));
+        out.push(call);
         // Continue inside the arguments: they can hold more calls.
         i += name.len();
     }
@@ -116,7 +167,7 @@ fn string_literal(code: &str, start: usize) -> (String, usize) {
             '\\' => match chars.next().map(|(_, c)| c) {
                 Some('n') => out.push('\n'),
                 Some('t') => out.push('\t'),
-                Some('\n') => {
+                Some('\r' | '\n') => {
                     while chars.peek().is_some_and(|(_, c)| c.is_whitespace()) {
                         chars.next();
                     }
@@ -157,7 +208,7 @@ fn the_scanner_finds_calls() {
         fn t(english: &str) {}
     "#;
     let found = calls(code);
-    let texts: Vec<_> = found.iter().map(|(_, a)| a.join("|")).collect();
+    let texts: Vec<_> = found.iter().map(|c| c.args.join("|")).collect();
     assert_eq!(
         texts,
         [
@@ -170,6 +221,17 @@ fn the_scanner_finds_calls() {
             "heading|Sync"
         ]
     );
+    // A Windows checkout has CRLF line ends.
+    assert_eq!(
+        calls("t(\"Multi \\\r\n     line\")")[0].args,
+        ["Multi line"]
+    );
+    // The names of the values, to compare with the placeholders.
+    assert_eq!(found[1].names, BTreeSet::from(["name".to_string()]));
+    assert_eq!(found[4].names, BTreeSet::from(["p".to_string()]));
+    // A text that a `t` call builds with `format!` has no catalog row.
+    assert!(calls(r#"t(&format!("Synced {}", n))"#)[0].deeper);
+    assert!(!calls("t(hint)")[0].deeper);
 }
 
 #[test]
@@ -243,7 +305,7 @@ fn a_thread_language_translates_plurals_and_placeholders() {
             "{n} new folders in {name}",
             &[("name", "Lavoro")]
         ),
-        "1 nuova cartella in Lavoro"
+        format!("{} nuova cartella in Lavoro", integer(1))
     );
     set_thread_language(Some("uk"));
     assert_ne!(

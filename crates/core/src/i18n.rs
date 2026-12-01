@@ -22,7 +22,7 @@
 use std::cell::Cell;
 use std::sync::{LazyLock, PoisonError, RwLock};
 
-use craft_i18n::{Embedded, FileSize, I18n};
+use craft_i18n::{Embedded, FileSize, Folder, I18n};
 
 pub use craft_i18n::Lang;
 
@@ -103,12 +103,16 @@ pub fn system_language() -> Lang {
     I18N.system_lang()
 }
 
-/// The languages, English first: (code, the name of the language in itself).
+/// The languages by name: (code, the name of the language in itself).
 pub fn languages() -> Vec<(String, String)> {
-    I18N.languages()
+    let mut languages: Vec<_> = I18N
+        .languages()
         .into_iter()
         .map(|lang| (I18N.code(lang).to_string(), I18N.name(lang).to_string()))
-        .collect()
+        .collect();
+    let folder = Folder::new("en");
+    languages.sort_by_key(|(_, name)| folder.key(name));
+    languages
 }
 
 /// The name of a language in itself, for example "Italiano".
@@ -151,7 +155,13 @@ pub const fn later(english: &'static str) -> &'static str {
     english
 }
 
-/// A size in bytes, for example "1.5 GB", in steps of 1024.
+/// A number, for example "2,294", in the same format as `{n}` of [`tn`].
+pub fn integer(n: u64) -> String {
+    I18N.format().integer(n)
+}
+
+/// A size in bytes, for example "1.5 GB", in steps of 1024, with the decimal
+/// separator of the system region.
 pub fn bytes(n: u64) -> String {
     I18N.file_size(language(), n, FileSize::BINARY.byte_symbol())
 }

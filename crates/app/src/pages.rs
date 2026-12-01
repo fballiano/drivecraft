@@ -21,7 +21,7 @@ use crate::theme::{RADIUS, RADIUS_LG, Tokens, icon_font, medium, regular, semibo
 use crate::widgets::{self, card, card_title, list_card, page_header, primary, secondary};
 use crate::{
     AccountTab, App, Appearance, DirNode, Entry, EntryKind, Page, PasswordForm, SignOut, Status,
-    Syncing, Tree, dirs_home, file_manager_name, human_bytes, icons, open_in_file_manager,
+    Syncing, Tree, dirs_home, file_manager_name, icons, open_in_file_manager,
 };
 
 // ---------------------------------------------------------------- layout
@@ -1025,9 +1025,7 @@ fn language_menu(ui: &mut Ui, label: Id) {
         "System ({language})",
         &[("language", &i18n::name(i18n::system_language()))],
     );
-    let mut languages = i18n::languages();
-    // By name, with "Čeština" next to the other C names.
-    languages.sort_by_key(|(_, name)| name.to_lowercase().replace('č', "c"));
+    let languages = i18n::languages();
     let shown = languages
         .iter()
         .find(|(code, _)| *code == selected)
@@ -1221,8 +1219,8 @@ fn account_settings(app: &mut App, ui: &mut Ui, account: &Account) {
                 Some((used, total)) => tf(
                     "{used} of {total} used on {provider}.",
                     &[
-                        ("used", &human_bytes(*used)),
-                        ("total", &human_bytes(*total)),
+                        ("used", &i18n::bytes(*used)),
+                        ("total", &i18n::bytes(*total)),
                         ("provider", provider_label(&account.provider)),
                     ],
                 ),

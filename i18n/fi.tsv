@@ -36,17 +36,21 @@
 	Cannot connect the account: {error}	Tiliä ei voi yhdistää: {error}
 	Cannot connect the account: {provider} needs a password.	Tiliä ei voi yhdistää: {provider} vaatii salasanan.
 	Cannot copy "{file}": {reason}	Kohdetta "{file}" ei voi kopioida: {reason}
+	cannot create {folder}	kansiota {folder} ei voi luoda
+	cannot find the DriveCraft binary	DriveCraftin ohjelmatiedostoa ei löydy
 	Cannot list the folders of "{name}": {error}	Kohteen "{name}" kansioita ei voi näyttää: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Kansiota {folder} ei voi siirtää roskakoriin. DriveCraft ei kirjautunut ulos
 	Cannot read the storage use: {error}	Tallennustilan käyttöä ei voi lukea: {error}
 	cannot read the user of the Nextcloud account	käyttäjää ei voi lukea Nextcloud-tililtä
 	cannot read the user of the Nextcloud account (HTTP {status})	käyttäjää ei voi lukea Nextcloud-tililtä (HTTP {status})
+	cannot read {file}	tiedostoa {file} ei voi lukea
 	Cannot remove the old session: {error}	Vanhaa istuntoa ei voi poistaa: {error}
 	Cannot remove the password from the rclone file: {error}	Salasanaa ei voi poistaa rclone-tiedostosta: {error}
 	Cannot remove the rclone remote: {error}	rclone-yhteyttä ei voi poistaa: {error}
 	Cannot remove {folder}: {error}	Kansiota {folder} ei voi poistaa: {error}
 	Cannot save the file list: {error}	Tiedostoluetteloa ei voi tallentaa: {error}
 	Cannot save the settings: {error}	Asetuksia ei voi tallentaa: {error}
+	Cannot sign in again: the rclone file has no valid server address for this account.	Uudelleen kirjautuminen ei onnistu: rclone-tiedostossa ei ole kelvollista palvelimen osoitetta tälle tilille.
 	Cannot sign in again: {error}	Uudelleen kirjautuminen ei onnistu: {error}
 	cannot start "{file}"	tiedostoa "{file}" ei voi käynnistää
 	Cannot sync "{file}": {error}	Kohdetta "{file}" ei voi synkronoida: {error}
@@ -121,6 +125,7 @@
 	no connection to iCloud	ei yhteyttä iCloudiin
 	no connection to the Nextcloud server	ei yhteyttä Nextcloud-palvelimeen
 	no connection to {server}	ei yhteyttä palvelimeen {server}
+	no sync runs	mikään synkronointi ei ole käynnissä
 	Not now	Ei nyt
 	Nothing yet.	Ei vielä mitään.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Kerran päivässä DriveCraft kysyy GitHubilta uutta versiota. Se ei lähetä sinusta tietoja. Homebrew, Scoop, Flatpak ja AUR päivittävät DriveCraftin itse.
@@ -137,6 +142,7 @@
 	Preparing a full sync…	Valmistellaan täyttä synkronointia…
 	Quit DriveCraft	Lopeta DriveCraft
 	rclone could not finish the sign-in. The details are in {file}.	rclone ei voinut viimeistellä kirjautumista. Tiedot ovat tiedostossa {file}.
+	rclone did not return a job id	rclone ei palauttanut työn tunnusta
 	rclone stopped at this error: "{error}". The details are in {file}.	rclone pysähtyi tähän virheeseen: "{error}". Tiedot ovat tiedostossa {file}.
 	rclone did not answer in 15 seconds. See {file}	rclone ei vastannut 15 sekunnissa. Katso {file}
 	rclone did not finish the sign-in.	rclone ei viimeistellyt kirjautumista.
@@ -188,10 +194,13 @@
 	System ({language})	Järjestelmä ({language})
 	The account "{name}" is connected.	Tili "{name}" on yhdistetty.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Tiliä "{name}" ei ole määritetty DriveCraftissa. Kirjaudu uudelleen. Sen kansio {folder} jää tälle tietokoneelle.
+	the account does not exist any more	tiliä ei ole enää olemassa
 	The address of your Nextcloud, for example cloud.example.com.	Nextcloud-palvelimesi osoite, esimerkiksi cloud.example.com.
 	the bundled rclone is missing. Expected it at {file}	mukana toimitettu rclone puuttuu. Sen pitäisi olla tässä: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Oletus on järjestelmän kieli. Viestit, jotka DriveCraft näytti aiemmin, eivät muutu.
+	the DriveCraft binary has no folder	DriveCraftin ohjelmatiedostolla ei ole kansiota
 	The folder of this account is now {folder}.	Tämän tilin kansio on nyt {folder}.
+	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Kansio {folder} puuttuu. Jos siirsit tai nimesit sen uudelleen, valitse se uudelleen tämän tilin asetuksista. Siihen asti DriveCraft ei synkronoi sitä.
 	The installation is not complete. Install DriveCraft again.	Asennus on puutteellinen. Asenna DriveCraft uudelleen.
 	The name in DriveCraft. It does not change the folder.	Nimi DriveCraftissa. Se ei muuta kansiota.
 	the Nextcloud server answered with HTTP {status}	Nextcloud-palvelin vastasi HTTP-koodilla {status}
@@ -201,6 +210,7 @@
 	the sign-in took too long. Try again.	kirjautuminen kesti liian kauan. Yritä uudelleen.
 	The sync failed: {error}	Synkronointi epäonnistui: {error}
 	The sync is complete. Nothing changed.	Synkronointi on valmis. Mikään ei muuttunut.
+	The sync rules changed, so this sync compares all files again. It deletes nothing.	Synkronoinnin säännöt muuttuivat, joten tämä synkronointi vertaa kaikkia tiedostoja uudelleen. Se ei poista mitään.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synkronointi pysähtyi tiedostoihin, joita DriveCraft ei voi synkronoida. DriveCraft käynnistää sen uudelleen ja ohittaa nämä tiedostot.
 	The sync stopped: {reason}	Synkronointi pysähtyi: {reason}
 	Theme	Teema
@@ -247,6 +257,7 @@
 	{folder} and its files stay as they are. They do not sync any more.	{folder} ja sen tiedostot säilyvät ennallaan. Ne eivät enää synkronoidu.
 	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} kuuluu toiselle pilvisovellukselle (macOS CloudStorage). Valitse toinen kansio.
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} sisältää yhden kansion kullekin tilille. Valitse kansio sen sisältä, esimerkiksi {example}.
+	{method}: no connection to rclone	{method}: ei yhteyttä rcloneen
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} estää tiedoston "{file}": se on merkitty virustartunnan saaneeksi. DriveCraft ohittaa tämän tiedoston. Jos haluat ladata estetyt tiedostot, ota käyttöön "Lataa estetyt tiedostot" kohdassa Asetukset.
 	{provider} does not report the storage use.	{provider} ei ilmoita tallennustilan käyttöä.
 	{provider} does not use a password.	{provider} ei käytä salasanaa.
@@ -260,6 +271,7 @@
 	{used} of {total} used on {provider}.	{used} / {total} käytössä palvelussa {provider}.
 heading	Sync	Synkronointi
 @plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} tili on synkronoitu.|Kaikki {n} tiliä on synkronoitu.
+@plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	DriveCraft siirsi synkronoinnin tiedostoluettelot ({n} tiedosto) omaan kansioonsa {folder}.|DriveCraft siirsi synkronoinnin tiedostoluettelot ({n} tiedostoa) omaan kansioonsa {folder}.
 @plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone pysähtyi {n} kerran 10 minuutissa ({status}). Tietoturvaohjelmisto voi pysäyttää sen. Tiedot ovat tiedostossa {file}.|rclone pysähtyi {n} kertaa 10 minuutissa ({status}). Tietoturvaohjelmisto voi pysäyttää sen. Tiedot ovat tiedostossa {file}.
 @plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Kirjautuminen ei valmistunut {n} minuutissa. Välityspalvelin tai palomuuri voi estää rclonen. Tiedot ovat tiedostossa {file}.|Kirjautuminen ei valmistunut {n} minuutissa. Välityspalvelin tai palomuuri voi estää rclonen. Tiedot ovat tiedostossa {file}.
 @plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Synkronointi on valmis. {n} tiedosto muuttui.|Synkronointi on valmis. {n} tiedostoa muuttui.

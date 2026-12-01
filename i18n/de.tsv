@@ -36,17 +36,21 @@
 	Cannot connect the account: {error}	Das Konto lässt sich nicht verbinden: {error}
 	Cannot connect the account: {provider} needs a password.	Das Konto lässt sich nicht verbinden: {provider} braucht ein Passwort.
 	Cannot copy "{file}": {reason}	„{file}“ lässt sich nicht kopieren: {reason}
+	cannot create {folder}	kann {folder} nicht erstellen
+	cannot find the DriveCraft binary	kann die Programmdatei von DriveCraft nicht finden
 	Cannot list the folders of "{name}": {error}	Die Ordner von „{name}“ lassen sich nicht auflisten: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	{folder} lässt sich nicht in den Papierkorb legen. DriveCraft hat sich nicht abgemeldet
 	Cannot read the storage use: {error}	Die Speichernutzung lässt sich nicht lesen: {error}
 	cannot read the user of the Nextcloud account	der Benutzer des Nextcloud-Kontos lässt sich nicht lesen
 	cannot read the user of the Nextcloud account (HTTP {status})	der Benutzer des Nextcloud-Kontos lässt sich nicht lesen (HTTP {status})
+	cannot read {file}	kann {file} nicht lesen
 	Cannot remove the old session: {error}	Die alte Sitzung lässt sich nicht entfernen: {error}
 	Cannot remove the password from the rclone file: {error}	Das Passwort lässt sich nicht aus der rclone-Datei entfernen: {error}
 	Cannot remove the rclone remote: {error}	Das rclone-Remote lässt sich nicht entfernen: {error}
 	Cannot remove {folder}: {error}	{folder} lässt sich nicht entfernen: {error}
 	Cannot save the file list: {error}	Die Dateiliste lässt sich nicht speichern: {error}
 	Cannot save the settings: {error}	Die Einstellungen lassen sich nicht speichern: {error}
+	Cannot sign in again: the rclone file has no valid server address for this account.	Erneute Anmeldung nicht möglich: Die rclone-Datei hat keine gültige Serveradresse für dieses Konto.
 	Cannot sign in again: {error}	Erneute Anmeldung nicht möglich: {error}
 	cannot start "{file}"	kann „{file}“ nicht starten
 	Cannot sync "{file}": {error}	„{file}“ lässt sich nicht synchronisieren: {error}
@@ -121,6 +125,7 @@
 	no connection to iCloud	keine Verbindung zu iCloud
 	no connection to the Nextcloud server	keine Verbindung zum Nextcloud-Server
 	no connection to {server}	keine Verbindung zu {server}
+	no sync runs	keine Synchronisierung läuft
 	Not now	Nicht jetzt
 	Nothing yet.	Noch nichts.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Einmal am Tag fragt DriveCraft bei GitHub nach einer neuen Version. Es sendet keine Daten über Sie. Homebrew, Scoop, Flatpak und das AUR aktualisieren DriveCraft selbst.
@@ -137,6 +142,7 @@
 	Preparing a full sync…	Vollständige Synchronisierung wird vorbereitet…
 	Quit DriveCraft	DriveCraft beenden
 	rclone could not finish the sign-in. The details are in {file}.	rclone konnte die Anmeldung nicht abschließen. Die Details stehen in {file}.
+	rclone did not return a job id	rclone hat keine Auftrags-ID zurückgegeben
 	rclone stopped at this error: "{error}". The details are in {file}.	rclone hat bei diesem Fehler angehalten: „{error}“. Die Details stehen in {file}.
 	rclone did not answer in 15 seconds. See {file}	rclone hat in 15 Sekunden nicht geantwortet. Siehe {file}
 	rclone did not finish the sign-in.	rclone hat die Anmeldung nicht abgeschlossen.
@@ -188,10 +194,13 @@
 	System ({language})	System ({language})
 	The account "{name}" is connected.	Das Konto „{name}“ ist verbunden.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Das Konto „{name}“ ist in DriveCraft nicht eingerichtet. Melden Sie sich erneut an. Sein Ordner {folder} bleibt auf diesem Computer.
+	the account does not exist any more	das Konto existiert nicht mehr
 	The address of your Nextcloud, for example cloud.example.com.	Die Adresse Ihrer Nextcloud, zum Beispiel cloud.example.com.
 	the bundled rclone is missing. Expected it at {file}	das mitgelieferte rclone fehlt. Erwartet unter {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Standard ist die Sprache des Systems. Meldungen, die DriveCraft schon angezeigt hat, ändern sich nicht.
+	the DriveCraft binary has no folder	die Programmdatei von DriveCraft hat keinen Ordner
 	The folder of this account is now {folder}.	Der Ordner dieses Kontos ist jetzt {folder}.
+	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Der Ordner {folder} fehlt. Wenn Sie ihn verschoben oder umbenannt haben, wählen Sie ihn in den Einstellungen dieses Kontos erneut aus. Bis dahin synchronisiert DriveCraft ihn nicht.
 	The installation is not complete. Install DriveCraft again.	Die Installation ist unvollständig. Installieren Sie DriveCraft erneut.
 	The name in DriveCraft. It does not change the folder.	Der Name in DriveCraft. Er ändert den Ordner nicht.
 	the Nextcloud server answered with HTTP {status}	der Nextcloud-Server antwortete mit HTTP {status}
@@ -201,6 +210,7 @@
 	the sign-in took too long. Try again.	die Anmeldung dauerte zu lange. Versuchen Sie es erneut.
 	The sync failed: {error}	Die Synchronisierung ist fehlgeschlagen: {error}
 	The sync is complete. Nothing changed.	Die Synchronisierung ist abgeschlossen. Nichts hat sich geändert.
+	The sync rules changed, so this sync compares all files again. It deletes nothing.	Die Regeln der Synchronisierung haben sich geändert, daher vergleicht diese Synchronisierung alle Dateien erneut. Sie löscht nichts.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Die Synchronisierung stoppte bei Dateien, die DriveCraft nicht synchronisieren kann. DriveCraft startet sie neu und überspringt diese Dateien.
 	The sync stopped: {reason}	Die Synchronisierung wurde gestoppt: {reason}
 	Theme	Design
@@ -247,6 +257,7 @@
 	{folder} and its files stay as they are. They do not sync any more.	{folder} und seine Dateien bleiben, wie sie sind. Sie werden nicht mehr synchronisiert.
 	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} gehört zu einer anderen Cloud-App (macOS CloudStorage). Wählen Sie einen anderen Ordner.
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} enthält einen Ordner für jedes Konto. Wählen Sie einen Ordner darin, zum Beispiel {example}.
+	{method}: no connection to rclone	{method}: keine Verbindung zu rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blockiert „{file}“: Die Datei ist als virusinfiziert markiert. DriveCraft überspringt diese Datei. Um blockierte Dateien herunterzuladen, schalten Sie „Blockierte Dateien herunterladen“ in den Einstellungen ein.
 	{provider} does not report the storage use.	{provider} meldet die Speichernutzung nicht.
 	{provider} does not use a password.	{provider} verwendet kein Passwort.
@@ -260,6 +271,7 @@
 	{used} of {total} used on {provider}.	{used} von {total} auf {provider} belegt.
 heading	Sync	Synchronisierung
 @plural	All {n} account is in sync.|All {n} accounts are in sync.	{n} Konto ist synchron.|Alle {n} Konten sind synchron.
+@plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	DriveCraft hat die Dateilisten der Synchronisierung ({n} Datei) in seinen eigenen Ordner {folder} verschoben.|DriveCraft hat die Dateilisten der Synchronisierung ({n} Dateien) in seinen eigenen Ordner {folder} verschoben.
 @plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone wurde in 10 Minuten {n}-mal beendet ({status}). Sicherheitssoftware kann es beenden. Die Details stehen in {file}.|rclone wurde in 10 Minuten {n}-mal beendet ({status}). Sicherheitssoftware kann es beenden. Die Details stehen in {file}.
 @plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Die Anmeldung wurde nicht in {n} Minute abgeschlossen. Ein Proxyserver oder eine Firewall kann rclone blockieren. Die Details stehen in {file}.|Die Anmeldung wurde nicht in {n} Minuten abgeschlossen. Ein Proxyserver oder eine Firewall kann rclone blockieren. Die Details stehen in {file}.
 @plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Die Synchronisierung ist abgeschlossen. {n} Datei hat sich geändert.|Die Synchronisierung ist abgeschlossen. {n} Dateien haben sich geändert.

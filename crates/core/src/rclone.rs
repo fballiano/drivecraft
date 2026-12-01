@@ -13,7 +13,7 @@ use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::i18n::tf;
+use crate::i18n::{t, tf};
 
 const USER: &str = "drivecraft";
 
@@ -34,10 +34,10 @@ pub fn find_binary(setting: &str, build_rclone: Option<&Path>) -> Result<PathBuf
     } else {
         "rclone"
     };
-    let exe = std::env::current_exe().context("cannot find the DriveCraft binary")?;
+    let exe = std::env::current_exe().with_context(|| t("cannot find the DriveCraft binary"))?;
     let dir = exe
         .parent()
-        .context("the DriveCraft binary has no folder")?;
+        .with_context(|| t("the DriveCraft binary has no folder"))?;
     let mut candidates = vec![dir.join(name), dir.join("../Resources").join(name)];
     candidates.extend(build_rclone.map(Path::to_path_buf));
     match candidates.iter().find(|p| p.is_file()) {
@@ -163,7 +163,7 @@ impl Client {
             .post(&format!("{}/{method}", self.url))
             .header("Authorization", &self.auth)
             .send_json(&params)
-            .with_context(|| format!("{method}: no connection to rclone"))?;
+            .with_context(|| tf("{method}: no connection to rclone", &[("method", method)]))?;
         let status = resp.status().as_u16();
         let body: Value = resp.body_mut().read_json().unwrap_or(Value::Null);
         if status != 200 {
