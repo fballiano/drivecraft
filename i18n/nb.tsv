@@ -65,6 +65,7 @@
 	Change…	Endre…
 	Check for updates	Se etter oppdateringer
 	Checking for changes…	Ser etter endringer…
+	Choose a kDrive	Velg en kDrive
 	Choose folders	Velg mapper
 	Choose the folders for this computer	Velg mappene for denne datamaskinen
 	Choose the folders for this computer.	Velg mappene for denne datamaskinen.
@@ -119,7 +120,7 @@
 	In its settings, sign out, or unlink this computer.	Logg av i innstillingene til appen, eller fjern koblingen til denne datamaskinen.
 	Included	Inkludert
 	Its first sync starts after you choose the folders for this computer.	Den første synkroniseringen starter når du har valgt mappene for denne datamaskinen.
-	kDrive ID	kDrive-ID
+	kDrive did not give the list of your drives: {error}	kDrive ga ikke listen over stasjonene dine: {error}
 	Keep the folder on this computer	Behold mappen på denne datamaskinen
 	Keep this folder only on this computer	Behold denne mappen bare på denne datamaskinen
 	Language	Språk
@@ -131,6 +132,7 @@
 	Move the folder to the Trash	Flytt mappen til papirkurven
 	Name	Navn
 	no connection to iCloud	ingen tilkobling til iCloud
+	no connection to kDrive	ingen tilkobling til kDrive
 	no connection to the Nextcloud server	ingen tilkobling til Nextcloud-serveren
 	no connection to {server}	ingen tilkobling til {server}
 	no sync runs	ingen synkronisering kjører
@@ -211,10 +213,10 @@
 	The folder of this account is now {folder}.	Mappen til denne kontoen er nå {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Mappen {folder} mangler. Hvis du flyttet eller ga den nytt navn, velger du den på nytt i innstillingene for denne kontoen. DriveCraft synkroniserer den ikke før da.
 	The installation is not complete. Install DriveCraft again.	Installasjonen er ikke fullstendig. Installer DriveCraft på nytt.
+	the kDrive token is not valid	kDrive-tokenet er ikke gyldig
 	The name in DriveCraft. It does not change the folder.	Navnet i DriveCraft. Det endrer ikke mappen.
 	the Nextcloud server answered with HTTP {status}	Nextcloud-serveren svarte med HTTP {status}
 	the Nextcloud server sent an unexpected answer	Nextcloud-serveren sendte et uventet svar
-	The number in the address of the kDrive web app, for example 0654321.	Tallet i adressen til kDrive-nettappen, for eksempel 0654321.
 	the OneDrive token is not valid	OneDrive-tokenet er ikke gyldig
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	leverandøren stoppet nedlastingen, fordi overføringsgrensen for kontoen din er brukt opp. En gratis MEGA-konto får mer overføring etter noen timer. DriveCraft prøver igjen ved hver synkronisering og fortsetter der den stoppet.
 	the sign-in took too long. Try again.	påloggingen tok for lang tid. Prøv igjen.
@@ -229,6 +231,7 @@
 	This account has no folders.	Denne kontoen har ingen mapper.
 	This account syncs now. Wait until the sync is complete.	Denne kontoen synkroniserer nå. Vent til synkroniseringen er ferdig.
 	This computer has priority	Denne datamaskinen bestemmer
+	this Infomaniak account has no kDrive	denne Infomaniak-kontoen har ingen kDrive
 	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Slå av mappene som du bare vil ha på nett. Ingenting lastes ned før du starter den første synkroniseringen.
 	Two-factor code (only if your account uses it)	Tofaktorkode (bare hvis kontoen din bruker det)
 	Type the code	Skriv inn koden
@@ -258,6 +261,7 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Du logget av "{name}". Mappen {folder} ligger i papirkurven.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Du logget av "{name}". Mappen {folder} blir værende på denne datamaskinen.
 	You stopped the sign-in.	Du stoppet påloggingen.
+	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Kontoen din har mer enn én kDrive. Velg hvilken kDrive som skal synkroniseres med denne datamaskinen. Legg til kontoen på nytt for å synkronisere enda en kDrive.
 	Your account is in sync.	Kontoen din er synkronisert.
 	Your accounts on this computer.	Kontoene dine på denne datamaskinen.
 	{action} · in {folder}	{action} · i {folder}

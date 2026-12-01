@@ -14,7 +14,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Value, json};
 
 use crate::i18n::{later, t, tf, tn, tnf};
@@ -101,6 +101,8 @@ pub enum Command {
     },
     /// The answer to `SignInStep::Question`, for example the code.
     SignInAnswer(String),
+    /// The drive that the user selected in `SignInStep::Choose`: its `id`.
+    SignInChoice(String),
     /// Stops a sign-in that waits for an answer, or a Login Flow sign-in.
     CancelSignIn,
     Shutdown,
@@ -414,6 +416,9 @@ struct SignInRun {
     /// for work or school can have more). A different drive makes bisync
     /// see different files and delete the local copies.
     kept: Vec<(&'static str, String)>,
+    /// The IDs of the drives in `SignInStep::Choose`, while the sign-in
+    /// waits for the choice of the user. Else empty.
+    drives: Vec<String>,
 }
 
 impl SignInRun {
@@ -557,6 +562,7 @@ impl Engine {
                 code,
             } => self.sign_in_with_password(provider, account, user, password, code),
             Command::SignInAnswer(answer) => self.answer_sign_in(answer),
+            Command::SignInChoice(drive) => self.choose_drive(drive),
             Command::CancelSignIn => self.cancel_sign_in(),
             Command::BrowserSignInResult(Ok(())) => self.sign_in_complete(),
             Command::BrowserSignInResult(Err(e)) => self.sign_in_failed(e),
@@ -709,6 +715,7 @@ impl Engine {
             stop: None,
             webdav_url: None,
             kept: Vec::new(),
+            drives: Vec::new(),
         };
         if matches!(p.sign_in, SignIn::LoginFlow) {
             // The value of the field is the server address.
@@ -841,6 +848,7 @@ impl Engine {
             stop: None,
             webdav_url: None,
             kept: Vec::new(),
+            drives: Vec::new(),
         };
         if matches!(p.sign_in, SignIn::LoginFlow) {
             // The same server and the same user as before.
@@ -1057,6 +1065,7 @@ impl Engine {
             stop: None,
             webdav_url: None,
             kept: Vec::new(),
+            drives: Vec::new(),
         };
         if again && !session_keys.is_empty() {
             // Without the old session, rclone signs in with the password.
@@ -1167,7 +1176,11 @@ impl Engine {
             stop.store(true, Ordering::Relaxed);
             return;
         }
-        if self.signing_in.as_ref().is_some_and(|r| r.state.is_some()) {
+        if self
+            .signing_in
+            .as_ref()
+            .is_some_and(|r| r.state.is_some() || !r.drives.is_empty())
+        {
             self.sign_in_failed(t("You stopped the sign-in.").into());
         }
     }
@@ -1198,6 +1211,80 @@ impl Engine {
         let Some(run) = self.signing_in.take() else {
             return;
         };
+        // A new kDrive account needs its drive first. A sign-in again keeps
+        // the drive of the account.
+        if run.provider == "kdrive" && !run.again {
+            return self.find_drives(run);
+        }
+        self.sign_in_accepted(run);
+    }
+
+    /// Asks Infomaniak for the drives of a new kDrive account (`kdrive.rs`).
+    /// One drive: the account uses it. More: the user selects one.
+    fn find_drives(&mut self, mut run: SignInRun) {
+        self.emit.send(Event::SignIn(SignInStep::Working {
+            account: run.account(),
+        }));
+        let token = self
+            .rc
+            .call("config/get", json!({ "name": run.id }))
+            .ok()
+            .and_then(|v| v["token"].as_str().map(String::from));
+        let drives = match token {
+            Some(token) => crate::kdrive::drives(&token),
+            None => Err(anyhow!(t("the kDrive token is not valid"))),
+        };
+        // The thread of the browser sign-in ended: Cancel must not wait for
+        // it (`cancel_sign_in`).
+        run.stop = None;
+        match drives {
+            Err(e) => {
+                self.signing_in = Some(run);
+                self.sign_in_failed(format!("{e:#}"));
+            }
+            Ok(drives) if drives.is_empty() => {
+                self.signing_in = Some(run);
+                self.sign_in_failed(t("this Infomaniak account has no kDrive").into());
+            }
+            Ok(drives) if drives.len() == 1 => self.set_drive(run, &drives[0].id),
+            Ok(drives) => {
+                run.drives = drives.iter().map(|d| d.id.clone()).collect();
+                let account = run.account();
+                self.signing_in = Some(run);
+                self.emit
+                    .send(Event::SignIn(SignInStep::Choose { account, drives }));
+            }
+        }
+    }
+
+    /// The user selected a drive in `SignInStep::Choose`.
+    fn choose_drive(&mut self, drive: String) {
+        let Some(run) = self.signing_in.take() else {
+            return;
+        };
+        if !run.drives.contains(&drive) {
+            self.signing_in = Some(run);
+            return;
+        }
+        self.emit.send(Event::SignIn(SignInStep::Working {
+            account: run.account(),
+        }));
+        self.set_drive(run, &drive);
+    }
+
+    /// Writes the drive to the remote, then the sign-in continues.
+    fn set_drive(&mut self, mut run: SignInRun, drive: &str) {
+        run.drives.clear();
+        if let Err(e) = self.set_options(&run.id, &[("drive_id", drive.to_string())]) {
+            self.signing_in = Some(run);
+            return self.sign_in_failed(format!("{e:#}"));
+        }
+        self.sign_in_accepted(run);
+    }
+
+    /// The sign-in is complete: a new account is added, or the account
+    /// that signed in again continues to sync.
+    fn sign_in_accepted(&mut self, run: SignInRun) {
         if run.provider == "iclouddrive" {
             self.log(
                 run.account().as_deref(),
@@ -1253,9 +1340,10 @@ impl Engine {
     }
 
     /// Writes options to the remote. Non-interactive: rclone saves the
-    /// values, then returns its next question ("Already have a token -
-    /// refresh?"). DriveCraft ignores the question, so the token stays
-    /// (tested with v1.76.0).
+    /// values, then returns its next question about the token (OneDrive:
+    /// "Already have a token - refresh?", kDrive: "Token already
+    /// configured - replace it?"). DriveCraft ignores the question, so the
+    /// token stays (tested with v1.76.0).
     fn set_options(&self, id: &str, options: &[(&str, String)]) -> Result<()> {
         let parameters: serde_json::Map<String, Value> = options
             .iter()

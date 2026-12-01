@@ -65,6 +65,7 @@
 	Change…	Змінити…
 	Check for updates	Перевіряти оновлення
 	Checking for changes…	Пошук змін…
+	Choose a kDrive	Виберіть kDrive
 	Choose folders	Вибрати папки
 	Choose the folders for this computer	Виберіть папки для цього комп’ютера
 	Choose the folders for this computer.	Виберіть папки для цього комп’ютера.
@@ -119,7 +120,7 @@
 	In its settings, sign out, or unlink this computer.	У його налаштуваннях вийдіть з облікового запису або від’єднайте цей комп’ютер.
 	Included	Включено
 	Its first sync starts after you choose the folders for this computer.	Перша синхронізація почнеться, коли ви виберете папки для цього комп’ютера.
-	kDrive ID	Ідентифікатор kDrive
+	kDrive did not give the list of your drives: {error}	kDrive не надав список ваших дисків: {error}
 	Keep the folder on this computer	Залишити папку на цьому комп’ютері
 	Keep this folder only on this computer	Залишити цю папку лише на цьому комп’ютері
 	Language	Мова
@@ -131,6 +132,7 @@
 	Move the folder to the Trash	Перемістити папку в Кошик
 	Name	Назва
 	no connection to iCloud	немає з’єднання з iCloud
+	no connection to kDrive	немає з’єднання з kDrive
 	no connection to the Nextcloud server	немає з’єднання із сервером Nextcloud
 	no connection to {server}	немає з’єднання з {server}
 	no sync runs	синхронізація не виконується
@@ -211,10 +213,10 @@
 	The folder of this account is now {folder}.	Тепер папка цього облікового запису — {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Папки {folder} немає. Якщо ви перемістили або перейменували її, виберіть її знову в налаштуваннях цього облікового запису. Доти DriveCraft її не синхронізує.
 	The installation is not complete. Install DriveCraft again.	Встановлення не завершене. Встановіть DriveCraft знову.
+	the kDrive token is not valid	токен kDrive недійсний
 	The name in DriveCraft. It does not change the folder.	Назва в DriveCraft. Вона не змінює папку.
 	the Nextcloud server answered with HTTP {status}	сервер Nextcloud відповів кодом HTTP {status}
 	the Nextcloud server sent an unexpected answer	сервер Nextcloud надіслав неочікувану відповідь
-	The number in the address of the kDrive web app, for example 0654321.	Число в адресі вебзастосунку kDrive, наприклад 0654321.
 	the OneDrive token is not valid	токен OneDrive недійсний
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	сервіс зупинив завантаження, бо ліміт трафіку вашого облікового запису вичерпано. Безкоштовний обліковий запис MEGA отримує більше трафіку через кілька годин. DriveCraft пробує знову під час кожної синхронізації та продовжує з місця зупинки.
 	the sign-in took too long. Try again.	вхід тривав надто довго. Спробуйте ще раз.
@@ -229,6 +231,7 @@
 	This account has no folders.	У цьому обліковому записі немає папок.
 	This account syncs now. Wait until the sync is complete.	Цей обліковий запис зараз синхронізується. Зачекайте, доки синхронізація завершиться.
 	This computer has priority	Цей комп’ютер головний
+	this Infomaniak account has no kDrive	цей обліковий запис Infomaniak не має kDrive
 	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Вимкніть папки, які мають бути лише в хмарі. Нічого не завантажиться, доки ви не почнете першу синхронізацію.
 	Two-factor code (only if your account uses it)	Код двофакторної автентифікації (лише якщо ваш обліковий запис його використовує)
 	Type the code	Введіть код
@@ -258,6 +261,7 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Ви вийшли з «{name}». Його папка {folder} тепер у Кошику.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Ви вийшли з «{name}». Його папка {folder} залишається на цьому комп’ютері.
 	You stopped the sign-in.	Ви скасували вхід.
+	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Ваш обліковий запис має більше ніж один kDrive. Виберіть kDrive, який синхронізується з цим комп’ютером. Щоб синхронізувати ще один kDrive, додайте обліковий запис ще раз.
 	Your account is in sync.	Ваш обліковий запис синхронізовано.
 	Your accounts on this computer.	Ваші облікові записи на цьому комп’ютері.
 	{action} · in {folder}	{action} · у {folder}

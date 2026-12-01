@@ -65,6 +65,7 @@
 	Change…	Değiştir…
 	Check for updates	Güncellemeleri denetle
 	Checking for changes…	Değişiklikler denetleniyor…
+	Choose a kDrive	Bir kDrive seçin
 	Choose folders	Klasörleri seç
 	Choose the folders for this computer	Bu bilgisayar için klasörleri seçin
 	Choose the folders for this computer.	Bu bilgisayar için klasörleri seçin.
@@ -119,7 +120,7 @@
 	In its settings, sign out, or unlink this computer.	Uygulamanın ayarlarında oturumu kapatın veya bu bilgisayarın bağlantısını kaldırın.
 	Included	Dahil
 	Its first sync starts after you choose the folders for this computer.	İlk eşitlemesi, bu bilgisayar için klasörleri seçtikten sonra başlar.
-	kDrive ID	kDrive ID
+	kDrive did not give the list of your drives: {error}	kDrive sürücülerinizin listesini vermedi: {error}
 	Keep the folder on this computer	Klasörü bu bilgisayarda tut
 	Keep this folder only on this computer	Bu klasörü yalnızca bu bilgisayarda tut
 	Language	Dil
@@ -131,6 +132,7 @@
 	Move the folder to the Trash	Klasörü Çöp Sepeti'ne taşı
 	Name	Ad
 	no connection to iCloud	iCloud ile bağlantı yok
+	no connection to kDrive	kDrive ile bağlantı yok
 	no connection to the Nextcloud server	Nextcloud sunucusu ile bağlantı yok
 	no connection to {server}	{server} ile bağlantı yok
 	no sync runs	çalışan eşitleme yok
@@ -211,10 +213,10 @@
 	The folder of this account is now {folder}.	Bu hesabın klasörü artık {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	{folder} klasörü yok. Taşıdıysanız veya yeniden adlandırdıysanız bu hesabın ayarlarında yeniden seçin. O zamana kadar DriveCraft onu eşitlemez.
 	The installation is not complete. Install DriveCraft again.	Kurulum tamamlanmamış. DriveCraft'ı yeniden kurun.
+	the kDrive token is not valid	kDrive belirteci geçerli değil
 	The name in DriveCraft. It does not change the folder.	DriveCraft'taki ad. Klasörü değiştirmez.
 	the Nextcloud server answered with HTTP {status}	Nextcloud sunucusu HTTP {status} ile yanıt verdi
 	the Nextcloud server sent an unexpected answer	Nextcloud sunucusu beklenmeyen bir yanıt gönderdi
-	The number in the address of the kDrive web app, for example 0654321.	kDrive web uygulamasının adresindeki sayı, örneğin 0654321.
 	the OneDrive token is not valid	OneDrive belirteci geçerli değil
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	sağlayıcı indirmeyi durdurdu, çünkü hesabınızın aktarım sınırı doldu. Ücretsiz bir MEGA hesabı birkaç saat sonra yeniden aktarım hakkı alır. DriveCraft her eşitlemede yeniden dener ve kaldığı yerden devam eder.
 	the sign-in took too long. Try again.	oturum açma çok uzun sürdü. Yeniden deneyin.
@@ -229,6 +231,7 @@
 	This account has no folders.	Bu hesapta klasör yok.
 	This account syncs now. Wait until the sync is complete.	Bu hesap şu anda eşitleniyor. Eşitleme tamamlanana kadar bekleyin.
 	This computer has priority	Bu bilgisayar önceliklidir
+	this Infomaniak account has no kDrive	bu Infomaniak hesabında kDrive yok
 	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Yalnızca çevrimiçi olmasını istediğiniz klasörleri kapatın. İlk eşitlemeyi başlatana kadar hiçbir şey indirilmez.
 	Two-factor code (only if your account uses it)	İki aşamalı doğrulama kodu (yalnızca hesabınız kullanıyorsa)
 	Type the code	Kodu yazın
@@ -258,6 +261,7 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	"{name}" hesabında oturumu kapattınız. Hesabın {folder} klasörü Çöp Sepeti'nde.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	"{name}" hesabında oturumu kapattınız. Hesabın {folder} klasörü bu bilgisayarda kalır.
 	You stopped the sign-in.	Oturum açmayı durdurdunuz.
+	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Hesabınızda birden fazla kDrive var. Bu bilgisayarla eşitlenecek kDrive'ı seçin. Bir kDrive daha eşitlemek için hesabı yeniden ekleyin.
 	Your account is in sync.	Hesabınız eşitlenmiş durumda.
 	Your accounts on this computer.	Bu bilgisayardaki hesaplarınız.
 	{action} · in {folder}	{action} · {folder} klasöründe

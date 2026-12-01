@@ -30,6 +30,12 @@ pub enum SignInStep {
         /// The problem with the last answer, if any.
         error: String,
     },
+    /// The account has more than one drive (kDrive). The user selects one
+    /// (`Command::SignInChoice` with its `id`).
+    Choose {
+        account: Option<String>,
+        drives: Vec<crate::kdrive::Drive>,
+    },
 }
 
 impl SignInStep {
@@ -39,7 +45,8 @@ impl SignInStep {
             SignInStep::Idle => None,
             SignInStep::Browser { account, .. }
             | SignInStep::Working { account }
-            | SignInStep::Question { account, .. } => account.as_deref(),
+            | SignInStep::Question { account, .. }
+            | SignInStep::Choose { account, .. } => account.as_deref(),
         }
     }
 

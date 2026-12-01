@@ -70,7 +70,8 @@ pub enum SignIn {
     LoginFlow,
 }
 
-/// One value for `config create`, for example the drive ID of kDrive.
+/// One value that the user types before the sign-in, for example the
+/// server address of Nextcloud.
 pub struct Field {
     /// The rclone option. For `SignIn::LoginFlow`, the value is the server
     /// address, and DriveCraft makes the rclone option from it.
@@ -87,10 +88,6 @@ impl Field {
         let value = value.trim();
         (!value.is_empty() && (self.check)(value)).then(|| value.to_string())
     }
-}
-
-fn digits(value: &str) -> bool {
-    value.chars().all(|c| c.is_ascii_digit())
 }
 
 fn nextcloud_server(value: &str) -> bool {
@@ -161,13 +158,9 @@ pub const PROVIDERS: &[Provider] = &[
         label: "kDrive",
         options: &[],
         available: true,
-        // rclone does not find the drive itself.
-        field: Some(Field {
-            key: "drive_id",
-            label: later("kDrive ID"),
-            hint: later("The number in the address of the kDrive web app, for example 0654321."),
-            check: digits,
-        }),
+        // rclone needs the drive ID (`drive_id`). DriveCraft gets it after
+        // the sign-in (`kdrive.rs`), so the user types no number.
+        field: None,
         sign_in: SignIn::Browser,
         computer_wins: false,
     },
@@ -303,15 +296,6 @@ mod tests {
             .map(|p| p.id)
             .collect();
         assert_eq!(winners, ["mega"]);
-    }
-
-    #[test]
-    fn the_kdrive_id_must_be_a_number() {
-        let field = provider("kdrive").and_then(|p| p.field.as_ref()).unwrap();
-        assert_eq!(field.accept(" 0654321 ").as_deref(), Some("0654321"));
-        assert_eq!(field.accept(""), None);
-        assert_eq!(field.accept("12 34"), None);
-        assert_eq!(field.accept("--config=/etc/x"), None);
     }
 
     #[test]

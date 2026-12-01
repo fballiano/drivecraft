@@ -65,6 +65,7 @@
 	Change…	Ändern…
 	Check for updates	Nach Updates suchen
 	Checking for changes…	Suche nach Änderungen…
+	Choose a kDrive	kDrive wählen
 	Choose folders	Ordner wählen
 	Choose the folders for this computer	Ordner für diesen Computer wählen
 	Choose the folders for this computer.	Wählen Sie die Ordner für diesen Computer.
@@ -119,7 +120,7 @@
 	In its settings, sign out, or unlink this computer.	Melden Sie sich in den Einstellungen der App ab, oder trennen Sie diesen Computer.
 	Included	Inbegriffen
 	Its first sync starts after you choose the folders for this computer.	Die erste Synchronisierung startet, wenn Sie die Ordner für diesen Computer gewählt haben.
-	kDrive ID	kDrive-ID
+	kDrive did not give the list of your drives: {error}	kDrive hat die Liste Ihrer Laufwerke nicht geliefert: {error}
 	Keep the folder on this computer	Ordner auf diesem Computer behalten
 	Keep this folder only on this computer	Diesen Ordner nur auf diesem Computer behalten
 	Language	Sprache
@@ -131,6 +132,7 @@
 	Move the folder to the Trash	Ordner in den Papierkorb legen
 	Name	Name
 	no connection to iCloud	keine Verbindung zu iCloud
+	no connection to kDrive	keine Verbindung zu kDrive
 	no connection to the Nextcloud server	keine Verbindung zum Nextcloud-Server
 	no connection to {server}	keine Verbindung zu {server}
 	no sync runs	keine Synchronisierung läuft
@@ -211,10 +213,10 @@
 	The folder of this account is now {folder}.	Der Ordner dieses Kontos ist jetzt {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Der Ordner {folder} fehlt. Wenn Sie ihn verschoben oder umbenannt haben, wählen Sie ihn in den Einstellungen dieses Kontos erneut aus. Bis dahin synchronisiert DriveCraft ihn nicht.
 	The installation is not complete. Install DriveCraft again.	Die Installation ist unvollständig. Installieren Sie DriveCraft erneut.
+	the kDrive token is not valid	das kDrive-Token ist ungültig
 	The name in DriveCraft. It does not change the folder.	Der Name in DriveCraft. Er ändert den Ordner nicht.
 	the Nextcloud server answered with HTTP {status}	der Nextcloud-Server antwortete mit HTTP {status}
 	the Nextcloud server sent an unexpected answer	der Nextcloud-Server sendete eine unerwartete Antwort
-	The number in the address of the kDrive web app, for example 0654321.	Die Nummer in der Adresse der kDrive-Web-App, zum Beispiel 0654321.
 	the OneDrive token is not valid	das OneDrive-Token ist ungültig
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	der Anbieter hat den Download gestoppt, weil das Transfervolumen Ihres Kontos aufgebraucht ist. Ein kostenloses MEGA-Konto erhält nach einigen Stunden neues Transfervolumen. DriveCraft versucht es bei jeder Synchronisierung erneut und macht dort weiter, wo es stoppte.
 	the sign-in took too long. Try again.	die Anmeldung dauerte zu lange. Versuchen Sie es erneut.
@@ -229,6 +231,7 @@
 	This account has no folders.	Dieses Konto hat keine Ordner.
 	This account syncs now. Wait until the sync is complete.	Dieses Konto wird gerade synchronisiert. Warten Sie, bis die Synchronisierung abgeschlossen ist.
 	This computer has priority	Dieser Computer hat Vorrang
+	this Infomaniak account has no kDrive	dieses Infomaniak-Konto hat kein kDrive
 	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Schalten Sie die Ordner aus, die Sie nur online wollen. Nichts wird heruntergeladen, bis Sie die erste Synchronisierung starten.
 	Two-factor code (only if your account uses it)	Zwei-Faktor-Code (nur wenn Ihr Konto ihn nutzt)
 	Type the code	Code eingeben
@@ -258,6 +261,7 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Sie haben sich von „{name}“ abgemeldet. Sein Ordner {folder} ist im Papierkorb.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Sie haben sich von „{name}“ abgemeldet. Sein Ordner {folder} bleibt auf diesem Computer.
 	You stopped the sign-in.	Sie haben die Anmeldung abgebrochen.
+	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Ihr Konto hat mehr als ein kDrive. Wählen Sie das kDrive, das mit diesem Computer synchronisiert. Um ein weiteres kDrive zu synchronisieren, fügen Sie das Konto erneut hinzu.
 	Your account is in sync.	Ihr Konto ist synchron.
 	Your accounts on this computer.	Ihre Konten auf diesem Computer.
 	{action} · in {folder}	{action} · in {folder}
