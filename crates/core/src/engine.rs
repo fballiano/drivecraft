@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
+use crate::listings::{move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
 use crate::providers::{SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
@@ -422,9 +423,12 @@ impl Engine {
         let binary = find_binary(&settings.rclone_path, build_rclone.as_deref())?;
         let config = Settings::rclone_config_file();
         let copied = copy_old_accounts(&binary, &settings, &config);
+        crate::settings::create_private_dir(&Settings::data_dir())?;
+        let move_listings = !Settings::bisync_dir().exists();
         let rc = Rclone::start(
             &binary,
             &config,
+            &Settings::rclone_cache_dir(),
             &Settings::log_file(),
             &Settings::session_file(),
             &rclone_env(&settings),
@@ -434,6 +438,21 @@ impl Engine {
             rclone_version: version,
             rclone_path: binary.clone(),
         });
+        // After the start: it stops an rclone that a crash left running, and
+        // that rclone could still write to the old folder.
+        if move_listings {
+            let moved = move_listings_from_rclone_cache(&settings)?;
+            if moved > 0 {
+                emit.send(Event::Log {
+                    account: None,
+                    text: format!(
+                        "DriveCraft moved the file lists of the sync ({moved} files) into its \
+                         own folder {}.",
+                        Settings::bisync_dir().display()
+                    ),
+                });
+            }
+        }
         if !copied.is_empty() {
             emit.send(Event::Log {
                 account: None,
@@ -742,6 +761,8 @@ impl Engine {
         let mut all: Vec<String> = vec![
             "--config".into(),
             Settings::rclone_config_file().display().to_string(),
+            "--cache-dir".into(),
+            Settings::rclone_cache_dir().display().to_string(),
             "--log-file".into(),
             Settings::log_file().display().to_string(),
             "--log-level=INFO".into(),
@@ -1387,6 +1408,10 @@ impl Engine {
         for file in [filters, PathBuf::from(md5), Settings::snapshot_file(id)] {
             let _ = fs::remove_file(file);
         }
+        remove_listings(
+            &Settings::bisync_dir(),
+            &session_name(&account.local_dir, id),
+        );
         if let Err(e) = self.rc.call("config/delete", json!({ "name": id })) {
             self.error(None, format!("Cannot remove the rclone remote: {e:#}"));
         }
@@ -1450,6 +1475,11 @@ impl Engine {
                 a.needs_resync = true;
             }
             self.forget_files(id);
+            // The file lists of the old folder are of no use now.
+            remove_listings(
+                &Settings::bisync_dir(),
+                &session_name(&account.local_dir, id),
+            );
             self.check_local_folders(id);
             self.log(
                 Some(id),
@@ -1565,6 +1595,7 @@ impl Engine {
         match Rclone::start(
             &self.binary,
             &Settings::rclone_config_file(),
+            &Settings::rclone_cache_dir(),
             &Settings::log_file(),
             &Settings::session_file(),
             &rclone_env(&self.settings),
@@ -1812,6 +1843,9 @@ impl Engine {
             "path1": a.local_dir,
             "path2": a.remote_fs(),
             "filtersFile": filters,
+            // Without it, bisync uses the default cache folder of rclone,
+            // also with `--cache-dir` on rcd (tested with v1.76.0).
+            "workdir": Settings::bisync_dir(),
             "resync": resync,
             "_async": true,
             // bisync renews its lock file every minute while it runs. After
@@ -2414,6 +2448,26 @@ fn transfer_limit_hint(error: &str) -> Option<&'static str> {
 const TRANSFER_LIMIT: &str = "the provider stopped the download, because the transfer limit of \
      your account is used up. A free MEGA account gets more transfer after some hours. \
      DriveCraft tries again at each sync, and continues where it stopped.";
+
+/// Moves the bisync files of the accounts from `<system cache folder>/rclone/bisync`
+/// into `Settings::bisync_dir`, which it creates, so this runs only once.
+fn move_listings_from_rclone_cache(settings: &Settings) -> Result<usize> {
+    let new = Settings::bisync_dir();
+    fs::create_dir_all(&new)?;
+    let Some(cache) = dirs::cache_dir() else {
+        return Ok(0);
+    };
+    let sessions: Vec<String> = settings
+        .accounts
+        .iter()
+        .map(|a| session_name(&a.local_dir, &a.id))
+        .collect();
+    Ok(move_old_listings(
+        &cache.join("rclone").join("bisync"),
+        &new,
+        &sessions,
+    ))
+}
 
 /// The lock file in a bisync error "prior lock file found: <path>". Only a
 /// `.lck` file in a `bisync` folder.

@@ -1,0 +1,269 @@
+//! The files of bisync: the file lists of each account (`*.path1.lst`,
+//! `*.path2.lst`, their backups) and the lock file.
+//!
+//! DriveCraft gives bisync its own folder (`workdir`, `Settings::bisync_dir`).
+//! Before, bisync used the default cache folder of rclone, which the user's
+//! own rclone shares, and an uninstall could not remove the files.
+//! `move_old_listings` moves the files of the DriveCraft accounts once.
+//! Without them, bisync stops and asks for a resync, and for a provider
+//! without modification times (`computer_wins`), a resync lets the local
+//! copy win.
+
+use std::fs;
+use std::path::Path;
+
+/// The base name of the bisync files of one account, as rclone makes it
+/// (`bilib.SessionName`): the canonical local path, "..", and the canonical
+/// remote. Example: `Users_me_DriveCraft_OneDrive..onedrive_`.
+pub fn session_name(local_dir: &Path, remote: &str) -> String {
+    let local = local_dir.to_string_lossy();
+    // rclone gives a Windows network folder \\server\share as \\?\UNC\server\share.
+    let local = match local.strip_prefix(r"\\?\") {
+        Some(rest) => rest.to_string(),
+        None => match local.strip_prefix(r"\\") {
+            Some(share) => format!(r"UNC\{share}"),
+            None => local.to_string(),
+        },
+    };
+    format!(
+        "{}..{}",
+        without_braces(canonical(&local)),
+        without_braces(canonical(&format!("{remote}:")))
+    )
+}
+
+/// rclone's `bilib.StripHexString`: if the first `}` comes after the first
+/// `{`, it removes the text from that `{` to that `}`.
+fn without_braces(name: String) -> String {
+    match (name.find('{'), name.find('}')) {
+        (Some(open), Some(close)) if close > open => {
+            format!("{}{}", &name[..open], &name[close + 1..])
+        }
+        _ => name,
+    }
+}
+
+/// rclone's `bilib.CanonicalPath`: no separator at the start or the end, and
+/// `_` for each white space, separator, `:`, `?`, and `*`.
+fn canonical(path: &str) -> String {
+    path.trim_matches(['\\', '/'])
+        .chars()
+        .map(|c| {
+            if c.is_ascii_whitespace() || matches!(c, '\\' | '/' | ':' | '?' | '*') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect()
+}
+
+/// True if `file` is a file of the session `session`.
+fn belongs_to(file: &str, session: &str) -> bool {
+    file.strip_prefix(session)
+        .is_some_and(|rest| rest.starts_with('.'))
+}
+
+/// Moves the files of the sessions `sessions` from the bisync folder `old` to
+/// the bisync folder `new`. The files of other sessions (the user's own
+/// rclone) stay. Then `old` and its parent are removed if they are empty.
+/// Returns the number of moved files.
+pub fn move_old_listings(old: &Path, new: &Path, sessions: &[String]) -> usize {
+    let Ok(entries) = fs::read_dir(old) else {
+        return 0;
+    };
+    let mut moved = 0;
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        if !sessions.iter().any(|s| belongs_to(name, s)) {
+            continue;
+        }
+        let target = new.join(name);
+        if target.exists() {
+            continue;
+        }
+        // A rename fails across disks. Then copy and remove.
+        let ok = fs::rename(entry.path(), &target).is_ok()
+            || (fs::copy(entry.path(), &target).is_ok() && fs::remove_file(entry.path()).is_ok());
+        if ok {
+            moved += 1;
+        }
+    }
+    // remove_dir removes only an empty folder.
+    if fs::remove_dir(old).is_ok()
+        && let Some(parent) = old.parent()
+    {
+        let _ = fs::remove_dir(parent);
+    }
+    moved
+}
+
+/// Removes the files of the session `session` from the bisync folder `dir`.
+pub fn remove_listings(dir: &Path, session: &str) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if entry
+            .file_name()
+            .to_str()
+            .is_some_and(|name| belongs_to(name, session))
+        {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_session_name_is_the_one_of_rclone() {
+        // Names from the bisync folder of rclone v1.76.0.
+        assert_eq!(
+            session_name(Path::new("/Users/fab/DriveCraft/OneDrive"), "onedrive"),
+            "Users_fab_DriveCraft_OneDrive..onedrive_"
+        );
+        assert_eq!(
+            session_name(
+                Path::new("/Users/fab/DriveCraft/iCloud Drive"),
+                "iclouddrive"
+            ),
+            "Users_fab_DriveCraft_iCloud_Drive..iclouddrive_"
+        );
+        // rclone gives the local root of Windows as \\?\C:\..., and removes
+        // the prefix.
+        assert_eq!(
+            session_name(Path::new(r"C:\Users\me\DriveCraft\OneDrive"), "onedrive-2"),
+            "C__Users_me_DriveCraft_OneDrive..onedrive-2_"
+        );
+        assert_eq!(
+            session_name(
+                Path::new(r"\\?\C:\Users\me\DriveCraft\OneDrive"),
+                "onedrive-2"
+            ),
+            "C__Users_me_DriveCraft_OneDrive..onedrive-2_"
+        );
+        // rclone gives a network folder as \\?\UNC\nas\home\..., and removes
+        // only \\?\.
+        assert_eq!(
+            session_name(Path::new(r"\\nas\home\DriveCraft\OneDrive"), "onedrive"),
+            "UNC_nas_home_DriveCraft_OneDrive..onedrive_"
+        );
+        // Names from the bundled rclone v1.76.0: it removes the first {...}.
+        assert_eq!(
+            session_name(Path::new("/Users/me/DriveCraft/a{x}b}c"), "mega"),
+            "Users_me_DriveCraft_ab}c..mega_"
+        );
+        assert_eq!(
+            session_name(Path::new("/Users/me/DriveCraft/two{1}m{2}n"), "mega"),
+            "Users_me_DriveCraft_twom{2}n..mega_"
+        );
+        assert_eq!(
+            session_name(Path::new("/Users/me/DriveCraft/a}b{c}d"), "mega"),
+            "Users_me_DriveCraft_a}b{c}d..mega_"
+        );
+    }
+
+    fn touch(dir: &Path, names: &[&str]) {
+        for name in names {
+            fs::write(dir.join(name), name).unwrap();
+        }
+    }
+
+    fn names(dir: &Path) -> Vec<String> {
+        let mut v: Vec<String> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        v.sort();
+        v
+    }
+
+    #[test]
+    fn only_the_files_of_drivecraft_move() {
+        let base = std::env::temp_dir().join("drivecraft-listings-move");
+        let _ = fs::remove_dir_all(&base);
+        let old = base.join("rclone/bisync");
+        let new = base.join("drivecraft/rclone/bisync");
+        fs::create_dir_all(&old).unwrap();
+        fs::create_dir_all(&new).unwrap();
+        let ours = "Users_me_DriveCraft_OneDrive..onedrive_";
+        touch(
+            &old,
+            &[
+                &format!("{ours}.path1.lst"),
+                &format!("{ours}.path2.lst-old"),
+                &format!("{ours}.lck"),
+                // A different remote with the same start.
+                "Users_me_DriveCraft_OneDrive..onedrive_2_.path1.lst",
+                // The user's own rclone.
+                "Users_me_Documents..mydrive_.path1.lst",
+            ],
+        );
+        let moved = move_old_listings(&old, &new, &[ours.to_string()]);
+        assert_eq!(moved, 3);
+        assert_eq!(
+            names(&new),
+            vec![
+                format!("{ours}.lck"),
+                format!("{ours}.path1.lst"),
+                format!("{ours}.path2.lst-old"),
+            ]
+        );
+        assert_eq!(
+            names(&old),
+            vec![
+                "Users_me_Documents..mydrive_.path1.lst",
+                "Users_me_DriveCraft_OneDrive..onedrive_2_.path1.lst",
+            ]
+        );
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn an_empty_old_folder_is_removed() {
+        let base = std::env::temp_dir().join("drivecraft-listings-empty");
+        let _ = fs::remove_dir_all(&base);
+        let old = base.join("rclone/bisync");
+        let new = base.join("new");
+        fs::create_dir_all(&old).unwrap();
+        fs::create_dir_all(&new).unwrap();
+        let ours = "home_me_DriveCraft_Dropbox..dropbox_";
+        touch(&old, &[&format!("{ours}.path1.lst")]);
+        assert_eq!(move_old_listings(&old, &new, &[ours.to_string()]), 1);
+        assert!(!base.join("rclone").exists());
+        // A file in the new folder is newer: it stays, the old one too.
+        fs::create_dir_all(&old).unwrap();
+        touch(&old, &[&format!("{ours}.path1.lst")]);
+        assert_eq!(move_old_listings(&old, &new, &[ours.to_string()]), 0);
+        assert!(old.join(format!("{ours}.path1.lst")).exists());
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn a_sign_out_removes_only_its_files() {
+        let dir = std::env::temp_dir().join("drivecraft-listings-remove");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let ours = "home_me_DriveCraft_MEGA..mega_";
+        touch(
+            &dir,
+            &[
+                &format!("{ours}.path1.lst"),
+                &format!("{ours}.path2.lst"),
+                "home_me_DriveCraft_MEGA..mega_2_.path1.lst",
+            ],
+        );
+        remove_listings(&dir, ours);
+        assert_eq!(
+            names(&dir),
+            vec!["home_me_DriveCraft_MEGA..mega_2_.path1.lst"]
+        );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+}
