@@ -19,6 +19,8 @@ md-5 = "0.11"
 getrandom = "0.4"
 # Sign out with "Move the folder to the Trash" (engine.rs, move_to_trash).
 trash = "5.4"
+# The time of the sign-in errors in the log (engine.rs, log_config_error).
+jiff = "1"
 
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.100"

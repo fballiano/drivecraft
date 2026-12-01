@@ -758,7 +758,9 @@ impl Engine {
                 .stderr(Stdio::null())
                 .spawn()
                 .map_err(|e| e.to_string())
-                .and_then(|child| wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop));
+                .and_then(|child| {
+                    wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop, &Settings::log_file())
+                });
             let _ = tx.send(Command::BrowserSignInResult(result));
         });
     }
@@ -2451,40 +2453,76 @@ fn is_package_error(error: &str) -> bool {
 /// (for example behind a proxy) shows "Finish the sign-in" forever.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
+/// After a config error, rclone can still finish: an error with no next
+/// step ends the setup, and rclone exits with success. A sign-in that
+/// still runs this long after an error that does not come again stops.
+const CONFIG_ERROR_GRACE: Duration = Duration::from_secs(10);
+
 /// Waits for `rclone config create` or `config reconnect`. Its log goes
-/// to the log file, so the error text points there. `stop` (the user
-/// cancels) stops rclone. The first error on its stdout stops rclone too
-/// (`config_errors`).
+/// to `log`, so the error text points there. `stop` (the user cancels)
+/// stops rclone. A config error on its stdout (`config_errors`) stops
+/// rclone when the same error comes again (the loop of rclone), or when
+/// rclone still runs `CONFIG_ERROR_GRACE` after the error.
 fn wait_for_sign_in(
     mut child: std::process::Child,
     limit: Duration,
     stop: &AtomicBool,
+    log: &Path,
 ) -> Result<(), String> {
     let errors = child.stdout.take().map(config_errors);
     let start = Instant::now();
+    // The first config error, and when it came.
+    let mut first: Option<(String, Instant)> = None;
     loop {
         if stop.load(Ordering::Relaxed) {
             let _ = child.kill();
             let _ = child.wait();
             return Err("You stopped the sign-in.".into());
         }
-        match child.try_wait() {
-            Ok(Some(status)) if status.success() => return Ok(()),
-            Ok(Some(_)) => {
-                return Err(format!(
-                    "rclone could not finish the sign-in. The details are in {}.",
-                    Settings::log_file().display()
-                ));
+        for error in errors.iter().flat_map(|e| e.try_iter()) {
+            match &first {
+                None => first = Some((error, Instant::now())),
+                Some((seen, _)) if short_error(seen) == short_error(&error) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(config_error(seen, log));
+                }
+                Some(_) => {}
             }
-            Ok(None) if let Some(error) = errors.as_ref().and_then(|e| e.try_recv().ok()) => {
+        }
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => {
+                let error = first
+                    .map(|(e, _)| e)
+                    .or_else(|| errors.as_ref().and_then(|e| e.try_recv().ok()));
+                if let Some(error) = error {
+                    log_config_error(log, "NOTICE", "the sign-in finished after", &error);
+                }
+                return Ok(());
+            }
+            Ok(Some(_)) => {
+                // rclone has ended, so its stdout closes, and the reader
+                // sends its last error at once.
+                let error = first.map(|(e, _)| e).or_else(|| {
+                    errors
+                        .as_ref()
+                        .and_then(|e| e.recv_timeout(Duration::from_secs(2)).ok())
+                });
+                return Err(match error {
+                    Some(error) => config_error(&error, log),
+                    None => format!(
+                        "rclone could not finish the sign-in. The details are in {}.",
+                        log.display()
+                    ),
+                });
+            }
+            Ok(None)
+                if let Some((error, at)) = &first
+                    && at.elapsed() > CONFIG_ERROR_GRACE =>
+            {
                 let _ = child.kill();
                 let _ = child.wait();
-                log_config_error(&error);
-                return Err(format!(
-                    "rclone stopped at this error: \"{}\". The details are in {}.",
-                    short_error(&error),
-                    Settings::log_file().display()
-                ));
+                return Err(config_error(error, log));
             }
             Ok(None) if start.elapsed() > limit => {
                 let _ = child.kill();
@@ -2492,13 +2530,23 @@ fn wait_for_sign_in(
                 return Err(format!(
                     "The sign-in did not finish in {} minutes. A proxy server or a firewall can block rclone. The details are in {}.",
                     limit.as_secs() / 60,
-                    Settings::log_file().display()
+                    log.display()
                 ));
             }
             Ok(None) => thread::sleep(Duration::from_millis(500)),
             Err(e) => return Err(e.to_string()),
         }
     }
+}
+
+/// Adds a config error to the log, and gives the text for the UI.
+fn config_error(error: &str, log: &Path) -> String {
+    log_config_error(log, "ERROR", "the sign-in stopped at", error);
+    format!(
+        "rclone stopped at this error: \"{}\". The details are in {}.",
+        short_error(error),
+        log.display()
+    )
 }
 
 /// Reads the stdout of `rclone config create` or `config reconnect`, and
@@ -2508,21 +2556,33 @@ fn wait_for_sign_in(
 /// step, takes the same default answer, and gets the same error again,
 /// without end (rclone 1.76: OneDrive after "Got code", when its query of
 /// the drives fails). Without this, the sign-in waits for the time limit.
+///
+/// The reader reads bytes, not UTF-8 lines: a provider can send an error
+/// in another encoding. A stop at such a line would close the pipe, and
+/// rclone would then fail without the error text.
 fn config_errors(stdout: impl std::io::Read + Send + 'static) -> Receiver<String> {
     use std::io::BufRead;
     let (tx, rx) = channel();
     thread::spawn(move || {
+        let mut reader = std::io::BufReader::new(stdout);
         let mut block: Vec<String> = Vec::new();
-        for line in std::io::BufReader::new(stdout).lines() {
-            let Ok(line) = line else { break };
+        let mut bytes = Vec::new();
+        loop {
+            bytes.clear();
+            let end = !matches!(reader.read_until(b'\n', &mut bytes), Ok(n) if n > 0);
+            let line = String::from_utf8_lossy(&bytes);
             let line = line.trim_end();
             if !line.is_empty() {
                 block.push(line.to_string());
-            } else if !block.is_empty() {
+            }
+            if (line.is_empty() || end) && !block.is_empty() {
                 if tx.send(block.join("\n")).is_err() {
                     break;
                 }
                 block.clear();
+            }
+            if end {
+                break;
             }
         }
     });
@@ -2546,17 +2606,15 @@ fn short_error(error: &str) -> String {
 }
 
 /// Adds the full error to the log file. rclone writes these errors only to
-/// stdout, so its log does not show them.
-fn log_config_error(error: &str) {
+/// stdout, so its log does not show them. The first line has the time and
+/// the level in the format of rclone, so it sorts with the rclone lines.
+fn log_config_error(log: &Path, level: &str, what: &str, error: &str) {
     use std::io::Write;
-    if let Ok(mut file) = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(Settings::log_file())
-    {
+    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(log) {
+        let time = jiff::ZonedDateTime::now().strftime("%Y/%m/%d %H:%M:%S");
         let _ = writeln!(
             file,
-            "ERROR : DriveCraft: the sign-in stopped at an rclone config error:\n{error}"
+            "{time} {level:<6}: DriveCraft: {what} an rclone config error:\n{error}"
         );
     }
 }
@@ -2617,6 +2675,24 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
 mod tests {
     use super::*;
 
+    /// A new, empty log file for one test, not the log of the user.
+    fn test_log(name: &str) -> PathBuf {
+        let path =
+            std::env::temp_dir().join(format!("drivecraft-test-{}-{name}.log", std::process::id()));
+        let _ = fs::remove_file(&path);
+        path
+    }
+
+    /// A shell that writes `script` to its stdout, as rclone does.
+    #[cfg(unix)]
+    fn fake_rclone(script: &str) -> std::process::Child {
+        std::process::Command::new("sh")
+            .args(["-c", script])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap()
+    }
+
     /// Cancel stops the rclone of a sign-in in the browser at once, not
     /// after the time limit.
     #[cfg(unix)]
@@ -2628,7 +2704,8 @@ mod tests {
             .unwrap();
         let stop = AtomicBool::new(true);
         let start = Instant::now();
-        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop);
+        let log = test_log("stopped");
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop, &log);
         assert_eq!(result, Err("You stopped the sign-in.".into()));
         assert!(start.elapsed() < Duration::from_secs(5));
     }
@@ -2638,17 +2715,13 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_config_error_ends_the_sign_in() {
-        let child = std::process::Command::new("sh")
-            .args([
-                "-c",
-                "while true; do printf 'Failed to query available drives: /me/drives: \
-                 HTTP error 401\\nEnter the drive ID manually instead\\n\\n'; sleep 1; done",
-            ])
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
+        let child = fake_rclone(
+            "while true; do printf 'Failed to query available drives: /me/drives: \
+             HTTP error 401\\nEnter the drive ID manually instead\\n\\n'; sleep 1; done",
+        );
+        let log = test_log("loop");
         let start = Instant::now();
-        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false));
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log);
         let error = result.unwrap_err();
         assert!(
             error.starts_with(
@@ -2658,20 +2731,98 @@ mod tests {
             "{error}"
         );
         assert!(start.elapsed() < Duration::from_secs(5));
+
+        // The log has the full error, after a line in the format of rclone.
+        let text = fs::read_to_string(&log).unwrap();
+        let (time, rest) = text.split_at(19);
+        assert!(
+            time.chars().enumerate().all(|(i, c)| match i {
+                4 | 7 => c == '/',
+                10 => c == ' ',
+                13 | 16 => c == ':',
+                _ => c.is_ascii_digit(),
+            }),
+            "{text}"
+        );
+        assert!(
+            rest.starts_with(
+                " ERROR : DriveCraft: the sign-in stopped at an rclone config error:\n"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("Enter the drive ID manually instead"),
+            "{text}"
+        );
+        let _ = fs::remove_file(&log);
+    }
+
+    /// An error that is not UTF-8 (for example a Latin-1 body from a
+    /// proxy) does not stop the reader.
+    #[cfg(unix)]
+    #[test]
+    fn a_config_error_that_is_not_utf8_ends_the_sign_in() {
+        let child =
+            fake_rclone("while true; do printf 'Failed: caf\\351 \\377\\n\\n'; sleep 1; done");
+        let log = test_log("latin1");
+        let start = Instant::now();
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log);
+        let error = result.unwrap_err();
+        assert!(
+            error.starts_with("rclone stopped at this error: \"Failed: caf\u{fffd} \u{fffd}\". "),
+            "{error}"
+        );
+        assert!(start.elapsed() < Duration::from_secs(5));
+        let _ = fs::remove_file(&log);
+    }
+
+    /// rclone writes an error and then exits with a failure, before the
+    /// next check. The UI and the log still get the error, also without
+    /// the empty line after it.
+    #[cfg(unix)]
+    #[test]
+    fn a_config_error_before_a_failed_exit_is_shown() {
+        let child = fake_rclone("printf 'Failed to configure: boom'; exit 1");
+        let log = test_log("exit");
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log);
+        let error = result.unwrap_err();
+        assert!(
+            error.starts_with("rclone stopped at this error: \"Failed to configure: boom\". "),
+            "{error}"
+        );
+        assert!(fs::read_to_string(&log).unwrap().contains("boom"));
+        let _ = fs::remove_file(&log);
+    }
+
+    /// An error with no next step ends the rclone setup with success (for
+    /// example "No Shared Drives found" of Google Drive). The sign-in
+    /// succeeds, and the log keeps the message.
+    #[cfg(unix)]
+    #[test]
+    fn a_config_error_before_a_successful_exit_is_not_fatal() {
+        let child = fake_rclone("printf 'No Shared Drives found in your account\\n\\n'; sleep 1");
+        let log = test_log("notice");
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log);
+        assert_eq!(result, Ok(()));
+        let text = fs::read_to_string(&log).unwrap();
+        assert!(
+            text.contains(" NOTICE: DriveCraft: the sign-in finished after"),
+            "{text}"
+        );
+        assert!(text.contains("No Shared Drives found"), "{text}");
+        let _ = fs::remove_file(&log);
     }
 
     #[cfg(unix)]
     #[test]
     fn a_sign_in_without_errors_succeeds() {
-        let child = std::process::Command::new("sh")
-            .args(["-c", "sleep 1"])
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
+        let child = fake_rclone("sleep 1");
+        let log = test_log("success");
         assert_eq!(
-            wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false)),
+            wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log),
             Ok(())
         );
+        assert!(!log.exists());
     }
 
     #[test]
