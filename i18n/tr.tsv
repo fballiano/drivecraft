@@ -137,6 +137,7 @@
 	Preparing a full sync…	Tam eşitleme hazırlanıyor…
 	Quit DriveCraft	DriveCraft'tan çık
 	rclone could not finish the sign-in. The details are in {file}.	rclone oturum açmayı tamamlayamadı. Ayrıntılar {file} dosyasında.
+	rclone stopped at this error: "{error}". The details are in {file}.	rclone şu hatada durdu: "{error}". Ayrıntılar {file} dosyasında.
 	rclone did not answer in 15 seconds. See {file}	rclone 15 saniye içinde yanıt vermedi. Bakın: {file}
 	rclone did not finish the sign-in.	rclone oturum açmayı tamamlamadı.
 	rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.	rclone durdu ({status}). DriveCraft rclone'u yeniden başlatıyor. Ayrıntılar {file} dosyasında.

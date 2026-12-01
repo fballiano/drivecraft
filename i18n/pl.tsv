@@ -137,6 +137,7 @@
 	Preparing a full sync…	Przygotowywanie pełnej synchronizacji…
 	Quit DriveCraft	Zakończ DriveCraft
 	rclone could not finish the sign-in. The details are in {file}.	rclone nie mógł dokończyć logowania. Szczegóły są w pliku {file}.
+	rclone stopped at this error: "{error}". The details are in {file}.	rclone zatrzymał się na tym błędzie: „{error}”. Szczegóły są w pliku {file}.
 	rclone did not answer in 15 seconds. See {file}	rclone nie odpowiedział w ciągu 15 sekund. Zobacz {file}
 	rclone did not finish the sign-in.	rclone nie dokończył logowania.
 	rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.	rclone się zatrzymał ({status}). DriveCraft uruchamia go ponownie. Szczegóły są w pliku {file}.

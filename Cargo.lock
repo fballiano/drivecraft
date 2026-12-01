@@ -1095,6 +1095,7 @@ dependencies = [
  "craft-i18n",
  "dirs",
  "getrandom 0.4.3",
+ "jiff",
  "md-5",
  "serde",
  "serde_json",

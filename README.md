@@ -111,6 +111,11 @@ DriveCraft for your user, without administrator rights, and adds it to the
 Start menu. The zip file has the same app without an installer: extract it,
 and start `DriveCraft.exe`. Keep `rclone.exe` in the same folder.
 
+When you uninstall DriveCraft, the uninstaller asks if it must also remove
+the settings. The settings include your accounts, their sign-ins, and the file
+lists of the sync. Select **No** if you install DriveCraft again later. The
+uninstaller never removes your synced files.
+
 The app has no signature yet, so on the first start Windows can show
 "Windows protected your PC". Click **More info**, then **Run anyway**. Scoop
 installs give no warning.
@@ -461,8 +466,12 @@ DriveCraft is available under the MIT license or the Apache License 2.0, at your
 | File list of each account after its last sync | `~/Library/Application Support/drivecraft/snapshot-<id>.json` |
 | rclone session (port and password, mode 600) | `~/Library/Application Support/drivecraft/rclone-session.json` |
 | rclone accounts (mode 600) | `~/Library/Application Support/drivecraft/rclone.conf` |
+| File lists of bisync | `~/Library/Application Support/drivecraft/rclone/bisync/` |
+| Window size and position | `~/Library/Application Support/io.github.fballiano.drivecraft/` |
 
 The settings folder has mode 700: only your user can open it.
+
+On Windows, the settings are in `%APPDATA%\drivecraft`, and the file lists of bisync are in `%LOCALAPPDATA%\drivecraft\rclone\bisync`. On Linux, the settings are in `~/.config/drivecraft`, and the file lists of bisync are in `~/.local/share/drivecraft/rclone/bisync`. In a Flatpak, both folders are in `~/.var/app/io.github.fballiano.drivecraft`. DriveCraft gives bisync this folder, so it does not share the cache folder of your own rclone. Older versions used the cache folder of rclone. At the first start, DriveCraft moves the file lists of its accounts from there, so no full resync is necessary.
 
 `<id>` is the rclone remote of the account: `onedrive`, `onedrive-2`, and so on. Settings from a version with one account change to the new format at the first start. The files of that account get the new names, so no full resync is necessary.
 

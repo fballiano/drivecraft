@@ -137,6 +137,7 @@
 	Preparing a full sync…	Valmistellaan täyttä synkronointia…
 	Quit DriveCraft	Lopeta DriveCraft
 	rclone could not finish the sign-in. The details are in {file}.	rclone ei voinut viimeistellä kirjautumista. Tiedot ovat tiedostossa {file}.
+	rclone stopped at this error: "{error}". The details are in {file}.	rclone pysähtyi tähän virheeseen: "{error}". Tiedot ovat tiedostossa {file}.
 	rclone did not answer in 15 seconds. See {file}	rclone ei vastannut 15 sekunnissa. Katso {file}
 	rclone did not finish the sign-in.	rclone ei viimeistellyt kirjautumista.
 	rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.	rclone pysähtyi ({status}). DriveCraft käynnistää sen uudelleen. Tiedot ovat tiedostossa {file}.

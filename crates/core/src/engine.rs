@@ -18,7 +18,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
 use crate::i18n::{later, t, tf, tn, tnf};
-
+use crate::listings::{move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
 use crate::providers::{SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
@@ -424,9 +424,12 @@ impl Engine {
         let binary = find_binary(&settings.rclone_path, build_rclone.as_deref())?;
         let config = Settings::rclone_config_file();
         let copied = copy_old_accounts(&binary, &settings, &config);
+        crate::settings::create_private_dir(&Settings::data_dir())?;
+        let move_listings = !Settings::bisync_dir().exists();
         let rc = Rclone::start(
             &binary,
             &config,
+            &Settings::rclone_cache_dir(),
             &Settings::log_file(),
             &Settings::session_file(),
             &rclone_env(&settings),
@@ -436,6 +439,21 @@ impl Engine {
             rclone_version: version,
             rclone_path: binary.clone(),
         });
+        // After the start: it stops an rclone that a crash left running, and
+        // that rclone could still write to the old folder.
+        if move_listings {
+            let moved = move_listings_from_rclone_cache(&settings)?;
+            if moved > 0 {
+                emit.send(Event::Log {
+                    account: None,
+                    text: format!(
+                        "DriveCraft moved the file lists of the sync ({moved} files) into its \
+                         own folder {}.",
+                        Settings::bisync_dir().display()
+                    ),
+                });
+            }
+        }
         if !copied.is_empty() {
             emit.send(Event::Log {
                 account: None,
@@ -733,7 +751,9 @@ impl Engine {
             ),
         );
         let mut args: Vec<String> = match options {
-            Some(options) => ["config", "create", &run.id, backend]
+            // `--no-output`: else rclone writes the new remote, with its
+            // token, to stdout, where `config_errors` reads errors.
+            Some(options) => ["config", "create", "--no-output", &run.id, backend]
                 .map(String::from)
                 .into_iter()
                 .chain(options.into_iter().flat_map(|(k, v)| [k, v]))
@@ -753,6 +773,8 @@ impl Engine {
         let mut all: Vec<String> = vec![
             "--config".into(),
             Settings::rclone_config_file().display().to_string(),
+            "--cache-dir".into(),
+            Settings::rclone_cache_dir().display().to_string(),
             "--log-file".into(),
             Settings::log_file().display().to_string(),
             "--log-level=INFO".into(),
@@ -765,11 +787,13 @@ impl Engine {
             let result = rclone_command(&binary)
                 .args(&all)
                 .stdin(Stdio::null())
-                .stdout(Stdio::null())
+                .stdout(Stdio::piped())
                 .stderr(Stdio::null())
                 .spawn()
                 .map_err(|e| e.to_string())
-                .and_then(|child| wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop));
+                .and_then(|child| {
+                    wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop, &Settings::log_file())
+                });
             let _ = tx.send(Command::BrowserSignInResult(result));
         });
     }
@@ -1459,6 +1483,10 @@ impl Engine {
         for file in [filters, PathBuf::from(md5), Settings::snapshot_file(id)] {
             let _ = fs::remove_file(file);
         }
+        remove_listings(
+            &Settings::bisync_dir(),
+            &session_name(&account.local_dir, id),
+        );
         if let Err(e) = self.rc.call("config/delete", json!({ "name": id })) {
             self.error(
                 None,
@@ -1529,6 +1557,11 @@ impl Engine {
                 a.needs_resync = true;
             }
             self.forget_files(id);
+            // The file lists of the old folder are of no use now.
+            remove_listings(
+                &Settings::bisync_dir(),
+                &session_name(&account.local_dir, id),
+            );
             self.check_local_folders(id);
             self.log(
                 Some(id),
@@ -1655,6 +1688,7 @@ impl Engine {
         match Rclone::start(
             &self.binary,
             &Settings::rclone_config_file(),
+            &Settings::rclone_cache_dir(),
             &Settings::log_file(),
             &Settings::session_file(),
             &rclone_env(&self.settings),
@@ -1908,6 +1942,9 @@ impl Engine {
             "path1": a.local_dir,
             "path2": a.remote_fs(),
             "filtersFile": filters,
+            // Without it, bisync uses the default cache folder of rclone,
+            // also with `--cache-dir` on rcd (tested with v1.76.0).
+            "workdir": Settings::bisync_dir(),
             "resync": resync,
             "_async": true,
             // bisync renews its lock file every minute while it runs. After
@@ -2553,6 +2590,26 @@ const TRANSFER_LIMIT: &str = later(
      DriveCraft tries again at each sync, and continues where it stopped.",
 );
 
+/// Moves the bisync files of the accounts from `<system cache folder>/rclone/bisync`
+/// into `Settings::bisync_dir`, which it creates, so this runs only once.
+fn move_listings_from_rclone_cache(settings: &Settings) -> Result<usize> {
+    let new = Settings::bisync_dir();
+    fs::create_dir_all(&new)?;
+    let Some(cache) = dirs::cache_dir() else {
+        return Ok(0);
+    };
+    let sessions: Vec<String> = settings
+        .accounts
+        .iter()
+        .map(|a| session_name(&a.local_dir, &a.id))
+        .collect();
+    Ok(move_old_listings(
+        &cache.join("rclone").join("bisync"),
+        &new,
+        &sessions,
+    ))
+}
+
 /// The lock file in a bisync error "prior lock file found: <path>". Only a
 /// `.lck` file in a `bisync` folder.
 fn stale_lock_path(error: &str) -> Option<PathBuf> {
@@ -2591,41 +2648,156 @@ fn is_package_error(error: &str) -> bool {
 /// (for example behind a proxy) shows "Finish the sign-in" forever.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
-/// Waits for `rclone config create`. Its output goes to the log file, so
-/// the error text points there. `stop` (the user cancels) stops rclone.
+/// rclone can exit with success after a config error. If rclone still
+/// runs this long after an error, DriveCraft stops it.
+const CONFIG_ERROR_GRACE: Duration = Duration::from_secs(10);
+
+/// Waits for `rclone config create` or `config reconnect`. Its log goes
+/// to `log`, so the error text points there. `stop` (the user cancels)
+/// stops rclone. A config error on its stdout (`config_errors`) stops
+/// rclone when the same error comes again (the loop of rclone), or when
+/// rclone still runs `CONFIG_ERROR_GRACE` after the error.
 fn wait_for_sign_in(
     mut child: std::process::Child,
     limit: Duration,
     stop: &AtomicBool,
+    log: &Path,
 ) -> Result<(), String> {
+    let errors = child.stdout.take().map(config_errors);
     let start = Instant::now();
-    loop {
+    // The first config error, and when it came.
+    let mut first: Option<(String, Instant)> = None;
+    let error = 'wait: loop {
         if stop.load(Ordering::Relaxed) {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(t("You stopped the sign-in.").into());
+            break t("You stopped the sign-in.").to_string();
+        }
+        for error in errors.iter().flat_map(|e| e.try_iter()) {
+            match &first {
+                None => first = Some((error, Instant::now())),
+                Some((seen, _)) if short_error(seen) == short_error(&error) => {
+                    break 'wait config_error(seen, log);
+                }
+                Some(_) => {}
+            }
         }
         match child.try_wait() {
-            Ok(Some(status)) if status.success() => return Ok(()),
-            Ok(Some(_)) => {
-                return Err(tf(
-                    "rclone could not finish the sign-in. The details are in {file}.",
-                    &[("file", &Settings::log_file().display().to_string())],
-                ));
+            Ok(Some(status)) => {
+                // rclone has ended, so its stdout closes, and the reader
+                // sends its last error at once.
+                let error = first.map(|(e, _)| e).or_else(|| {
+                    errors
+                        .as_ref()
+                        .and_then(|e| e.recv_timeout(Duration::from_secs(2)).ok())
+                });
+                if status.success() {
+                    if let Some(error) = error {
+                        log_config_error(log, "NOTICE", "the sign-in finished after", &error);
+                    }
+                    return Ok(());
+                }
+                return Err(match error {
+                    Some(error) => config_error(&error, log),
+                    None => tf(
+                        "rclone could not finish the sign-in. The details are in {file}.",
+                        &[("file", &log.display().to_string())],
+                    ),
+                });
+            }
+            Ok(None)
+                if let Some((error, at)) = &first
+                    && at.elapsed() > CONFIG_ERROR_GRACE =>
+            {
+                break config_error(error, log);
             }
             Ok(None) if start.elapsed() > limit => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(tnf(
+                break tnf(
                     (limit.as_secs() / 60) as usize,
                     "The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.",
                     "The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.",
-                    &[("file", &Settings::log_file().display().to_string())],
-                ));
+                    &[("file", &log.display().to_string())],
+                );
             }
             Ok(None) => thread::sleep(Duration::from_millis(500)),
             Err(e) => return Err(e.to_string()),
         }
+    };
+    let _ = child.kill();
+    let _ = child.wait();
+    Err(error)
+}
+
+/// Adds a config error to the log, and gives the text for the UI.
+fn config_error(error: &str, log: &Path) -> String {
+    log_config_error(log, "ERROR", "the sign-in stopped at", error);
+    tf(
+        "rclone stopped at this error: \"{error}\". The details are in {file}.",
+        &[
+            ("error", &short_error(error)),
+            ("file", &log.display().to_string()),
+        ],
+    )
+}
+
+/// Sends each block of text that rclone writes to stdout. Without a
+/// terminal, rclone writes only config errors there, each with an empty
+/// line after it. The reader reads bytes, because an error can be in an
+/// encoding that is not UTF-8.
+fn config_errors(stdout: impl std::io::Read + Send + 'static) -> Receiver<String> {
+    use std::io::BufRead;
+    let (tx, rx) = channel();
+    thread::spawn(move || {
+        let mut reader = std::io::BufReader::new(stdout);
+        let mut block: Vec<String> = Vec::new();
+        let mut bytes = Vec::new();
+        loop {
+            bytes.clear();
+            let end = !matches!(reader.read_until(b'\n', &mut bytes), Ok(n) if n > 0);
+            let line = String::from_utf8_lossy(&bytes);
+            let line = line.trim_end();
+            if !line.is_empty() {
+                block.push(line.to_string());
+            }
+            if (line.is_empty() || end) && !block.is_empty() {
+                if tx.send(block.join("\n")).is_err() {
+                    break;
+                }
+                block.clear();
+            }
+            if end {
+                break;
+            }
+        }
+    });
+    rx
+}
+
+/// The first line of an rclone config error, short enough for the UI,
+/// without the answer of the provider (often a long JSON text).
+fn short_error(error: &str) -> String {
+    const MAX: usize = 200;
+    let line = error.lines().next().unwrap_or_default();
+    let line = line
+        .split(" returned body:")
+        .next()
+        .unwrap_or_default()
+        .trim();
+    match line.char_indices().nth(MAX) {
+        Some((i, _)) => format!("{}…", &line[..i]),
+        None => line.to_string(),
+    }
+}
+
+/// Adds the full error to the log file. rclone writes these errors only to
+/// stdout, so its log does not show them. The first line has the time and
+/// the level in the format of rclone, so it sorts with the rclone lines.
+fn log_config_error(log: &Path, level: &str, what: &str, error: &str) {
+    use std::io::Write;
+    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(log) {
+        let time = jiff::ZonedDateTime::now().strftime("%Y/%m/%d %H:%M:%S");
+        let _ = writeln!(
+            file,
+            "{time} {level:<6}: DriveCraft: {what} an rclone config error:\n{error}"
+        );
     }
 }
 
@@ -2688,6 +2860,25 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
 mod tests {
     use super::*;
 
+    /// A new, empty log file for one test, not the log of the user.
+    #[cfg(unix)]
+    fn test_log(name: &str) -> PathBuf {
+        let path =
+            std::env::temp_dir().join(format!("drivecraft-test-{}-{name}.log", std::process::id()));
+        let _ = fs::remove_file(&path);
+        path
+    }
+
+    /// A shell that writes `script` to its stdout, as rclone does.
+    #[cfg(unix)]
+    fn fake_rclone(script: &str) -> std::process::Child {
+        std::process::Command::new("sh")
+            .args(["-c", script])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap()
+    }
+
     /// Cancel stops the rclone of a sign-in in the browser at once, not
     /// after the time limit.
     #[cfg(unix)]
@@ -2699,9 +2890,164 @@ mod tests {
             .unwrap();
         let stop = AtomicBool::new(true);
         let start = Instant::now();
-        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop);
+        let log = test_log("stopped");
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop, &log);
         assert_eq!(result, Err("You stopped the sign-in.".into()));
         assert!(start.elapsed() < Duration::from_secs(5));
+    }
+
+    /// A config error stops the sign-in at once: rclone repeats the failed
+    /// step without end. The output has the shape of rclone 1.76: each try
+    /// gets an answer with another request ID from the provider.
+    #[cfg(unix)]
+    #[test]
+    fn a_config_error_ends_the_sign_in() {
+        let child = fake_rclone(
+            "i=0; while true; do i=$((i+1)); printf 'Failed to query available drives: \
+             /me/drives: HTTP error 401 returned body: \"id %s\"\\nEnter the drive ID \
+             manually instead\\n\\n' $i; sleep 1; done",
+        );
+        let log = test_log("loop");
+        let start = Instant::now();
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log);
+        let error = result.unwrap_err();
+        assert!(
+            error.starts_with(
+                "rclone stopped at this error: \"Failed to query available drives: \
+                 /me/drives: HTTP error 401\". "
+            ),
+            "{error}"
+        );
+        assert!(start.elapsed() < Duration::from_secs(5));
+
+        // The log has the full error, after a line in the format of rclone.
+        let text = fs::read_to_string(&log).unwrap();
+        let (time, rest) = text.split_at(19);
+        assert!(
+            time.chars().enumerate().all(|(i, c)| match i {
+                4 | 7 => c == '/',
+                10 => c == ' ',
+                13 | 16 => c == ':',
+                _ => c.is_ascii_digit(),
+            }),
+            "{text}"
+        );
+        assert!(
+            rest.starts_with(
+                " ERROR : DriveCraft: the sign-in stopped at an rclone config error:\n"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("Enter the drive ID manually instead"),
+            "{text}"
+        );
+        let _ = fs::remove_file(&log);
+    }
+
+    /// An error that is not UTF-8 (for example a Latin-1 body from a
+    /// proxy) does not stop the reader.
+    #[cfg(unix)]
+    #[test]
+    fn a_config_error_that_is_not_utf8_ends_the_sign_in() {
+        let child =
+            fake_rclone("while true; do printf 'Failed: caf\\351 \\377\\n\\n'; sleep 1; done");
+        let log = test_log("latin1");
+        let start = Instant::now();
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log);
+        let error = result.unwrap_err();
+        assert!(
+            error.starts_with("rclone stopped at this error: \"Failed: caf\u{fffd} \u{fffd}\". "),
+            "{error}"
+        );
+        assert!(start.elapsed() < Duration::from_secs(5));
+        let _ = fs::remove_file(&log);
+    }
+
+    /// rclone writes an error and then exits with a failure, before the
+    /// next check. The UI and the log still get the error, also without
+    /// the empty line after it.
+    #[cfg(unix)]
+    #[test]
+    fn a_config_error_before_a_failed_exit_is_shown() {
+        let mut child = fake_rclone("printf 'Failed to configure: boom'; exit 1");
+        child.wait().unwrap();
+        let log = test_log("exit");
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log);
+        let error = result.unwrap_err();
+        assert!(
+            error.starts_with("rclone stopped at this error: \"Failed to configure: boom\". "),
+            "{error}"
+        );
+        assert!(fs::read_to_string(&log).unwrap().contains("boom"));
+        let _ = fs::remove_file(&log);
+    }
+
+    /// An error with no next step ends the rclone setup with success (for
+    /// example "No Shared Drives found" of Google Drive). The sign-in
+    /// succeeds, and the log keeps the message. rclone writes no empty line
+    /// after such an error.
+    #[cfg(unix)]
+    #[test]
+    fn a_config_error_before_a_successful_exit_is_not_fatal() {
+        let mut child = fake_rclone("printf 'No Shared Drives found in your account\\n'");
+        child.wait().unwrap();
+        let log = test_log("notice");
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log);
+        assert_eq!(result, Ok(()));
+        let text = fs::read_to_string(&log).unwrap();
+        assert!(
+            text.contains(" NOTICE: DriveCraft: the sign-in finished after"),
+            "{text}"
+        );
+        assert!(text.contains("No Shared Drives found"), "{text}");
+        let _ = fs::remove_file(&log);
+    }
+
+    /// An error that does not come again, while rclone still runs, stops
+    /// the sign-in after `CONFIG_ERROR_GRACE`.
+    #[cfg(unix)]
+    #[test]
+    fn a_config_error_that_does_not_come_again_ends_the_sign_in() {
+        let child = fake_rclone("printf 'Failed once\\n\\n'; exec sleep 60");
+        let log = test_log("grace");
+        let start = Instant::now();
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log);
+        let error = result.unwrap_err();
+        assert!(
+            error.starts_with("rclone stopped at this error: \"Failed once\". "),
+            "{error}"
+        );
+        assert!(start.elapsed() < Duration::from_secs(20));
+        let _ = fs::remove_file(&log);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_sign_in_without_errors_succeeds() {
+        let child = fake_rclone("sleep 1");
+        let log = test_log("success");
+        assert_eq!(
+            wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false), &log),
+            Ok(())
+        );
+        assert!(!log.exists());
+    }
+
+    #[test]
+    fn a_long_config_error_is_short_in_the_ui() {
+        let error = format!("Failed: {}\nmore", "x".repeat(300));
+        let short = short_error(&error);
+        assert_eq!(short.chars().count(), 201);
+        assert!(short.ends_with('…') && !short.contains("more"));
+        assert_eq!(short_error("No drives found"), "No drives found");
+        assert_eq!(
+            short_error(
+                "Failed to query available drives: /me/drives: HTTP error 401 (401 \
+                 Unauthorized) returned body: \"{\\\"error\\\":{}}\"\nEnter the drive ID"
+            ),
+            "Failed to query available drives: /me/drives: HTTP error 401 (401 Unauthorized)"
+        );
     }
 
     /// The shape of a real rclone 1.76 answer during a bisync.
