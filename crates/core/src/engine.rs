@@ -720,7 +720,9 @@ impl Engine {
             ),
         );
         let mut args: Vec<String> = match options {
-            Some(options) => ["config", "create", &run.id, backend]
+            // `--no-output`: else rclone writes the new remote, with its
+            // token, to stdout, where `config_errors` reads errors.
+            Some(options) => ["config", "create", "--no-output", &run.id, backend]
                 .map(String::from)
                 .into_iter()
                 .chain(options.into_iter().flat_map(|(k, v)| [k, v]))
@@ -752,7 +754,7 @@ impl Engine {
             let result = rclone_command(&binary)
                 .args(&all)
                 .stdin(Stdio::null())
-                .stdout(Stdio::null())
+                .stdout(Stdio::piped())
                 .stderr(Stdio::null())
                 .spawn()
                 .map_err(|e| e.to_string())
@@ -2449,13 +2451,16 @@ fn is_package_error(error: &str) -> bool {
 /// (for example behind a proxy) shows "Finish the sign-in" forever.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
-/// Waits for `rclone config create`. Its output goes to the log file, so
-/// the error text points there. `stop` (the user cancels) stops rclone.
+/// Waits for `rclone config create` or `config reconnect`. Its log goes
+/// to the log file, so the error text points there. `stop` (the user
+/// cancels) stops rclone. The first error on its stdout stops rclone too
+/// (`config_errors`).
 fn wait_for_sign_in(
     mut child: std::process::Child,
     limit: Duration,
     stop: &AtomicBool,
 ) -> Result<(), String> {
+    let errors = child.stdout.take().map(config_errors);
     let start = Instant::now();
     loop {
         if stop.load(Ordering::Relaxed) {
@@ -2471,6 +2476,16 @@ fn wait_for_sign_in(
                     Settings::log_file().display()
                 ));
             }
+            Ok(None) if let Some(error) = errors.as_ref().and_then(|e| e.try_recv().ok()) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                log_config_error(&error);
+                return Err(format!(
+                    "rclone stopped at this error: \"{}\". The details are in {}.",
+                    short_error(&error),
+                    Settings::log_file().display()
+                ));
+            }
             Ok(None) if start.elapsed() > limit => {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -2483,6 +2498,66 @@ fn wait_for_sign_in(
             Ok(None) => thread::sleep(Duration::from_millis(500)),
             Err(e) => return Err(e.to_string()),
         }
+    }
+}
+
+/// Reads the stdout of `rclone config create` or `config reconnect`, and
+/// sends each error. rclone asks no questions there: it takes the default
+/// answers. So it writes only the errors of the config steps, each with an
+/// empty line after it. After an error, rclone goes back to an earlier
+/// step, takes the same default answer, and gets the same error again,
+/// without end (rclone 1.76: OneDrive after "Got code", when its query of
+/// the drives fails). Without this, the sign-in waits for the time limit.
+fn config_errors(stdout: impl std::io::Read + Send + 'static) -> Receiver<String> {
+    use std::io::BufRead;
+    let (tx, rx) = channel();
+    thread::spawn(move || {
+        let mut block: Vec<String> = Vec::new();
+        for line in std::io::BufReader::new(stdout).lines() {
+            let Ok(line) = line else { break };
+            let line = line.trim_end();
+            if !line.is_empty() {
+                block.push(line.to_string());
+            } else if !block.is_empty() {
+                if tx.send(block.join("\n")).is_err() {
+                    break;
+                }
+                block.clear();
+            }
+        }
+    });
+    rx
+}
+
+/// The first line of an rclone config error, short enough for the UI,
+/// without the answer of the provider (often a long JSON text).
+fn short_error(error: &str) -> String {
+    const MAX: usize = 200;
+    let line = error.lines().next().unwrap_or_default();
+    let line = line
+        .split(" returned body:")
+        .next()
+        .unwrap_or_default()
+        .trim();
+    match line.char_indices().nth(MAX) {
+        Some((i, _)) => format!("{}…", &line[..i]),
+        None => line.to_string(),
+    }
+}
+
+/// Adds the full error to the log file. rclone writes these errors only to
+/// stdout, so its log does not show them.
+fn log_config_error(error: &str) {
+    use std::io::Write;
+    if let Ok(mut file) = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(Settings::log_file())
+    {
+        let _ = writeln!(
+            file,
+            "ERROR : DriveCraft: the sign-in stopped at an rclone config error:\n{error}"
+        );
     }
 }
 
@@ -2556,6 +2631,63 @@ mod tests {
         let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &stop);
         assert_eq!(result, Err("You stopped the sign-in.".into()));
         assert!(start.elapsed() < Duration::from_secs(5));
+    }
+
+    /// A config error stops the sign-in at once: rclone repeats the failed
+    /// step without end. The output has the shape of rclone 1.76.
+    #[cfg(unix)]
+    #[test]
+    fn a_config_error_ends_the_sign_in() {
+        let child = std::process::Command::new("sh")
+            .args([
+                "-c",
+                "while true; do printf 'Failed to query available drives: /me/drives: \
+                 HTTP error 401\\nEnter the drive ID manually instead\\n\\n'; sleep 1; done",
+            ])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let start = Instant::now();
+        let result = wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false));
+        let error = result.unwrap_err();
+        assert!(
+            error.starts_with(
+                "rclone stopped at this error: \"Failed to query available drives: \
+                 /me/drives: HTTP error 401\". "
+            ),
+            "{error}"
+        );
+        assert!(start.elapsed() < Duration::from_secs(5));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_sign_in_without_errors_succeeds() {
+        let child = std::process::Command::new("sh")
+            .args(["-c", "sleep 1"])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        assert_eq!(
+            wait_for_sign_in(child, SIGN_IN_TIMEOUT, &AtomicBool::new(false)),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn a_long_config_error_is_short_in_the_ui() {
+        let error = format!("Failed: {}\nmore", "x".repeat(300));
+        let short = short_error(&error);
+        assert_eq!(short.chars().count(), 201);
+        assert!(short.ends_with('…') && !short.contains("more"));
+        assert_eq!(short_error("No drives found"), "No drives found");
+        assert_eq!(
+            short_error(
+                "Failed to query available drives: /me/drives: HTTP error 401 (401 \
+                 Unauthorized) returned body: \"{\\\"error\\\":{}}\"\nEnter the drive ID"
+            ),
+            "Failed to query available drives: /me/drives: HTTP error 401 (401 Unauthorized)"
+        );
     }
 
     /// The shape of a real rclone 1.76 answer during a bisync.
