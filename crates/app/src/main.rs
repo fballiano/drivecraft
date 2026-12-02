@@ -266,6 +266,13 @@ struct App {
     password_form: Option<PasswordForm>,
     /// The answer to `SignInStep::Question`, while the user types it.
     sign_in_answer: String,
+    /// True from a click on a provider button until a new account is
+    /// added. Errors without an account in that time are about the
+    /// sign-in.
+    adding: bool,
+    /// The last error of a sign-in to a new account. The welcome page has
+    /// no Activity, so the provider buttons show it.
+    add_error: Option<String>,
     /// A newer release, until the user selects "Not now".
     update: Option<drivecraft_core::update::Update>,
     /// Per account, by id.
@@ -386,6 +393,8 @@ impl App {
             sign_in: SignInStep::Idle,
             password_form: None,
             sign_in_answer: String::new(),
+            adding: false,
+            add_error: None,
             update: None,
             trees: HashMap::new(),
             storage: HashMap::new(),
@@ -510,6 +519,10 @@ impl App {
                     if let SignInStep::Browser { url: Some(url), .. } = &step {
                         open_url(url);
                     }
+                    // A new try of a sign-in to a new account.
+                    if !step.is_idle() && step.account().is_none() {
+                        self.add_error = None;
+                    }
                     self.sign_in = step;
                 }
                 Event::Dir {
@@ -578,6 +591,9 @@ impl App {
                 Event::Log { account, text } => self.add_activity(EntryKind::Info, account, text),
                 Event::UpdateAvailable(update) => self.update = Some(update),
                 Event::Error { account, text } => {
+                    if self.adding && account.is_none() {
+                        self.add_error = Some(text.clone());
+                    }
                     self.add_activity(EntryKind::Error, account, text);
                 }
             }
@@ -594,6 +610,8 @@ impl App {
             .iter()
             .find(|a| !old.contains(&a.id) && (!first || a.awaiting_selection));
         if let Some(a) = added {
+            self.adding = false;
+            self.add_error = None;
             self.page = Page::Account(a.id.clone());
             self.account_tab = AccountTab::Folders;
         }
@@ -1388,6 +1406,18 @@ mod preview {
                 s.accounts.clear();
             }
             shoot("welcome", welcome, dark);
+            // A sign-in to a new account failed: the error shows under the
+            // provider buttons.
+            let mut failed = demo_app(Page::Overview);
+            if let Some(s) = &mut failed.settings {
+                s.accounts.clear();
+            }
+            failed.add_error = Some(
+                "Cannot connect the account: kDrive did not give the list of your drives: \
+                 Not authorized"
+                    .into(),
+            );
+            shoot_sized("welcome-sign-in-error", failed, dark, 780.0);
             // The narrowest window: text must wrap, never run under buttons.
             shoot_sized("overview-narrow", demo_app(Page::Overview), dark, 780.0);
             shoot_sized(

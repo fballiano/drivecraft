@@ -1760,6 +1760,8 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
                 if !widgets::provider_button(ui, width, p.label).clicked() {
                     continue;
                 }
+                app.adding = true;
+                app.add_error = None;
                 app.add_field = None;
                 app.password_form = None;
                 if matches!(p.sign_in, SignIn::Password { .. }) {
@@ -1790,6 +1792,26 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
     {
         password_form(app, ui);
     }
+    add_error(app, ui);
+}
+
+/// The error of the last sign-in to a new account, under the provider
+/// buttons. Without it, a failed sign-in only shows the buttons again.
+fn add_error(app: &App, ui: &mut Ui) {
+    let Some(e) = &app.add_error else {
+        return;
+    };
+    let tk = Tokens::of(ui);
+    ui.add_space(4.0);
+    ui.horizontal_top(|ui| {
+        ui.label(
+            RichText::new(icons::TRIANGLE_ALERT)
+                .font(icon_font(16.0))
+                .color(tk.danger),
+        );
+        ui.add_space(4.0);
+        ui.add(egui::Label::new(RichText::new(e).font(regular(12.5)).color(tk.danger)).wrap());
+    });
 }
 
 /// Starts a new sign-in to an account. A browser provider starts at once;
