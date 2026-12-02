@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	En annen konto synkroniserer {folder}. Hver konto trenger sin egen mappe, og den ene mappen kan ikke ligge i den andre.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	En annen skyapp synkroniserer {folder}. To apper kan ikke synkronisere den samme mappen. Velg en annen mappe, eller logg av den andre appen først.
 	A parent folder syncs, so this folder syncs too	En overordnet mappe synkroniseres, så denne mappen synkroniseres også
+	Access key ID	Tilgangsnøkkel-ID
 	Account	Konto
 	Accounts	Kontoer
 	Accounts on this computer	Kontoer på denne datamaskinen
@@ -29,13 +30,33 @@
 	Apple ID	Apple-ID
 	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple viser en kode på iPhone, iPad eller Mac. Skriv inn koden her. Hvis du ikke har en enhet, skriver du sms for å få koden i en tekstmelding.
 	Apply	Bruk
+	Bucket, and a folder in it if you want	Bucket, og en mappe i den om du vil
 	Cancel	Avbryt
 	Cannot change the start at login: {error}	Kan ikke endre start ved pålogging: {error}
+	Cannot connect the account. Check the server address, the region, and the bucket.	Kan ikke koble til kontoen. Kontroller serveradressen, regionen og bucketen.
+	Cannot connect the account. The folder on the server is not valid.	Kan ikke koble til kontoen. Mappen på serveren er ikke gyldig.
 	Cannot connect the account. The server address is not valid.	Kan ikke koble til kontoen. Serveradressen er ikke gyldig.
 	Cannot connect the account. This value is not valid: {field}.	Kan ikke koble til kontoen. Denne verdien er ikke gyldig: {field}.
 	Cannot connect the account: {error}	Kan ikke koble til kontoen: {error}
 	Cannot connect the account: {provider} needs a password.	Kan ikke koble til kontoen: {provider} trenger et passord.
 	Cannot copy "{file}": {reason}	Kan ikke kopiere "{file}": {reason}
+	Cannot limit the access to the rclone file {file}: {error}	Kan ikke begrense tilgangen til rclone-filen {file}: {error}
+	Cannot restore the old keys: {error}	Kan ikke gjenopprette de gamle nøklene: {error}
+	DriveCraft keeps the keys on this computer	DriveCraft lagrer nøklene på denne datamaskinen
+	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synkroniserer bare denne mappen. Hvis mappen ikke finnes, oppretter DriveCraft den. Skriv inn en mappe i hjemmemappen din, for eksempel Documents, eller en full bane som starter med /.
+	Folder on the server	Mappe på serveren
+	Region (only if your provider needs it)	Region (bare hvis leverandøren trenger den)
+	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 har ingen påloggingsøkt, så rclone trenger nøklene ved hver synkronisering. De blir i rclone-filen til DriveCraft, og bare brukerkontoen din kan lese den. DriveCraft har ingen server, så ingenting går til DriveCraft.
+	Secret access key	Hemmelig tilgangsnøkkel
+	The access key does not work. The sync of this account waits until you sign in again with a new key.	Tilgangsnøkkelen virker ikke. Synkroniseringen av denne kontoen venter til du logger på igjen med en ny nøkkel.
+	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Tilgangsnøkkelen til "{name}" virker ikke. Logg på igjen med en ny nøkkel for å fortsette synkroniseringen.
+	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serveren godtar ikke nøkkelen til denne datamaskinen. Synkroniseringen av denne kontoen venter til du logger på igjen.
+	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serveren til "{name}" godtar ikke nøkkelen til denne datamaskinen. Logg på igjen for å fortsette synkroniseringen.
+	This value is not valid.	Denne verdien er ikke gyldig.
+	Type a new access key. The server and the bucket stay the same.	Skriv inn en ny tilgangsnøkkel. Serveren og bucketen forblir de samme.
+	Type the access key ID and the secret access key.	Skriv inn tilgangsnøkkel-ID-en og den hemmelige tilgangsnøkkelen.
+	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Bruk lagring som fungerer med S3-protokollen, for eksempel Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner eller MinIO. Bucketen må finnes: DriveCraft lager ikke buckets.
+	bucket/folder	bucket/mappe
 	cannot create {folder}	kan ikke opprette {folder}
 	cannot find the DriveCraft binary	finner ikke programfilen til DriveCraft
 	cannot find the DriveCraft binary: {error}	finner ikke programfilen til DriveCraft: {error}
@@ -90,6 +111,23 @@
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft sammenligner alle filer på nytt (full resynkronisering), fordi den forrige synkroniseringen stoppet før den var ferdig.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft logget ikke av "{name}", fordi den siste synkroniseringen mislyktes. Kontoen og mappen blir værende.
 	DriveCraft does not save your password	DriveCraft lagrer ikke passordet ditt
+	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Kan ikke fjerne nøkkelen til denne datamaskinen fra .ssh/authorized_keys på serveren for "{name}": {error}
+	DriveCraft added a key for this computer to .ssh/authorized_keys on {server}.	DriveCraft har lagt til en nøkkel for denne datamaskinen i .ssh/authorized_keys på {server}.
+	DriveCraft makes a key for this computer and uses your password one time to add the key to the server. Then DriveCraft deletes the password. To stop the access of this computer, remove its key from the server.	DriveCraft lager en nøkkel for denne datamaskinen og bruker passordet ditt én gang for å legge nøkkelen til på serveren. Deretter sletter DriveCraft passordet. Fjern nøkkelen til datamaskinen fra serveren for å stoppe tilgangen.
+	DriveCraft removed the key of this computer from the server of "{name}".	DriveCraft har fjernet nøkkelen til denne datamaskinen fra serveren for "{name}".
+	DriveCraft signs in with a key	DriveCraft logger på med en nøkkel
+	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	Adressen til SFTP-serveren din, for eksempel sftp.example.com. Legg til porten hvis den ikke er 22, for eksempel sftp.example.com:2222.
+	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	Nøkkelen til serveren {server} er {fingerprint}. DriveCraft avviser senere en annen nøkkel.
+	The server must accept a sign-in with a password and with an SSH key.	Serveren må tillate pålogging med passord og med SSH-nøkkel.
+	User name	Brukernavn
+	cannot make an SSH key	kan ikke lage en SSH-nøkkel
+	cannot read .ssh/authorized_keys of the server	kan ikke lese .ssh/authorized_keys på serveren
+	on the server, .ssh/authorized_keys is a folder	på serveren er .ssh/authorized_keys en mappe
+	rclone did not keep the key of the server	rclone lagret ikke nøkkelen til serveren
+	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	serveren godtok ikke nøkkelen til denne datamaskinen. Kontroller at serveren tillater SSH-nøkler.
+	the server did not accept the user name or the password	serveren godtok ikke brukernavnet eller passordet
+	the server has a different .ssh/authorized_keys than DriveCraft wrote	serveren har en annen .ssh/authorized_keys enn den DriveCraft skrev
+	the server has a different key than at the first sign-in. Somebody can be between this computer and the server. Ask the administrator of the server.	serveren har en annen nøkkel enn ved første pålogging. Noen kan være mellom denne datamaskinen og serveren. Spør administratoren av serveren.
 	DriveCraft does not support "{provider}".	DriveCraft støtter ikke "{provider}".
 	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	DriveCraft har nå sin egen konfigurasjonsfil for rclone. Disse kontoene er kopiert inn i den: {accounts}.
 	DriveCraft signs in…	DriveCraft logger på…
@@ -134,6 +172,7 @@
 	no connection to iCloud	ingen tilkobling til iCloud
 	no connection to kDrive	ingen tilkobling til kDrive
 	no connection to the Nextcloud server	ingen tilkobling til Nextcloud-serveren
+	no connection to the server. Check the server address	ingen tilkobling til serveren. Kontroller serveradressen
 	no connection to {server}	ingen tilkobling til {server}
 	no sync runs	ingen synkronisering kjører
 	Not now	Ikke nå
@@ -204,9 +243,11 @@
 	System ({language})	System ({language})
 	The account "{name}" is connected.	Kontoen "{name}" er koblet til.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Kontoen "{name}" er ikke satt opp i DriveCraft. Logg på igjen. Mappen {folder} blir værende på denne datamaskinen.
+	the access key ID or the secret access key is not correct	tilgangsnøkkel-ID-en eller den hemmelige tilgangsnøkkelen er ikke riktig
 	the account does not exist any more	kontoen finnes ikke lenger
 	The address of your Nextcloud, for example cloud.example.com.	Adressen til Nextcloud-serveren din, for eksempel cloud.example.com.
 	the Background portal failed: {error}	Background-portalen mislyktes: {error}
+	the bucket does not exist. Make it on the website of your provider. DriveCraft does not make buckets	bucketen finnes ikke. Lag den på nettstedet til leverandøren. DriveCraft lager ikke buckets
 	the bundled rclone is missing. Expected it at {file}	den inkluderte rclone mangler. Den skulle ligge i {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Standard er språket til systemet. Meldinger som DriveCraft har vist før, endres ikke.
 	the DriveCraft binary has no folder	programfilen til DriveCraft har ingen mappe
@@ -219,6 +260,7 @@
 	the Nextcloud server sent an unexpected answer	Nextcloud-serveren sendte et uventet svar
 	the OneDrive token is not valid	OneDrive-tokenet er ikke gyldig
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	leverandøren stoppet nedlastingen, fordi overføringsgrensen for kontoen din er brukt opp. En gratis MEGA-konto får mer overføring etter noen timer. DriveCraft prøver igjen ved hver synkronisering og fortsetter der den stoppet.
+	the region or the server address is not correct for this bucket	regionen eller serveradressen er ikke riktig for denne bucketen
 	the sign-in took too long. Try again.	påloggingen tok for lang tid. Prøv igjen.
 	The sync failed: {error}	Synkroniseringen mislyktes: {error}
 	The sync is complete. Nothing changed.	Synkroniseringen er ferdig. Ingenting ble endret.
@@ -265,6 +307,7 @@
 	Your accounts on this computer.	Kontoene dine på denne datamaskinen.
 	Your OneDrive	Ditt OneDrive
 	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	{provider}-kontoen din har mer enn én disk. Velg hvilken disk som skal synkroniseres med denne datamaskinen. Legg til kontoen på nytt for å synkronisere enda en disk.
+	this access key has no permission to read the bucket	denne tilgangsnøkkelen har ikke tillatelse til å lese bucketen
 	{action} · in {folder}	{action} · i {folder}
 	{action} · in the root	{action} · i rotmappen
 	{action} · {account} · in {folder}	{action} · {account} · i {folder}
@@ -276,6 +319,7 @@
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blokkerer "{file}": filen er merket som infisert med virus. DriveCraft hopper over denne filen. Slå på "Last ned blokkerte filer" i Innstillinger for å laste ned blokkerte filer.
 	{provider} does not report the storage use.	{provider} oppgir ikke lagringsbruken.
 	{provider} does not use a password.	{provider} bruker ikke passord.
+	{provider} does not use an access key.	{provider} bruker ikke tilgangsnøkkel.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider} avsluttet påloggingen til "{name}". Logg på igjen for å fortsette synkroniseringen.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} avsluttet påloggingen. DriveCraft synkroniserer ikke denne kontoen før du logger på igjen.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} avsluttet påloggingen. Synkroniseringen av denne kontoen venter til du logger på igjen.

@@ -14,8 +14,9 @@ use std::path::Path;
 
 /// The base name of the bisync files of one account, as rclone makes it
 /// (`bilib.SessionName`): the canonical local path, "..", and the canonical
-/// remote. Example: `Users_me_DriveCraft_OneDrive..onedrive_`.
-pub fn session_name(local_dir: &Path, remote: &str) -> String {
+/// remote (`Account::remote_fs`, for example "onedrive:" or
+/// "s3:bucket/folder"). Example: `Users_me_DriveCraft_OneDrive..onedrive_`.
+pub fn session_name(local_dir: &Path, remote_fs: &str) -> String {
     let local = local_dir.to_string_lossy();
     // rclone gives a Windows network folder \\server\share as \\?\UNC\server\share.
     let local = match local.strip_prefix(r"\\?\") {
@@ -28,7 +29,7 @@ pub fn session_name(local_dir: &Path, remote: &str) -> String {
     format!(
         "{}..{}",
         without_braces(canonical(&local)),
-        without_braces(canonical(&format!("{remote}:")))
+        without_braces(canonical(remote_fs))
     )
 }
 
@@ -125,47 +126,52 @@ mod tests {
     fn the_session_name_is_the_one_of_rclone() {
         // Names from the bisync folder of rclone v1.76.0.
         assert_eq!(
-            session_name(Path::new("/Users/fab/DriveCraft/OneDrive"), "onedrive"),
+            session_name(Path::new("/Users/fab/DriveCraft/OneDrive"), "onedrive:"),
             "Users_fab_DriveCraft_OneDrive..onedrive_"
         );
         assert_eq!(
             session_name(
                 Path::new("/Users/fab/DriveCraft/iCloud Drive"),
-                "iclouddrive"
+                "iclouddrive:"
             ),
             "Users_fab_DriveCraft_iCloud_Drive..iclouddrive_"
         );
         // rclone gives the local root of Windows as \\?\C:\..., and removes
         // the prefix.
         assert_eq!(
-            session_name(Path::new(r"C:\Users\me\DriveCraft\OneDrive"), "onedrive-2"),
+            session_name(Path::new(r"C:\Users\me\DriveCraft\OneDrive"), "onedrive-2:"),
             "C__Users_me_DriveCraft_OneDrive..onedrive-2_"
         );
         assert_eq!(
             session_name(
                 Path::new(r"\\?\C:\Users\me\DriveCraft\OneDrive"),
-                "onedrive-2"
+                "onedrive-2:"
             ),
             "C__Users_me_DriveCraft_OneDrive..onedrive-2_"
         );
         // rclone gives a network folder as \\?\UNC\nas\home\..., and removes
         // only \\?\.
         assert_eq!(
-            session_name(Path::new(r"\\nas\home\DriveCraft\OneDrive"), "onedrive"),
+            session_name(Path::new(r"\\nas\home\DriveCraft\OneDrive"), "onedrive:"),
             "UNC_nas_home_DriveCraft_OneDrive..onedrive_"
         );
         // Names from the bundled rclone v1.76.0: it removes the first {...}.
         assert_eq!(
-            session_name(Path::new("/Users/me/DriveCraft/a{x}b}c"), "mega"),
+            session_name(Path::new("/Users/me/DriveCraft/a{x}b}c"), "mega:"),
             "Users_me_DriveCraft_ab}c..mega_"
         );
         assert_eq!(
-            session_name(Path::new("/Users/me/DriveCraft/two{1}m{2}n"), "mega"),
+            session_name(Path::new("/Users/me/DriveCraft/two{1}m{2}n"), "mega:"),
             "Users_me_DriveCraft_twom{2}n..mega_"
         );
         assert_eq!(
-            session_name(Path::new("/Users/me/DriveCraft/a}b{c}d"), "mega"),
+            session_name(Path::new("/Users/me/DriveCraft/a}b{c}d"), "mega:"),
             "Users_me_DriveCraft_a}b{c}d..mega_"
+        );
+        // An S3 account syncs a bucket or a folder in it (rclone v1.76.0).
+        assert_eq!(
+            session_name(Path::new("/Users/me/DriveCraft/S3"), "s3:dc-bucket/sub"),
+            "Users_me_DriveCraft_S3..s3_dc-bucket_sub"
         );
     }
 

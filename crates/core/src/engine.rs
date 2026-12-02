@@ -23,7 +23,7 @@ use crate::nextcloud::Login;
 use crate::providers::{SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
     Rclone, command as rclone_command, config_section, default_config_file, find_binary,
-    write_private,
+    make_private, write_private,
 };
 use crate::settings::{
     Account, Settings, check_local_dir, filters_match_last_resync, is_safe_relative,
@@ -98,6 +98,35 @@ pub enum Command {
         user: String,
         password: String,
         code: String,
+    },
+    /// Signs in to an SFTP server with a password one time, and adds a key
+    /// of this computer to the server (`SignIn::SshKey`). `account` is None
+    /// for a new account, else the account that signs in again: then only
+    /// `password` is used. `server` is the value of `Provider::field`, or
+    /// empty.
+    SignInWithKey {
+        provider: String,
+        account: Option<String>,
+        server: String,
+        user: String,
+        password: String,
+        /// The folder on the server that the account syncs (`sftp::folder`).
+        /// Only for a new account.
+        folder: String,
+    },
+    /// Signs in to S3 storage with an access key (`SignIn::Keys`).
+    /// `account` is None for a new account, else the account that signs in
+    /// again: then only the keys change, and DriveCraft ignores `endpoint`,
+    /// `region`, and `bucket` (the account keeps its server and bucket).
+    /// `bucket` can have a folder: "bucket/folder".
+    SignInWithKeys {
+        provider: String,
+        account: Option<String>,
+        endpoint: String,
+        region: String,
+        bucket: String,
+        key_id: String,
+        secret: String,
     },
     /// The answer to `SignInStep::Question`, for example the code.
     SignInAnswer(String),
@@ -430,6 +459,13 @@ struct SignInRun {
     /// The drives in `SignInStep::Choose`, while the sign-in waits for the
     /// choice of the user. Else empty.
     drives: Vec<DriveChoice>,
+    /// The folder of the remote that a new account syncs
+    /// (`Account::remote_path`): the bucket of S3, or the folder on an SFTP
+    /// server. Else empty.
+    remote_path: String,
+    /// The keys of an S3 account that signs in again, before the sign-in.
+    /// If the new keys cannot read the bucket, the old keys come back.
+    old_keys: Vec<(&'static str, String)>,
 }
 
 impl SignInRun {
@@ -449,6 +485,7 @@ impl Engine {
         let binary = find_binary(&settings.rclone_path, build_rclone.as_deref())?;
         let config = Settings::rclone_config_file();
         let copied = copy_old_accounts(&binary, &settings, &config);
+        let private = make_private(&config);
         crate::settings::create_private_dir(&Settings::data_dir())?;
         let move_listings = !Settings::bisync_dir().exists();
         let rc = Rclone::start(
@@ -464,6 +501,18 @@ impl Engine {
             rclone_version: version,
             rclone_path: binary.clone(),
         });
+        if let Err(e) = private {
+            emit.send(Event::Log {
+                account: None,
+                text: tf(
+                    "Cannot limit the access to the rclone file {file}: {error}",
+                    &[
+                        ("file", &config.display().to_string()),
+                        ("error", &format!("{e:#}")),
+                    ],
+                ),
+            });
+        }
         // After the start: it stops an rclone that a crash left running, and
         // that rclone could still write to the old folder.
         if move_listings {
@@ -573,6 +622,29 @@ impl Engine {
                 password,
                 code,
             } => self.sign_in_with_password(provider, account, user, password, code),
+            Command::SignInWithKey {
+                provider,
+                account,
+                server,
+                user,
+                password,
+                folder,
+            } => self.sign_in_with_key(provider, account, [server, folder], user, password),
+            Command::SignInWithKeys {
+                provider,
+                account,
+                endpoint,
+                region,
+                bucket,
+                key_id,
+                secret,
+            } => self.sign_in_with_keys(
+                provider,
+                account,
+                [endpoint, region, bucket],
+                key_id,
+                secret,
+            ),
             Command::SignInAnswer(answer) => self.answer_sign_in(answer),
             Command::SignInChoice(drive) => self.choose_drive(drive),
             Command::CancelSignIn => self.cancel_sign_in(),
@@ -728,6 +800,8 @@ impl Engine {
             webdav_url: None,
             kept: Vec::new(),
             drives: Vec::new(),
+            remote_path: String::new(),
+            old_keys: Vec::new(),
         };
         if matches!(p.sign_in, SignIn::LoginFlow) {
             // The value of the field is the server address.
@@ -861,6 +935,8 @@ impl Engine {
             webdav_url: None,
             kept: Vec::new(),
             drives: Vec::new(),
+            remote_path: String::new(),
+            old_keys: Vec::new(),
         };
         if matches!(p.sign_in, SignIn::LoginFlow) {
             // The same server and the same user as before.
@@ -1093,6 +1169,8 @@ impl Engine {
             webdav_url: None,
             kept: Vec::new(),
             drives: Vec::new(),
+            remote_path: String::new(),
+            old_keys: Vec::new(),
         };
         if again && !session_keys.is_empty() {
             // Without the old session, rclone signs in with the password.
@@ -1127,6 +1205,424 @@ impl Engine {
             )
         };
         self.config_answer(out);
+    }
+
+    /// True for an SFTP account on a Hetzner Storage Box.
+    fn on_storage_box(&self, id: &str) -> bool {
+        self.rc
+            .call("config/get", json!({ "name": id }))
+            .is_ok_and(|v| v["host"].as_str().is_some_and(crate::sftp::is_storage_box))
+    }
+
+    /// Signs in to an SFTP server (`SignIn::SshKey`): rclone connects with
+    /// the password and keeps the host key, DriveCraft adds the key of this
+    /// computer to the server, and rclone continues with the key only.
+    fn sign_in_with_key(
+        &mut self,
+        provider: String,
+        account: Option<String>,
+        [server, folder]: [String; 2],
+        user: String,
+        password: String,
+    ) {
+        let Some(p) =
+            crate::providers::provider(&provider).filter(|p| p.available || account.is_some())
+        else {
+            self.error(
+                None,
+                tf(
+                    "DriveCraft does not support \"{provider}\".",
+                    &[("provider", &provider)],
+                ),
+            );
+            return;
+        };
+        let SignIn::SshKey { user_label, .. } = p.sign_in else {
+            self.error(
+                None,
+                tf(
+                    "{provider} does not use a password.",
+                    &[("provider", p.label)],
+                ),
+            );
+            return;
+        };
+        if account
+            .as_deref()
+            .is_some_and(|id| self.settings.account(id).is_none())
+        {
+            return;
+        }
+        let user = user.trim();
+        if (account.is_none() && user.is_empty()) || password.is_empty() {
+            self.error(
+                account.as_deref(),
+                tf(
+                    "Type the password, and this value: {field}.",
+                    &[("field", t(user_label))],
+                ),
+            );
+            return;
+        }
+        let mut parameters = serde_json::Map::new();
+        let mut remote_path = String::new();
+        if account.is_none() {
+            // Only one folder syncs, never the whole home folder.
+            let Some(folder) = crate::sftp::folder(&folder) else {
+                self.error(
+                    None,
+                    t("Cannot connect the account. The folder on the server is not valid.").into(),
+                );
+                return;
+            };
+            remote_path = folder;
+            // An account that signs in again keeps its server.
+            let address = p.field.as_ref().and_then(|f| f.accept(&server));
+            let Some((host, port)) = address.as_deref().and_then(crate::sftp::server) else {
+                self.error(
+                    None,
+                    t("Cannot connect the account. The server address is not valid.").into(),
+                );
+                return;
+            };
+            // A Hetzner Storage Box: port 23 reads keys in the OpenSSH format
+            // (port 22 needs RFC 4716). No `md5sum` after each upload: Hetzner
+            // reports checksum errors at its limit of 10 connections, and
+            // bisync needs only sizes and modification times.
+            let storage_box = crate::sftp::is_storage_box(&host);
+            let port = match port {
+                None | Some(22) if storage_box => Some(23),
+                port => port,
+            };
+            if storage_box {
+                parameters.insert("disable_hashcheck".into(), json!("true"));
+            }
+            for (k, v) in p.options {
+                parameters.insert(k.to_string(), json!(v));
+            }
+            parameters.insert("host".into(), json!(host));
+            if let Some(port) = port {
+                parameters.insert("port".into(), json!(port.to_string()));
+            }
+            parameters.insert("user".into(), json!(user));
+            // rclone keeps the host key of the first connection in
+            // `host_keys`, and refuses a different key later.
+            parameters.insert("pin_host_key".into(), json!("true"));
+        }
+        parameters.insert("pass".into(), json!(password));
+        if self.sign_in_runs() {
+            return;
+        }
+        let again = account.is_some();
+        let id = match account {
+            Some(id) => id,
+            None => self.unused_remote(&provider),
+        };
+        if !again {
+            // A key file of an old account with the same remote name.
+            let _ = fs::remove_file(crate::sftp::key_file(&Settings::dir(), &id));
+        }
+        let run = SignInRun {
+            id: id.clone(),
+            provider,
+            again,
+            forget: vec!["pass"],
+            restart: false,
+            state: None,
+            stop: None,
+            webdav_url: None,
+            kept: Vec::new(),
+            drives: Vec::new(),
+            remote_path: remote_path.clone(),
+            old_keys: Vec::new(),
+        };
+        self.emit.send(Event::SignIn(SignInStep::Working {
+            account: run.account(),
+        }));
+        self.signing_in = Some(run);
+        // `obscure`: rclone stores the password only in its obscured form,
+        // until `add_device_key` removes it.
+        let opt = json!({ "nonInteractive": true, "obscure": true });
+        let out = if again {
+            self.rc.call(
+                "config/update",
+                json!({ "name": id, "parameters": parameters, "opt": opt }),
+            )
+        } else {
+            self.rc.call(
+                "config/create",
+                json!({ "name": id, "type": p.backend, "parameters": parameters, "opt": opt }),
+            )
+        };
+        let made = out.and_then(|_| self.add_device_key(&id, again));
+        // A new account: its folder must exist before the first sync.
+        let made = made.and_then(|()| match again {
+            true => Ok(()),
+            false => crate::sftp::make_folder(&self.rc, &id, &remote_path),
+        });
+        match made {
+            Ok(()) => {
+                // `add_device_key` removed the password already.
+                if let Some(run) = self.signing_in.as_mut() {
+                    run.forget.clear();
+                }
+                self.sign_in_complete();
+            }
+            Err(e) => self.sign_in_failed(crate::sftp::sign_in_error(&format!("{e:#}"))),
+        }
+    }
+
+    /// Connects with the password, adds the key of this computer to
+    /// `.ssh/authorized_keys` on the server, removes the password, and
+    /// connects with the key.
+    fn add_device_key(&mut self, id: &str, again: bool) -> Result<()> {
+        // A cached remote of an account that signs in again has no password.
+        let _ = self.rc.call("fscache/clear", json!({}));
+        crate::sftp::check_connection(&self.rc, id)?;
+        let remote = self.rc.call("config/get", json!({ "name": id }))?;
+        let host = remote["host"].as_str().unwrap_or_default().to_string();
+        if !again {
+            let keys = remote["host_keys"].as_str().unwrap_or_default();
+            let Some(fingerprint) = crate::sftp::fingerprint(keys) else {
+                bail!(t("rclone did not keep the key of the server"));
+            };
+            self.rc.call(
+                "config/unset",
+                json!({ "name": id, "keys": ["pin_host_key"] }),
+            )?;
+            self.log(
+                None,
+                tf(
+                    "The key of the server {server} is {fingerprint}. DriveCraft refuses a \
+                     different key later.",
+                    &[("server", &host), ("fingerprint", &fingerprint)],
+                ),
+            );
+        }
+        let key_file = crate::sftp::key_file(&Settings::dir(), id);
+        let public = crate::sftp::device_key(&key_file)?;
+        let tmp = crate::sftp::TempDir::new(&Settings::dir(), id)?;
+        if crate::sftp::install_key(&self.rc, id, &public, tmp.path())? {
+            self.log(
+                again.then_some(id),
+                tf(
+                    "DriveCraft added a key for this computer to .ssh/authorized_keys on {server}.",
+                    &[("server", &host)],
+                ),
+            );
+        }
+        // From now on, rclone signs in with the key only.
+        self.set_options(id, &[("key_file", key_file.display().to_string())])?;
+        self.rc
+            .call("config/unset", json!({ "name": id, "keys": ["pass"] }))?;
+        let _ = self.rc.call("fscache/clear", json!({}));
+        crate::sftp::check_connection(&self.rc, id).map_err(|e| {
+            if crate::sftp::refused(&format!("{e:#}")) {
+                anyhow!(t(
+                    "the server did not accept the key of this computer. Make sure that the \
+                     server allows SSH keys."
+                ))
+            } else {
+                e
+            }
+        })
+    }
+
+    /// Signs in to S3 storage with an access key (`SignIn::Keys`). The keys
+    /// go to rclone through its API, never on a command line. A new account
+    /// gets the server, the region, and the bucket; an account that signs in
+    /// again gets only new keys. `sign_in_complete` then checks the bucket.
+    fn sign_in_with_keys(
+        &mut self,
+        provider: String,
+        account: Option<String>,
+        [endpoint, region, bucket]: [String; 3],
+        key_id: String,
+        secret: String,
+    ) {
+        let Some(p) =
+            crate::providers::provider(&provider).filter(|p| p.available || account.is_some())
+        else {
+            self.error(
+                None,
+                tf(
+                    "DriveCraft does not support \"{provider}\".",
+                    &[("provider", &provider)],
+                ),
+            );
+            return;
+        };
+        if !matches!(p.sign_in, SignIn::Keys) {
+            self.error(
+                None,
+                tf(
+                    "{provider} does not use an access key.",
+                    &[("provider", p.label)],
+                ),
+            );
+            return;
+        }
+        if account
+            .as_deref()
+            .is_some_and(|id| self.settings.account(id).is_none())
+        {
+            return;
+        }
+        let key_id = key_id.trim();
+        if !crate::s3::key_id(key_id) || secret.trim().is_empty() {
+            self.error(
+                account.as_deref(),
+                t("Type the access key ID and the secret access key.").into(),
+            );
+            return;
+        }
+        let mut parameters = serde_json::Map::new();
+        let mut remote_path = String::new();
+        if account.is_none() {
+            let place = crate::s3::endpoint(&endpoint).zip(crate::s3::region(&region));
+            let Some(((endpoint, region), bucket)) = place.zip(crate::s3::bucket_path(&bucket))
+            else {
+                self.error(
+                    None,
+                    t(
+                        "Cannot connect the account. Check the server address, the region, \
+                       and the bucket.",
+                    )
+                    .into(),
+                );
+                return;
+            };
+            let region = if region.is_empty() {
+                crate::s3::region_of(&endpoint).unwrap_or_default()
+            } else {
+                region
+            };
+            for (k, v) in p.options {
+                parameters.insert(k.to_string(), json!(v));
+            }
+            parameters.insert("provider".into(), json!(crate::s3::vendor(&endpoint)));
+            parameters.insert("endpoint".into(), json!(endpoint));
+            if !region.is_empty() {
+                parameters.insert("region".into(), json!(region));
+            }
+            remote_path = bucket;
+        }
+        if self.sign_in_runs() {
+            return;
+        }
+        let again = account.is_some();
+        let id = match account {
+            Some(id) => id,
+            None => self.unused_remote(&provider),
+        };
+        // The keys before a sign-in again: they come back if the new keys
+        // cannot read the bucket (`restore_keys`).
+        let mut old_keys = Vec::new();
+        if again {
+            match self.rc.call("config/get", json!({ "name": id })) {
+                Ok(remote) => {
+                    old_keys = ["access_key_id", "secret_access_key"]
+                        .into_iter()
+                        .filter_map(|k| remote[k].as_str().map(|v| (k, v.to_string())))
+                        .collect();
+                }
+                Err(e) => {
+                    self.error(
+                        Some(&id),
+                        tf(
+                            "Cannot sign in again: {error}",
+                            &[("error", &format!("{e:#}"))],
+                        ),
+                    );
+                    return;
+                }
+            }
+        }
+        parameters.insert("access_key_id".into(), json!(key_id));
+        parameters.insert("secret_access_key".into(), json!(secret.trim()));
+        let run = SignInRun {
+            id: id.clone(),
+            provider: provider.clone(),
+            again,
+            forget: Vec::new(),
+            restart: false,
+            state: None,
+            stop: None,
+            webdav_url: None,
+            kept: Vec::new(),
+            drives: Vec::new(),
+            remote_path,
+            old_keys,
+        };
+        self.emit.send(Event::SignIn(SignInStep::Working {
+            account: run.account(),
+        }));
+        self.signing_in = Some(run);
+        let opt = json!({ "nonInteractive": true });
+        let out = if again {
+            self.rc.call(
+                "config/update",
+                json!({ "name": id, "parameters": parameters, "opt": opt }),
+            )
+        } else {
+            self.rc.call(
+                "config/create",
+                json!({ "name": id, "type": p.backend, "parameters": parameters, "opt": opt }),
+            )
+        };
+        self.config_answer(out);
+    }
+
+    /// Lists the bucket (or the folder in it) of an S3 sign-in, so that a
+    /// wrong key, a wrong region, or a missing bucket stops the sign-in with
+    /// a clear reason. A folder that does not exist yet is accepted: S3 has
+    /// no real folders, and the first upload makes it.
+    fn check_bucket(&mut self, run: &SignInRun) -> Result<(), String> {
+        let remote_path = if run.again {
+            self.settings
+                .account(&run.id)
+                .map(|a| a.remote_path.clone())
+                .unwrap_or_default()
+        } else {
+            run.remote_path.clone()
+        };
+        // One try only, with short time limits: a wrong server address must
+        // not keep the engine waiting for minutes.
+        let result = self.rc.call(
+            "operations/list",
+            json!({
+                "fs": crate::settings::remote_fs(&run.id, &remote_path),
+                "remote": "",
+                "opt": { "dirsOnly": true },
+                "_config": { "LowLevelRetries": 1, "ConnectTimeout": "15s", "Timeout": "30s" },
+            }),
+        );
+        // The cached remote keeps these limits: the syncs need the normal ones.
+        let _ = self.rc.call("fscache/clear", json!({}));
+        result.map(|_| ()).map_err(|e| {
+            let e = format!("{e:#}");
+            match crate::s3::explain(&e) {
+                Some(reason) => t(reason).to_string(),
+                None => e,
+            }
+        })
+    }
+
+    /// Writes back the keys of an S3 account that signed in again with keys
+    /// that do not work (`SignInRun::old_keys`).
+    fn restore_keys(&mut self, run: &SignInRun) {
+        if run.old_keys.is_empty() {
+            return;
+        }
+        if let Err(e) = self.set_options(&run.id, &run.old_keys) {
+            self.error(
+                Some(&run.id),
+                tf(
+                    "Cannot restore the old keys: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
+        }
     }
 
     /// Sends the answer of the user to the question of rclone.
@@ -1226,6 +1722,7 @@ impl Engine {
         } else {
             // No remote without an account: the next sign-in starts clean.
             let _ = self.rc.call("config/delete", json!({ "name": run.id }));
+            let _ = fs::remove_file(crate::sftp::key_file(&Settings::dir(), &run.id));
             self.error(
                 None,
                 tf("Cannot connect the account: {error}", &[("error", &e)]),
@@ -1238,6 +1735,15 @@ impl Engine {
         let Some(run) = self.signing_in.take() else {
             return;
         };
+        // S3: the keys must read the bucket. DriveCraft never makes one.
+        if crate::providers::provider(&run.provider)
+            .is_some_and(|p| matches!(p.sign_in, SignIn::Keys))
+            && let Err(e) = self.check_bucket(&run)
+        {
+            self.restore_keys(&run);
+            self.signing_in = Some(run);
+            return self.sign_in_failed(e);
+        }
         // A new kDrive or OneDrive account needs its drive first. A sign-in
         // again keeps the drive of the account (`SignInRun::kept`).
         if !run.again && matches!(run.provider.as_str(), "kdrive" | "onedrive") {
@@ -1399,7 +1905,11 @@ impl Engine {
 
     fn sign_in_finish(&mut self, run: SignInRun) {
         if !run.again {
-            if let Err(e) = self.add_account(run.id.clone(), run.provider.clone()) {
+            if let Err(e) = self.add_account(
+                run.id.clone(),
+                run.provider.clone(),
+                run.remote_path.clone(),
+            ) {
                 let _ = self.rc.call("config/delete", json!({ "name": run.id }));
                 self.error(
                     None,
@@ -1526,13 +2036,29 @@ impl Engine {
             else {
                 continue;
             };
-            let SignIn::Password {
-                password_key, code, ..
-            } = p.sign_in
-            else {
+            // The S3 keys of a new account that never connected.
+            if matches!(p.sign_in, SignIn::Keys) {
+                if self.settings.account(name).is_none()
+                    && let Err(e) = self.rc.call("config/delete", json!({ "name": name }))
+                {
+                    self.error(
+                        None,
+                        tf(
+                            "Cannot remove the rclone remote: {error}",
+                            &[("error", &format!("{e:#}"))],
+                        ),
+                    );
+                }
                 continue;
+            }
+            let candidates = match p.sign_in {
+                SignIn::Password {
+                    password_key, code, ..
+                } => vec![Some(password_key), code.map(|(key, _)| key)],
+                SignIn::SshKey { .. } => vec![Some("pass"), Some("pin_host_key")],
+                _ => continue,
             };
-            let keys: Vec<&str> = [Some(password_key), code.map(|(key, _)| key)]
+            let keys: Vec<&str> = candidates
                 .into_iter()
                 .flatten()
                 .filter(|k| values.get(*k).is_some())
@@ -1573,19 +2099,30 @@ impl Engine {
         a.needs_sign_in = true;
         let (name, provider) = (a.name.clone(), a.provider.clone());
         self.save();
-        self.error(
-            Some(id),
-            tf(
+        let sign_in = crate::providers::provider(&provider).map(|p| &p.sign_in);
+        let text = match sign_in {
+            Some(SignIn::Keys) => tf(
+                "The access key of \"{name}\" does not work. Sign in again with a new key to \
+                 continue the sync.",
+                &[("name", &name)],
+            ),
+            Some(SignIn::SshKey { .. }) => tf(
+                "The server of \"{name}\" does not accept the key of this computer. Sign in \
+                 again to continue the sync.",
+                &[("name", &name)],
+            ),
+            _ => tf(
                 "{provider} ended the sign-in of \"{name}\". Sign in again to continue the sync.",
                 &[("provider", provider_label(&provider)), ("name", &name)],
             ),
-        );
+        };
+        self.error(Some(id), text);
     }
 
     /// Adds an account for the rclone remote `id`. Like the official
     /// client, a new account starts with all top-level folders on, but it
     /// does not sync before the user confirms the selection.
-    fn add_account(&mut self, id: String, provider: String) -> Result<()> {
+    fn add_account(&mut self, id: String, provider: String, remote_path: String) -> Result<()> {
         if self.settings.account(&id).is_some() {
             return Ok(());
         }
@@ -1604,6 +2141,7 @@ impl Engine {
             id: id.clone(),
             name: name.clone(),
             provider,
+            remote_path,
             local_dir,
             needs_resync: true,
             awaiting_selection: true,
@@ -1716,6 +2254,7 @@ impl Engine {
                 )
             })?;
         }
+        self.remove_device_key(&account);
         self.settings.accounts.retain(|a| a.id != id);
         self.runtimes.remove(id);
         let filters = Settings::filters_file(id);
@@ -1726,7 +2265,7 @@ impl Engine {
         }
         remove_listings(
             &Settings::bisync_dir(),
-            &session_name(&account.local_dir, id),
+            &session_name(&account.local_dir, &account.remote_fs()),
         );
         if let Err(e) = self.rc.call("config/delete", json!({ "name": id })) {
             self.error(
@@ -1753,6 +2292,74 @@ impl Engine {
         };
         self.log(None, text);
         Ok(())
+    }
+
+    /// After a failed sync of an SFTP account: bisync reports only "bisync
+    /// aborted" when the server refuses the key on a new connection (the
+    /// rclone log has the reason). A folder list connects again and gives
+    /// the reason to `check_sign_in`.
+    fn check_sftp_sign_in(&mut self, id: &str, message: &str) {
+        let sftp = self
+            .settings
+            .account(id)
+            .and_then(|a| crate::providers::provider(&a.provider))
+            .is_some_and(|p| p.backend == "sftp");
+        if !sftp || expired(message) {
+            return;
+        }
+        let _ = self.rc.call("fscache/clear", json!({}));
+        if let Err(e) = self.list_dir(id, "") {
+            let e = format!("{e:#}");
+            if crate::sftp::host_key_changed(&e) {
+                self.error(
+                    Some(id),
+                    tf(
+                        "The sync stopped: {reason}",
+                        &[("reason", &crate::sftp::sign_in_error(&e))],
+                    ),
+                );
+            }
+            self.check_sign_in(id, &e);
+        }
+    }
+
+    /// Removes the key of this computer from an SFTP server (only its own
+    /// lines in `.ssh/authorized_keys`), and the private key file.
+    fn remove_device_key(&mut self, account: &Account) {
+        let key_file = crate::sftp::key_file(&Settings::dir(), &account.id);
+        if !key_file.exists() {
+            return;
+        }
+        // Without a valid sign-in, the server refuses the key anyway.
+        if !account.needs_sign_in
+            && let Some(public) = crate::sftp::existing_public_key(&key_file)
+        {
+            let result = crate::sftp::TempDir::new(&Settings::dir(), &account.id).and_then(|tmp| {
+                crate::sftp::uninstall_key(&self.rc, &account.id, &public, tmp.path())
+            });
+            match result {
+                Ok(true) => self.log(
+                    None,
+                    tf(
+                        "DriveCraft removed the key of this computer from the server of \"{name}\".",
+                        &[("name", &account.name)],
+                    ),
+                ),
+                Ok(false) => {}
+                Err(e) => self.error(
+                    None,
+                    tf(
+                        "Cannot remove the key of this computer from .ssh/authorized_keys on the \
+                         server of \"{name}\": {error}",
+                        &[
+                            ("name", &account.name),
+                            ("error", &crate::sftp::sign_in_error(&format!("{e:#}"))),
+                        ],
+                    ),
+                ),
+            }
+        }
+        let _ = fs::remove_file(&key_file);
     }
 
     fn update_prefs(&mut self, p: Prefs) {
@@ -1801,7 +2408,7 @@ impl Engine {
             // The file lists of the old folder are of no use now.
             remove_listings(
                 &Settings::bisync_dir(),
-                &session_name(&account.local_dir, id),
+                &session_name(&account.local_dir, &account.remote_fs()),
             );
             self.check_local_folders(id);
             self.log(
@@ -2009,6 +2616,10 @@ impl Engine {
             used: None,
             total: None,
         });
+        // S3 has no storage limit: no error, and no log line after each sync.
+        if e.contains("doesn't support about") {
+            return;
+        }
         self.check_sign_in(id, &e);
         self.log(
             Some(id),
@@ -2026,11 +2637,18 @@ impl Engine {
             "operations/list",
             json!({ "fs": account.remote_fs(), "remote": path, "opt": { "dirsOnly": true } }),
         )?;
+        // The SSH keys of an SFTP server never sync (`sftp::private_folders`).
+        let private = match path {
+            "" => crate::providers::provider(&account.provider)
+                .map_or(&[][..], |p| crate::sftp::private_folders(p.backend)),
+            _ => &[],
+        };
         let mut names: Vec<String> = v["list"]
             .as_array()
             .map(|a| {
                 a.iter()
                     .filter_map(|e| e["Name"].as_str().map(String::from))
+                    .filter(|name| !private.contains(&name.as_str()))
                     .collect()
             })
             .unwrap_or_default();
@@ -2234,6 +2852,11 @@ impl Engine {
             params["conflictLoser"] = json!("num");
             params["_config"] = json!({ "SuffixKeepExtension": true });
         }
+        if a.provider == "sftp" && self.on_storage_box(&a.id) {
+            // A Storage Box accepts 10 connections. rclone opens one for each
+            // checker and each transfer (8 + 4). Hetzner advises fewer.
+            params["_config"]["Checkers"] = json!(4);
+        }
         let v = self.rc.call("sync/bisync", params)?;
         let job = v["jobid"]
             .as_i64()
@@ -2337,6 +2960,11 @@ impl Engine {
                 self.start_sync(&id);
                 return;
             }
+            // The job error is only "bisync aborted". The cause is in the
+            // output of bisync, for example a revoked S3 key.
+            if let Some(cause) = critical_error(&status) {
+                self.check_sign_in(&id, cause);
+            }
             let hint =
                 (transfer_limit || transfer_limit_hint(err).is_some()).then_some(TRANSFER_LIMIT);
             let message = match hint {
@@ -2437,7 +3065,11 @@ impl Engine {
         ) else {
             return;
         };
-        let remote = format!("{id}:");
+        let remote = self
+            .settings
+            .account(&id)
+            .map(Account::remote_fs)
+            .unwrap_or_default();
         let live = live_transfers(&v, &remote, &mut sync.live_seen);
         let mut messages = Vec::new();
         let mut errors = Vec::new();
@@ -2605,6 +3237,7 @@ impl Engine {
         }
         if !ok {
             self.check_sign_in(id, &message);
+            self.check_sftp_sign_in(id, &message);
         }
         self.emit.send(Event::SyncFinished {
             account: id.to_string(),
@@ -2782,6 +3415,21 @@ pub struct Transfer {
     pub fraction: Option<f32>,
 }
 
+/// The line of the cause in the output of a bisync job that stopped
+/// ("Bisync critical error: …"), if any.
+fn critical_error(status: &Value) -> Option<&str> {
+    status["output"]["output"]
+        .as_str()?
+        .lines()
+        .find(|l| l.contains("Bisync critical error:"))
+}
+
+/// True when rclone's name of a remote (`srcFs` of a transfer, without a
+/// slash at the end) is `remote_fs` (`Account::remote_fs`, maybe with one).
+fn same_fs(name: Option<&str>, remote_fs: &str) -> bool {
+    name.is_some_and(|n| n.trim_end_matches('/') == remote_fs.trim_end_matches('/'))
+}
+
 /// The copies and the failed copies in an rclone `core/transferred` answer.
 #[derive(Debug, Default, PartialEq)]
 struct LiveTransfers {
@@ -2818,7 +3466,7 @@ fn live_transfers(v: &Value, remote_fs: &str, seen: &mut HashSet<String>) -> Liv
         if t["dstFs"].as_str().is_none_or(str::is_empty) {
             continue;
         }
-        let kind = if t["srcFs"].as_str() == Some(remote_fs) {
+        let kind = if same_fs(t["srcFs"].as_str(), remote_fs) {
             ChangeKind::Downloaded
         } else {
             ChangeKind::Uploaded
@@ -2864,7 +3512,7 @@ fn move_listings_from_rclone_cache(settings: &Settings) -> Result<usize> {
     let sessions: Vec<String> = settings
         .accounts
         .iter()
-        .map(|a| session_name(&a.local_dir, &a.id))
+        .map(|a| session_name(&a.local_dir, &a.remote_fs()))
         .collect();
     Ok(move_old_listings(
         &cache.join("rclone").join("bisync"),
@@ -3109,7 +3757,7 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
         .flatten()
         .filter_map(|t| {
             Some(Transfer {
-                kind: if t["srcFs"].as_str() == Some(remote_fs) {
+                kind: if same_fs(t["srcFs"].as_str(), remote_fs) {
                     ChangeKind::Downloaded
                 } else {
                     ChangeKind::Uploaded
@@ -3392,5 +4040,36 @@ mod tests {
             live_transfers(&v, "onedrive:", &mut seen),
             LiveTransfers::default()
         );
+    }
+
+    #[test]
+    fn a_bucket_remote_matches_without_its_slash() {
+        // rclone v1.76.0 names "s3:bucket/folder/" as "s3:bucket/folder".
+        assert!(same_fs(
+            Some("s3:dc-bucket/DriveCraft"),
+            "s3:dc-bucket/DriveCraft/"
+        ));
+        assert!(same_fs(Some("onedrive:"), "onedrive:"));
+        assert!(!same_fs(
+            Some("/Users/demo/DriveCraft/S3"),
+            "s3:dc-bucket/DriveCraft/"
+        ));
+        assert!(!same_fs(None, "onedrive:"));
+    }
+
+    #[test]
+    fn the_cause_of_an_aborted_bisync_is_in_its_output() {
+        // The job status of rclone v1.76.0 after the key was disabled.
+        let status = json!({
+            "error": "bisync aborted",
+            "output": { "output": "2026/12/02 10:48:43 INFO  : Bisyncing\n\
+                2026/12/02 10:48:43 ERROR : Bisync critical error: operation error S3: \
+                ListObjects, https response error StatusCode: 403, api error \
+                InvalidAccessKeyId: Your account is disabled\n\
+                2026/12/02 10:48:43 ERROR : Bisync aborted. Must run --resync to recover.\n" }
+        });
+        let cause = critical_error(&status).unwrap();
+        assert!(expired(cause), "{cause}");
+        assert_eq!(critical_error(&json!({ "error": "bisync aborted" })), None);
     }
 }

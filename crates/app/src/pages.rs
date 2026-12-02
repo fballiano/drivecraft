@@ -20,8 +20,8 @@ use eframe::egui::{
 use crate::theme::{RADIUS, RADIUS_LG, Tokens, icon_font, medium, regular, semibold};
 use crate::widgets::{self, card, card_title, list_card, page_header, primary, secondary};
 use crate::{
-    AccountTab, App, Appearance, DirNode, Entry, EntryKind, Page, PasswordForm, SignOut, Status,
-    Syncing, Tree, dirs_home, file_manager_name, icons, open_in_file_manager,
+    AccountTab, App, Appearance, DirNode, Entry, EntryKind, KeysForm, Page, PasswordForm, SignOut,
+    Status, Syncing, Tree, dirs_home, file_manager_name, icons, open_in_file_manager,
 };
 
 // ---------------------------------------------------------------- layout
@@ -337,17 +337,33 @@ fn status_card(app: &mut App, ui: &mut Ui, status: &Status) {
                         "Sign in to {name} again",
                         &[("name", &about_name.clone().unwrap_or_default())],
                     ),
-                    tf(
-                        "{provider} ended the sign-in. The sync of this account waits until you \
-                         sign in again.",
-                        &[(
-                            "provider",
-                            about_account
-                                .as_ref()
-                                // Always an account: its provider ended the sign-in.
-                                .map_or("", |a| provider_label(&a.provider)),
-                        )],
-                    ),
+                    match about_account
+                        .as_ref()
+                        .and_then(|a| provider(&a.provider))
+                        .map(|p| &p.sign_in)
+                    {
+                        Some(SignIn::Keys) => t(
+                            "The access key does not work. The sync of this account waits until \
+                             you sign in again with a new key.",
+                        )
+                        .into(),
+                        Some(SignIn::SshKey { .. }) => t(
+                            "The server does not accept the key of this computer. The sync of \
+                             this account waits until you sign in again.",
+                        )
+                        .into(),
+                        _ => tf(
+                            "{provider} ended the sign-in. The sync of this account waits until \
+                             you sign in again.",
+                            &[(
+                                "provider",
+                                about_account
+                                    .as_ref()
+                                    // Always an account: its provider ended the sign-in.
+                                    .map_or("", |a| provider_label(&a.provider)),
+                            )],
+                        ),
+                    },
                 ),
                 Status::UpToDate => (
                     icons::CLOUD_CHECK,
@@ -1328,7 +1344,9 @@ fn account_settings(app: &mut App, ui: &mut Ui, account: &Account) {
                     &[("provider", provider_label(&account.provider))],
                 ),
                 |ui, _| {
-                    let idle = app.sign_in.is_idle() && app.password_form.is_none();
+                    let idle = app.sign_in.is_idle()
+                        && app.password_form.is_none()
+                        && app.keys_form.is_none();
                     if secondary(ui, idle, t("Sign in again")).clicked() {
                         start_sign_in_again(app, account);
                     }
@@ -1763,12 +1781,20 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
                 app.add_error = None;
                 app.add_field = None;
                 app.password_form = None;
-                if matches!(p.sign_in, SignIn::Password { .. }) {
+                app.keys_form = None;
+                if matches!(p.sign_in, SignIn::Keys) {
+                    app.keys_form = Some(KeysForm::new(p.id, None));
+                } else if matches!(p.sign_in, SignIn::Password { .. } | SignIn::SshKey { .. }) {
                     app.password_form = Some(PasswordForm {
                         provider: p.id.to_string(),
                         account: None,
                         user: String::new(),
                         password: String::new(),
+                        server: String::new(),
+                        folder: match p.sign_in {
+                            SignIn::SshKey { .. } => drivecraft_core::sftp::DEFAULT_FOLDER.into(),
+                            _ => String::new(),
+                        },
                         code: String::new(),
                     });
                 } else if p.field.is_some() {
@@ -1791,6 +1817,9 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
         .is_some_and(|f| f.account.is_none())
     {
         password_form(app, ui);
+    }
+    if app.keys_form.as_ref().is_some_and(|f| f.account.is_none()) {
+        keys_form(app, ui);
     }
     add_error(app, ui);
 }
@@ -1828,13 +1857,19 @@ fn start_sign_in_again(app: &mut App, account: &Account) {
     app.page = Page::Account(account.id.clone());
     app.add_field = None;
     app.password_form = None;
+    app.keys_form = None;
     match provider(&account.provider).map(|p| &p.sign_in) {
-        Some(SignIn::Password { .. }) => {
+        Some(SignIn::Keys) => {
+            app.keys_form = Some(KeysForm::new(&account.provider, Some(account.id.clone())));
+        }
+        Some(SignIn::Password { .. } | SignIn::SshKey { .. }) => {
             app.password_form = Some(PasswordForm {
                 provider: account.provider.clone(),
                 account: Some(account.id.clone()),
                 user: String::new(),
                 password: String::new(),
+                server: String::new(),
+                folder: String::new(),
                 code: String::new(),
             });
         }
@@ -1850,6 +1885,11 @@ fn sign_in_again_card(app: &mut App, ui: &mut Ui, account: &Account) {
         .password_form
         .as_ref()
         .is_some_and(|f| f.account.as_deref() == Some(id));
+    let keys = app
+        .keys_form
+        .as_ref()
+        .is_some_and(|f| f.account.as_deref() == Some(id));
+    let form = form || keys;
     if !account.needs_sign_in && !running && !form {
         return;
     }
@@ -1880,6 +1920,9 @@ fn sign_in_again_card(app: &mut App, ui: &mut Ui, account: &Account) {
         if running {
             ui.add_space(12.0);
             sign_in_step(app, ui);
+        } else if keys {
+            ui.add_space(8.0);
+            keys_form(app, ui);
         } else if form {
             ui.add_space(8.0);
             password_form(app, ui);
@@ -1988,20 +2031,27 @@ fn form_note(ui: &mut Ui, icon: &str, title: &str, text: &str) {
     });
 }
 
-/// The user name and the password of a provider with `SignIn::Password`.
+/// The user name and the password of a provider with `SignIn::Password`,
+/// or of an SFTP server (`SignIn::SshKey`), with its server address.
 fn password_form(app: &mut App, ui: &mut Ui) {
     let Some(form) = app.password_form.as_ref() else {
         return;
     };
-    let Some(SignIn::Password {
-        user_label,
-        hint,
-        code: code_option,
-        ..
-    }) = provider(&form.provider).map(|p| &p.sign_in)
-    else {
+    let Some(p) = provider(&form.provider) else {
         return;
     };
+    let (user_label, hint, code_option, ssh) = match &p.sign_in {
+        SignIn::Password {
+            user_label,
+            hint,
+            code,
+            ..
+        } => (*user_label, *hint, *code, false),
+        SignIn::SshKey { user_label, hint } => (*user_label, *hint, None, true),
+        _ => return,
+    };
+    // The server of an SFTP account.
+    let server_field = p.field.as_ref().filter(|_| ssh);
     let label = provider_label(&form.provider).to_string();
     let computer_wins = provider(&form.provider).is_some_and(|p| p.computer_wins);
     let again = form.account.is_some();
@@ -2037,20 +2087,62 @@ fn password_form(app: &mut App, ui: &mut Ui) {
                 ),
             );
         }
-        form_note(
-            ui,
-            icons::LOCK,
-            t("DriveCraft does not save your password"),
-            t(
-                "rclone uses your password on this computer for the sign-in only. Then DriveCraft \
-               deletes it. DriveCraft has no server, so nothing goes to DriveCraft.",
-            ),
-        );
+        if ssh {
+            form_note(
+                ui,
+                icons::KEY_ROUND,
+                t("DriveCraft signs in with a key"),
+                t(
+                    "DriveCraft makes a key for this computer and uses your password one time \
+                   to add the key to the server. Then DriveCraft deletes the password. To stop \
+                   the access of this computer, remove its key from the server.",
+                ),
+            );
+        } else {
+            form_note(
+                ui,
+                icons::LOCK,
+                t("DriveCraft does not save your password"),
+                t(
+                    "rclone uses your password on this computer for the sign-in only. Then DriveCraft \
+                   deletes it. DriveCraft has no server, so nothing goes to DriveCraft.",
+                ),
+            );
+        }
         ui.add_space(2.0);
         let mut enter = false;
+        if !again && let Some(field) = server_field {
+            let server = labelled_field(ui, t(field.label), &mut form.server, false);
+            enter |= server.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            ui.add(
+                egui::Label::new(
+                    RichText::new(t(field.hint))
+                        .font(regular(12.5))
+                        .color(tk.text_dim),
+                )
+                .wrap(),
+            );
+        }
         if !again {
             let user = labelled_field(ui, t(user_label), &mut form.user, false);
             enter |= user.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        }
+        // Only one folder syncs, never the whole home folder.
+        if !again && ssh {
+            let folder = labelled_field(ui, t("Folder on the server"), &mut form.folder, false);
+            enter |= folder.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            ui.add(
+                egui::Label::new(
+                    RichText::new(t(
+                        "DriveCraft syncs only this folder. If the folder does not exist, \
+                         DriveCraft makes it. Type a folder in your home folder, for example \
+                         Documents, or a full path that starts with /.",
+                    ))
+                    .font(regular(12.5))
+                    .color(tk.text_dim),
+                )
+                .wrap(),
+            );
         }
         let password = labelled_field(ui, t("Password"), &mut form.password, true);
         enter |= password.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -2058,7 +2150,10 @@ fn password_form(app: &mut App, ui: &mut Ui) {
             let code = labelled_field(ui, t(code_label), &mut form.code, false);
             enter |= code.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         }
-        let ready = (again || !form.user.trim().is_empty()) && !form.password.is_empty();
+        let server_ok = server_field.is_none_or(|f| f.accept(&form.server).is_some())
+            && (!ssh || drivecraft_core::sftp::folder(&form.folder).is_some());
+        let ready =
+            (again || (!form.user.trim().is_empty() && server_ok)) && !form.password.is_empty();
         ui.add_space(2.0);
         ui.horizontal(|ui| {
             send = primary(ui, ready, t("Sign in")).clicked() || (enter && ready);
@@ -2069,15 +2164,163 @@ fn password_form(app: &mut App, ui: &mut Ui) {
         if form.account.is_none() {
             start_adding(app);
         }
-        app.engine.send(Command::SignInWithPassword {
-            provider: form.provider,
-            account: form.account,
-            user: form.user,
-            password: form.password,
-            code: form.code,
+        app.engine.send(if ssh {
+            Command::SignInWithKey {
+                provider: form.provider,
+                account: form.account,
+                server: form.server,
+                user: form.user,
+                password: form.password,
+                folder: form.folder,
+            }
+        } else {
+            Command::SignInWithPassword {
+                provider: form.provider,
+                account: form.account,
+                user: form.user,
+                password: form.password,
+                code: form.code,
+            }
         });
     } else if cancel {
         app.password_form = None;
+    }
+}
+
+/// A text field of the access key form, with an example in it, and a note
+/// under it when the value is not valid. Returns true when the user
+/// pressed Enter in it.
+fn keys_field(
+    ui: &mut Ui,
+    label: &str,
+    text: &mut String,
+    example: &str,
+    password: bool,
+    valid: bool,
+) -> bool {
+    let tk = Tokens::of(ui);
+    let id = ui
+        .label(RichText::new(label).font(medium(13.0)).color(tk.text))
+        .id;
+    let width = ui.available_width().min(320.0);
+    let field = ui
+        .add_sized(
+            vec2(width, 32.0),
+            egui::TextEdit::singleline(text)
+                .password(password)
+                .hint_text(example)
+                .align(Align2::LEFT_CENTER),
+        )
+        .labelled_by(id);
+    if !valid && !text.trim().is_empty() {
+        ui.label(
+            RichText::new(t("This value is not valid."))
+                .font(regular(12.5))
+                .color(tk.danger),
+        );
+    }
+    field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))
+}
+
+/// The server, the bucket, and the access key of S3 storage
+/// (`SignIn::Keys`). An account that signs in again changes only the keys:
+/// a different server or bucket would make bisync delete the local copies.
+fn keys_form(app: &mut App, ui: &mut Ui) {
+    let Some(form) = app.keys_form.as_ref() else {
+        return;
+    };
+    let label = provider_label(&form.provider).to_string();
+    let again = form.account.is_some();
+    let tk = Tokens::of(ui);
+    let mut send = false;
+    let mut cancel = false;
+    form_frame(ui, |ui| {
+        let Some(form) = app.keys_form.as_mut() else {
+            return;
+        };
+        ui.label(
+            RichText::new(tf("Sign in to {provider}", &[("provider", &label)]))
+                .font(semibold(15.0))
+                .color(tk.text),
+        );
+        let hint = if again {
+            t("Type a new access key. The server and the bucket stay the same.")
+        } else {
+            t(
+                "Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare \
+               R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft \
+               does not make buckets.",
+            )
+        };
+        ui.add(egui::Label::new(RichText::new(hint).font(regular(13.0)).color(tk.text_dim)).wrap());
+        form_note(
+            ui,
+            icons::LOCK,
+            t("DriveCraft keeps the keys on this computer"),
+            t(
+                "S3 has no sign-in session, so rclone needs the keys for each sync. They stay in \
+               the rclone file of DriveCraft, and only your user account can read it. DriveCraft \
+               has no server, so nothing goes to DriveCraft.",
+            ),
+        );
+        ui.add_space(2.0);
+        let mut enter = false;
+        let mut place_ok = true;
+        if !again {
+            let endpoint = drivecraft_core::s3::endpoint(&form.endpoint).is_some();
+            let region = drivecraft_core::s3::region(&form.region).is_some();
+            let bucket = drivecraft_core::s3::bucket_path(&form.bucket).is_some();
+            place_ok = endpoint && region && bucket;
+            enter |= keys_field(
+                ui,
+                t("Server address"),
+                &mut form.endpoint,
+                "s3.eu-central-1.amazonaws.com",
+                false,
+                endpoint,
+            );
+            enter |= keys_field(
+                ui,
+                t("Region (only if your provider needs it)"),
+                &mut form.region,
+                "eu-central-1",
+                false,
+                region,
+            );
+            enter |= keys_field(
+                ui,
+                t("Bucket, and a folder in it if you want"),
+                &mut form.bucket,
+                t("bucket/folder"),
+                false,
+                bucket,
+            );
+        }
+        let key_ok = drivecraft_core::s3::key_id(&form.key_id);
+        enter |= keys_field(ui, t("Access key ID"), &mut form.key_id, "", false, key_ok);
+        enter |= keys_field(ui, t("Secret access key"), &mut form.secret, "", true, true);
+        let ready = place_ok && key_ok && !form.secret.trim().is_empty();
+        ui.add_space(2.0);
+        ui.horizontal(|ui| {
+            send = primary(ui, ready, t("Sign in")).clicked() || (enter && ready);
+            cancel = secondary(ui, true, t("Cancel")).clicked();
+        });
+    });
+    if send && let Some(form) = app.keys_form.take() {
+        if form.account.is_none() {
+            start_adding(app);
+        }
+        app.engine.send(Command::SignInWithKeys {
+            provider: form.provider,
+            account: form.account,
+            endpoint: form.endpoint,
+            region: form.region,
+            bucket: form.bucket,
+            key_id: form.key_id,
+            secret: form.secret,
+        });
+    } else if cancel {
+        app.keys_form = None;
     }
 }
 

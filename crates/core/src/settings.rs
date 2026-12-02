@@ -55,6 +55,11 @@ pub struct Account {
     pub name: String,
     /// The rclone backend, for example "onedrive".
     pub provider: String,
+    /// The folder of the remote that syncs: for S3, the bucket and an
+    /// optional folder in it ("bucket/folder"). Empty for the root of the
+    /// remote. It never changes, also not at a sign-in again: a different
+    /// path makes bisync see different files and delete the local copies.
+    pub remote_path: String,
     /// The local folder. It holds real copies of the synced folders and of
     /// the files in the root of the account.
     pub local_dir: PathBuf,
@@ -94,6 +99,7 @@ impl Default for Account {
             id: String::new(),
             name: String::new(),
             provider: "onedrive".into(),
+            remote_path: String::new(),
             local_dir: accounts_root(&home).join("OneDrive"),
             pinned: BTreeSet::new(),
             pending_pin: BTreeSet::new(),
@@ -264,6 +270,14 @@ impl KeepState {
     }
 }
 
+/// The rclone remote of an account (`Account::remote_fs`).
+pub fn remote_fs(id: &str, remote_path: &str) -> String {
+    match remote_path {
+        "" => format!("{id}:"),
+        path => format!("{id}:{path}/"),
+    }
+}
+
 /// Creates `dir` (the settings folder) that only the current user can open.
 /// It also corrects an existing folder from an older version. The folder
 /// holds the rclone file, the log, and the lists of the synced files.
@@ -416,8 +430,13 @@ impl Settings {
 
 impl Account {
     /// The rclone path of the account root, for example "onedrive:".
+    /// The remote for rclone, for example "onedrive:" or
+    /// "s3:bucket/folder/" (`remote_path`). A path ends with a slash: then
+    /// rclone does not first check if the path is a file. With S3, that
+    /// check turns the error of a revoked key into "is a file not a
+    /// directory", and DriveCraft cannot ask for a new sign-in.
     pub fn remote_fs(&self) -> String {
-        format!("{}:", self.id)
+        remote_fs(&self.id, &self.remote_path)
     }
 
     pub fn keep_state(&self, path: &str) -> KeepState {
@@ -534,6 +553,10 @@ impl Account {
         for junk in crate::snapshot::JUNK {
             out.push_str(&format!("- {junk}\n"));
         }
+        let backend = crate::providers::provider(&self.provider).map_or("", |p| p.backend);
+        for folder in crate::sftp::private_folders(backend) {
+            out.push_str(&format!("- /{folder}/**\n"));
+        }
         let blocked = self
             .blocked_files
             .iter()
@@ -638,6 +661,20 @@ mod tests {
             pinned: pinned.iter().map(|s| s.to_string()).collect(),
             ..Account::default()
         }
+    }
+
+    #[test]
+    fn the_remote_has_the_path_of_the_account() {
+        assert_eq!(settings(&[]).remote_fs(), "onedrive:");
+        let s3 = Account {
+            id: "s3".into(),
+            remote_path: "bucket/Mein Ordner".into(),
+            ..Account::default()
+        };
+        assert_eq!(s3.remote_fs(), "s3:bucket/Mein Ordner/");
+        // Settings without the value (all accounts before S3) keep the root.
+        let old: Account = toml::from_str("id = \"onedrive\"").unwrap();
+        assert_eq!(old.remote_fs(), "onedrive:");
     }
 
     #[test]

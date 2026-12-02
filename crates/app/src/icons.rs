@@ -22,6 +22,7 @@ pub const HOUSE: &str = "\u{e0f5}";
 pub const INFO: &str = "\u{e0f9}";
 pub const LANGUAGES: &str = "\u{e0fe}";
 pub const LAPTOP: &str = "\u{e1cd}";
+pub const KEY_ROUND: &str = "\u{e4a3}";
 pub const LOCK: &str = "\u{e10b}";
 pub const LIST_RESTART: &str = "\u{e452}";
 pub const COPY: &str = "\u{e09e}";

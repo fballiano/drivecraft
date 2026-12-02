@@ -415,6 +415,28 @@ pub fn write_private(path: &Path, data: &[u8]) -> Result<()> {
     Ok(())
 }
 
+/// Lets only the current user read and write an existing file. rclone makes
+/// a new configuration file with mode 0600, but keeps the mode of an
+/// existing file. The file holds the tokens, and the keys of S3 accounts in
+/// plain text.
+pub fn make_private(path: &Path) -> Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = match fs::metadata(path) {
+            Ok(m) => m.permissions().mode(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(e.into()),
+        };
+        if mode & 0o077 != 0 {
+            fs::set_permissions(path, fs::Permissions::from_mode(mode & 0o700))?;
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = path;
+    Ok(())
+}
+
 /// 256 random bits from the OS random source, as 64 hex digits.
 fn random_token() -> String {
     let mut bytes = [0u8; 32];
@@ -425,6 +447,20 @@ fn random_token() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn make_private_removes_the_access_of_others() {
+        use std::os::unix::fs::PermissionsExt;
+        let file = std::env::temp_dir().join("drivecraft-make-private.conf");
+        fs::write(&file, "[s3]\n").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).unwrap();
+        make_private(&file).unwrap();
+        let mode = fs::metadata(&file).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        fs::remove_file(&file).unwrap();
+        make_private(&file).unwrap();
+    }
 
     #[test]
     fn random_tokens_are_long_and_different() {

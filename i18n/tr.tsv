@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	{folder} klasörünü başka bir hesap eşitliyor. Her hesabın kendi klasörü olmalı ve bir klasör diğerinin içinde olmamalı.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	{folder} klasörünü başka bir bulut uygulaması eşitliyor. İki uygulama aynı klasörü eşitlememeli. Başka bir klasör seçin veya önce diğer uygulamada oturumu kapatın.
 	A parent folder syncs, so this folder syncs too	Bir üst klasör eşitleniyor, bu yüzden bu klasör de eşitleniyor
+	Access key ID	Erişim anahtarı kimliği
 	Account	Hesap
 	Accounts	Hesaplar
 	Accounts on this computer	Bu bilgisayardaki hesaplar
@@ -29,13 +30,33 @@
 	Apple ID	Apple Kimliği
 	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple, iPhone, iPad veya Mac aygıtınızda bir kod gösterir. Kodu buraya yazın. Aygıtınız yoksa kodu kısa mesajla almak için sms yazın.
 	Apply	Uygula
+	Bucket, and a folder in it if you want	Bucket ve isterseniz içindeki bir klasör
 	Cancel	İptal
 	Cannot change the start at login: {error}	Oturum açılınca başlatma ayarı değiştirilemiyor: {error}
+	Cannot connect the account. Check the server address, the region, and the bucket.	Hesap bağlanamıyor. Sunucu adresini, bölgeyi ve bucket'ı kontrol edin.
+	Cannot connect the account. The folder on the server is not valid.	Hesap bağlanamıyor. Sunucudaki klasör geçerli değil.
 	Cannot connect the account. The server address is not valid.	Hesap bağlanamıyor. Sunucu adresi geçerli değil.
 	Cannot connect the account. This value is not valid: {field}.	Hesap bağlanamıyor. Bu değer geçerli değil: {field}.
 	Cannot connect the account: {error}	Hesap bağlanamıyor: {error}
 	Cannot connect the account: {provider} needs a password.	Hesap bağlanamıyor: {provider} bir parola gerektiriyor.
 	Cannot copy "{file}": {reason}	"{file}" kopyalanamıyor: {reason}
+	Cannot limit the access to the rclone file {file}: {error}	{file} rclone dosyasına erişim sınırlanamıyor: {error}
+	Cannot restore the old keys: {error}	Eski anahtarlar geri yüklenemiyor: {error}
+	DriveCraft keeps the keys on this computer	DriveCraft anahtarları bu bilgisayarda saklar
+	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft yalnızca bu klasörü eşitler. Klasör yoksa DriveCraft onu oluşturur. Ana klasörünüzdeki bir klasörü, örneğin Documents, veya / ile başlayan tam bir yolu yazın.
+	Folder on the server	Sunucudaki klasör
+	Region (only if your provider needs it)	Bölge (yalnızca sağlayıcınız gerektiriyorsa)
+	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3'te oturum yoktur, bu yüzden rclone her eşitlemede anahtarlara ihtiyaç duyar. Anahtarlar DriveCraft'ın rclone dosyasında kalır ve bu dosyayı yalnızca kullanıcı hesabınız okuyabilir. DriveCraft'ın sunucusu yoktur, bu yüzden DriveCraft'a hiçbir şey gitmez.
+	Secret access key	Gizli erişim anahtarı
+	The access key does not work. The sync of this account waits until you sign in again with a new key.	Erişim anahtarı çalışmıyor. Bu hesabın eşitlemesi, yeni bir anahtarla yeniden oturum açana kadar bekler.
+	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	"{name}" hesabının erişim anahtarı çalışmıyor. Eşitlemeye devam etmek için yeni bir anahtarla yeniden oturum açın.
+	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Sunucu bu bilgisayarın anahtarını kabul etmiyor. Bu hesabın eşitlemesi, yeniden oturum açana kadar bekler.
+	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	"{name}" hesabının sunucusu bu bilgisayarın anahtarını kabul etmiyor. Eşitlemeye devam etmek için yeniden oturum açın.
+	This value is not valid.	Bu değer geçerli değil.
+	Type a new access key. The server and the bucket stay the same.	Yeni bir erişim anahtarı yazın. Sunucu ve bucket aynı kalır.
+	Type the access key ID and the secret access key.	Erişim anahtarı kimliğini ve gizli erişim anahtarını yazın.
+	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	S3 protokolüyle çalışan bir depolama kullanın, örneğin Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner veya MinIO. Bucket mevcut olmalıdır: DriveCraft bucket oluşturmaz.
+	bucket/folder	bucket/klasör
 	cannot create {folder}	{folder} oluşturulamıyor
 	cannot find the DriveCraft binary	DriveCraft program dosyası bulunamıyor
 	cannot find the DriveCraft binary: {error}	DriveCraft program dosyası bulunamıyor: {error}
@@ -90,6 +111,23 @@
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	Önceki eşitleme bitmeden durduğu için DriveCraft tüm dosyaları yeniden karşılaştırıyor (tam yeniden eşitleme).
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	Son eşitleme başarısız olduğu için DriveCraft "{name}" hesabında oturumu kapatmadı. Hesap ve klasörü kalır.
 	DriveCraft does not save your password	DriveCraft parolanızı kaydetmez
+	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Bu bilgisayarın anahtarı "{name}" sunucusundaki .ssh/authorized_keys dosyasından kaldırılamıyor: {error}
+	DriveCraft added a key for this computer to .ssh/authorized_keys on {server}.	DriveCraft, {server} üzerindeki .ssh/authorized_keys dosyasına bu bilgisayar için bir anahtar ekledi.
+	DriveCraft makes a key for this computer and uses your password one time to add the key to the server. Then DriveCraft deletes the password. To stop the access of this computer, remove its key from the server.	DriveCraft bu bilgisayar için bir anahtar oluşturur ve anahtarı sunucuya eklemek için parolanızı bir kez kullanır. Ardından DriveCraft parolayı siler. Bu bilgisayarın erişimini durdurmak için anahtarını sunucudan kaldırın.
+	DriveCraft removed the key of this computer from the server of "{name}".	DriveCraft bu bilgisayarın anahtarını "{name}" sunucusundan kaldırdı.
+	DriveCraft signs in with a key	DriveCraft bir anahtarla oturum açar
+	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	SFTP sunucunuzun adresi, örneğin sftp.example.com. Bağlantı noktası 22 değilse ekleyin, örneğin sftp.example.com:2222.
+	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	{server} sunucusunun anahtarı {fingerprint}. DriveCraft daha sonra farklı bir anahtarı reddeder.
+	The server must accept a sign-in with a password and with an SSH key.	Sunucu, parola ve SSH anahtarı ile oturum açmayı kabul etmelidir.
+	User name	Kullanıcı adı
+	cannot make an SSH key	SSH anahtarı oluşturulamıyor
+	cannot read .ssh/authorized_keys of the server	sunucunun .ssh/authorized_keys dosyası okunamıyor
+	on the server, .ssh/authorized_keys is a folder	sunucuda .ssh/authorized_keys bir klasör
+	rclone did not keep the key of the server	rclone sunucunun anahtarını saklamadı
+	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	sunucu bu bilgisayarın anahtarını kabul etmedi. Sunucunun SSH anahtarlarına izin verdiğinden emin olun.
+	the server did not accept the user name or the password	sunucu kullanıcı adını veya parolayı kabul etmedi
+	the server has a different .ssh/authorized_keys than DriveCraft wrote	sunucudaki .ssh/authorized_keys, DriveCraft'ın yazdığından farklı
+	the server has a different key than at the first sign-in. Somebody can be between this computer and the server. Ask the administrator of the server.	sunucunun anahtarı ilk oturum açmadakinden farklı. Bu bilgisayar ile sunucu arasında biri olabilir. Sunucunun yöneticisine sorun.
 	DriveCraft does not support "{provider}".	DriveCraft "{provider}" sağlayıcısını desteklemiyor.
 	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	DriveCraft artık kendi rclone yapılandırma dosyasına sahip. Şu hesapları bu dosyaya kopyaladı: {accounts}.
 	DriveCraft signs in…	DriveCraft oturum açıyor…
@@ -134,6 +172,7 @@
 	no connection to iCloud	iCloud ile bağlantı yok
 	no connection to kDrive	kDrive ile bağlantı yok
 	no connection to the Nextcloud server	Nextcloud sunucusu ile bağlantı yok
+	no connection to the server. Check the server address	sunucuyla bağlantı yok. Sunucu adresini kontrol edin
 	no connection to {server}	{server} ile bağlantı yok
 	no sync runs	çalışan eşitleme yok
 	Not now	Şimdi değil
@@ -204,9 +243,11 @@
 	System ({language})	Sistem ({language})
 	The account "{name}" is connected.	"{name}" hesabı bağlandı.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	"{name}" hesabı DriveCraft'ta kurulu değil. Yeniden oturum açın. Hesabın {folder} klasörü bu bilgisayarda kalır.
+	the access key ID or the secret access key is not correct	erişim anahtarı kimliği veya gizli erişim anahtarı doğru değil
 	the account does not exist any more	hesap artık yok
 	The address of your Nextcloud, for example cloud.example.com.	Nextcloud sunucunuzun adresi, örneğin cloud.example.com.
 	the Background portal failed: {error}	Background portalı başarısız oldu: {error}
+	the bucket does not exist. Make it on the website of your provider. DriveCraft does not make buckets	bucket mevcut değil. Sağlayıcınızın web sitesinde oluşturun. DriveCraft bucket oluşturmaz
 	the bundled rclone is missing. Expected it at {file}	paketteki rclone eksik. Beklenen konum: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Varsayılan dil, sistemin dilidir. DriveCraft'ın daha önce gösterdiği iletiler değişmez.
 	the DriveCraft binary has no folder	DriveCraft program dosyasının klasörü yok
@@ -219,6 +260,7 @@
 	the Nextcloud server sent an unexpected answer	Nextcloud sunucusu beklenmeyen bir yanıt gönderdi
 	the OneDrive token is not valid	OneDrive belirteci geçerli değil
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	sağlayıcı indirmeyi durdurdu, çünkü hesabınızın aktarım sınırı doldu. Ücretsiz bir MEGA hesabı birkaç saat sonra yeniden aktarım hakkı alır. DriveCraft her eşitlemede yeniden dener ve kaldığı yerden devam eder.
+	the region or the server address is not correct for this bucket	bölge veya sunucu adresi bu bucket için doğru değil
 	the sign-in took too long. Try again.	oturum açma çok uzun sürdü. Yeniden deneyin.
 	The sync failed: {error}	Eşitleme başarısız oldu: {error}
 	The sync is complete. Nothing changed.	Eşitleme tamamlandı. Hiçbir şey değişmedi.
@@ -265,6 +307,7 @@
 	Your accounts on this computer.	Bu bilgisayardaki hesaplarınız.
 	Your OneDrive	OneDrive'ınız
 	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	{provider} hesabınızda birden fazla sürücü var. Bu bilgisayarla eşitlenecek sürücüyü seçin. Bir sürücü daha eşitlemek için hesabı yeniden ekleyin.
+	this access key has no permission to read the bucket	bu erişim anahtarının bucket'ı okuma izni yok
 	{action} · in {folder}	{action} · {folder} klasöründe
 	{action} · in the root	{action} · kök klasörde
 	{action} · {account} · in {folder}	{action} · {account} · {folder} klasöründe
@@ -276,6 +319,7 @@
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider}, "{file}" dosyasını engelliyor: dosyayı virüslü olarak işaretliyor. DriveCraft bu dosyayı atlar. Engellenen dosyaları indirmek için Ayarlar'da "Engellenen dosyaları indir" seçeneğini açın.
 	{provider} does not report the storage use.	{provider} depolama kullanımını bildirmiyor.
 	{provider} does not use a password.	{provider} parola kullanmıyor.
+	{provider} does not use an access key.	{provider} erişim anahtarı kullanmıyor.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider}, "{name}" hesabının oturumunu sonlandırdı. Eşitlemeye devam etmek için yeniden oturum açın.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} oturumu sonlandırdı. Yeniden oturum açana kadar DriveCraft bu hesabı eşitlemez.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} oturumu sonlandırdı. Bu hesabın eşitlemesi, yeniden oturum açmanızı bekliyor.

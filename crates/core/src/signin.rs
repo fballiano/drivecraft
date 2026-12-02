@@ -78,8 +78,18 @@ impl SignInStep {
 /// - MEGA: the session ended ("login with previous auth keys failed").
 /// - Nextcloud: the user revoked the app password, or it is not valid
 ///   ("Username or password was incorrect").
+/// - SFTP: the server refuses the key of this computer, for example after
+///   the user removed it from `.ssh/authorized_keys` ("ssh: unable to
+///   authenticate").
+/// - S3: the key was deleted or disabled (`InvalidAccessKeyId`), the secret
+///   key changed (`SignatureDoesNotMatch`), or the key cannot list the
+///   bucket any more (`AccessDenied` on `ListObjects`). An `AccessDenied` on
+///   one file is not a sign-in problem.
 pub fn expired(error: &str) -> bool {
     let e = error.to_lowercase();
+    if e.contains("api error accessdenied") && e.contains("listobjects") {
+        return true;
+    }
     [
         "config reconnect",
         "invalid_grant",
@@ -92,6 +102,9 @@ pub fn expired(error: &str) -> bool {
         "sign in failed:",
         "previous auth keys failed",
         "username or password was incorrect",
+        "ssh: unable to authenticate",
+        "api error invalidaccesskeyid",
+        "api error signaturedoesnotmatch",
     ]
     .iter()
     .any(|p| e.contains(p))
@@ -156,6 +169,15 @@ mod tests {
             "about call failed: No public access to this resource., AppAPIAuth has not passed, \
              This request is not for a federated calendar, Username or password was incorrect, \
              No 'Authorization: Bearer' header found.",
+            "NewFs: couldn't connect SSH: ssh: handshake failed: ssh: unable to authenticate, \
+             attempted methods [none publickey], no supported methods remain",
+            "error in ListJSON: operation error S3: ListObjects, https response error \
+             StatusCode: 403, api error InvalidAccessKeyId: Your account is disabled; please \
+             contact your administrator.",
+            "operation error S3: ListObjects, https response error StatusCode: 403, api error \
+             SignatureDoesNotMatch: The request signature we calculated does not match",
+            "operation error S3: ListObjectsV2, https response error StatusCode: 403, api error \
+             AccessDenied: Access Denied.",
         ] {
             assert!(expired(e), "{e}");
         }
@@ -164,6 +186,10 @@ mod tests {
             "dial tcp: lookup graph.microsoft.com: no such host",
             "429 Too Many Requests",
             "file is blocked: malwareDetected",
+            "ssh: handshake failed: sftp: host key mismatch for localhost:2222",
+            "operation error S3: PutObject, https response error StatusCode: 403, api error \
+             AccessDenied: Access Denied.",
+            "accessDenied: Access denied",
         ] {
             assert!(!expired(e), "{e}");
         }

@@ -5,6 +5,8 @@
 //! setup. Some need one value from the user first (`Provider::field`).
 //! Some sign in with a password and a code in DriveCraft (`SignIn::Password`).
 //! Nextcloud uses its own Login Flow in the browser (`SignIn::LoginFlow`).
+//! SFTP servers sign in with a key of this computer (`SignIn::SshKey`).
+//! S3 storage signs in with an access key (`SignIn::Keys`).
 //! bisync needs modification times that rclone can set, or hashes (see
 //! https://rclone.org/overview/). A provider without them (Mega) has
 //! `computer_wins`: this computer is the master of the account.
@@ -19,6 +21,8 @@ pub struct Provider {
     /// also the first rclone remote name of its accounts.
     pub id: &'static str,
     /// The rclone backend, for example "drive", or "webdav" for Nextcloud.
+    /// Two providers with the same backend need a `vendor` option each, or
+    /// one without it (`provider_of_remote`).
     pub backend: &'static str,
     /// The name of the service, for example "Google Drive".
     pub label: &'static str,
@@ -68,6 +72,23 @@ pub enum SignIn {
     /// app password for this device, and DriveCraft gives it to rclone. The
     /// `Field` of the provider is the server address.
     LoginFlow,
+    /// SFTP with a key of this computer (`sftp.rs`). The user types the
+    /// password one time. It goes to rclone through its local API, never on
+    /// a command line. DriveCraft adds the public key to
+    /// `.ssh/authorized_keys` on the server, then removes the password from
+    /// the rclone file. The private key stays in the settings folder. When
+    /// the server refuses the key, the user signs in again.
+    SshKey {
+        /// The name of the user name, for example "User name".
+        user_label: &'static str,
+        /// What the user must know before the sign-in.
+        hint: &'static str,
+    },
+    /// S3-compatible storage (`s3.rs`): the server address, the region,
+    /// the bucket (with an optional folder), and an access key. S3 has no
+    /// session, so the keys stay in the rclone file. A sign-in again
+    /// changes only the keys: the server and the bucket stay.
+    Keys,
 }
 
 /// One value that the user types before the sign-in, for example the
@@ -92,6 +113,10 @@ impl Field {
 
 fn nextcloud_server(value: &str) -> bool {
     crate::nextcloud::server(value).is_some()
+}
+
+fn sftp_server(value: &str) -> bool {
+    crate::sftp::server(value).is_some()
 }
 
 pub const PROVIDERS: &[Provider] = &[
@@ -245,6 +270,45 @@ pub const PROVIDERS: &[Provider] = &[
         sign_in: SignIn::LoginFlow,
         computer_wins: false,
     },
+    Provider {
+        id: "sftp",
+        // rclone sets modification times (1 second). It reads MD5 and SHA1
+        // with `md5sum` and `sha1sum` on the server, if the server has a
+        // shell: then it checks each upload (one command for each file, not
+        // in the file lists).
+        backend: "sftp",
+        label: "SFTP",
+        options: &[],
+        available: true,
+        field: Some(Field {
+            key: "host",
+            label: later("Server address"),
+            hint: later(
+                "The address of your SFTP server, for example sftp.example.com. \
+                 Add the port if it is not 22, for example sftp.example.com:2222.",
+            ),
+            check: sftp_server,
+        }),
+        sign_in: SignIn::SshKey {
+            user_label: later("User name"),
+            hint: later("The server must accept a sign-in with a password and with an SSH key."),
+        },
+        computer_wins: false,
+    },
+    Provider {
+        id: "s3",
+        // rclone keeps the modification times in the metadata of each file,
+        // and gives MD5 hashes. The sign-in sets rclone's `provider` option
+        // from the server address (`s3::vendor`).
+        backend: "s3",
+        label: "S3",
+        // Never make a bucket: a wrong name must fail, not make a new one.
+        options: &[("no_check_bucket", "true")],
+        available: true,
+        field: None,
+        sign_in: SignIn::Keys,
+        computer_wins: false,
+    },
 ];
 
 /// The providers that the user can add now.
@@ -256,14 +320,16 @@ pub fn provider(id: &str) -> Option<&'static Provider> {
     PROVIDERS.iter().find(|p| p.id == id)
 }
 
-/// The provider of an rclone remote, from its type and its `vendor`.
+/// The provider of an rclone remote, from its type and its `vendor`. A
+/// provider without a `vendor` option takes only remotes without it.
 pub fn provider_of_remote(backend: &str, vendor: Option<&str>) -> Option<&'static Provider> {
     PROVIDERS.iter().find(|p| {
         p.backend == backend
             && p.options
                 .iter()
                 .find(|(k, _)| *k == "vendor")
-                .is_none_or(|(_, v)| Some(*v) == vendor)
+                .map(|(_, v)| *v)
+                == vendor
     })
 }
 
@@ -305,7 +371,17 @@ mod tests {
         assert_eq!(id("webdav", Some("nextcloud")), Some("nextcloud"));
         assert_eq!(id("webdav", Some("owncloud")), None);
         assert_eq!(id("webdav", None), None);
-        assert_eq!(id("s3", None), None);
+        assert_eq!(id("s3", None), Some("s3"));
+        assert_eq!(id("sftp", None), Some("sftp"));
+        assert_eq!(id("sftp", Some("other")), None);
+    }
+
+    #[test]
+    fn the_sftp_field_is_a_server_address() {
+        let field = provider("sftp").and_then(|p| p.field.as_ref()).unwrap();
+        assert!(field.accept(" sftp.example.com:2222 ").is_some());
+        assert_eq!(field.accept("--config=/etc/x"), None);
+        assert_eq!(field.accept("user@sftp.example.com"), None);
     }
 
     #[test]

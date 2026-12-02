@@ -27,5 +27,11 @@ jiff = "1"
 # also for url and idna in Cargo.lock.
 craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "dd491ec0b6bf60624dbf208c119d5818abb4a215" }
 
+# The SSH key of this computer for an SFTP account (sftp.rs): an ed25519 key
+# pair, and the fingerprint of the host key of the server.
+ssh-key = { version = "0.6.7", features = ["ed25519", "getrandom"] }
+# The name of this computer in the comment of the SSH key (sftp.rs).
+gethostname = "1"
+
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.100"

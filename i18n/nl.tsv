@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Een ander account synchroniseert {folder}. Elk account heeft een eigen map nodig, en de ene map mag niet in de andere staan.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Een andere cloud-app synchroniseert {folder}. Twee apps mogen niet dezelfde map synchroniseren. Kies een andere map, of meld je eerst af bij de andere app.
 	A parent folder syncs, so this folder syncs too	Een bovenliggende map wordt gesynchroniseerd, dus deze map ook
+	Access key ID	Toegangssleutel-ID
 	Account	Account
 	Accounts	Accounts
 	Accounts on this computer	Accounts op deze computer
@@ -29,13 +30,33 @@
 	Apple ID	Apple ID
 	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple toont een code op je iPhone, iPad of Mac. Typ de code hier. Heb je geen apparaat, typ dan sms om de code via een sms te krijgen.
 	Apply	Toepassen
+	Bucket, and a folder in it if you want	Bucket, en eventueel een map daarin
 	Cancel	Annuleren
 	Cannot change the start at login: {error}	Kan "Starten bij aanmelden" niet wijzigen: {error}
+	Cannot connect the account. Check the server address, the region, and the bucket.	Kan het account niet verbinden. Controleer het serveradres, de regio en de bucket.
+	Cannot connect the account. The folder on the server is not valid.	Kan het account niet verbinden. De map op de server is niet geldig.
 	Cannot connect the account. The server address is not valid.	Kan het account niet verbinden. Het serveradres is niet geldig.
 	Cannot connect the account. This value is not valid: {field}.	Kan het account niet verbinden. Deze waarde is niet geldig: {field}.
 	Cannot connect the account: {error}	Kan het account niet verbinden: {error}
 	Cannot connect the account: {provider} needs a password.	Kan het account niet verbinden: {provider} heeft een wachtwoord nodig.
 	Cannot copy "{file}": {reason}	Kan "{file}" niet kopiëren: {reason}
+	Cannot limit the access to the rclone file {file}: {error}	Kan de toegang tot het rclone-bestand {file} niet beperken: {error}
+	Cannot restore the old keys: {error}	Kan de oude sleutels niet herstellen: {error}
+	DriveCraft keeps the keys on this computer	DriveCraft bewaart de sleutels op deze computer
+	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchroniseert alleen deze map. Als de map niet bestaat, maakt DriveCraft hem aan. Typ een map in je thuismap, bijvoorbeeld Documents, of een volledig pad dat begint met /.
+	Folder on the server	Map op de server
+	Region (only if your provider needs it)	Regio (alleen als uw provider die nodig heeft)
+	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 heeft geen aanmeldsessie, dus rclone heeft de sleutels bij elke synchronisatie nodig. Ze blijven in het rclone-bestand van DriveCraft, en alleen uw gebruikersaccount kan het lezen. DriveCraft heeft geen server, dus er gaat niets naar DriveCraft.
+	Secret access key	Geheime toegangssleutel
+	The access key does not work. The sync of this account waits until you sign in again with a new key.	De toegangssleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.
+	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	De toegangssleutel van "{name}" werkt niet. Meld je opnieuw aan met een nieuwe sleutel om de synchronisatie voort te zetten.
+	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	De server accepteert de sleutel van deze computer niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt.
+	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	De server van "{name}" accepteert de sleutel van deze computer niet. Meld je opnieuw aan om de synchronisatie voort te zetten.
+	This value is not valid.	Deze waarde is niet geldig.
+	Type a new access key. The server and the bucket stay the same.	Typ een nieuwe toegangssleutel. De server en de bucket blijven hetzelfde.
+	Type the access key ID and the secret access key.	Typ de toegangssleutel-ID en de geheime toegangssleutel.
+	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Gebruik opslag die met het S3-protocol werkt, bijvoorbeeld Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner of MinIO. De bucket moet bestaan: DriveCraft maakt geen buckets.
+	bucket/folder	bucket/map
 	cannot create {folder}	kan {folder} niet maken
 	cannot find the DriveCraft binary	kan het programmabestand van DriveCraft niet vinden
 	cannot find the DriveCraft binary: {error}	kan het programmabestand van DriveCraft niet vinden: {error}
@@ -90,6 +111,23 @@
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft vergelijkt alle bestanden opnieuw (volledige hersynchronisatie), omdat de vorige synchronisatie voor het einde stopte.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft heeft zich niet afgemeld bij "{name}", omdat de laatste synchronisatie is mislukt. Het account en de map blijven.
 	DriveCraft does not save your password	DriveCraft bewaart je wachtwoord niet
+	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Kan de sleutel van deze computer niet verwijderen uit .ssh/authorized_keys op de server van "{name}": {error}
+	DriveCraft added a key for this computer to .ssh/authorized_keys on {server}.	DriveCraft heeft een sleutel voor deze computer toegevoegd aan .ssh/authorized_keys op {server}.
+	DriveCraft makes a key for this computer and uses your password one time to add the key to the server. Then DriveCraft deletes the password. To stop the access of this computer, remove its key from the server.	DriveCraft maakt een sleutel voor deze computer en gebruikt je wachtwoord één keer om de sleutel aan de server toe te voegen. Daarna verwijdert DriveCraft het wachtwoord. Verwijder de sleutel van deze computer van de server om de toegang te stoppen.
+	DriveCraft removed the key of this computer from the server of "{name}".	DriveCraft heeft de sleutel van deze computer verwijderd van de server van "{name}".
+	DriveCraft signs in with a key	DriveCraft meldt zich aan met een sleutel
+	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	Het adres van je SFTP-server, bijvoorbeeld sftp.example.com. Voeg de poort toe als die niet 22 is, bijvoorbeeld sftp.example.com:2222.
+	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	De sleutel van de server {server} is {fingerprint}. DriveCraft weigert later een andere sleutel.
+	The server must accept a sign-in with a password and with an SSH key.	De server moet aanmelden met een wachtwoord en met een SSH-sleutel toestaan.
+	User name	Gebruikersnaam
+	cannot make an SSH key	kan geen SSH-sleutel maken
+	cannot read .ssh/authorized_keys of the server	kan .ssh/authorized_keys van de server niet lezen
+	on the server, .ssh/authorized_keys is a folder	op de server is .ssh/authorized_keys een map
+	rclone did not keep the key of the server	rclone heeft de sleutel van de server niet bewaard
+	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	de server heeft de sleutel van deze computer niet geaccepteerd. Controleer of de server SSH-sleutels toestaat.
+	the server did not accept the user name or the password	de server heeft de gebruikersnaam of het wachtwoord niet geaccepteerd
+	the server has a different .ssh/authorized_keys than DriveCraft wrote	de server heeft een andere .ssh/authorized_keys dan DriveCraft heeft geschreven
+	the server has a different key than at the first sign-in. Somebody can be between this computer and the server. Ask the administrator of the server.	de server heeft een andere sleutel dan bij de eerste aanmelding. Iemand kan zich tussen deze computer en de server bevinden. Vraag het de beheerder van de server.
 	DriveCraft does not support "{provider}".	DriveCraft ondersteunt "{provider}" niet.
 	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	DriveCraft heeft nu een eigen rclone-configuratiebestand. Het heeft deze accounts erin gekopieerd: {accounts}.
 	DriveCraft signs in…	DriveCraft meldt zich aan…
@@ -134,6 +172,7 @@
 	no connection to iCloud	geen verbinding met iCloud
 	no connection to kDrive	geen verbinding met kDrive
 	no connection to the Nextcloud server	geen verbinding met de Nextcloud-server
+	no connection to the server. Check the server address	geen verbinding met de server. Controleer het serveradres
 	no connection to {server}	geen verbinding met {server}
 	no sync runs	er loopt geen synchronisatie
 	Not now	Niet nu
@@ -204,9 +243,11 @@
 	System ({language})	Systeem ({language})
 	The account "{name}" is connected.	Het account "{name}" is verbonden.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Het account "{name}" is niet ingesteld in DriveCraft. Meld je opnieuw aan. De map {folder} blijft op deze computer.
+	the access key ID or the secret access key is not correct	de toegangssleutel-ID of de geheime toegangssleutel is niet juist
 	the account does not exist any more	het account bestaat niet meer
 	The address of your Nextcloud, for example cloud.example.com.	Het adres van je Nextcloud, bijvoorbeeld cloud.example.com.
 	the Background portal failed: {error}	het Background-portaal is mislukt: {error}
+	the bucket does not exist. Make it on the website of your provider. DriveCraft does not make buckets	de bucket bestaat niet. Maak hem op de website van uw provider. DriveCraft maakt geen buckets
 	the bundled rclone is missing. Expected it at {file}	de meegeleverde rclone ontbreekt. Verwacht in {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	De standaard is de taal van het systeem. Berichten die DriveCraft al eerder toonde, veranderen niet.
 	the DriveCraft binary has no folder	het programmabestand van DriveCraft heeft geen map
@@ -219,6 +260,7 @@
 	the Nextcloud server sent an unexpected answer	de Nextcloud-server stuurde een onverwacht antwoord
 	the OneDrive token is not valid	het OneDrive-token is niet geldig
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	de provider heeft de download gestopt, omdat de transferlimiet van je account op is. Een gratis MEGA-account krijgt na een paar uur weer transfer. DriveCraft probeert het bij elke synchronisatie opnieuw en gaat verder waar het stopte.
+	the region or the server address is not correct for this bucket	de regio of het serveradres is niet juist voor deze bucket
 	the sign-in took too long. Try again.	het aanmelden duurde te lang. Probeer het opnieuw.
 	The sync failed: {error}	De synchronisatie is mislukt: {error}
 	The sync is complete. Nothing changed.	De synchronisatie is voltooid. Er is niets gewijzigd.
@@ -265,6 +307,7 @@
 	Your accounts on this computer.	Je accounts op deze computer.
 	Your OneDrive	Jouw OneDrive
 	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Je {provider}-account heeft meer dan één schijf. Kies de schijf die met deze computer synchroniseert. Voeg het account opnieuw toe om nog een schijf te synchroniseren.
+	this access key has no permission to read the bucket	deze toegangssleutel heeft geen toestemming om de bucket te lezen
 	{action} · in {folder}	{action} · in {folder}
 	{action} · in the root	{action} · in de hoofdmap
 	{action} · {account} · in {folder}	{action} · {account} · in {folder}
@@ -276,6 +319,7 @@
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blokkeert "{file}": het markeert het bestand als besmet met een virus. DriveCraft slaat dit bestand over. Zet "Geblokkeerde bestanden downloaden" aan in Instellingen om geblokkeerde bestanden te downloaden.
 	{provider} does not report the storage use.	{provider} meldt het opslaggebruik niet.
 	{provider} does not use a password.	{provider} gebruikt geen wachtwoord.
+	{provider} does not use an access key.	{provider} gebruikt geen toegangssleutel.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider} heeft de aanmelding van "{name}" beëindigd. Meld je opnieuw aan om de synchronisatie voort te zetten.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} heeft de aanmelding beëindigd. DriveCraft synchroniseert dit account pas weer als je je opnieuw aanmeldt.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} heeft de aanmelding beëindigd. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt.

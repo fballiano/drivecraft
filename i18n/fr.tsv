@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Un autre compte synchronise {folder}. Chaque compte a besoin de son propre dossier, et un dossier ne doit pas être dans l'autre.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Une autre application cloud synchronise {folder}. Deux applications ne doivent pas synchroniser le même dossier. Sélectionnez un autre dossier, ou déconnectez-vous d'abord de l'autre application.
 	A parent folder syncs, so this folder syncs too	Un dossier parent se synchronise, donc ce dossier se synchronise aussi
+	Access key ID	ID de clé d'accès
 	Account	Compte
 	Accounts	Comptes
 	Accounts on this computer	Comptes sur cet ordinateur
@@ -29,13 +30,33 @@
 	Apple ID	Identifiant Apple
 	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple affiche un code sur votre iPhone, iPad ou Mac. Saisissez le code ici. Si vous n'avez pas d'appareil, saisissez sms pour recevoir le code par SMS.
 	Apply	Appliquer
+	Bucket, and a folder in it if you want	Bucket, et un dossier dedans si vous voulez
 	Cancel	Annuler
 	Cannot change the start at login: {error}	Impossible de modifier le démarrage à l'ouverture de session : {error}
+	Cannot connect the account. Check the server address, the region, and the bucket.	Impossible de connecter le compte. Vérifiez l'adresse du serveur, la région et le bucket.
+	Cannot connect the account. The folder on the server is not valid.	Impossible de connecter le compte. Le dossier sur le serveur n'est pas valide.
 	Cannot connect the account. The server address is not valid.	Impossible de connecter le compte. L'adresse du serveur n'est pas valide.
 	Cannot connect the account. This value is not valid: {field}.	Impossible de connecter le compte. Cette valeur n'est pas valide : {field}.
 	Cannot connect the account: {error}	Impossible de connecter le compte : {error}
 	Cannot connect the account: {provider} needs a password.	Impossible de connecter le compte : {provider} demande un mot de passe.
 	Cannot copy "{file}": {reason}	Impossible de copier « {file} » : {reason}
+	Cannot limit the access to the rclone file {file}: {error}	Impossible de limiter l'accès au fichier rclone {file} : {error}
+	Cannot restore the old keys: {error}	Impossible de restaurer les anciennes clés : {error}
+	DriveCraft keeps the keys on this computer	DriveCraft garde les clés sur cet ordinateur
+	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchronise uniquement ce dossier. Si le dossier n'existe pas, DriveCraft le crée. Saisissez un dossier de votre dossier personnel, par exemple Documents, ou un chemin complet qui commence par /.
+	Folder on the server	Dossier sur le serveur
+	Region (only if your provider needs it)	Région (seulement si votre fournisseur la demande)
+	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 n'a pas de session de connexion : rclone a donc besoin des clés à chaque synchronisation. Elles restent dans le fichier rclone de DriveCraft, et seul votre compte utilisateur peut le lire. DriveCraft n'a pas de serveur : rien ne va à DriveCraft.
+	Secret access key	Clé d'accès secrète
+	The access key does not work. The sync of this account waits until you sign in again with a new key.	La clé d'accès ne fonctionne pas. La synchronisation de ce compte attend que vous vous reconnectiez avec une nouvelle clé.
+	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	La clé d'accès de « {name} » ne fonctionne pas. Reconnectez-vous avec une nouvelle clé pour continuer la synchronisation.
+	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Le serveur n'accepte pas la clé de cet ordinateur. La synchronisation de ce compte attend que vous vous reconnectiez.
+	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Le serveur de « {name} » n'accepte pas la clé de cet ordinateur. Reconnectez-vous pour continuer la synchronisation.
+	This value is not valid.	Cette valeur n'est pas valide.
+	Type a new access key. The server and the bucket stay the same.	Saisissez une nouvelle clé d'accès. Le serveur et le bucket restent les mêmes.
+	Type the access key ID and the secret access key.	Saisissez l'ID de clé d'accès et la clé d'accès secrète.
+	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Utilisez un stockage compatible avec le protocole S3, par exemple Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner ou MinIO. Le bucket doit exister : DriveCraft ne crée pas de buckets.
+	bucket/folder	bucket/dossier
 	cannot create {folder}	impossible de créer {folder}
 	cannot find the DriveCraft binary	impossible de trouver le programme DriveCraft
 	cannot find the DriveCraft binary: {error}	impossible de trouver le programme DriveCraft : {error}
@@ -90,6 +111,23 @@
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft compare de nouveau tous les fichiers (resynchronisation complète), car la synchronisation précédente s'est arrêtée avant la fin.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft ne s'est pas déconnecté de « {name} », car la dernière synchronisation a échoué. Le compte et son dossier restent.
 	DriveCraft does not save your password	DriveCraft n'enregistre pas votre mot de passe
+	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Impossible de supprimer la clé de cet ordinateur de .ssh/authorized_keys sur le serveur de « {name} » : {error}
+	DriveCraft added a key for this computer to .ssh/authorized_keys on {server}.	DriveCraft a ajouté une clé pour cet ordinateur à .ssh/authorized_keys sur {server}.
+	DriveCraft makes a key for this computer and uses your password one time to add the key to the server. Then DriveCraft deletes the password. To stop the access of this computer, remove its key from the server.	DriveCraft crée une clé pour cet ordinateur et utilise votre mot de passe une seule fois pour ajouter la clé sur le serveur. Ensuite, DriveCraft supprime le mot de passe. Pour arrêter l'accès de cet ordinateur, supprimez sa clé du serveur.
+	DriveCraft removed the key of this computer from the server of "{name}".	DriveCraft a supprimé la clé de cet ordinateur du serveur de « {name} ».
+	DriveCraft signs in with a key	DriveCraft se connecte avec une clé
+	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	L'adresse de votre serveur SFTP, par exemple sftp.example.com. Ajoutez le port s'il n'est pas 22, par exemple sftp.example.com:2222.
+	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	La clé du serveur {server} est {fingerprint}. Par la suite, DriveCraft refuse une clé différente.
+	The server must accept a sign-in with a password and with an SSH key.	Le serveur doit accepter une connexion avec un mot de passe et avec une clé SSH.
+	User name	Nom d'utilisateur
+	cannot make an SSH key	impossible de créer une clé SSH
+	cannot read .ssh/authorized_keys of the server	impossible de lire .ssh/authorized_keys sur le serveur
+	on the server, .ssh/authorized_keys is a folder	sur le serveur, .ssh/authorized_keys est un dossier
+	rclone did not keep the key of the server	rclone n'a pas conservé la clé du serveur
+	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	le serveur n'a pas accepté la clé de cet ordinateur. Vérifiez que le serveur autorise les clés SSH.
+	the server did not accept the user name or the password	le serveur n'a pas accepté le nom d'utilisateur ou le mot de passe
+	the server has a different .ssh/authorized_keys than DriveCraft wrote	le fichier .ssh/authorized_keys du serveur est différent de celui que DriveCraft a écrit
+	the server has a different key than at the first sign-in. Somebody can be between this computer and the server. Ask the administrator of the server.	le serveur a une clé différente de celle de la première connexion. Quelqu'un peut se trouver entre cet ordinateur et le serveur. Demandez à l'administrateur du serveur.
 	DriveCraft does not support "{provider}".	DriveCraft ne prend pas en charge « {provider} ».
 	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	DriveCraft a maintenant son propre fichier de configuration rclone. Il y a copié ces comptes : {accounts}.
 	DriveCraft signs in…	DriveCraft se connecte…
@@ -134,6 +172,7 @@
 	no connection to iCloud	pas de connexion à iCloud
 	no connection to kDrive	pas de connexion à kDrive
 	no connection to the Nextcloud server	pas de connexion au serveur Nextcloud
+	no connection to the server. Check the server address	pas de connexion au serveur. Vérifiez l'adresse du serveur
 	no connection to {server}	pas de connexion à {server}
 	no sync runs	aucune synchronisation en cours
 	Not now	Pas maintenant
@@ -204,9 +243,11 @@
 	System ({language})	Système ({language})
 	The account "{name}" is connected.	Le compte « {name} » est connecté.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Le compte « {name} » n'est pas configuré dans DriveCraft. Reconnectez-vous. Son dossier {folder} reste sur cet ordinateur.
+	the access key ID or the secret access key is not correct	l'ID de clé d'accès ou la clé d'accès secrète n'est pas correct
 	the account does not exist any more	le compte n'existe plus
 	The address of your Nextcloud, for example cloud.example.com.	L'adresse de votre Nextcloud, par exemple cloud.example.com.
 	the Background portal failed: {error}	le portail Background a échoué : {error}
+	the bucket does not exist. Make it on the website of your provider. DriveCraft does not make buckets	le bucket n'existe pas. Créez-le sur le site web de votre fournisseur. DriveCraft ne crée pas de buckets
 	the bundled rclone is missing. Expected it at {file}	le rclone intégré est manquant. Emplacement attendu : {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Par défaut, c'est la langue du système. Les messages que DriveCraft a déjà affichés ne changent pas.
 	the DriveCraft binary has no folder	le programme DriveCraft n'a pas de dossier
@@ -219,6 +260,7 @@
 	the Nextcloud server sent an unexpected answer	le serveur Nextcloud a envoyé une réponse inattendue
 	the OneDrive token is not valid	le jeton OneDrive n'est pas valide
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	le fournisseur a arrêté le téléchargement, car la limite de transfert de votre compte est atteinte. Un compte MEGA gratuit reçoit plus de transfert après quelques heures. DriveCraft réessaie à chaque synchronisation et reprend là où il s'est arrêté.
+	the region or the server address is not correct for this bucket	la région ou l'adresse du serveur n'est pas correcte pour ce bucket
 	the sign-in took too long. Try again.	la connexion a pris trop de temps. Réessayez.
 	The sync failed: {error}	La synchronisation a échoué : {error}
 	The sync is complete. Nothing changed.	La synchronisation est terminée. Rien n'a changé.
@@ -265,6 +307,7 @@
 	Your accounts on this computer.	Vos comptes sur cet ordinateur.
 	Your OneDrive	Votre OneDrive
 	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Votre compte {provider} a plus d'un lecteur. Choisissez le lecteur qui se synchronise avec cet ordinateur. Pour synchroniser un autre lecteur, ajoutez de nouveau le compte.
+	this access key has no permission to read the bucket	cette clé d'accès n'a pas le droit de lire le bucket
 	{action} · in {folder}	{action} · dans {folder}
 	{action} · in the root	{action} · à la racine
 	{action} · {account} · in {folder}	{action} · {account} · dans {folder}
@@ -276,6 +319,7 @@
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} bloque « {file} » : il marque le fichier comme infecté par un virus. DriveCraft ignore ce fichier. Pour télécharger les fichiers bloqués, activez « Télécharger les fichiers bloqués » dans Paramètres.
 	{provider} does not report the storage use.	{provider} n'indique pas l'espace utilisé.
 	{provider} does not use a password.	{provider} n'utilise pas de mot de passe.
+	{provider} does not use an access key.	{provider} n'utilise pas de clé d'accès.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider} a mis fin à la connexion de « {name} ». Reconnectez-vous pour continuer la synchronisation.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} a mis fin à la connexion. DriveCraft ne synchronise pas ce compte tant que vous ne vous reconnectez pas.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} a mis fin à la connexion. La synchronisation de ce compte attend que vous vous reconnectiez.

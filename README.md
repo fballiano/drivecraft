@@ -28,8 +28,8 @@ puts no server of its own between your computer and your cloud.
 DriveCraft keeps real copies of your cloud files in a folder on your computer,
 and syncs them in both directions. You select the folders that sync; the
 other folders stay only online. It works with OneDrive, Dropbox, Box, pCloud,
-kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, and Nextcloud, and with more
-than one account at a time.
+kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP servers, and
+S3 storage, and with more than one account at a time.
 
 DriveCraft runs on macOS, Windows, and Linux. For the sync, it uses
 [rclone](https://rclone.org), a tool that people trust with their files for
@@ -280,7 +280,9 @@ DriveCraft has no server. Your files and your sign-in go only between your compu
 - DriveCraft controls rclone through the rclone API on `127.0.0.1` only. Each start makes a new random password of 256 bits for this API.
 - Passwords go to rclone through this API, never on the command line. DriveCraft removes them from the rclone file after the sign-in, and also at the next start after a crash.
 - Nextcloud is different: WebDAV has no session, so rclone needs a password for each request. DriveCraft keeps the app password of this device (not your Nextcloud password) in the rclone file, in the obscured form of rclone. Obscured is not encrypted: the same limit as the sign-in tokens applies.
-- The settings folder has mode 700. `rclone.conf` and `rclone-session.json` have mode 600.
+- An SFTP account signs in with an SSH key of this computer. The private key is in the settings folder, with mode 600 and no passphrase: the same limit as the sign-in tokens applies. rclone keeps the host key of the server in the rclone file and refuses a different key.
+- S3 storage is also different: rclone signs each request with the keys. DriveCraft keeps the access key and the secret key in the rclone file. rclone keeps the secret key in plain text, not obscured.
+- The settings folder has mode 700. `rclone.conf` and `rclone-session.json` have mode 600. At each start, DriveCraft sets mode 600 on `rclone.conf` again, if other users can read it.
 - DriveCraft has its own `rclone.conf`. It does not read or change the accounts of your own rclone.
 - The build downloads one fixed rclone version from rclone.org and compares it with the SHA-256 list of that release. DriveCraft never uses a different rclone from your computer.
 - The update check uses the GitHub API. It never downloads or installs code.
@@ -474,6 +476,7 @@ DriveCraft is available under the MIT license or the Apache License 2.0, at your
 | File list of each account after its last sync | `~/Library/Application Support/drivecraft/snapshot-<id>.json` |
 | rclone session (port and password, mode 600) | `~/Library/Application Support/drivecraft/rclone-session.json` |
 | rclone accounts (mode 600) | `~/Library/Application Support/drivecraft/rclone.conf` |
+| SSH key of each SFTP account (mode 600) | `~/Library/Application Support/drivecraft/ssh-key-<id>` |
 | File lists of bisync | `~/Library/Application Support/drivecraft/rclone/bisync/` |
 | Window size and position | `~/Library/Application Support/io.github.fballiano.drivecraft/` |
 
@@ -507,6 +510,28 @@ rclone cannot set the modification time of a file on MEGA, so the two-way sync c
 - DriveCraft ignores the "remote wipe" of Nextcloud, and never deletes your local files because of it. After a remote wipe, sign out of the account in DriveCraft.
 - DriveCraft syncs Nextcloud at the interval, like the other providers. It does not use the push notifications of Nextcloud (`notify_push`).
 
+**SFTP server:** you type the address of the server (add the port if it is not 22, for example `sftp.example.com:2222`), your user name, your password, and the folder to sync.
+
+A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.your-storagebox.de`) and its user name. First, turn on "SSH support" and "External reachability" for the Storage Box in the Hetzner Console (**Change settings**). DriveCraft finds the Storage Box from the address, and uses port 23.
+
+- DriveCraft makes an SSH key (ed25519) for this computer, and uses your password one time to add the public key to `.ssh/authorized_keys` on the server. The other lines of that file do not change. Then DriveCraft deletes the password, and rclone signs in with the key. The server must accept a sign-in with a password and with a key.
+- The key is only for this computer. Its comment is `drivecraft@<name of this computer>`. To stop the access of this computer, remove that line from `.ssh/authorized_keys` on the server. Then DriveCraft asks you to sign in again.
+- At the first connection, DriveCraft keeps the key of the server, and shows its fingerprint in Activity. When the server later shows a different key, DriveCraft does not connect. Somebody can be between your computer and the server: ask the administrator of the server. To accept a new key of the server, sign out of the account and add it again.
+- When you sign out, DriveCraft removes its key from `.ssh/authorized_keys` on the server (only the lines with that key), and deletes the key on this computer.
+- DriveCraft syncs one folder on the server, never your whole home folder. Type a folder in your home folder (for example `Documents/Work`; the default is `DriveCraft`), or a full path that starts with `/`. If the folder does not exist, DriveCraft makes it at the sign-in. You cannot change the folder later: sign out and add the account again. The `.ssh` folder and the snapshot folder `.zfs` of a Storage Box never sync.
+- rclone sets the modification times on the server, so the newer version wins, as for the other providers. The storage use shows only if the server allows the `df` command.
+- On a Storage Box, DriveCraft does not compare hashes after each upload (Hetzner reports checksum errors at its limit of 10 connections), and uses fewer connections.
+
+**S3 storage:** storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner Object Storage, or MinIO.
+
+- You type the server address (for example `s3.eu-central-1.amazonaws.com`), the region if your provider needs it, the bucket, and an access key (the access key ID and the secret access key). The account syncs the bucket, or a folder in it (`bucket/folder`).
+- The bucket must exist. DriveCraft does not make buckets. At the sign-in, DriveCraft reads the bucket, and tells you if the key, the bucket, or the region is not correct.
+- S3 has no sign-in session, so rclone needs the keys for each sync. DriveCraft keeps them in the rclone file. Give DriveCraft a key that can access only this bucket, if your provider can do that.
+- When the key stops working (deleted, turned off, or without access to the bucket), DriveCraft shows "The access key does not work" and asks you to sign in again. Then you type a new key. The server and the bucket stay the same.
+- S3 has no real folders: a folder exists while it has files. The folder list shows only folders with files.
+- S3 has no storage limit, so DriveCraft shows no storage use.
+- The address must start with `https://`. DriveCraft adds it when you type only the server name.
+
 ## Google Drive
 
 Google Drive is not available yet. rclone's shared Google sign-in stops working during 2026.
@@ -514,7 +539,7 @@ DriveCraft needs a Google sign-in of its own first. The code for Google Drive is
 
 ## Plan
 
-- Phase 1 (this version): one or more accounts of OneDrive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, and Nextcloud; one local folder for each account with selective sync; sync at an interval.
+- Phase 1 (this version): one or more accounts of OneDrive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP, and S3; one local folder for each account with selective sync; sync at an interval.
 - Phase 2: tray icon, immediate sync when a local file changes, notifications, a conflict window.
 - Phase 3: integration with Finder and Explorer (status icons, placeholder files).
 

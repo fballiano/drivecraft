@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Папку {folder} синхронізує інший обліковий запис. Кожному обліковому запису потрібна власна папка, і одна папка не може бути всередині іншої.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Папку {folder} синхронізує інший хмарний застосунок. Два застосунки не можуть синхронізувати ту саму папку. Виберіть іншу папку або спершу вийдіть з іншого застосунку.
 	A parent folder syncs, so this folder syncs too	Батьківська папка синхронізується, тому ця папка теж синхронізується
+	Access key ID	ID ключа доступу
 	Account	Обліковий запис
 	Accounts	Облікові записи
 	Accounts on this computer	Облікові записи на цьому комп’ютері
@@ -29,13 +30,33 @@
 	Apple ID	Apple ID
 	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple показує код на пристрої iPhone, iPad або Mac. Введіть цей код тут. Якщо у вас немає пристрою, введіть sms, щоб отримати код у текстовому повідомленні.
 	Apply	Застосувати
+	Bucket, and a folder in it if you want	Bucket і, за бажанням, папка в ньому
 	Cancel	Скасувати
 	Cannot change the start at login: {error}	Не вдалося змінити запуск під час входу: {error}
+	Cannot connect the account. Check the server address, the region, and the bucket.	Не вдалося під’єднати обліковий запис. Перевірте адресу сервера, регіон і bucket.
+	Cannot connect the account. The folder on the server is not valid.	Не вдалося під’єднати обліковий запис. Тека на сервері недійсна.
 	Cannot connect the account. The server address is not valid.	Не вдалося під’єднати обліковий запис. Адреса сервера недійсна.
 	Cannot connect the account. This value is not valid: {field}.	Не вдалося під’єднати обліковий запис. Це значення недійсне: {field}.
 	Cannot connect the account: {error}	Не вдалося під’єднати обліковий запис: {error}
 	Cannot connect the account: {provider} needs a password.	Не вдалося під’єднати обліковий запис: {provider} потребує пароля.
 	Cannot copy "{file}": {reason}	Не вдалося скопіювати «{file}»: {reason}
+	Cannot limit the access to the rclone file {file}: {error}	Не вдалося обмежити доступ до файлу rclone {file}: {error}
+	Cannot restore the old keys: {error}	Не вдалося відновити старі ключі: {error}
+	DriveCraft keeps the keys on this computer	DriveCraft зберігає ключі на цьому комп’ютері
+	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft синхронізує лише цю теку. Якщо теки немає, DriveCraft створить її. Введіть теку у своїй домашній теці, наприклад Documents, або повний шлях, що починається з /.
+	Folder on the server	Тека на сервері
+	Region (only if your provider needs it)	Регіон (лише якщо його потребує постачальник)
+	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 не має сеансу входу, тому rclone потребує ключів під час кожної синхронізації. Вони залишаються у файлі rclone програми DriveCraft, і прочитати його може лише ваш обліковий запис користувача. DriveCraft не має сервера, тому нічого не надходить до DriveCraft.
+	Secret access key	Секретний ключ доступу
+	The access key does not work. The sync of this account waits until you sign in again with a new key.	Ключ доступу не працює. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете з новим ключем.
+	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Ключ доступу «{name}» не працює. Увійдіть знову з новим ключем, щоб продовжити синхронізацію.
+	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Сервер не приймає ключ цього комп’ютера. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете.
+	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Сервер «{name}» не приймає ключ цього комп’ютера. Увійдіть знову, щоб продовжити синхронізацію.
+	This value is not valid.	Це значення недійсне.
+	Type a new access key. The server and the bucket stay the same.	Введіть новий ключ доступу. Сервер і bucket залишаються тими самими.
+	Type the access key ID and the secret access key.	Введіть ID ключа доступу та секретний ключ доступу.
+	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Використовуйте сховище, сумісне з протоколом S3, наприклад Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner або MinIO. Bucket має існувати: DriveCraft не створює bucket.
+	bucket/folder	bucket/папка
 	cannot create {folder}	не вдалося створити {folder}
 	cannot find the DriveCraft binary	не вдалося знайти програму DriveCraft
 	cannot find the DriveCraft binary: {error}	не вдалося знайти програму DriveCraft: {error}
@@ -90,6 +111,23 @@
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft знову порівнює всі файли (повна ресинхронізація), бо попередня синхронізація зупинилася до завершення.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft не вийшов з «{name}», бо остання синхронізація не вдалася. Обліковий запис і його папка залишаються.
 	DriveCraft does not save your password	DriveCraft не зберігає ваш пароль
+	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Не вдалося видалити ключ цього комп’ютера з .ssh/authorized_keys на сервері «{name}»: {error}
+	DriveCraft added a key for this computer to .ssh/authorized_keys on {server}.	DriveCraft додав ключ цього комп’ютера до .ssh/authorized_keys на {server}.
+	DriveCraft makes a key for this computer and uses your password one time to add the key to the server. Then DriveCraft deletes the password. To stop the access of this computer, remove its key from the server.	DriveCraft створює ключ для цього комп’ютера й один раз використовує ваш пароль, щоб додати ключ на сервер. Потім DriveCraft видаляє пароль. Щоб припинити доступ цього комп’ютера, видаліть його ключ із сервера.
+	DriveCraft removed the key of this computer from the server of "{name}".	DriveCraft видалив ключ цього комп’ютера з сервера «{name}».
+	DriveCraft signs in with a key	DriveCraft входить за допомогою ключа
+	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	Адреса вашого сервера SFTP, наприклад sftp.example.com. Додайте порт, якщо він не 22, наприклад sftp.example.com:2222.
+	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	Ключ сервера {server}: {fingerprint}. Надалі DriveCraft відхиляє інший ключ.
+	The server must accept a sign-in with a password and with an SSH key.	Сервер має приймати вхід за паролем і за ключем SSH.
+	User name	Ім’я користувача
+	cannot make an SSH key	не вдалося створити ключ SSH
+	cannot read .ssh/authorized_keys of the server	не вдалося прочитати .ssh/authorized_keys на сервері
+	on the server, .ssh/authorized_keys is a folder	на сервері .ssh/authorized_keys є папкою
+	rclone did not keep the key of the server	rclone не зберіг ключ сервера
+	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	сервер не прийняв ключ цього комп’ютера. Переконайтеся, що сервер дозволяє ключі SSH.
+	the server did not accept the user name or the password	сервер не прийняв ім’я користувача або пароль
+	the server has a different .ssh/authorized_keys than DriveCraft wrote	на сервері .ssh/authorized_keys відрізняється від того, що записав DriveCraft
+	the server has a different key than at the first sign-in. Somebody can be between this computer and the server. Ask the administrator of the server.	сервер має інший ключ, ніж під час першого входу. Між цим комп’ютером і сервером може бути хтось інший. Зверніться до адміністратора сервера.
 	DriveCraft does not support "{provider}".	DriveCraft не підтримує «{provider}».
 	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	Тепер DriveCraft має власний файл конфігурації rclone. Він скопіював у нього ці облікові записи: {accounts}.
 	DriveCraft signs in…	DriveCraft виконує вхід…
@@ -134,6 +172,7 @@
 	no connection to iCloud	немає з’єднання з iCloud
 	no connection to kDrive	немає з’єднання з kDrive
 	no connection to the Nextcloud server	немає з’єднання із сервером Nextcloud
+	no connection to the server. Check the server address	немає з’єднання із сервером. Перевірте адресу сервера
 	no connection to {server}	немає з’єднання з {server}
 	no sync runs	синхронізація не виконується
 	Not now	Не зараз
@@ -204,9 +243,11 @@
 	System ({language})	Системна ({language})
 	The account "{name}" is connected.	Обліковий запис «{name}» під’єднано.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Обліковий запис «{name}» не налаштовано в DriveCraft. Увійдіть знову. Його папка {folder} залишається на цьому комп’ютері.
+	the access key ID or the secret access key is not correct	ID ключа доступу або секретний ключ доступу неправильний
 	the account does not exist any more	облікового запису більше немає
 	The address of your Nextcloud, for example cloud.example.com.	Адреса вашого сервера Nextcloud, наприклад cloud.example.com.
 	the Background portal failed: {error}	помилка порталу Background: {error}
+	the bucket does not exist. Make it on the website of your provider. DriveCraft does not make buckets	bucket не існує. Створіть його на вебсайті постачальника. DriveCraft не створює bucket
 	the bundled rclone is missing. Expected it at {file}	вбудованого rclone немає. Очікуване розташування: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Типово це мова системи. Повідомлення, які DriveCraft уже показав, не змінюються.
 	the DriveCraft binary has no folder	програма DriveCraft не має папки
@@ -219,6 +260,7 @@
 	the Nextcloud server sent an unexpected answer	сервер Nextcloud надіслав неочікувану відповідь
 	the OneDrive token is not valid	токен OneDrive недійсний
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	сервіс зупинив завантаження, бо ліміт трафіку вашого облікового запису вичерпано. Безкоштовний обліковий запис MEGA отримує більше трафіку через кілька годин. DriveCraft пробує знову під час кожної синхронізації та продовжує з місця зупинки.
+	the region or the server address is not correct for this bucket	регіон або адреса сервера не відповідає цьому bucket
 	the sign-in took too long. Try again.	вхід тривав надто довго. Спробуйте ще раз.
 	The sync failed: {error}	Синхронізація не вдалася: {error}
 	The sync is complete. Nothing changed.	Синхронізацію завершено. Нічого не змінилося.
@@ -265,6 +307,7 @@
 	Your accounts on this computer.	Ваші облікові записи на цьому комп’ютері.
 	Your OneDrive	Ваш OneDrive
 	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Ваш обліковий запис {provider} має більше ніж один диск. Виберіть диск, який синхронізується з цим комп’ютером. Щоб синхронізувати ще один диск, додайте обліковий запис ще раз.
+	this access key has no permission to read the bucket	цей ключ доступу не має дозволу читати bucket
 	{action} · in {folder}	{action} · у {folder}
 	{action} · in the root	{action} · у кореневій папці
 	{action} · {account} · in {folder}	{action} · {account} · у {folder}
@@ -276,6 +319,7 @@
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} блокує «{file}»: позначає файл як заражений вірусом. DriveCraft пропускає цей файл. Щоб завантажувати заблоковані файли, увімкніть «Завантажувати заблоковані файли» в налаштуваннях.
 	{provider} does not report the storage use.	{provider} не повідомляє дані про використання сховища.
 	{provider} does not use a password.	{provider} не використовує пароль.
+	{provider} does not use an access key.	{provider} не використовує ключ доступу.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	Сервіс {provider} завершив сеанс входу «{name}». Увійдіть знову, щоб продовжити синхронізацію.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	Сервіс {provider} завершив сеанс входу. DriveCraft не синхронізує цей обліковий запис, доки ви не ввійдете знову.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider}: сеанс входу завершено. Синхронізація цього облікового запису чекає, доки ви не ввійдете знову.

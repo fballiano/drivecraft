@@ -210,15 +210,48 @@ enum Status {
     UpToDate,
 }
 
-/// The form of a sign-in with a password (`SignIn::Password`).
+/// The form of a sign-in with a password (`SignIn::Password`, and
+/// `SignIn::SshKey`).
 struct PasswordForm {
     provider: String,
     /// None for a new account, else the account that signs in again.
     account: Option<String>,
+    /// The server address (`Provider::field` of an SFTP server), or empty.
+    server: String,
+    /// The folder on the server that a new SFTP account syncs, or empty.
+    folder: String,
     user: String,
     password: String,
     /// The optional code (`SignIn::Password::code`).
     code: String,
+}
+
+/// The form of a sign-in with an access key (`SignIn::Keys`, S3).
+struct KeysForm {
+    provider: String,
+    /// None for a new account, else the account that signs in again. Then
+    /// the form has only the keys: the server and the bucket stay.
+    account: Option<String>,
+    endpoint: String,
+    region: String,
+    /// The bucket, with an optional folder: "bucket/folder".
+    bucket: String,
+    key_id: String,
+    secret: String,
+}
+
+impl KeysForm {
+    fn new(provider: &str, account: Option<String>) -> KeysForm {
+        KeysForm {
+            provider: provider.to_string(),
+            account,
+            endpoint: String::new(),
+            region: String::new(),
+            bucket: String::new(),
+            key_id: String::new(),
+            secret: String::new(),
+        }
+    }
 }
 
 /// The state of the sign-out dialog.
@@ -264,6 +297,8 @@ struct App {
     sign_in: SignInStep,
     /// The password form, while it is open.
     password_form: Option<PasswordForm>,
+    /// The access key form (S3), while it is open.
+    keys_form: Option<KeysForm>,
     /// The answer to `SignInStep::Question`, while the user types it.
     sign_in_answer: String,
     /// True from a sign-in command for a new account until its first
@@ -392,6 +427,7 @@ impl App {
             settings: None,
             sign_in: SignInStep::Idle,
             password_form: None,
+            keys_form: None,
             sign_in_answer: String::new(),
             adding: false,
             add_error: None,
@@ -996,6 +1032,44 @@ mod preview {
         ]
     }
 
+    /// The access key form of S3: a new account, a value that is not valid,
+    /// and an account that signs in again.
+    fn keys_form_demos() -> Vec<(&'static str, App)> {
+        let mut new = demo_app(Page::AddAccount);
+        new.keys_form = Some(KeysForm {
+            endpoint: "s3.eu-central-1.amazonaws.com".into(),
+            bucket: "photos/2026".into(),
+            key_id: "AKIAIOSFODNN7EXAMPLE".into(),
+            secret: "secret".into(),
+            ..KeysForm::new("s3", None)
+        });
+        let mut invalid = demo_app(Page::AddAccount);
+        invalid.keys_form = Some(KeysForm {
+            endpoint: "http://s3.example.com".into(),
+            ..KeysForm::new("s3", None)
+        });
+        let mut again = demo_app(Page::Account("s3".into()));
+        if let Some(s) = &mut again.settings {
+            s.accounts.push(Account {
+                id: "s3".into(),
+                name: "S3".into(),
+                provider: "s3".into(),
+                remote_path: "photos/2026".into(),
+                local_dir: PathBuf::from("/home/demo/DriveCraft/S3"),
+                needs_resync: false,
+                needs_sign_in: true,
+                ..Account::default()
+            });
+        }
+        again.account_tab = AccountTab::Account;
+        again.keys_form = Some(KeysForm::new("s3", Some("s3".into())));
+        vec![
+            ("add-account-s3", new),
+            ("add-account-s3-invalid", invalid),
+            ("account-sign-in-s3", again),
+        ]
+    }
+
     /// Two accounts: "Personal" syncs, "Work" waits for its folder selection.
     fn demo_app(page: Page) -> App {
         let (engine, _events) = EngineHandle::detached();
@@ -1234,6 +1308,8 @@ mod preview {
             account: None,
             user: String::new(),
             password: String::new(),
+            server: String::new(),
+            folder: String::new(),
             code: String::new(),
         });
         // The default window size.
@@ -1471,6 +1547,8 @@ mod preview {
                 account: None,
                 user: "someone@example.com".into(),
                 password: "password".into(),
+                server: String::new(),
+                folder: String::new(),
                 code: String::new(),
             });
             shoot("add-account-icloud", icloud, dark);
@@ -1489,6 +1567,8 @@ mod preview {
                 account: None,
                 user: String::new(),
                 password: String::new(),
+                server: String::new(),
+                folder: String::new(),
                 code: String::new(),
             });
             shoot_sized("add-account-icloud-narrow", narrow_form, dark, 780.0);
@@ -1498,6 +1578,8 @@ mod preview {
                 account: None,
                 user: "someone@example.com".into(),
                 password: "password".into(),
+                server: String::new(),
+                folder: String::new(),
                 code: String::new(),
             });
             shoot("add-account-mega", mega, dark);
@@ -1511,10 +1593,50 @@ mod preview {
                 account: None,
                 user: String::new(),
                 password: String::new(),
+                server: String::new(),
+                folder: String::new(),
                 code: String::new(),
             });
             shoot("welcome-mega", welcome_mega, dark);
+            // SFTP: the server address, the user name, and the password.
+            for (name, provider, server, user) in sftp_demos() {
+                let mut sftp = demo_app(Page::AddAccount);
+                sftp.password_form = Some(PasswordForm {
+                    provider: provider.into(),
+                    account: None,
+                    server: server.into(),
+                    folder: drivecraft_core::sftp::DEFAULT_FOLDER.into(),
+                    user: user.into(),
+                    password: "password".into(),
+                    code: String::new(),
+                });
+                shoot(name, sftp, dark);
+            }
+            // The S3 form is long: a high window shows all of it.
+            let mode = if dark { "dark" } else { "light" };
+            for width in [1080.0, 780.0] {
+                for (name, app) in keys_form_demos() {
+                    let size = egui::vec2(width, 1300.0);
+                    render_at(
+                        app,
+                        dark,
+                        size,
+                        "screenshots",
+                        &format!("{name}-{width}-{mode}"),
+                    );
+                }
+            }
         }
+    }
+
+    /// The sign-in form of SFTP: (screenshot, provider, server, user name).
+    fn sftp_demos() -> [(&'static str, &'static str, &'static str, &'static str); 1] {
+        [(
+            "add-account-sftp",
+            "sftp",
+            "sftp.example.com:2222",
+            "someone",
+        )]
     }
 
     /// The pages with the longest text, in each language, at the default
@@ -1563,11 +1685,31 @@ mod preview {
                     account: None,
                     user: String::new(),
                     password: String::new(),
+                    server: String::new(),
+                    folder: String::new(),
                     code: String::new(),
                 });
                 shoot("add-account-mega", mega, width);
                 for (name, app) in choose_drive_demos() {
                     shoot(name, app, width);
+                }
+                for (name, provider, server, user) in sftp_demos() {
+                    let mut sftp = demo_app(Page::AddAccount);
+                    sftp.password_form = Some(PasswordForm {
+                        provider: provider.into(),
+                        account: None,
+                        server: server.into(),
+                        folder: drivecraft_core::sftp::DEFAULT_FOLDER.into(),
+                        user: user.into(),
+                        password: String::new(),
+                        code: String::new(),
+                    });
+                    shoot(name, sftp, width);
+                }
+                for (name, app) in keys_form_demos() {
+                    let file = format!("{code}-{name}-{width}");
+                    let size = egui::vec2(width, 1400.0);
+                    render_at(app, false, size, "screenshots/languages", &file);
                 }
                 let mut welcome = demo_app(Page::Overview);
                 if let Some(s) = &mut welcome.settings {
