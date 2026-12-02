@@ -125,6 +125,7 @@
 	cannot read .ssh/authorized_keys of the server	sunucunun .ssh/authorized_keys dosyası okunamıyor
 	on the server, .ssh/authorized_keys is a folder	sunucuda .ssh/authorized_keys bir klasör
 	rclone did not keep the key of the server	rclone sunucunun anahtarını saklamadı
+	the folder on the server is a home folder (it has .ssh). Type a folder in it.	sunucudaki klasör bir ana klasör (.ssh içeriyor). İçindeki bir klasörü yazın.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	sunucu bu bilgisayarın anahtarını kabul etmedi. Sunucunun SSH anahtarlarına izin verdiğinden emin olun.
 	the server did not accept the user name or the password	sunucu kullanıcı adını veya parolayı kabul etmedi
 	the server has a different .ssh/authorized_keys than DriveCraft wrote	sunucudaki .ssh/authorized_keys, DriveCraft'ın yazdığından farklı

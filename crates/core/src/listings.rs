@@ -59,6 +59,18 @@ fn canonical(path: &str) -> String {
         .collect()
 }
 
+/// True when a bisync of `session` stopped with a critical error and left no
+/// usable file lists. Then rclone renamed the lists to `*.lst-err` (rclone
+/// v1.76 `cmd/bisync/operations.go`), and the next bisync stops with "must
+/// run --resync". With backups (`*.lst-old`), `recover` uses them instead.
+/// The files stay on disk, so this is also true after a restart.
+pub fn aborted(dir: &Path, session: &str) -> bool {
+    let file = |side: &str, ext: &str| dir.join(format!("{session}.{side}.{ext}"));
+    let err = file("path1", "lst-err").exists() || file("path2", "lst-err").exists();
+    let usable = |side: &str| file(side, "lst").exists() || file(side, "lst-old").exists();
+    err && !(usable("path1") && usable("path2"))
+}
+
 /// True if `file` is a file of the session `session`.
 fn belongs_to(file: &str, session: &str) -> bool {
     file.strip_prefix(session)
@@ -121,6 +133,34 @@ pub fn remove_listings(dir: &Path, session: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn aborted_lists_are_found() {
+        let dir = std::env::temp_dir().join(format!("dc-aborted-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let touch = |name: &str| fs::write(dir.join(format!("s.{name}")), "").unwrap();
+        let clear = || {
+            for e in fs::read_dir(&dir).unwrap() {
+                fs::remove_file(e.unwrap().path()).unwrap();
+            }
+        };
+        // Normal lists.
+        touch("path1.lst");
+        touch("path2.lst");
+        assert!(!aborted(&dir, "s"));
+        // A critical error after the first sync: no backups.
+        clear();
+        touch("path1.lst-err");
+        touch("path2.lst-err");
+        assert!(aborted(&dir, "s"));
+        assert!(!aborted(&dir, "other"));
+        // With backups, `recover` uses them.
+        touch("path1.lst-old");
+        touch("path2.lst-old");
+        assert!(!aborted(&dir, "s"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn the_session_name_is_the_one_of_rclone() {

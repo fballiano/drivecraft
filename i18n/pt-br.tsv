@@ -125,6 +125,7 @@
 	cannot read .ssh/authorized_keys of the server	não é possível ler .ssh/authorized_keys do servidor
 	on the server, .ssh/authorized_keys is a folder	no servidor, .ssh/authorized_keys é uma pasta
 	rclone did not keep the key of the server	o rclone não guardou a chave do servidor
+	the folder on the server is a home folder (it has .ssh). Type a folder in it.	a pasta no servidor é uma pasta pessoal (ela tem .ssh). Digite uma pasta dentro dela.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	o servidor não aceitou a chave deste computador. Verifique se o servidor permite chaves SSH.
 	the server did not accept the user name or the password	o servidor não aceitou o nome de usuário ou a senha
 	the server has a different .ssh/authorized_keys than DriveCraft wrote	o servidor tem um .ssh/authorized_keys diferente do que o DriveCraft gravou

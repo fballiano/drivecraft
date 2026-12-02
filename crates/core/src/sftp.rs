@@ -420,15 +420,24 @@ pub fn folder(input: &str) -> Option<String> {
 /// it does not exist. rclone does nothing for a folder that exists. The
 /// folder goes in `fs`, not in `remote`: rclone ignores the "/" at the
 /// start of `remote`, so a full path would go into the home folder.
+/// Refuses a folder with `.ssh` in it: that is a home folder (a full path
+/// such as "/home/alice"). The sign-in added the key to `.ssh` of the home
+/// folder already, so the home folder always has it.
 pub fn make_folder(rc: &Rclone, account: &str, folder: &str) -> Result<()> {
+    let fs = crate::settings::remote_fs(account, folder);
     rc.call(
         "operations/mkdir",
-        json!({
-            "fs": crate::settings::remote_fs(account, folder),
-            "remote": "",
-            "_config": connect_config(),
-        }),
+        json!({ "fs": fs, "remote": "", "_config": connect_config() }),
     )?;
+    let ssh = rc.call(
+        "operations/stat",
+        json!({ "fs": fs, "remote": SSH_DIR, "_config": connect_config() }),
+    )?;
+    if !ssh["item"].is_null() {
+        bail!(t(
+            "the folder on the server is a home folder (it has .ssh). Type a folder in it."
+        ));
+    }
     Ok(())
 }
 

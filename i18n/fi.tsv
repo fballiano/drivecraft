@@ -125,6 +125,7 @@
 	cannot read .ssh/authorized_keys of the server	palvelimen tiedostoa .ssh/authorized_keys ei voi lukea
 	on the server, .ssh/authorized_keys is a folder	palvelimella .ssh/authorized_keys on kansio
 	rclone did not keep the key of the server	rclone ei tallentanut palvelimen avainta
+	the folder on the server is a home folder (it has .ssh). Type a folder in it.	palvelimen kansio on kotikansio (siinä on .ssh). Kirjoita kansio sen sisältä.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	palvelin ei hyväksynyt tämän tietokoneen avainta. Varmista, että palvelin sallii SSH-avaimet.
 	the server did not accept the user name or the password	palvelin ei hyväksynyt käyttäjätunnusta tai salasanaa
 	the server has a different .ssh/authorized_keys than DriveCraft wrote	palvelimen .ssh/authorized_keys on eri kuin DriveCraftin kirjoittama

@@ -321,10 +321,6 @@ struct Runtime {
     /// True after DriveCraft released a stale bisync lock, until a sync
     /// succeeds. It releases a lock only once in a row.
     lock_released: bool,
-    /// True after a bisync stopped with a critical error (for example a
-    /// revoked key), until a sync succeeds. Then bisync can have put its
-    /// file lists aside, and the next sync asks for a resync.
-    aborted: bool,
 }
 
 impl Runtime {
@@ -335,7 +331,6 @@ impl Runtime {
             last_ok: true,
             new_folders: None,
             lock_released: false,
-            aborted: false,
         }
     }
 }
@@ -2912,6 +2907,26 @@ impl Engine {
         } else {
             resync
         };
+        // A bisync that stopped with a critical error (for example a revoked
+        // key) put its file lists aside. Without them, bisync only says
+        // "must run --resync", also after a restart of DriveCraft.
+        let resync = if !resync
+            && crate::listings::aborted(
+                &Settings::bisync_dir(),
+                &session_name(&a.local_dir, &a.remote_fs()),
+            ) {
+            self.log(
+                Some(&id),
+                t(
+                    "DriveCraft compares all files again (full resync), because the earlier \
+                   sync stopped before its end.",
+                )
+                .into(),
+            );
+            true
+        } else {
+            resync
+        };
         let files_before = take_files(&a);
         let mut params = json!({
             "path1": a.local_dir,
@@ -3035,10 +3050,7 @@ impl Engine {
             // After a released lock, bisync recovers from its backup lists.
             // Without them (an account that synced only once), it asks for
             // a resync.
-            let released = self
-                .runtimes
-                .get(&id)
-                .is_some_and(|r| r.lock_released || r.aborted);
+            let released = self.runtimes.get(&id).is_some_and(|r| r.lock_released);
             if released
                 && err.to_lowercase().contains("must run --resync")
                 && let Some(a) = self.settings.account_mut(&id)
@@ -3060,9 +3072,6 @@ impl Engine {
             // The job error is only "bisync aborted". The cause is in the
             // output of bisync, for example a revoked S3 key.
             if let Some(cause) = critical_error(&status) {
-                if let Some(r) = self.runtimes.get_mut(&id) {
-                    r.aborted = true;
-                }
                 self.check_sign_in(&id, cause);
             }
             let hint =
@@ -3076,7 +3085,6 @@ impl Engine {
         }
         if let Some(r) = self.runtimes.get_mut(&id) {
             r.lock_released = false;
-            r.aborted = false;
         }
         self.report_changes();
         match phase {
