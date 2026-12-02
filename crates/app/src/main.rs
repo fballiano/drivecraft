@@ -266,9 +266,9 @@ struct App {
     password_form: Option<PasswordForm>,
     /// The answer to `SignInStep::Question`, while the user types it.
     sign_in_answer: String,
-    /// True from a click on a provider button until a new account is
-    /// added. Errors without an account in that time are about the
-    /// sign-in.
+    /// True from a sign-in command for a new account until its first
+    /// error without an account, or until the account is added. Such an
+    /// error in that time is about the sign-in.
     adding: bool,
     /// The last error of a sign-in to a new account. The welcome page has
     /// no Activity, so the provider buttons show it.
@@ -591,7 +591,10 @@ impl App {
                 Event::Log { account, text } => self.add_activity(EntryKind::Info, account, text),
                 Event::UpdateAvailable(update) => self.update = Some(update),
                 Event::Error { account, text } => {
+                    // Only the first one: a later error without an account
+                    // (for example, from Settings) is not about the sign-in.
                     if self.adding && account.is_none() {
+                        self.adding = false;
                         self.add_error = Some(text.clone());
                     }
                     self.add_activity(EntryKind::Error, account, text);
