@@ -140,6 +140,10 @@ fn comment() -> String {
 /// options and the comment. None for a line without a key (an empty line,
 /// a comment, a line of an RFC 4716 block).
 fn key_of(line: &str) -> Option<(&str, &str)> {
+    // A key in a comment line does not work: it is not installed.
+    if line.trim_start().starts_with('#') {
+        return None;
+    }
     let fields: Vec<&str> = line.split_whitespace().collect();
     // A line can start with options, for example `restrict ssh-ed25519 AAAA…`.
     fields.windows(2).find_map(|w| {
@@ -331,23 +335,40 @@ impl Drop for TempDir {
 /// Adds the key of this computer to `authorized_keys` on the server, if it
 /// is not there. The connection uses the password (or a key that works).
 pub fn install_key(rc: &Rclone, account: &str, public: &str, tmp: &Path) -> Result<bool> {
-    let old = read_authorized_keys(rc, account, tmp)?;
-    let Some(new) = add_key(&old, public) else {
-        return Ok(false);
-    };
-    write_authorized_keys(rc, account, &new, tmp)?;
-    Ok(true)
+    edit_authorized_keys(rc, account, tmp, |old| add_key(old, public))
+}
+
+/// Changes `authorized_keys` on the server with `change` (None: no change).
+/// Just before the write, DriveCraft reads the file again: when another
+/// computer changed it after the first read, DriveCraft starts again from
+/// the new file, so it does not write back an old copy.
+fn edit_authorized_keys(
+    rc: &Rclone,
+    account: &str,
+    tmp: &Path,
+    change: impl Fn(&str) -> Option<String>,
+) -> Result<bool> {
+    let mut old = read_authorized_keys(rc, account, tmp)?;
+    for _ in 0..3 {
+        let Some(new) = change(&old) else {
+            return Ok(false);
+        };
+        let now = read_authorized_keys(rc, account, tmp)?;
+        if now == old {
+            write_authorized_keys(rc, account, &new, tmp)?;
+            return Ok(true);
+        }
+        old = now;
+    }
+    bail!(t(
+        "another program changes .ssh/authorized_keys on the server now. Try again later."
+    ))
 }
 
 /// Removes the key of this computer from `authorized_keys` on the server.
 /// Only the lines with that key change. False when the file did not have it.
 pub fn uninstall_key(rc: &Rclone, account: &str, public: &str, tmp: &Path) -> Result<bool> {
-    let old = read_authorized_keys(rc, account, tmp)?;
-    let Some(new) = remove_key(&old, public) else {
-        return Ok(false);
-    };
-    write_authorized_keys(rc, account, &new, tmp)?;
-    Ok(true)
+    edit_authorized_keys(rc, account, tmp, |old| remove_key(old, public))
 }
 
 /// The public key of an existing key file, without making a new key.
@@ -367,9 +388,12 @@ pub const DEFAULT_FOLDER: &str = "DriveCraft";
 /// for "." and ".." parts, and for the private folders of the home folder.
 pub fn folder(input: &str) -> Option<String> {
     let input = input.trim();
-    let input = input.strip_prefix("~/").unwrap_or(input);
-    let full = input.starts_with('/');
-    let path = input.trim_matches('/');
+    // "~/x" is in the home folder, also "~//x": decide before the strip.
+    let (full, path) = match input.strip_prefix("~/") {
+        Some(rest) => (false, rest),
+        None => (input.starts_with('/'), input),
+    };
+    let path = path.trim_matches('/');
     let parts_ok = !path.is_empty()
         && path.split('/').all(|part| {
             !part.is_empty()
@@ -378,8 +402,11 @@ pub fn folder(input: &str) -> Option<String> {
                 && part.trim() == part
                 && !part.chars().any(|c| c.is_control() || c == '\\')
         });
+    // The SSH keys never sync, also with a full path such as
+    // "/home/someone/.ssh".
     let first = path.split('/').next().unwrap_or_default();
-    let private = !full && (first == "~" || private_folders("sftp").contains(&first));
+    let private = path.split('/').any(|part| part == SSH_DIR)
+        || (!full && (first == "~" || private_folders("sftp").contains(&first)));
     (parts_ok && !private).then(|| {
         if full {
             format!("/{path}")
@@ -419,7 +446,7 @@ mod tests {
             (" Documents/Work/ ", "Documents/Work"),
             ("~/Documents", "Documents"),
             ("/srv/files/", "/srv/files"),
-            ("/home/someone/.ssh", "/home/someone/.ssh"),
+            ("~//Documents", "Documents"),
         ] {
             assert_eq!(folder(input).as_deref(), Some(wanted), "{input}");
         }
@@ -438,6 +465,8 @@ mod tests {
             ".ssh/keys",
             ".zfs",
             "~/.ssh",
+            "/home/someone/.ssh",
+            "Documents/.ssh/x",
             "a\\b",
             "a\nb",
         ] {
@@ -497,6 +526,13 @@ mod tests {
         // The same key with options or another comment is there already.
         let same = "restrict ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl old";
         assert_eq!(add_key(&format!("{OTHER}\n{same}\n"), KEY), None);
+        // A key in a comment is not installed, and stays as it is.
+        let commented = format!("# {KEY}\n");
+        assert_eq!(
+            add_key(&commented, KEY).unwrap(),
+            format!("{commented}{KEY}\n")
+        );
+        assert_eq!(remove_key(&commented, KEY), None);
     }
 
     #[test]

@@ -56,6 +56,7 @@
 	Type a new access key. The server and the bucket stay the same.	Inserisci una nuova chiave di accesso. Il server e il bucket restano gli stessi.
 	Type the access key ID and the secret access key.	Inserisci l'ID chiave di accesso e la chiave di accesso segreta.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Usa uno spazio di archiviazione compatibile con il protocollo S3, per esempio Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner o MinIO. Il bucket deve esistere: DriveCraft non crea bucket.
+	another program changes .ssh/authorized_keys on the server now. Try again later.	un altro programma sta modificando .ssh/authorized_keys sul server. Riprova più tardi.
 	bucket/folder	bucket/cartella
 	cannot create {folder}	impossibile creare {folder}
 	cannot find the DriveCraft binary	impossibile trovare il programma di DriveCraft

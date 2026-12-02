@@ -56,6 +56,7 @@
 	Type a new access key. The server and the bucket stay the same.	Zadejte nový přístupový klíč. Server a bucket zůstanou stejné.
 	Type the access key ID and the secret access key.	Zadejte ID přístupového klíče a tajný přístupový klíč.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Použijte úložiště, které podporuje protokol S3, například Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner nebo MinIO. Bucket musí existovat: DriveCraft buckety nevytváří.
+	another program changes .ssh/authorized_keys on the server now. Try again later.	jiný program právě mění .ssh/authorized_keys na serveru. Zkuste to znovu později.
 	bucket/folder	bucket/složka
 	cannot create {folder}	nelze vytvořit {folder}
 	cannot find the DriveCraft binary	nelze najít program DriveCraft

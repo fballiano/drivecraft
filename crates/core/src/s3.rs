@@ -29,19 +29,24 @@ const MAX_REGION: usize = 32;
 pub fn endpoint(input: &str) -> Option<String> {
     let url = crate::nextcloud::server(input)?;
     let host = url.split_once("://")?.1;
-    (!host.contains('/')).then_some(url)
+    let port_ok = match host.rsplit_once(':') {
+        Some((_, port)) => port.parse::<u16>().is_ok_and(|p| p > 0),
+        None => true,
+    };
+    (!host.contains('/') && port_ok).then_some(url)
 }
 
 /// A region, for example "eu-central-1". Empty is valid: then rclone signs
 /// with "us-east-1", or DriveCraft finds the region in the address
-/// (`region_of`).
+/// (`region_of`). The case does not change: a server of its own (MinIO)
+/// can have a region such as "Lab_East", and the signature uses it.
 pub fn region(input: &str) -> Option<String> {
-    let region = input.trim().to_ascii_lowercase();
+    let region = input.trim();
     (region.len() <= MAX_REGION
         && region
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-'))
-    .then_some(region)
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+    .then(|| region.to_string())
 }
 
 /// The bucket and an optional folder in it, as `bucket` or
@@ -203,6 +208,8 @@ mod tests {
             "https://s3.example.com/bucket",
             "--config=/etc/x",
             "https://user:pw@s3.example.com",
+            "https://minio.example.com:65536",
+            "https://minio.example.com:0",
         ] {
             assert_eq!(endpoint(input), None, "{input}");
         }
@@ -238,7 +245,8 @@ mod tests {
 
     #[test]
     fn regions_and_keys_are_checked() {
-        assert_eq!(region(" EU-Central-1 ").as_deref(), Some("eu-central-1"));
+        assert_eq!(region(" eu-central-1 ").as_deref(), Some("eu-central-1"));
+        assert_eq!(region("Lab_East").as_deref(), Some("Lab_East"));
         assert_eq!(region("").as_deref(), Some(""));
         assert_eq!(region("eu central"), None);
         assert_eq!(region("x,endpoint=y"), None);

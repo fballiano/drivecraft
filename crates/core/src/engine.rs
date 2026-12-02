@@ -321,6 +321,10 @@ struct Runtime {
     /// True after DriveCraft released a stale bisync lock, until a sync
     /// succeeds. It releases a lock only once in a row.
     lock_released: bool,
+    /// True after a bisync stopped with a critical error (for example a
+    /// revoked key), until a sync succeeds. Then bisync can have put its
+    /// file lists aside, and the next sync asks for a resync.
+    aborted: bool,
 }
 
 impl Runtime {
@@ -331,6 +335,7 @@ impl Runtime {
             last_ok: true,
             new_folders: None,
             lock_released: false,
+            aborted: false,
         }
     }
 }
@@ -1114,6 +1119,18 @@ impl Engine {
         {
             return;
         }
+        // A sync that runs uses the old sign-in. Its error would stop the
+        // account again after a new sign-in that works.
+        if account
+            .as_deref()
+            .is_some_and(|id| self.sync.as_ref().is_some_and(|s| s.account == id))
+        {
+            self.error(
+                account.as_deref(),
+                t("Wait until the sync is complete, then sign in again.").into(),
+            );
+            return;
+        }
         let user = user.trim();
         if (account.is_none() && user.is_empty()) || password.is_empty() {
             self.error(
@@ -1253,6 +1270,18 @@ impl Engine {
         {
             return;
         }
+        // A sync that runs uses the old sign-in. Its error would stop the
+        // account again after a new sign-in that works.
+        if account
+            .as_deref()
+            .is_some_and(|id| self.sync.as_ref().is_some_and(|s| s.account == id))
+        {
+            self.error(
+                account.as_deref(),
+                t("Wait until the sync is complete, then sign in again.").into(),
+            );
+            return;
+        }
         let user = user.trim();
         if (account.is_none() && user.is_empty()) || password.is_empty() {
             self.error(
@@ -1340,6 +1369,14 @@ impl Engine {
             account: run.account(),
         }));
         self.signing_in = Some(run);
+        if again {
+            // rclone reads the key file before it tries the password: a
+            // missing or broken key file would stop each try. Until the key
+            // works again, rclone signs in with the password only.
+            let _ = self
+                .rc
+                .call("config/unset", json!({ "name": id, "keys": ["key_file"] }));
+        }
         // `obscure`: rclone stores the password only in its obscured form,
         // until `add_device_key` removes it.
         let opt = json!({ "nonInteractive": true, "obscure": true });
@@ -1354,12 +1391,22 @@ impl Engine {
                 json!({ "name": id, "type": p.backend, "parameters": parameters, "opt": opt }),
             )
         };
-        let made = out.and_then(|_| self.add_device_key(&id, again));
-        // A new account: its folder must exist before the first sync.
-        let made = made.and_then(|()| match again {
-            true => Ok(()),
-            false => crate::sftp::make_folder(&self.rc, &id, &remote_path),
-        });
+        let made = match out.and_then(|_| self.add_device_key(&id, again)) {
+            Err(e) => Err(e),
+            Ok(_) if again => Ok(()),
+            // A new account: its folder must exist before the first sync.
+            Ok(added) => {
+                let made = crate::sftp::make_folder(&self.rc, &id, &remote_path);
+                // The account does not come: its key must not stay on the
+                // server.
+                if made.is_err()
+                    && let Some(public) = added
+                {
+                    self.remove_new_key(&id, &public);
+                }
+                made
+            }
+        };
         match made {
             Ok(()) => {
                 // `add_device_key` removed the password already.
@@ -1368,14 +1415,48 @@ impl Engine {
                 }
                 self.sign_in_complete();
             }
-            Err(e) => self.sign_in_failed(crate::sftp::sign_in_error(&format!("{e:#}"))),
+            Err(e) => {
+                let key_file = crate::sftp::key_file(&Settings::dir(), &id);
+                if again && key_file.exists() {
+                    // The key of the account before this sign-in.
+                    let _ = self.set_options(&id, &[("key_file", key_file.display().to_string())]);
+                }
+                self.sign_in_failed(crate::sftp::sign_in_error(&format!("{e:#}")));
+            }
+        }
+    }
+
+    /// Removes the key that a failed sign-in of a new account added to the
+    /// server. The key of this computer still works for that.
+    fn remove_new_key(&mut self, id: &str, public: &str) {
+        let host = self
+            .rc
+            .call("config/get", json!({ "name": id }))
+            .ok()
+            .and_then(|v| v["host"].as_str().map(String::from))
+            .unwrap_or_default();
+        let result = crate::sftp::TempDir::new(&Settings::dir(), id)
+            .and_then(|tmp| crate::sftp::uninstall_key(&self.rc, id, public, tmp.path()));
+        if let Err(e) = result {
+            self.error(
+                None,
+                tf(
+                    "Cannot remove the key of this computer from .ssh/authorized_keys on the \
+                     server of \"{name}\": {error}",
+                    &[
+                        ("name", &host),
+                        ("error", &crate::sftp::sign_in_error(&format!("{e:#}"))),
+                    ],
+                ),
+            );
         }
     }
 
     /// Connects with the password, adds the key of this computer to
     /// `.ssh/authorized_keys` on the server, removes the password, and
-    /// connects with the key.
-    fn add_device_key(&mut self, id: &str, again: bool) -> Result<()> {
+    /// connects with the key. Gives the public key when this sign-in added
+    /// it to the server.
+    fn add_device_key(&mut self, id: &str, again: bool) -> Result<Option<String>> {
         // A cached remote of an account that signs in again has no password.
         let _ = self.rc.call("fscache/clear", json!({}));
         crate::sftp::check_connection(&self.rc, id)?;
@@ -1402,7 +1483,8 @@ impl Engine {
         let key_file = crate::sftp::key_file(&Settings::dir(), id);
         let public = crate::sftp::device_key(&key_file)?;
         let tmp = crate::sftp::TempDir::new(&Settings::dir(), id)?;
-        if crate::sftp::install_key(&self.rc, id, &public, tmp.path())? {
+        let added = crate::sftp::install_key(&self.rc, id, &public, tmp.path())?;
+        if added {
             self.log(
                 again.then_some(id),
                 tf(
@@ -1425,7 +1507,8 @@ impl Engine {
             } else {
                 e
             }
-        })
+        })?;
+        Ok(added.then_some(public))
     }
 
     /// Signs in to S3 storage with an access key (`SignIn::Keys`). The keys
@@ -1466,6 +1549,18 @@ impl Engine {
             .as_deref()
             .is_some_and(|id| self.settings.account(id).is_none())
         {
+            return;
+        }
+        // A sync that runs uses the old sign-in. Its error would stop the
+        // account again after a new sign-in that works.
+        if account
+            .as_deref()
+            .is_some_and(|id| self.sync.as_ref().is_some_and(|s| s.account == id))
+        {
+            self.error(
+                account.as_deref(),
+                t("Wait until the sync is complete, then sign in again.").into(),
+            );
             return;
         }
         let key_id = key_id.trim();
@@ -2330,10 +2425,9 @@ impl Engine {
         if !key_file.exists() {
             return;
         }
-        // Without a valid sign-in, the server refuses the key anyway.
-        if !account.needs_sign_in
-            && let Some(public) = crate::sftp::existing_public_key(&key_file)
-        {
+        // Also after a refused key: the administrator can have restored it.
+        // If the server refuses it, the error tells the user.
+        if let Some(public) = crate::sftp::existing_public_key(&key_file) {
             let result = crate::sftp::TempDir::new(&Settings::dir(), &account.id).and_then(|tmp| {
                 crate::sftp::uninstall_key(&self.rc, &account.id, &public, tmp.path())
             });
@@ -2941,7 +3035,10 @@ impl Engine {
             // After a released lock, bisync recovers from its backup lists.
             // Without them (an account that synced only once), it asks for
             // a resync.
-            let released = self.runtimes.get(&id).is_some_and(|r| r.lock_released);
+            let released = self
+                .runtimes
+                .get(&id)
+                .is_some_and(|r| r.lock_released || r.aborted);
             if released
                 && err.to_lowercase().contains("must run --resync")
                 && let Some(a) = self.settings.account_mut(&id)
@@ -2963,6 +3060,9 @@ impl Engine {
             // The job error is only "bisync aborted". The cause is in the
             // output of bisync, for example a revoked S3 key.
             if let Some(cause) = critical_error(&status) {
+                if let Some(r) = self.runtimes.get_mut(&id) {
+                    r.aborted = true;
+                }
                 self.check_sign_in(&id, cause);
             }
             let hint =
@@ -2976,6 +3076,7 @@ impl Engine {
         }
         if let Some(r) = self.runtimes.get_mut(&id) {
             r.lock_released = false;
+            r.aborted = false;
         }
         self.report_changes();
         match phase {

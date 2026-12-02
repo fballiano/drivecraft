@@ -56,6 +56,7 @@
 	Type a new access key. The server and the bucket stay the same.	Skriv en ny åtkomstnyckel. Servern och bucketen förblir desamma.
 	Type the access key ID and the secret access key.	Skriv åtkomstnyckel-ID:t och den hemliga åtkomstnyckeln.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Använd lagring som fungerar med S3-protokollet, till exempel Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner eller MinIO. Bucketen måste finnas: DriveCraft skapar inte buckets.
+	another program changes .ssh/authorized_keys on the server now. Try again later.	ett annat program ändrar .ssh/authorized_keys på servern just nu. Försök igen senare.
 	bucket/folder	bucket/mapp
 	cannot create {folder}	det går inte att skapa {folder}
 	cannot find the DriveCraft binary	det går inte att hitta programfilen för DriveCraft

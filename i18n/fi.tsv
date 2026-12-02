@@ -56,6 +56,7 @@
 	Type a new access key. The server and the bucket stay the same.	Kirjoita uusi käyttöavain. Palvelin ja bucket pysyvät samoina.
 	Type the access key ID and the secret access key.	Kirjoita käyttöavaimen tunnus ja salainen käyttöavain.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Käytä tallennustilaa, joka toimii S3-protokollalla, esimerkiksi Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner tai MinIO. Bucketin täytyy olla olemassa: DriveCraft ei luo bucketeja.
+	another program changes .ssh/authorized_keys on the server now. Try again later.	toinen ohjelma muuttaa palvelimen .ssh/authorized_keys-tiedostoa juuri nyt. Yritä myöhemmin uudelleen.
 	bucket/folder	bucket/kansio
 	cannot create {folder}	kansiota {folder} ei voi luoda
 	cannot find the DriveCraft binary	DriveCraftin ohjelmatiedostoa ei löydy

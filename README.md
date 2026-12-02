@@ -517,7 +517,7 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 - DriveCraft makes an SSH key (ed25519) for this computer, and uses your password one time to add the public key to `.ssh/authorized_keys` on the server. The other lines of that file do not change. Then DriveCraft deletes the password, and rclone signs in with the key. The server must accept a sign-in with a password and with a key.
 - The key is only for this computer. Its comment is `drivecraft@<name of this computer>`. To stop the access of this computer, remove that line from `.ssh/authorized_keys` on the server. Then DriveCraft asks you to sign in again.
 - At the first connection, DriveCraft keeps the key of the server, and shows its fingerprint in Activity. When the server later shows a different key, DriveCraft does not connect. Somebody can be between your computer and the server: ask the administrator of the server. To accept a new key of the server, sign out of the account and add it again.
-- When you sign out, DriveCraft removes its key from `.ssh/authorized_keys` on the server (only the lines with that key), and deletes the key on this computer.
+- When you sign out, DriveCraft removes its key from `.ssh/authorized_keys` on the server (only the lines with that key), and deletes the key on this computer. If DriveCraft cannot connect to the server, it shows an error. Then remove the line that ends with `drivecraft@<name of this computer>` from `.ssh/authorized_keys` yourself.
 - DriveCraft syncs one folder on the server, never your whole home folder. Type a folder in your home folder (for example `Documents/Work`; the default is `DriveCraft`), or a full path that starts with `/`. If the folder does not exist, DriveCraft makes it at the sign-in. You cannot change the folder later: sign out and add the account again. The `.ssh` folder and the snapshot folder `.zfs` of a Storage Box never sync.
 - rclone sets the modification times on the server, so the newer version wins, as for the other providers. The storage use shows only if the server allows the `df` command.
 - On a Storage Box, DriveCraft does not compare hashes after each upload (Hetzner reports checksum errors at its limit of 10 connections), and uses fewer connections.
@@ -530,7 +530,7 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 - When the key stops working (deleted, turned off, or without access to the bucket), DriveCraft shows "The access key does not work" and asks you to sign in again. Then you type a new key. The server and the bucket stay the same.
 - S3 has no real folders: a folder exists while it has files. The folder list shows only folders with files.
 - S3 has no storage limit, so DriveCraft shows no storage use.
-- The address must start with `https://`. DriveCraft adds it when you type only the server name.
+- The address must start with `https://`. DriveCraft adds it when you type only the server name. Plain `http://` is accepted only for a server on this computer (`localhost`), for example a test MinIO server.
 
 ## Google Drive
 

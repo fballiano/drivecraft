@@ -56,6 +56,7 @@
 	Type a new access key. The server and the bucket stay the same.	Yeni bir erişim anahtarı yazın. Sunucu ve bucket aynı kalır.
 	Type the access key ID and the secret access key.	Erişim anahtarı kimliğini ve gizli erişim anahtarını yazın.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	S3 protokolüyle çalışan bir depolama kullanın, örneğin Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner veya MinIO. Bucket mevcut olmalıdır: DriveCraft bucket oluşturmaz.
+	another program changes .ssh/authorized_keys on the server now. Try again later.	başka bir program şu anda sunucudaki .ssh/authorized_keys dosyasını değiştiriyor. Daha sonra yeniden deneyin.
 	bucket/folder	bucket/klasör
 	cannot create {folder}	{folder} oluşturulamıyor
 	cannot find the DriveCraft binary	DriveCraft program dosyası bulunamıyor

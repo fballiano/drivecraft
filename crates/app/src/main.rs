@@ -664,6 +664,15 @@ impl App {
         self.no_storage.retain(|k| ids.contains(k));
         self.new_folders.retain(|k, _| ids.contains(k));
         self.errors.retain(|k, _| ids.contains(k));
+        // The sign-in form of a removed account: it would block the forms of
+        // the other accounts, and nothing could close it.
+        let removed = |account: Option<&String>| account.is_some_and(|id| !ids.contains(id));
+        if removed(self.password_form.as_ref().and_then(|f| f.account.as_ref())) {
+            self.password_form = None;
+        }
+        if removed(self.keys_form.as_ref().and_then(|f| f.account.as_ref())) {
+            self.keys_form = None;
+        }
         if let Page::Account(id) = &self.page
             && !ids.contains(id)
         {
