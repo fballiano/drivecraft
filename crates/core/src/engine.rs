@@ -1495,20 +1495,38 @@ impl Engine {
             );
         }
         // From now on, rclone signs in with the key only.
-        self.set_options(id, &[("key_file", key_file.display().to_string())])?;
-        self.rc
-            .call("config/unset", json!({ "name": id, "keys": ["pass"] }))?;
-        let _ = self.rc.call("fscache/clear", json!({}));
-        crate::sftp::check_connection(&self.rc, id).map_err(|e| {
-            if crate::sftp::refused(&format!("{e:#}")) {
+        let key_only = self
+            .set_options(id, &[("key_file", key_file.display().to_string())])
+            .and_then(|()| {
+                self.rc
+                    .call("config/unset", json!({ "name": id, "keys": ["pass"] }))
+            })
+            .and_then(|_| {
+                let _ = self.rc.call("fscache/clear", json!({}));
+                crate::sftp::check_connection(&self.rc, id)
+            });
+        if let Err(e) = key_only {
+            // A new account does not come, and the sign-in deletes the key
+            // file: remove the key from the server with the password (rclone
+            // keeps it obscured, and takes the obscured value back).
+            if added && !again {
+                let _ = self
+                    .rc
+                    .call("config/unset", json!({ "name": id, "keys": ["key_file"] }));
+                if let Some(pass) = remote["pass"].as_str() {
+                    let _ = self.set_options(id, &[("pass", pass.to_string())]);
+                }
+                self.remove_new_key(id, &public);
+            }
+            return Err(if crate::sftp::refused(&format!("{e:#}")) {
                 anyhow!(t(
                     "the server did not accept the key of this computer. Make sure that the \
                      server allows SSH keys."
                 ))
             } else {
                 e
-            }
-        })?;
+            });
+        }
         Ok(added.then_some(public))
     }
 
@@ -2479,7 +2497,20 @@ impl Engine {
                 ),
             }
         }
-        let _ = fs::remove_file(&key_file);
+        // A key file that stays could still sign in, if its line comes back
+        // on the server.
+        if let Err(e) = fs::remove_file(&key_file) {
+            self.error(
+                None,
+                tf(
+                    "Cannot remove {folder}: {error}",
+                    &[
+                        ("folder", &key_file.display().to_string()),
+                        ("error", &e.to_string()),
+                    ],
+                ),
+            );
+        }
     }
 
     fn update_prefs(&mut self, p: Prefs) {

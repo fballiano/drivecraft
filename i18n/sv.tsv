@@ -125,7 +125,7 @@
 	cannot read .ssh/authorized_keys of the server	det går inte att läsa serverns .ssh/authorized_keys
 	on the server, .ssh/authorized_keys is a folder	på servern är .ssh/authorized_keys en mapp
 	rclone did not keep the key of the server	rclone sparade inte serverns nyckel
-	the folder on the server is a home folder (it has .ssh). Type a folder in it.	mappen på servern är en hemmapp (den har .ssh). Skriv en mapp i den.
+	the folder on the server is a home folder or a .ssh folder. Type another folder.	mappen på servern är en hemmapp eller en .ssh-mapp. Skriv en annan mapp.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	servern godtog inte datorns nyckel. Kontrollera att servern tillåter SSH-nycklar.
 	the server did not accept the user name or the password	servern godtog inte användarnamnet eller lösenordet
 	the server has a different .ssh/authorized_keys than DriveCraft wrote	servern har en annan .ssh/authorized_keys än den som DriveCraft skrev

@@ -125,7 +125,7 @@
 	cannot read .ssh/authorized_keys of the server	kan .ssh/authorized_keys van de server niet lezen
 	on the server, .ssh/authorized_keys is a folder	op de server is .ssh/authorized_keys een map
 	rclone did not keep the key of the server	rclone heeft de sleutel van de server niet bewaard
-	the folder on the server is a home folder (it has .ssh). Type a folder in it.	de map op de server is een thuismap (hij bevat .ssh). Typ een map daarin.
+	the folder on the server is a home folder or a .ssh folder. Type another folder.	de map op de server is een thuismap of een .ssh-map. Typ een andere map.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	de server heeft de sleutel van deze computer niet geaccepteerd. Controleer of de server SSH-sleutels toestaat.
 	the server did not accept the user name or the password	de server heeft de gebruikersnaam of het wachtwoord niet geaccepteerd
 	the server has a different .ssh/authorized_keys than DriveCraft wrote	de server heeft een andere .ssh/authorized_keys dan DriveCraft heeft geschreven
