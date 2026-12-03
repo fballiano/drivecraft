@@ -43,7 +43,7 @@
 	Cannot limit the access to the rclone file {file}: {error}	Không thể giới hạn quyền truy cập vào tệp rclone {file}: {error}
 	Cannot restore the old keys: {error}	Không thể khôi phục các khóa cũ: {error}
 	DriveCraft keeps the keys on this computer	DriveCraft giữ các khóa trên máy tính này
-	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft chỉ đồng bộ thư mục này. Nếu thư mục chưa tồn tại, DriveCraft sẽ tạo nó. Nhập một thư mục trong thư mục home của bạn, ví dụ Documents, hoặc một đường dẫn đầy đủ bắt đầu bằng /.
+	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft chỉ đồng bộ thư mục này. Nếu thư mục chưa tồn tại, DriveCraft sẽ tạo nó. Nhập một thư mục trong thư mục chính của bạn, ví dụ Documents, hoặc một đường dẫn đầy đủ bắt đầu bằng /.
 	Folder on the server	Thư mục trên máy chủ
 	Region (only if your provider needs it)	Vùng (chỉ khi nhà cung cấp của bạn yêu cầu)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 không có phiên đăng nhập, nên rclone cần các khóa cho mỗi lần đồng bộ. Các khóa nằm trong tệp rclone của DriveCraft, và chỉ tài khoản người dùng của bạn mới đọc được tệp đó. DriveCraft không có máy chủ, nên không có gì được gửi đến DriveCraft.
@@ -125,7 +125,7 @@
 	cannot read .ssh/authorized_keys of the server	không thể đọc .ssh/authorized_keys của máy chủ
 	on the server, .ssh/authorized_keys is a folder	trên máy chủ, .ssh/authorized_keys là một thư mục
 	rclone did not keep the key of the server	rclone không giữ khóa của máy chủ
-	the folder on the server is a home folder or a .ssh folder. Type another folder.	thư mục trên máy chủ là thư mục home hoặc thư mục .ssh. Nhập thư mục khác.
+	the folder on the server is a home folder or a .ssh folder. Type another folder.	thư mục trên máy chủ là thư mục chính hoặc thư mục .ssh. Nhập thư mục khác.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	máy chủ không chấp nhận khóa của máy tính này. Hãy chắc chắn máy chủ cho phép khóa SSH.
 	the server did not accept the user name or the password	máy chủ không chấp nhận tên người dùng hoặc mật khẩu
 	the server has a different .ssh/authorized_keys than DriveCraft wrote	máy chủ có .ssh/authorized_keys khác với tệp DriveCraft đã ghi
@@ -156,7 +156,7 @@
 	iCloud did not report the storage use	iCloud không báo cáo mức dùng dung lượng
 	iCloud gives "{file}" only as an archive: it is a macOS package, for example a GarageBand or Logic project. DriveCraft skips it. It stays in iCloud.	iCloud chỉ cung cấp "{file}" dưới dạng một tệp lưu trữ: đó là gói macOS, ví dụ dự án GarageBand hoặc Logic. DriveCraft bỏ qua tệp này. Tệp vẫn còn trong iCloud.
 	If you change it, the next sync fills the new folder. The old folder stays as it is.	Nếu bạn thay đổi, lần đồng bộ tiếp theo sẽ lấp đầy thư mục mới. Thư mục cũ vẫn giữ nguyên.
-	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Nếu iPhone của bạn hỏi quyền truy cập dữ liệu iCloud của bạn trên web, hãy chọn "Allow" một lần. Sau đó chờ: Apple có thể mất một phút.
+	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Nếu iPhone của bạn hỏi quyền truy cập dữ liệu iCloud của bạn trên web, hãy chọn "Cho phép" một lần. Sau đó chờ: Apple có thể mất một phút.
 	In its settings, sign out, or unlink this computer.	Trong phần cài đặt của ứng dụng đó, hãy đăng xuất, hoặc hủy liên kết máy tính này.
 	Included	Đã bao gồm
 	Its first sync starts after you choose the folders for this computer.	Lần đồng bộ đầu tiên của tài khoản này bắt đầu sau khi bạn chọn thư mục cho máy tính này.
@@ -206,7 +206,7 @@
 	Removed at next sync	Sẽ xóa ở lần đồng bộ sau
 	Rename	Đổi tên
 	Run full resync	Chạy đồng bộ lại toàn bộ
-	Select a folder inside your home folder, not {folder}.	Chọn một thư mục trong thư mục home của bạn, không phải {folder}.
+	Select a folder inside your home folder, not {folder}.	Chọn một thư mục trong thư mục chính của bạn, không phải {folder}.
 	Select a folder outside the DriveCraft settings folder.	Chọn một thư mục ngoài thư mục cài đặt của DriveCraft.
 	Select a full folder path.	Chọn đường dẫn đầy đủ của một thư mục.
 	Select your cloud	Chọn đám mây của bạn
@@ -223,7 +223,7 @@
 	Sign in to {provider} in the browser window that opens.	Đăng nhập vào {provider} trong cửa sổ trình duyệt mở ra.
 	Sign out	Đăng xuất
 	Sign out of {name}?	Đăng xuất khỏi {name}?
-	Sign out…	Đang đăng xuất…
+	Sign out…	Đăng xuất…
 	Start at login	Khởi động khi đăng nhập
 	Start sync	Bắt đầu đồng bộ
 	Starting…	Đang bắt đầu…
@@ -245,12 +245,12 @@
 	System ({language})	Hệ thống ({language})
 	The account "{name}" is connected.	Tài khoản "{name}" đã kết nối.
 	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Tài khoản "{name}" chưa được thiết lập trong DriveCraft. Đăng nhập lại. Thư mục {folder} của tài khoản vẫn ở trên máy tính này.
-	the access key ID or the secret access key is not correct	mã ID khóa truy cập hoặc khóa truy cập bí mật không đúng
+	the access key ID or the secret access key is not correct	ID khóa truy cập hoặc khóa truy cập bí mật không đúng
 	the account does not exist any more	tài khoản không còn tồn tại
 	The address of your Nextcloud, for example cloud.example.com.	Địa chỉ Nextcloud của bạn, ví dụ cloud.example.com.
 	the Background portal failed: {error}	cổng Background gặp lỗi: {error}
 	the bucket does not exist. Make it on the website of your provider. DriveCraft does not make buckets	bucket không tồn tại. Tạo bucket trên trang web của nhà cung cấp của bạn. DriveCraft không tạo bucket
-	the bundled rclone is missing. Expected it at {file}	thiếu rclone đi kèm. Đã trông đợi rclone ở {file}
+	the bundled rclone is missing. Expected it at {file}	thiếu rclone đi kèm. Vị trí cần có: {file}
 	The default is the language of the system. Messages that DriveCraft showed before do not change.	Mặc định là ngôn ngữ của hệ thống. Các thông báo DriveCraft đã hiển thị trước đó không thay đổi.
 	the DriveCraft binary has no folder	tệp nhị phân DriveCraft không có thư mục
 	The folder of this account is now {folder}.	Thư mục của tài khoản này giờ là {folder}.
@@ -282,17 +282,17 @@
 	Type the password, and this value: {field}.	Nhập mật khẩu và giá trị này: {field}.
 	Type your password to sign in to {provider} again.	Nhập mật khẩu của bạn để đăng nhập lại vào {provider}.
 	Uninstall the app.	Gỡ cài đặt ứng dụng.
-	Up to date	Đã cập nhật
-	Up to date · last sync at {time}	Đã cập nhật · lần đồng bộ gần nhất lúc {time}
+	Up to date	Đã đồng bộ đầy đủ
+	Up to date · last sync at {time}	Đã đồng bộ đầy đủ · lần đồng bộ gần nhất lúc {time}
 	Upload this folder and keep it in sync	Tải lên thư mục này và giữ đồng bộ
 	Uploaded	Đã tải lên
 	Uploading	Đang tải lên
 	Use the email and the password of your MEGA account.	Dùng email và mật khẩu của tài khoản MEGA của bạn.
 	Use this when DriveCraft cannot connect to {provider}, for example after you changed your password.	Dùng khi DriveCraft không thể kết nối tới {provider}, ví dụ sau khi bạn đổi mật khẩu.
-	Use your normal Apple Account password, not an app-specific password. On your iPhone, turn on Settings > Apple Account > iCloud > Access iCloud Data on the Web.	Dùng mật khẩu Apple Account thông thường của bạn, không phải mật khẩu dành riêng cho ứng dụng. Trên iPhone, bật Cài đặt > Apple Account > iCloud > Truy cập dữ liệu iCloud trên web.
+	Use your normal Apple Account password, not an app-specific password. On your iPhone, turn on Settings > Apple Account > iCloud > Access iCloud Data on the Web.	Dùng mật khẩu Tài khoản Apple thông thường của bạn, không phải mật khẩu dành riêng cho ứng dụng. Trên iPhone, bật Cài đặt > Tài khoản Apple > iCloud > Truy cập dữ liệu iCloud trên web.
 	Uses rclone {version}	Dùng rclone {version}
 	View all	Xem tất cả
-	Wait until the app shows that your files are up to date.	Đợi đến khi ứng dụng cho thấy các tệp của bạn đã cập nhật.
+	Wait until the app shows that your files are up to date.	Đợi đến khi ứng dụng cho thấy các tệp của bạn đã được đồng bộ đầy đủ.
 	Wait until the sync is complete, then change the folder.	Đợi đến khi đồng bộ xong, rồi đổi thư mục.
 	Wait until the sync is complete, then sign in again.	Đợi đến khi đồng bộ xong, rồi đăng nhập lại.
 	Wait until the sync of this account is complete, then sign out.	Đợi đến khi đồng bộ của tài khoản này xong, rồi đăng xuất.
@@ -318,7 +318,7 @@
 	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} thuộc về một ứng dụng đám mây khác (macOS CloudStorage). Chọn một thư mục khác.
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} chứa một thư mục cho mỗi tài khoản. Chọn một thư mục bên trong nó, ví dụ {example}.
 	{method}: no connection to rclone	{method}: không có kết nối tới rclone
-	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} chặn "{file}": nhà cung cấp đánh dấu tệp này nhiễm virus. DriveCraft bỏ qua tệp này. Để tải xuống các tệp bị chặn, bật "Tải xuống tệp bị chặn" trong Cài đặt.
+	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} chặn "{file}": nhà cung cấp đánh dấu tệp này nhiễm vi-rút. DriveCraft bỏ qua tệp này. Để tải xuống các tệp bị chặn, bật "Tải xuống tệp bị chặn" trong Cài đặt.
 	{provider} does not report the storage use.	{provider} không báo cáo mức dùng dung lượng lưu trữ.
 	{provider} does not use a password.	{provider} không dùng mật khẩu.
 	{provider} does not use an access key.	{provider} không dùng khóa truy cập.
@@ -330,7 +330,7 @@
 	{server} is not a Nextcloud server (HTTP {status})	{server} không phải là máy chủ Nextcloud (HTTP {status})
 	{used} of {total}	{used} trên {total}
 	{used} of {total} used on {provider}.	Đã dùng {used} trên {total} trên {provider}.
-heading	Sync	Đồng bộ hoá
+heading	Sync	Đồng bộ hóa
 @plural	All {n} account is in sync.|All {n} accounts are in sync.	Tất cả {n} tài khoản đã đồng bộ.
 @plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	DriveCraft đã chuyển danh sách tệp của lần đồng bộ ({n} tệp) vào thư mục riêng của nó {folder}.
 @plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone đã dừng {n} lần trong 10 phút ({status}). Phần mềm bảo mật có thể dừng nó. Chi tiết có trong {file}.
