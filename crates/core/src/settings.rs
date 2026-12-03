@@ -647,13 +647,17 @@ impl Account {
     /// Unlike `new_local_folders`, a folder or an entry that DriveCraft
     /// cannot read gives an error, so that the caller does not take it as
     /// "no folders".
+    /// Hidden folders and folders with a system-file name count too, when
+    /// they hold files (`hidden_folders_with_files`).
     pub fn folders_only_here(&self) -> std::io::Result<Vec<String>> {
+        let (new, hidden) = self.local_folders(true)?;
         let mut out: Vec<String> = self
             .local_only
             .iter()
             .filter(|name| self.local_dir.join(name).is_dir())
             .cloned()
-            .chain(self.local_folders(true)?)
+            .chain(new)
+            .chain(hidden)
             .collect();
         out.sort_by_key(|n| n.to_lowercase());
         out.dedup();
@@ -664,12 +668,25 @@ impl Account {
     /// not in `local_only`. The user made them on this computer, so the UI
     /// asks if they sync. Hidden folders and system files are not included.
     pub fn new_local_folders(&self) -> Vec<String> {
-        self.local_folders(false).unwrap_or_default()
+        self.local_folders(false)
+            .map(|(new, _)| new)
+            .unwrap_or_default()
     }
 
-    /// `new_local_folders`. With `strict`, a folder or an entry that
-    /// DriveCraft cannot read gives an error; else it is skipped.
-    fn local_folders(&self, strict: bool) -> std::io::Result<Vec<String>> {
+    /// The top-level folders that do not sync, have a hidden name (".…") or
+    /// a system-file name, and hold files. The new-folder prompt does not
+    /// ask about them, but their files go to the Trash at a sign-out with
+    /// the Trash, so the sign-out window lists them.
+    pub fn hidden_folders_with_files(&self) -> Vec<String> {
+        self.local_folders(false)
+            .map(|(_, hidden)| hidden)
+            .unwrap_or_default()
+    }
+
+    /// `new_local_folders`, and `hidden_folders_with_files`. With `strict`,
+    /// a folder, an entry, or a name that DriveCraft cannot read gives an
+    /// error; else it is skipped.
+    fn local_folders(&self, strict: bool) -> std::io::Result<(Vec<String>, Vec<String>)> {
         let entries = fs::read_dir(&self.local_dir)?;
         // macOS can store a name in NFD and OneDrive in NFC, so compare in NFC.
         let known: BTreeSet<String> = self
@@ -690,14 +707,17 @@ impl Account {
             .map(nfc)
             .collect();
         let mut out = Vec::new();
+        let mut hidden = Vec::new();
         for entry in entries {
             let entry = match entry {
                 Ok(entry) => entry,
                 Err(e) if strict => return Err(e),
                 Err(_) => continue,
             };
-            let Ok(name) = entry.file_name().into_string() else {
-                continue;
+            let name = match entry.file_name().into_string() {
+                Ok(name) => name,
+                Err(_) if strict => return Err(std::io::ErrorKind::InvalidData.into()),
+                Err(_) => continue,
             };
             // Links are not followed.
             let is_dir = match entry.file_type() {
@@ -705,16 +725,18 @@ impl Account {
                 Err(e) if strict => return Err(e),
                 Err(_) => continue,
             };
-            let new = is_dir
-                && !name.starts_with('.')
-                && !crate::snapshot::is_junk(&name)
-                && !known.contains(&nfc(&name));
-            if new {
+            if !is_dir || known.contains(&nfc(&name)) {
+                continue;
+            }
+            if !name.starts_with('.') && !crate::snapshot::is_junk(&name) {
                 out.push(name);
+            } else if holds_files(&entry.path()) {
+                hidden.push(name);
             }
         }
         out.sort_by_key(|n| n.to_lowercase());
-        Ok(out)
+        hidden.sort_by_key(|n| n.to_lowercase());
+        Ok((out, hidden))
     }
 
     /// Removes the `local_only` entries whose local folder no longer exists.
@@ -1288,6 +1310,26 @@ mod tests {
             s.folders_only_here().unwrap(),
             vec!["Fresh", "Kept here", "Mine"]
         );
+        // A hidden folder counts only when it holds files. The prompt does
+        // not ask about it.
+        assert!(s.hidden_folders_with_files().is_empty());
+        fs::write(dir.join(".hidden/notes.txt"), "1").unwrap();
+        assert_eq!(s.hidden_folders_with_files(), vec![".hidden"]);
+        assert_eq!(
+            s.folders_only_here().unwrap(),
+            vec![".hidden", "Fresh", "Kept here", "Mine"]
+        );
+        assert_eq!(s.new_local_folders(), vec!["Fresh", "Mine"]);
+        #[cfg(target_os = "linux")]
+        {
+            // A name that is not UTF-8: the strict scan cannot list it.
+            use std::os::unix::ffi::OsStrExt;
+            let name = std::ffi::OsStr::from_bytes(b"bad\xff");
+            fs::create_dir(dir.join(name)).unwrap();
+            assert!(s.folders_only_here().is_err());
+            assert_eq!(s.new_local_folders(), vec!["Fresh", "Mine"]);
+            fs::remove_dir(dir.join(name)).unwrap();
+        }
         // A folder that DriveCraft cannot read is an error, not "no folders".
         let missing = Account {
             local_dir: dir.join("no such folder"),

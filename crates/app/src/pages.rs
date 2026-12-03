@@ -1364,6 +1364,7 @@ fn account_settings(app: &mut App, ui: &mut Ui, account: &Account) {
                         app.sign_out = Some(SignOut {
                             account: id.clone(),
                             trash: false,
+                            hidden: account.hidden_folders_with_files(),
                         });
                     }
                 },
@@ -1389,7 +1390,9 @@ fn sign_out_dialog(app: &mut App, ui: &mut Ui, account: &Account) {
         .syncing
         .as_ref()
         .is_some_and(|s| s.account == account.id);
-    // Folders that are not online: they go to the Trash with the rest.
+    // Folders that are not online: they go to the Trash with the rest. The
+    // engine reads them again before the Trash move
+    // (`Account::folders_only_here`).
     let local: Vec<String> = account
         .local_only
         .iter()
@@ -1398,6 +1401,12 @@ fn sign_out_dialog(app: &mut App, ui: &mut Ui, account: &Account) {
             app.new_folders
                 .get(&account.id)
                 .cloned()
+                .unwrap_or_default(),
+        )
+        .chain(
+            app.sign_out
+                .as_ref()
+                .map(|s| s.hidden.clone())
                 .unwrap_or_default(),
         )
         .collect();

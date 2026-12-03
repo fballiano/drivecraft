@@ -259,6 +259,9 @@ struct SignOut {
     account: String,
     /// True: move the folder to the Trash after a last sync.
     trash: bool,
+    /// The hidden folders with files (`Account::hidden_folders_with_files`),
+    /// read once when the dialog opens. They go to the Trash too.
+    hidden: Vec<String>,
 }
 
 /// The sync that runs now.
@@ -1450,6 +1453,7 @@ mod preview {
             confirm.sign_out = Some(SignOut {
                 account: "onedrive".into(),
                 trash: true,
+                hidden: Vec::new(),
             });
             shoot("account-sign-out", confirm, dark);
             shoot(
@@ -1673,6 +1677,7 @@ mod preview {
                 confirm.sign_out = Some(SignOut {
                     account: "onedrive".into(),
                     trash: true,
+                    hidden: Vec::new(),
                 });
                 shoot("account-sign-out", confirm, width);
                 shoot("settings", demo_app(Page::Settings), width);

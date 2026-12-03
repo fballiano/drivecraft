@@ -326,6 +326,10 @@ struct Runtime {
     /// True after DriveCraft released a stale bisync lock, until a sync
     /// succeeds. It releases a lock only once in a row.
     lock_released: bool,
+    /// True after a failed `job/status` request, until a sync succeeds or
+    /// rclone starts again: the job can still run without a lock file that
+    /// DriveCraft sees, so no fast switch-off (`drop_unpins`) runs.
+    job_lost: bool,
 }
 
 impl Runtime {
@@ -336,6 +340,7 @@ impl Runtime {
             last_ok: true,
             new_folders: None,
             lock_released: false,
+            job_lost: false,
         }
     }
 }
@@ -2398,7 +2403,10 @@ impl Engine {
             Err(e) => return Some(format!("{e:#}")),
         };
         loop {
-            let status = self.rc.call("job/status", json!({ "jobid": job })).ok()?;
+            let Ok(status) = self.rc.call("job/status", json!({ "jobid": job })) else {
+                let _ = self.rc.call("job/stop", json!({ "jobid": job }));
+                return None;
+            };
             if status["finished"].as_bool().unwrap_or(false) {
                 return status["error"]
                     .as_str()
@@ -2814,8 +2822,10 @@ impl Engine {
         ) {
             Ok(rc) => {
                 self.rc = rc;
+                // The old rclone and its jobs stopped.
                 for r in self.runtimes.values_mut() {
                     r.last_sync = None;
+                    r.job_lost = false;
                 }
             }
             Err(e) => self.emit.send(Event::Fatal(format!("{e:#}"))),
@@ -3015,7 +3025,8 @@ impl Engine {
         // A bisync lock means that a job can still run (for example after
         // a failed `job/status`): the switch-off waits for the normal path.
         let session = session_name(&a.local_dir, &a.remote_fs());
-        let locked = crate::listings::locked(&Settings::bisync_dir(), &session);
+        let locked = crate::listings::locked(&Settings::bisync_dir(), &session)
+            || self.runtimes.get(id).is_some_and(|r| r.job_lost);
         let empty = a.unpins_to_drop(&home(), &self.settings.other_account_dirs(id));
         if resync_due && !locked && !empty.is_empty() {
             self.drop_unpins(id, &empty);
@@ -3197,6 +3208,9 @@ impl Engine {
         let status = match self.rc.call("job/status", json!({ "jobid": job })) {
             Ok(v) => v,
             Err(e) => {
+                if let Some(r) = self.runtimes.get_mut(&id) {
+                    r.job_lost = true;
+                }
                 self.sync = None;
                 self.finish(&id, false, format!("{e:#}"));
                 return;
@@ -3628,6 +3642,8 @@ impl Engine {
     fn finish(&mut self, id: &str, ok: bool, message: String) {
         if let Some(r) = self.runtimes.get_mut(id) {
             r.last_ok = ok;
+            // A successful sync owned the session, so no lost job runs.
+            r.job_lost &= !ok;
         }
         if !ok {
             self.check_sign_in(id, &message);
