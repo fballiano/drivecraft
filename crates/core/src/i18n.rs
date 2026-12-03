@@ -44,6 +44,7 @@ static CATALOGS: &Embedded = &[
     ("sv", "", include_str!("../../../i18n/sv.tsv")),
     ("tr", "", include_str!("../../../i18n/tr.tsv")),
     ("uk", "", include_str!("../../../i18n/uk.tsv")),
+    ("vi", "", include_str!("../../../i18n/vi.tsv")),
 ];
 
 static I18N: LazyLock<I18n> = LazyLock::new(|| {

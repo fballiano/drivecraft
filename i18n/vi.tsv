@@ -1,0 +1,347 @@
+# Tiếng Việt (vi) catalog for DriveCraft.
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+#   context  empty for most rows. `@plural`: the English `one|other`; the translation lists the
+#            plural forms of the language in CLDR order, separated by `|`. `@id language.name`:
+#            the name of the language in itself. `unit`: a size unit, `{n}` is the number.
+#   escapes  \n  \t  \\  inside a column. `{name}` placeholders must appear in both columns (in
+#            any order), and a trailing "…" in one needs one in the other.
+#   A missing row shows in English. Lines that start with # and empty lines are ignored.
+#
+# Write each translation from the plain meaning of the English text. Do not copy the
+# translations of other products.
+
+@id	language.name	Tiếng Việt
+	"{folder}" is now only online.	"{folder}" giờ chỉ trực tuyến.
+	"{name}" is a new folder on this computer. It does not sync until you select it in Overview.	"{name}" là thư mục mới trên máy tính này. Thư mục chưa đồng bộ cho đến khi bạn chọn nó trong Tổng quan.
+	"{name}" never synced, so the files in {folder} are not online. DriveCraft keeps the folder. Keep the folder on this computer when you sign out.	"{name}" chưa từng đồng bộ, nên các tệp trong {folder} chưa trực tuyến. DriveCraft giữ lại thư mục. Hãy giữ thư mục trên máy tính này khi bạn đăng xuất.
+	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Một tài khoản khác đang đồng bộ {folder}. Mỗi tài khoản cần một thư mục riêng, và một thư mục không được nằm trong thư mục còn lại.
+	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Một ứng dụng đám mây khác đang đồng bộ {folder}. Hai ứng dụng không được đồng bộ cùng một thư mục. Hãy chọn một thư mục khác, hoặc đăng xuất khỏi ứng dụng kia trước.
+	A parent folder syncs, so this folder syncs too	Thư mục cha đang đồng bộ, nên thư mục này cũng đồng bộ
+	Access key ID	ID khóa truy cập
+	Account	Tài khoản
+	Accounts	Tài khoản
+	Accounts on this computer	Tài khoản trên máy tính này
+	Activity	Hoạt động
+	Add account	Thêm tài khoản
+	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Ứng dụng mã nguồn mở cho OneDrive, Dropbox, Box và nhiều dịch vụ khác.\nĐăng nhập vào tài khoản đầu tiên của bạn để bắt đầu.
+	Answer	Trả lời
+	Answer the question	Trả lời câu hỏi
+	Appearance	Giao diện
+	Apple ID	ID Apple
+	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple hiển thị một mã trên iPhone, iPad hoặc máy Mac của bạn. Nhập mã vào đây. Nếu bạn không có thiết bị, hãy nhập sms để nhận mã qua tin nhắn.
+	Apply	Áp dụng
+	Bucket, and a folder in it if you want	Bucket, và một thư mục trong đó nếu bạn muốn
+	Cancel	Hủy
+	Cannot change the start at login: {error}	Không thể thay đổi việc khởi động khi đăng nhập: {error}
+	Cannot connect the account. Check the server address, the region, and the bucket.	Không thể kết nối tài khoản. Hãy kiểm tra địa chỉ máy chủ, vùng và bucket.
+	Cannot connect the account. The folder on the server is not valid.	Không thể kết nối tài khoản. Thư mục trên máy chủ không hợp lệ.
+	Cannot connect the account. The server address is not valid.	Không thể kết nối tài khoản. Địa chỉ máy chủ không hợp lệ.
+	Cannot connect the account. This value is not valid: {field}.	Không thể kết nối tài khoản. Giá trị này không hợp lệ: {field}.
+	Cannot connect the account: {error}	Không thể kết nối tài khoản: {error}
+	Cannot connect the account: {provider} needs a password.	Không thể kết nối tài khoản: {provider} cần mật khẩu.
+	Cannot copy "{file}": {reason}	Không thể sao chép "{file}": {reason}
+	Cannot limit the access to the rclone file {file}: {error}	Không thể giới hạn quyền truy cập vào tệp rclone {file}: {error}
+	Cannot restore the old keys: {error}	Không thể khôi phục các khóa cũ: {error}
+	DriveCraft keeps the keys on this computer	DriveCraft giữ các khóa trên máy tính này
+	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft chỉ đồng bộ thư mục này. Nếu thư mục chưa tồn tại, DriveCraft sẽ tạo nó. Nhập một thư mục trong thư mục home của bạn, ví dụ Documents, hoặc một đường dẫn đầy đủ bắt đầu bằng /.
+	Folder on the server	Thư mục trên máy chủ
+	Region (only if your provider needs it)	Vùng (chỉ khi nhà cung cấp của bạn yêu cầu)
+	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 không có phiên đăng nhập, nên rclone cần các khóa cho mỗi lần đồng bộ. Các khóa nằm trong tệp rclone của DriveCraft, và chỉ tài khoản người dùng của bạn mới đọc được tệp đó. DriveCraft không có máy chủ, nên không có gì được gửi đến DriveCraft.
+	Secret access key	Khóa truy cập bí mật
+	The access key does not work. The sync of this account waits until you sign in again with a new key.	Khóa truy cập không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một khóa mới.
+	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Khóa truy cập của "{name}" không hoạt động. Đăng nhập lại bằng một khóa mới để tiếp tục đồng bộ.
+	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Máy chủ không chấp nhận khóa của máy tính này. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại.
+	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Máy chủ của "{name}" không chấp nhận khóa của máy tính này. Đăng nhập lại để tiếp tục đồng bộ.
+	This value is not valid.	Giá trị này không hợp lệ.
+	Type a new access key. The server and the bucket stay the same.	Nhập một khóa truy cập mới. Máy chủ và bucket giữ nguyên.
+	Type the access key ID and the secret access key.	Nhập ID khóa truy cập và khóa truy cập bí mật.
+	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Dùng bộ nhớ hoạt động với giao thức S3, ví dụ Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner hoặc MinIO. Bucket phải tồn tại: DriveCraft không tạo bucket.
+	another program changes .ssh/authorized_keys on the server now. Try again later.	một chương trình khác đang thay đổi .ssh/authorized_keys trên máy chủ. Hãy thử lại sau.
+	bucket/folder	bucket/thư mục
+	cannot create {folder}	không thể tạo {folder}
+	cannot find the DriveCraft binary	không tìm thấy tệp thực thi của DriveCraft
+	cannot find the DriveCraft binary: {error}	không tìm thấy tệp thực thi của DriveCraft: {error}
+	Cannot list the folders of "{name}": {error}	Không thể liệt kê các thư mục của "{name}": {error}
+	Cannot move {folder} to the Trash. DriveCraft did not sign out	Không thể chuyển {folder} vào Thùng rác. DriveCraft chưa đăng xuất
+	cannot open the Run key: {error}	không thể mở khóa Run: {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	Không thể đọc các ổ đĩa của OneDrive của bạn: {error}. DriveCraft dùng ổ đĩa đầu tiên của tài khoản.
+	Cannot read the storage use: {error}	Không thể đọc mức sử dụng bộ nhớ: {error}
+	cannot read the user of the Nextcloud account	không thể đọc người dùng của tài khoản Nextcloud
+	cannot read the user of the Nextcloud account (HTTP {status})	không thể đọc người dùng của tài khoản Nextcloud (HTTP {status})
+	cannot read {file}	không thể đọc {file}
+	Cannot remove the old session: {error}	Không thể xóa phiên cũ: {error}
+	Cannot remove the password from the rclone file: {error}	Không thể xóa mật khẩu khỏi tệp rclone: {error}
+	Cannot remove the rclone remote: {error}	Không thể xóa remote rclone: {error}
+	cannot remove {file}: {error}	không thể xóa {file}: {error}
+	Cannot remove {folder}: {error}	Không thể xóa {folder}: {error}
+	Cannot save the file list: {error}	Không thể lưu danh sách tệp: {error}
+	Cannot save the settings: {error}	Không thể lưu cài đặt: {error}
+	Cannot sign in again: the rclone file has no valid server address for this account.	Không thể đăng nhập lại: tệp rclone không có địa chỉ máy chủ hợp lệ cho tài khoản này.
+	Cannot sign in again: {error}	Không thể đăng nhập lại: {error}
+	cannot start "{file}"	không thể khởi động "{file}"
+	cannot start gio	không thể khởi động gio
+	Cannot sync "{file}": {error}	Không thể đồng bộ "{file}": {error}
+	cannot write the Run key: {error}	không thể ghi khóa Run: {error}
+	cannot write {file}: {error}	không thể ghi {file}: {error}
+	Change the appearance	Thay đổi giao diện
+	Change…	Thay đổi…
+	Check for updates	Kiểm tra cập nhật
+	Checking for changes…	Đang kiểm tra thay đổi…
+	Choose a drive	Chọn một ổ đĩa
+	Choose folders	Chọn thư mục
+	Choose the folders for this computer	Chọn các thư mục cho máy tính này
+	Choose the folders for this computer.	Chọn các thư mục cho máy tính này.
+	Choose the folders of {name}	Chọn các thư mục của {name}
+	Choose your folders	Chọn các thư mục của bạn
+	Cloud providers can block files that they mark as infected with a virus. Turn this on to download them anyway. Scan such files before you open them.	Nhà cung cấp đám mây có thể chặn các tệp mà họ đánh dấu là nhiễm vi-rút. Bật tùy chọn này để vẫn tải chúng xuống. Quét các tệp đó trước khi mở.
+	Compares all synced files again. Use this after a sync problem.	So sánh lại tất cả các tệp đã đồng bộ. Dùng tùy chọn này sau khi gặp sự cố đồng bộ.
+	Conflict copy (changed on both sides)	Bản sao xung đột (đã thay đổi ở cả hai phía)
+	Continue	Tiếp tục
+	Dark	Tối
+	Deleted on this computer (deleted online)	Đã xóa trên máy tính này (đã xóa trực tuyến)
+	Deleted online (deleted on this computer)	Đã xóa trực tuyến (đã xóa trên máy tính này)
+	Do not copy or move files from the folder of that app. DriveCraft downloads your files from the cloud.	Không sao chép hay di chuyển tệp khỏi thư mục của ứng dụng đó. DriveCraft tải tệp của bạn từ đám mây.
+	Do not sync	Không đồng bộ
+	Do you use the official app of your cloud?	Bạn có dùng ứng dụng chính thức của đám mây của mình không?
+	Download	Tải xuống
+	Download blocked files	Tải xuống tệp bị chặn
+	Downloaded	Đã tải xuống
+	Downloading	Đang tải xuống
+	Downloads at next sync	Tải xuống ở lần đồng bộ tiếp theo
+	DriveCraft cannot start	DriveCraft không thể khởi động
+	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft so sánh lại toàn bộ tệp (đồng bộ lại toàn bộ), vì lần đồng bộ trước đã dừng trước khi hoàn tất.
+	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft chưa đăng xuất khỏi "{name}", vì lần đồng bộ cuối đã thất bại. Tài khoản và thư mục của tài khoản vẫn còn.
+	DriveCraft does not save your password	DriveCraft không lưu mật khẩu của bạn
+	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Không thể xóa khóa của máy tính này khỏi .ssh/authorized_keys trên máy chủ của "{name}": {error}
+	DriveCraft added a key for this computer to .ssh/authorized_keys on {server}.	DriveCraft đã thêm khóa cho máy tính này vào .ssh/authorized_keys trên {server}.
+	DriveCraft makes a key for this computer and uses your password one time to add the key to the server. Then DriveCraft deletes the password. To stop the access of this computer, remove its key from the server.	DriveCraft tạo khóa cho máy tính này và dùng mật khẩu của bạn một lần để thêm khóa vào máy chủ. Sau đó DriveCraft xóa mật khẩu. Để chặn quyền truy cập của máy tính này, hãy xóa khóa của nó khỏi máy chủ.
+	DriveCraft removed the key of this computer from the server of "{name}".	DriveCraft đã xóa khóa của máy tính này khỏi máy chủ của "{name}".
+	DriveCraft signs in with a key	DriveCraft đăng nhập bằng khóa
+	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	Địa chỉ máy chủ SFTP của bạn, ví dụ sftp.example.com. Thêm cổng nếu cổng không phải 22, ví dụ sftp.example.com:2222.
+	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	Khóa của máy chủ {server} là {fingerprint}. Sau này DriveCraft từ chối khóa khác.
+	The server must accept a sign-in with a password and with an SSH key.	Máy chủ phải chấp nhận đăng nhập bằng mật khẩu và bằng khóa SSH.
+	User name	Tên người dùng
+	cannot make an SSH key	không thể tạo khóa SSH
+	cannot read .ssh/authorized_keys of the server	không thể đọc .ssh/authorized_keys của máy chủ
+	on the server, .ssh/authorized_keys is a folder	trên máy chủ, .ssh/authorized_keys là một thư mục
+	rclone did not keep the key of the server	rclone không giữ khóa của máy chủ
+	the folder on the server is a home folder or a .ssh folder. Type another folder.	thư mục trên máy chủ là thư mục home hoặc thư mục .ssh. Nhập thư mục khác.
+	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	máy chủ không chấp nhận khóa của máy tính này. Hãy chắc chắn máy chủ cho phép khóa SSH.
+	the server did not accept the user name or the password	máy chủ không chấp nhận tên người dùng hoặc mật khẩu
+	the server has a different .ssh/authorized_keys than DriveCraft wrote	máy chủ có .ssh/authorized_keys khác với tệp DriveCraft đã ghi
+	the server has a different key than at the first sign-in. Somebody can be between this computer and the server. Ask the administrator of the server.	máy chủ có khóa khác với khóa ở lần đăng nhập đầu tiên. Có thể có người ở giữa máy tính này và máy chủ. Hãy hỏi quản trị viên của máy chủ.
+	DriveCraft does not support "{provider}".	DriveCraft không hỗ trợ "{provider}".
+	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	DriveCraft nay đã có tệp cấu hình rclone riêng. DriveCraft đã sao chép các tài khoản này vào đó: {accounts}.
+	DriveCraft signs in…	DriveCraft đang đăng nhập…
+	DriveCraft starts when you sign in to this computer, so your files stay in sync.	DriveCraft khởi động khi bạn đăng nhập vào máy tính này, để tệp của bạn luôn được đồng bộ.
+	DriveCraft stops syncing this account. You select what happens to the folder.	DriveCraft ngừng đồng bộ tài khoản này. Bạn chọn điều sẽ xảy ra với thư mục.
+	DriveCraft stops syncing this account. Your files stay in {provider}.	DriveCraft ngừng đồng bộ tài khoản này. Tệp của bạn vẫn còn trong {provider}.
+	DriveCraft syncs "{name}" one last time. Then it signs out and moves the folder to the Trash.	DriveCraft đồng bộ "{name}" lần cuối. Sau đó DriveCraft đăng xuất và chuyển thư mục vào Thùng rác.
+	DriveCraft syncs one last time, then moves the folder to the Trash. If the sync fails, the account and the folder stay.	DriveCraft đồng bộ lần cuối, rồi chuyển thư mục vào Thùng rác. Nếu đồng bộ thất bại, tài khoản và thư mục vẫn còn.
+	DriveCraft {version} is available	DriveCraft {version} đã có sẵn
+	DriveCraft {version} · bundled rclone {rclone}	DriveCraft {version} · rclone đi kèm {rclone}
+	Each account syncs to a folder of its own in ~/DriveCraft.	Mỗi tài khoản đồng bộ vào một thư mục riêng trong ~/DriveCraft.
+	Email	Email
+	Files	Tệp
+	File Explorer	File Explorer
+	Finish the sign-in in your browser…	Hoàn tất đăng nhập trong trình duyệt của bạn…
+	Finish the sign-in that runs now first.	Hãy hoàn tất lần đăng nhập đang chạy trước.
+	Folder on this computer	Thư mục trên máy tính này
+	Folders	Thư mục
+	Follow the system, or select light or dark.	Theo hệ thống, hoặc chọn sáng hay tối.
+	Full resync	Đồng bộ lại toàn bộ
+	gio trash failed: {error}	gio trash thất bại: {error}
+	How often DriveCraft checks each account for changes.	Tần suất DriveCraft kiểm tra thay đổi của mỗi tài khoản.
+	iCloud answered with HTTP {status}	iCloud đã trả lời với HTTP {status}
+	iCloud did not report the storage use	iCloud không báo cáo mức dùng dung lượng
+	iCloud gives "{file}" only as an archive: it is a macOS package, for example a GarageBand or Logic project. DriveCraft skips it. It stays in iCloud.	iCloud chỉ cung cấp "{file}" dưới dạng một tệp lưu trữ: đó là gói macOS, ví dụ dự án GarageBand hoặc Logic. DriveCraft bỏ qua tệp này. Tệp vẫn còn trong iCloud.
+	If you change it, the next sync fills the new folder. The old folder stays as it is.	Nếu bạn thay đổi, lần đồng bộ tiếp theo sẽ lấp đầy thư mục mới. Thư mục cũ vẫn giữ nguyên.
+	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Nếu iPhone của bạn hỏi quyền truy cập dữ liệu iCloud của bạn trên web, hãy chọn "Allow" một lần. Sau đó chờ: Apple có thể mất một phút.
+	In its settings, sign out, or unlink this computer.	Trong phần cài đặt của ứng dụng đó, hãy đăng xuất, hoặc hủy liên kết máy tính này.
+	Included	Đã bao gồm
+	Its first sync starts after you choose the folders for this computer.	Lần đồng bộ đầu tiên của tài khoản này bắt đầu sau khi bạn chọn thư mục cho máy tính này.
+	kDrive did not give the list of your drives: {error}	kDrive không cung cấp danh sách ổ đĩa của bạn: {error}
+	Keep the folder on this computer	Giữ thư mục trên máy tính này
+	Keep this folder only on this computer	Chỉ giữ thư mục này trên máy tính này
+	Language	Ngôn ngữ
+	Language of DriveCraft	Ngôn ngữ của DriveCraft
+	Light	Sáng
+	Loading…	Đang tải…
+	Location	Vị trí
+	min	phút
+	Move the folder to the Trash	Chuyển thư mục vào Thùng rác
+	Name	Tên
+	no connection to iCloud	không có kết nối tới iCloud
+	no connection to kDrive	không có kết nối tới kDrive
+	no connection to the Nextcloud server	không có kết nối tới máy chủ Nextcloud
+	no connection to the server. Check the server address	không có kết nối tới máy chủ. Kiểm tra địa chỉ máy chủ
+	no connection to {server}	không có kết nối tới {server}
+	no sync runs	không có lần đồng bộ nào đang chạy
+	Not now	Để sau
+	Nothing yet.	Chưa có gì.
+	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Mỗi ngày một lần, DriveCraft hỏi GitHub về phiên bản mới. DriveCraft không gửi dữ liệu nào về bạn. Homebrew, Scoop, Flatpak và AUR tự cập nhật DriveCraft.
+	Only on this computer. This folder does not sync.	Chỉ trên máy tính này. Thư mục này không đồng bộ.
+	Only online	Chỉ trực tuyến
+	Open	Mở
+	Open DriveCraft	Mở DriveCraft
+	Open DriveCraft folder	Mở thư mục DriveCraft
+	Open in {app}	Mở trong {app}
+	Open the page again	Mở lại trang
+	Open the rclone log	Mở nhật ký rclone
+	Overview	Tổng quan
+	Password	Mật khẩu
+	Preparing a full sync…	Đang chuẩn bị đồng bộ toàn bộ…
+	Quit DriveCraft	Thoát DriveCraft
+	rclone could not finish the sign-in. The details are in {file}.	rclone không hoàn tất được việc đăng nhập. Chi tiết có trong {file}.
+	rclone did not return a job id	rclone không trả về mã công việc
+	rclone stopped at this error: "{error}". The details are in {file}.	rclone dừng ở lỗi này: "{error}". Chi tiết có trong {file}.
+	rclone did not answer in 15 seconds. See {file}	rclone không trả lời trong 15 giây. Xem {file}
+	rclone did not finish the sign-in.	rclone không hoàn tất việc đăng nhập.
+	rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.	rclone đã dừng ({status}). DriveCraft khởi động lại rclone. Chi tiết có trong {file}.
+	rclone stopped at start ({status}). See {file}	rclone dừng khi khởi động ({status}). Xem {file}
+	rclone uses your password on this computer for the sign-in only. Then DriveCraft deletes it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone chỉ dùng mật khẩu của bạn trên máy tính này để đăng nhập. Sau đó DriveCraft xóa mật khẩu. DriveCraft không có máy chủ, nên không có gì gửi đến DriveCraft.
+	Reading the storage use…	Đang đọc dung lượng đã dùng…
+	Recent activity	Hoạt động gần đây
+	Reload the folder list	Tải lại danh sách thư mục
+	Removed at next sync	Sẽ xóa ở lần đồng bộ sau
+	Rename	Đổi tên
+	Run full resync	Chạy đồng bộ lại toàn bộ
+	Select a folder inside your home folder, not {folder}.	Chọn một thư mục trong thư mục home của bạn, không phải {folder}.
+	Select a folder outside the DriveCraft settings folder.	Chọn một thư mục ngoài thư mục cài đặt của DriveCraft.
+	Select a full folder path.	Chọn đường dẫn đầy đủ của một thư mục.
+	Select your cloud	Chọn đám mây của bạn
+	Server address	Địa chỉ máy chủ
+	Settings	Cài đặt
+	Sign in	Đăng nhập
+	Sign in again	Đăng nhập lại
+	Sign in again. The sync waits.	Đăng nhập lại. Quá trình đồng bộ đang chờ.
+	Sign in and approve DriveCraft in your browser…	Đăng nhập và phê duyệt DriveCraft trong trình duyệt của bạn…
+	Sign in to "{name}" again first: the last sync before the sign-out needs it. Or keep the folder on this computer when you sign out.	Đăng nhập lại vào "{name}" trước: lần đồng bộ cuối trước khi đăng xuất cần việc này. Hoặc giữ thư mục trên máy tính này khi bạn đăng xuất.
+	Sign in to {name} again	Đăng nhập lại vào {name}
+	Sign in to {provider}	Đăng nhập vào {provider}
+	Sign in to {provider} again.	Đăng nhập lại vào {provider}.
+	Sign in to {provider} in the browser window that opens.	Đăng nhập vào {provider} trong cửa sổ trình duyệt mở ra.
+	Sign out	Đăng xuất
+	Sign out of {name}?	Đăng xuất khỏi {name}?
+	Sign out…	Đang đăng xuất…
+	Start at login	Khởi động khi đăng nhập
+	Start sync	Bắt đầu đồng bộ
+	Starting…	Đang bắt đầu…
+	Storage	Dung lượng lưu trữ
+	Sync	Đồng bộ
+	Sync every	Đồng bộ mỗi
+	Sync now	Đồng bộ ngay
+	Sync problem	Sự cố đồng bộ
+	Sync problem in {name}	Sự cố đồng bộ trong {name}
+	Sync to this computer	Đồng bộ về máy tính này
+	Sync {name} to this computer	Đồng bộ {name} về máy tính này
+	Sync, appearance, and language, for all accounts.	Đồng bộ, giao diện và ngôn ngữ, cho mọi tài khoản.
+	Synced	Đã đồng bộ
+	Syncing {name}	Đang đồng bộ {name}
+	Syncing {name} now	Đang đồng bộ {name} ngay bây giờ
+	Syncing · {status}	Đang đồng bộ · {status}
+	Syncing…	Đang đồng bộ…
+	System	Hệ thống
+	System ({language})	Hệ thống ({language})
+	The account "{name}" is connected.	Tài khoản "{name}" đã kết nối.
+	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	Tài khoản "{name}" chưa được thiết lập trong DriveCraft. Đăng nhập lại. Thư mục {folder} của tài khoản vẫn ở trên máy tính này.
+	the access key ID or the secret access key is not correct	mã ID khóa truy cập hoặc khóa truy cập bí mật không đúng
+	the account does not exist any more	tài khoản không còn tồn tại
+	The address of your Nextcloud, for example cloud.example.com.	Địa chỉ Nextcloud của bạn, ví dụ cloud.example.com.
+	the Background portal failed: {error}	cổng Background gặp lỗi: {error}
+	the bucket does not exist. Make it on the website of your provider. DriveCraft does not make buckets	bucket không tồn tại. Tạo bucket trên trang web của nhà cung cấp của bạn. DriveCraft không tạo bucket
+	the bundled rclone is missing. Expected it at {file}	thiếu rclone đi kèm. Đã trông đợi rclone ở {file}
+	The default is the language of the system. Messages that DriveCraft showed before do not change.	Mặc định là ngôn ngữ của hệ thống. Các thông báo DriveCraft đã hiển thị trước đó không thay đổi.
+	the DriveCraft binary has no folder	tệp nhị phân DriveCraft không có thư mục
+	The folder of this account is now {folder}.	Thư mục của tài khoản này giờ là {folder}.
+	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Thư mục {folder} bị thiếu. Nếu bạn đã di chuyển hoặc đổi tên thư mục, hãy chọn lại thư mục trong cài đặt của tài khoản này. DriveCraft không đồng bộ thư mục cho đến lúc đó.
+	The installation is not complete. Install DriveCraft again.	Quá trình cài đặt chưa hoàn tất. Cài đặt lại DriveCraft.
+	the kDrive token is not valid	mã thông báo kDrive không hợp lệ
+	The name in DriveCraft. It does not change the folder.	Tên trong DriveCraft. Tên này không thay đổi thư mục.
+	the Nextcloud server answered with HTTP {status}	máy chủ Nextcloud đã trả lời với HTTP {status}
+	the Nextcloud server sent an unexpected answer	máy chủ Nextcloud đã gửi một trả lời bất ngờ
+	the OneDrive token is not valid	mã thông báo OneDrive không hợp lệ
+	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	nhà cung cấp đã dừng việc tải xuống, vì đã dùng hết giới hạn truyền tải của tài khoản của bạn. Tài khoản MEGA miễn phí nhận thêm dung lượng truyền tải sau vài giờ. DriveCraft thử lại ở mỗi lần đồng bộ và tiếp tục từ chỗ đã dừng.
+	the region or the server address is not correct for this bucket	vùng hoặc địa chỉ máy chủ không đúng cho bucket này
+	the sign-in took too long. Try again.	việc đăng nhập mất quá lâu. Thử lại.
+	The sync failed: {error}	Đồng bộ không thành công: {error}
+	The sync is complete. Nothing changed.	Đồng bộ đã hoàn tất. Không có gì thay đổi.
+	The sync rules changed, so this sync compares all files again. It deletes nothing.	Quy tắc đồng bộ đã thay đổi, nên lần đồng bộ này so sánh lại mọi tệp. Lần đồng bộ này không xóa gì.
+	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Quá trình đồng bộ dừng ở các tệp mà DriveCraft không thể đồng bộ. DriveCraft khởi động lại quá trình và bỏ qua các tệp này.
+	The sync stopped: {reason}	Quá trình đồng bộ đã dừng: {reason}
+	Theme	Chủ đề
+	These folders are only on this computer. They go to the Trash too: {folders}.	Các thư mục này chỉ có trên máy tính này. Chúng cũng vào Thùng rác: {folders}.
+	This account does not exist any more.	Tài khoản này không còn tồn tại.
+	This account has no folders.	Tài khoản này không có thư mục.
+	This account syncs now. Wait until the sync is complete.	Tài khoản này đang đồng bộ. Chờ đến khi quá trình đồng bộ hoàn tất.
+	This computer has priority	Máy tính này được ưu tiên
+	this Infomaniak account has no kDrive	tài khoản Infomaniak này không có kDrive
+	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	Tắt các thư mục mà bạn chỉ muốn giữ trực tuyến. Không có gì tải xuống cho đến khi bạn bắt đầu lần đồng bộ đầu tiên.
+	Two-factor code (only if your account uses it)	Mã hai yếu tố (chỉ khi tài khoản của bạn dùng mã này)
+	Type the code	Nhập mã
+	Type the password, and this value: {field}.	Nhập mật khẩu và giá trị này: {field}.
+	Type your password to sign in to {provider} again.	Nhập mật khẩu của bạn để đăng nhập lại vào {provider}.
+	Uninstall the app.	Gỡ cài đặt ứng dụng.
+	Up to date	Đã cập nhật
+	Up to date · last sync at {time}	Đã cập nhật · lần đồng bộ gần nhất lúc {time}
+	Upload this folder and keep it in sync	Tải lên thư mục này và giữ đồng bộ
+	Uploaded	Đã tải lên
+	Uploading	Đang tải lên
+	Use the email and the password of your MEGA account.	Dùng email và mật khẩu của tài khoản MEGA của bạn.
+	Use this when DriveCraft cannot connect to {provider}, for example after you changed your password.	Dùng khi DriveCraft không thể kết nối tới {provider}, ví dụ sau khi bạn đổi mật khẩu.
+	Use your normal Apple Account password, not an app-specific password. On your iPhone, turn on Settings > Apple Account > iCloud > Access iCloud Data on the Web.	Dùng mật khẩu Apple Account thông thường của bạn, không phải mật khẩu dành riêng cho ứng dụng. Trên iPhone, bật Cài đặt > Apple Account > iCloud > Truy cập dữ liệu iCloud trên web.
+	Uses rclone {version}	Dùng rclone {version}
+	View all	Xem tất cả
+	Wait until the app shows that your files are up to date.	Đợi đến khi ứng dụng cho thấy các tệp của bạn đã cập nhật.
+	Wait until the sync is complete, then change the folder.	Đợi đến khi đồng bộ xong, rồi đổi thư mục.
+	Wait until the sync is complete, then sign in again.	Đợi đến khi đồng bộ xong, rồi đăng nhập lại.
+	Wait until the sync of this account is complete, then sign out.	Đợi đến khi đồng bộ của tài khoản này xong, rồi đăng xuất.
+	Waiting for the first sync.	Đang đợi lần đồng bộ đầu tiên.
+	Welcome to DriveCraft	Chào mừng bạn đến với DriveCraft
+	What DriveCraft did recently.	Những việc DriveCraft đã làm gần đây.
+	You have version {version}. Download the new version and install it as the first time. Your accounts and settings stay.	Bạn đang dùng phiên bản {version}. Tải phiên bản mới về và cài đặt như lần đầu. Tài khoản và cài đặt của bạn vẫn giữ nguyên.
+	You made these folders in {folder}. They do not sync yet. Select "Sync" to upload a folder to {provider}.	Bạn đã tạo các thư mục này trong {folder}. Chúng chưa đồng bộ. Chọn "Đồng bộ" để tải một thư mục lên {provider}.
+	You signed in to "{name}" again. The sync continues.	Bạn đã đăng nhập lại vào "{name}". Quá trình đồng bộ tiếp tục.
+	You signed out of "{name}". Its folder {folder} is in the Trash.	Bạn đã đăng xuất khỏi "{name}". Thư mục {folder} của tài khoản này nằm trong Thùng rác.
+	You signed out of "{name}". Its folder {folder} stays on this computer.	Bạn đã đăng xuất khỏi "{name}". Thư mục {folder} của tài khoản này vẫn ở trên máy tính này.
+	You stopped the sign-in.	Bạn đã dừng đăng nhập.
+	Your account is in sync.	Tài khoản của bạn đã đồng bộ.
+	Your accounts on this computer.	Các tài khoản của bạn trên máy tính này.
+	Your OneDrive	OneDrive của bạn
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Tài khoản {provider} của bạn có nhiều hơn một ổ đĩa. Chọn ổ đĩa đồng bộ với máy tính này. Để đồng bộ thêm một ổ đĩa, hãy thêm lại tài khoản.
+	this access key has no permission to read the bucket	khóa truy cập này không có quyền đọc bucket
+	{action} · in {folder}	{action} · trong {folder}
+	{action} · in the root	{action} · trong thư mục gốc
+	{action} · {account} · in {folder}	{action} · {account} · trong {folder}
+	{action} · {account} · in the root	{action} · {account} · trong thư mục gốc
+	{folder} and its files stay as they are. They do not sync any more.	{folder} và các tệp của nó giữ nguyên như cũ. Chúng không đồng bộ nữa.
+	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	{folder} thuộc về một ứng dụng đám mây khác (macOS CloudStorage). Chọn một thư mục khác.
+	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} chứa một thư mục cho mỗi tài khoản. Chọn một thư mục bên trong nó, ví dụ {example}.
+	{method}: no connection to rclone	{method}: không có kết nối tới rclone
+	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} chặn "{file}": nhà cung cấp đánh dấu tệp này nhiễm virus. DriveCraft bỏ qua tệp này. Để tải xuống các tệp bị chặn, bật "Tải xuống tệp bị chặn" trong Cài đặt.
+	{provider} does not report the storage use.	{provider} không báo cáo mức dùng dung lượng lưu trữ.
+	{provider} does not use a password.	{provider} không dùng mật khẩu.
+	{provider} does not use an access key.	{provider} không dùng khóa truy cập.
+	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider} đã kết thúc phiên đăng nhập của "{name}". Đăng nhập lại để tiếp tục đồng bộ.
+	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} đã kết thúc phiên đăng nhập. DriveCraft không đồng bộ tài khoản này cho đến khi bạn đăng nhập lại.
+	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} đã kết thúc phiên đăng nhập. Quá trình đồng bộ của tài khoản này chờ đến khi bạn đăng nhập lại.
+	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	{provider} không lưu thời gian sửa đổi. Khi một tệp khác nhau trên máy tính này và trên mạng, bản sao trên máy tính này được giữ lại.
+	{server} is not a Nextcloud server	{server} không phải là máy chủ Nextcloud
+	{server} is not a Nextcloud server (HTTP {status})	{server} không phải là máy chủ Nextcloud (HTTP {status})
+	{used} of {total}	{used} trên {total}
+	{used} of {total} used on {provider}.	Đã dùng {used} trên {total} trên {provider}.
+heading	Sync	Đồng bộ hoá
+@plural	All {n} account is in sync.|All {n} accounts are in sync.	Tất cả {n} tài khoản đã đồng bộ.
+@plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	DriveCraft đã chuyển danh sách tệp của lần đồng bộ ({n} tệp) vào thư mục riêng của nó {folder}.
+@plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	rclone đã dừng {n} lần trong 10 phút ({status}). Phần mềm bảo mật có thể dừng nó. Chi tiết có trong {file}.
+@plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	Đăng nhập chưa hoàn tất trong {n} phút. Máy chủ proxy hoặc tường lửa có thể chặn rclone. Chi tiết có trong {file}.
+@plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	Đồng bộ đã hoàn tất. {n} tệp đã thay đổi.
+@plural	{done} of {n} file · {size} of {total}|{done} of {n} files · {size} of {total}	{done} trên {n} tệp · {size} trên {total}
+@plural	{n} file is blocked now.|{n} files are blocked now.	{n} tệp đang bị chặn.
+@plural	{n} more file changed.|{n} more files changed.	{n} tệp nữa đã thay đổi.
+@plural	{n} new folder in {name}|{n} new folders in {name}	{n} thư mục mới trong {name}
+unit	{n} B	{n} B
+unit	{n} GB	{n} GB
+unit	{n} KB	{n} KB
+unit	{n} MB	{n} MB
+unit	{n} TB	{n} TB
