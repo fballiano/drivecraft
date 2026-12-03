@@ -319,6 +319,7 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} indeholder en mappe for hver konto. Vælg en mappe i den, for eksempel {example}.
 	{method}: no connection to rclone	{method}: ingen forbindelse til rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blokerer "{file}": filen er markeret som inficeret med virus. DriveCraft springer filen over. Slå "Download blokerede filer" til i Indstillinger for at downloade blokerede filer.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} tillader ikke DriveCraft at læse "{folder}" (for eksempel Personlig boks). DriveCraft synkroniserer ikke denne mappe.
 	{provider} does not report the storage use.	{provider} oplyser ikke lagerforbruget.
 	{provider} does not use a password.	{provider} bruger ikke en adgangskode.
 	{provider} does not use an access key.	{provider} bruger ikke en adgangsnøgle.

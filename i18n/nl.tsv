@@ -319,6 +319,7 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} bevat één map voor elk account. Kies een map daarin, bijvoorbeeld {example}.
 	{method}: no connection to rclone	{method}: geen verbinding met rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blokkeert "{file}": het markeert het bestand als besmet met een virus. DriveCraft slaat dit bestand over. Zet "Geblokkeerde bestanden downloaden" aan in Instellingen om geblokkeerde bestanden te downloaden.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} laat DriveCraft "{folder}" niet lezen (bijvoorbeeld de Persoonlijke kluis). DriveCraft synchroniseert deze map niet.
 	{provider} does not report the storage use.	{provider} meldt het opslaggebruik niet.
 	{provider} does not use a password.	{provider} gebruikt geen wachtwoord.
 	{provider} does not use an access key.	{provider} gebruikt geen toegangssleutel.

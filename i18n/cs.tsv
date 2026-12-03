@@ -319,6 +319,7 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	Složka {folder} obsahuje jednu složku pro každý účet. Vyberte složku uvnitř, například {example}.
 	{method}: no connection to rclone	{method}: žádné připojení k rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	Služba {provider} blokuje „{file}“: označuje soubor jako napadený virem. DriveCraft tento soubor přeskočí. Chcete-li stahovat blokované soubory, zapněte v Nastavení „Stahovat blokované soubory“.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	Služba {provider} nedovolí aplikaci DriveCraft číst „{folder}“ (například Osobní trezor). DriveCraft tuto složku nesynchronizuje.
 	{provider} does not report the storage use.	Služba {provider} neposkytuje využití úložiště.
 	{provider} does not use a password.	Služba {provider} nepoužívá heslo.
 	{provider} does not use an access key.	Služba {provider} nepoužívá přístupový klíč.

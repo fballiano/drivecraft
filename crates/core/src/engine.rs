@@ -26,7 +26,7 @@ use crate::rclone::{
     make_private, write_private,
 };
 use crate::settings::{
-    Account, Settings, check_local_dir, filters_match_last_resync, is_safe_relative,
+    Account, Settings, check_local_dir, filters_match_last_resync, holds_files, is_safe_relative,
     new_account_dir, nfc,
 };
 use crate::signin::{ConfigStep, Drive, SignInStep, config_step, expired};
@@ -2794,12 +2794,14 @@ impl Engine {
                 .map_or(&[][..], |p| crate::sftp::private_folders(p.backend)),
             _ => &[],
         };
+        // The provider does not let rclone read these folders (issue #26).
+        let unreadable = |name: &str| path.is_empty() && account.unreadable.contains(name);
         let mut names: Vec<String> = v["list"]
             .as_array()
             .map(|a| {
                 a.iter()
                     .filter_map(|e| e["Name"].as_str().map(String::from))
-                    .filter(|name| !private.contains(&name.as_str()))
+                    .filter(|name| !private.contains(&name.as_str()) && !unreadable(name))
                     .collect()
             })
             .unwrap_or_default();
@@ -2883,6 +2885,22 @@ impl Engine {
         if a.needs_sign_in || self.signs_in_again(id) {
             return; // It waits for `Command::SignInAgain`, or for its end.
         }
+        // A folder without local files needs no sync before the switch-off,
+        // when that sync is a resync: a resync uploads no deletes, so the
+        // change loses nothing. That sync can fail at the folder itself, and
+        // the change never applied (issue #26).
+        let resync_due = a.needs_resync
+            || crate::listings::aborted(
+                &Settings::bisync_dir(),
+                &session_name(&a.local_dir, &a.remote_fs()),
+            );
+        let empty = a.unpins_without_files();
+        if resync_due && !empty.is_empty() {
+            self.drop_unpins(id, &empty);
+        }
+        let Some(a) = self.settings.account(id) else {
+            return;
+        };
         // Before a switch change, sync once with the old selection, so that no
         // local change is lost. Without a previous sync (needs_resync) this is
         // only needed when a folder gets removed from this computer.
@@ -3104,6 +3122,28 @@ impl Engine {
                 self.start_sync(&id);
                 return;
             }
+            // A folder that the provider does not let rclone read stops each
+            // sync, for example the Personal Vault of OneDrive (issue #26).
+            // It leaves the selection, and the sync starts again. The number
+            // of folders is finite, so this cannot repeat for ever.
+            if let Some(folder) = unreadable_folder(&status)
+                && let Some(a) = self.settings.account_mut(&id)
+                && a.provider == "onedrive"
+                && a.mark_unreadable(&folder)
+            {
+                let provider = provider_label(&a.provider).to_string();
+                self.save();
+                self.log(
+                    Some(&id),
+                    tf(
+                        "{provider} does not let DriveCraft read \"{folder}\" (for example, \
+                       the Personal Vault). DriveCraft does not sync this folder.",
+                        &[("provider", &provider), ("folder", &folder)],
+                    ),
+                );
+                self.start_sync(&id);
+                return;
+            }
             let err = status["error"].as_str().unwrap_or("unknown error");
             if self.release_stale_lock(&id, err) {
                 self.start_sync(&id);
@@ -3181,6 +3221,29 @@ impl Engine {
                 self.finish(&id, true, message);
             }
         }
+    }
+
+    /// Switches off the `folders` of an account at once, without a sync
+    /// before. They have no files on this computer
+    /// (`Account::unpins_without_files`), so the empty local folders go.
+    fn drop_unpins(&mut self, id: &str, folders: &[String]) {
+        let Some(a) = self.settings.account_mut(id) else {
+            return;
+        };
+        a.drop_unpins(folders);
+        let dir = a.local_dir.clone();
+        for folder in folders {
+            let local = dir.join(folder);
+            // Check again: a file can have come since the first check.
+            if local.is_dir() && !local.is_symlink() && !holds_files(&local) {
+                let _ = fs::remove_dir_all(&local);
+            }
+            self.log(
+                Some(id),
+                tf("\"{folder}\" is now only online.", &[("folder", folder)]),
+            );
+        }
+        self.save();
     }
 
     /// Applies the switch changes of an account. The local copies of
@@ -3593,6 +3656,30 @@ fn critical_error(status: &Value) -> Option<&str> {
         .as_str()?
         .lines()
         .find(|l| l.contains("Bisync critical error:"))
+}
+
+/// The top-level folder that stopped a failed bisync because OneDrive
+/// does not let rclone list it: the Personal Vault (rclone issue #8736).
+/// Its name depends on the language of the account, so DriveCraft reads it
+/// from the output, for example
+/// "ERROR : Personal Vault: error reading source directory: couldn't list
+/// files: invalidRequest: invalidResourceId: ObjectHandle is Invalid".
+/// A folder in a folder gives None: the user decides about its parent.
+fn unreadable_folder(status: &Value) -> Option<String> {
+    status["output"]["output"]
+        .as_str()?
+        .lines()
+        .find_map(|line| {
+            if !line.contains("invalidResourceId: ObjectHandle is Invalid") {
+                return None;
+            }
+            let (_, rest) = line.split_once("ERROR : ")?;
+            let (folder, _) = rest
+                .split_once(": error reading source directory:")
+                .or_else(|| rest.split_once(": error listing:"))?;
+            let ok = is_safe_relative(folder) && !folder.contains('/');
+            ok.then(|| folder.to_string())
+        })
 }
 
 /// True when rclone's name of a remote (`srcFs` of a transfer, without a
@@ -4280,5 +4367,46 @@ mod tests {
         let cause = critical_error(&status).unwrap();
         assert!(expired(cause), "{cause}");
         assert_eq!(critical_error(&json!({ "error": "bisync aborted" })), None);
+    }
+
+    #[test]
+    fn the_personal_vault_is_found_in_the_output() {
+        // The output of rclone v1.76.0 in issue #26 (the first resync).
+        let output = |folder: &str| {
+            json!({ "error": "bisync aborted", "output": { "output": format!(
+                "2026/12/01 09:12:03 INFO  : Bisyncing\n\
+                 2026/12/01 09:12:04 ERROR : {folder}: error reading source directory: \
+                 couldn't list files: invalidRequest: invalidResourceId: ObjectHandle is Invalid\n\
+                 2026/12/01 09:12:04 ERROR : Bisync critical error: couldn't list files: \
+                 invalidRequest: invalidResourceId: ObjectHandle is Invalid\n\
+                 2026/12/01 09:12:04 ERROR : Bisync aborted. Must run --resync to recover.\n"
+            ) } })
+        };
+        assert_eq!(
+            unreadable_folder(&output("Personal Vault")).as_deref(),
+            Some("Personal Vault")
+        );
+        // The name depends on the language of the account.
+        assert_eq!(
+            unreadable_folder(&output("Cofre Pessoal")).as_deref(),
+            Some("Cofre Pessoal")
+        );
+        // The form of `rclone lsf` and of a normal sync.
+        let listing = json!({ "output": { "output": "ERROR : Personal Vault: error listing: \
+            couldn't list files: invalidRequest: invalidResourceId: ObjectHandle is Invalid" } });
+        assert_eq!(
+            unreadable_folder(&listing).as_deref(),
+            Some("Personal Vault")
+        );
+        // A folder in a folder: the user decides about its parent.
+        assert_eq!(unreadable_folder(&output("Docs/Vault")), None);
+        // Other errors.
+        assert_eq!(
+            unreadable_folder(&json!({ "error": "bisync aborted" })),
+            None
+        );
+        let other = json!({ "output": { "output": "ERROR : Docs: error reading source \
+            directory: couldn't list files: accessDenied: Access denied" } });
+        assert_eq!(unreadable_folder(&other), None);
     }
 }

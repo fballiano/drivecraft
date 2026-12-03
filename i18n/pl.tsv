@@ -319,6 +319,7 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} zawiera po jednym folderze dla każdego konta. Wybierz folder w jego wnętrzu, na przykład {example}.
 	{method}: no connection to rclone	{method}: brak połączenia z rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blokuje „{file}”: oznacza plik jako zainfekowany wirusem. DriveCraft pomija ten plik. Aby pobierać zablokowane pliki, włącz „Pobieraj zablokowane pliki” w Ustawieniach.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} nie pozwala aplikacji DriveCraft odczytać „{folder}” (na przykład Magazynu osobistego). DriveCraft nie synchronizuje tego folderu.
 	{provider} does not report the storage use.	{provider} nie podaje użycia miejsca.
 	{provider} does not use a password.	{provider} nie używa hasła.
 	{provider} does not use an access key.	{provider} nie używa klucza dostępu.

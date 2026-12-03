@@ -319,6 +319,7 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} her hesap için bir klasör içerir. Bunun içinde bir klasör seçin, örneğin {example}.
 	{method}: no connection to rclone	{method}: rclone ile bağlantı yok
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider}, "{file}" dosyasını engelliyor: dosyayı virüslü olarak işaretliyor. DriveCraft bu dosyayı atlar. Engellenen dosyaları indirmek için Ayarlar'da "Engellenen dosyaları indir" seçeneğini açın.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider}, DriveCraft'ın "{folder}" klasörünü okumasına izin vermiyor (örneğin Kişisel Kasa). DriveCraft bu klasörü eşitlemiyor.
 	{provider} does not report the storage use.	{provider} depolama kullanımını bildirmiyor.
 	{provider} does not use a password.	{provider} parola kullanmıyor.
 	{provider} does not use an access key.	{provider} erişim anahtarı kullanmıyor.

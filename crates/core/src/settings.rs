@@ -86,6 +86,12 @@ pub struct Account {
     /// Logic projects). iCloud lists a package as one file, but gives only
     /// an archive of another size, so each sync would stop at it.
     pub skipped_files: BTreeSet<String>,
+    /// The top-level folders that the provider does not let rclone read,
+    /// for example the Personal Vault of OneDrive (issue #26). Each sync
+    /// stopped at them. They never sync, and the folder list does not show
+    /// them. Their name depends on the language of the account, so
+    /// DriveCraft finds them from the error of a sync (`unreadable_folder`).
+    pub unreadable: BTreeSet<String>,
     /// True when the provider ended the sign-in, for example after a
     /// password change or after 30 days for iCloud. DriveCraft does not
     /// sync the account until the user signs in again.
@@ -109,6 +115,7 @@ impl Default for Account {
             awaiting_selection: false,
             blocked_files: BTreeSet::new(),
             skipped_files: BTreeSet::new(),
+            unreadable: BTreeSet::new(),
             needs_sign_in: false,
         }
     }
@@ -461,6 +468,9 @@ impl Account {
 
     /// Records a switch change. The next sync applies it.
     pub fn set_keep(&mut self, path: &str, keep: bool) {
+        if keep && self.unreadable.contains(path) {
+            return; // Each sync would stop at it.
+        }
         if keep {
             self.local_only.remove(path);
             if !self.pending_unpin.remove(path) && !self.pinned.contains(path) {
@@ -493,6 +503,53 @@ impl Account {
         removed
     }
 
+    /// Records a top-level folder that the provider does not let rclone
+    /// read, and removes it from the selection. The local copy stays: the
+    /// folder was never readable, so it cannot hold synced files. The next
+    /// sync is a resync, because the filter rules change. Returns false
+    /// when the folder was known already.
+    pub fn mark_unreadable(&mut self, folder: &str) -> bool {
+        if !self.unreadable.insert(folder.to_string()) {
+            return false;
+        }
+        self.pinned.remove(folder);
+        self.pending_pin.remove(folder);
+        self.pending_unpin.remove(folder);
+        self.needs_resync = true;
+        true
+    }
+
+    /// The folders that wait to be switched off and have no files on this
+    /// computer (no local copy, or only empty folders and system files).
+    /// They need no sync with the old selection before the change: it
+    /// protects only local files. That sync can fail at the folder itself,
+    /// and then the change never applied (issue #26).
+    pub fn unpins_without_files(&self) -> Vec<String> {
+        self.pending_unpin
+            .iter()
+            .filter(|p| is_safe_relative(p))
+            .filter(|p| {
+                let mut forms = vec![nfc(p), nfd(p)];
+                forms.dedup();
+                forms
+                    .iter()
+                    .all(|form| !holds_files(&self.local_dir.join(form)))
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// Switches off the `folders` at once, without a sync before. Only for
+    /// the folders of `unpins_without_files`.
+    pub fn drop_unpins(&mut self, folders: &[String]) {
+        for folder in folders {
+            if self.pending_unpin.remove(folder) {
+                self.pinned.remove(folder);
+                self.needs_resync = true;
+            }
+        }
+    }
+
     /// The top-level folders in the local folder that do not sync and are
     /// not in `local_only`. The user made them on this computer, so the UI
     /// asks if they sync. Hidden folders and system files are not included.
@@ -508,6 +565,7 @@ impl Account {
             .chain(&self.pending_unpin)
             .map(|p| p.split('/').next().unwrap_or(p))
             .chain(self.local_only.iter().map(String::as_str))
+            .chain(self.unreadable.iter().map(String::as_str))
             .map(nfc)
             .collect();
         let mut out: Vec<String> = entries
@@ -625,6 +683,39 @@ fn nfd(s: &str) -> String {
     s.nfd().collect()
 }
 
+/// True when `path` holds a file that a sync can upload: any entry that is
+/// not a folder or a system file (`snapshot::JUNK`), in any subfolder. A
+/// link counts as a file, and is not followed. A path or a folder that
+/// DriveCraft cannot read counts as one with files, so that nothing is
+/// deleted that DriveCraft did not see. A missing path holds no files.
+pub(crate) fn holds_files(path: &Path) -> bool {
+    let meta = match fs::symlink_metadata(path) {
+        Ok(meta) => meta,
+        Err(e) => return e.kind() != std::io::ErrorKind::NotFound,
+    };
+    if !meta.is_dir() {
+        return true;
+    }
+    let Ok(entries) = fs::read_dir(path) else {
+        return true;
+    };
+    entries.into_iter().any(|entry| {
+        let Ok(entry) = entry else {
+            return true;
+        };
+        let junk = entry
+            .file_name()
+            .to_str()
+            .is_some_and(crate::snapshot::is_junk);
+        let is_dir = entry.file_type().is_ok_and(|t| t.is_dir());
+        if is_dir {
+            holds_files(&entry.path())
+        } else {
+            !junk
+        }
+    })
+}
+
 fn is_strictly_under(path: &str, ancestor: &str) -> bool {
     path.len() > ancestor.len() + 1
         && path.starts_with(ancestor)
@@ -693,6 +784,61 @@ mod tests {
         s.set_keep("Docs", false);
         s.set_keep("Docs", true);
         assert!(!s.has_pending());
+    }
+
+    #[test]
+    fn an_unreadable_folder_leaves_the_selection() {
+        // Issue #26: a new OneDrive account selects all top-level folders,
+        // also the Personal Vault.
+        let mut s = settings(&["Docs", "Personal Vault"]);
+        s.needs_resync = false;
+        s.set_keep("Personal Vault", false);
+        assert!(s.mark_unreadable("Personal Vault"));
+        assert!(!s.mark_unreadable("Personal Vault"));
+        assert!(!s.has_pending());
+        assert_eq!(s.pinned.iter().collect::<Vec<_>>(), vec!["Docs"]);
+        assert!(s.needs_resync);
+        // The user cannot switch it on again.
+        s.set_keep("Personal Vault", true);
+        assert!(!s.has_pending());
+        let mut new = settings(&[]);
+        new.pending_pin.insert("Persönlicher Tresor".into());
+        new.mark_unreadable("Persönlicher Tresor");
+        assert!(!new.has_pending());
+    }
+
+    #[test]
+    fn a_folder_without_local_files_needs_no_sync_before_the_switch_off() {
+        let dir = std::env::temp_dir().join(format!("dc-unpin-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("Empty/Sub")).unwrap();
+        fs::write(dir.join("Empty/Sub/.DS_Store"), "x").unwrap();
+        fs::create_dir_all(dir.join("Full/Sub")).unwrap();
+        fs::write(dir.join("Full/Sub/report.pdf"), "x").unwrap();
+        // macOS can store a name in NFD: the files are in that form.
+        fs::create_dir_all(dir.join("Cafe\u{301}")).unwrap();
+        fs::write(dir.join("Cafe\u{301}/menu.txt"), "x").unwrap();
+        let mut s = Account {
+            local_dir: dir.clone(),
+            ..settings(&["Empty", "Full", "Missing", "Caf\u{e9}", "Docs"])
+        };
+        for folder in ["Empty", "Full", "Missing", "Caf\u{e9}"] {
+            s.set_keep(folder, false);
+        }
+        s.needs_resync = false;
+        let empty = s.unpins_without_files();
+        assert_eq!(empty, vec!["Empty".to_string(), "Missing".to_string()]);
+        s.drop_unpins(&empty);
+        assert_eq!(
+            s.pending_unpin.iter().collect::<Vec<_>>(),
+            vec!["Caf\u{e9}", "Full"]
+        );
+        assert_eq!(
+            s.pinned.iter().collect::<Vec<_>>(),
+            vec!["Caf\u{e9}", "Docs", "Full"]
+        );
+        assert!(s.needs_resync);
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
