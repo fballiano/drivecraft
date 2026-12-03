@@ -16,7 +16,7 @@
 	"{name}" never synced, so the files in {folder} are not online. DriveCraft keeps the folder. Keep the folder on this computer when you sign out.	لم تتم مزامنة "{name}" من قبل، لذا فإن الملفات في {folder} غير موجودة على الإنترنت. سيحتفظ DriveCraft بالمجلد. احتفظ بالمجلد على هذا الكمبيوتر عند تسجيل الخروج.
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	حساب آخر يزامن {folder}. يحتاج كل حساب إلى مجلد خاص به، ويجب ألا يكون أحد المجلدين داخل الآخر.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	تطبيق سحابي آخر يزامن {folder}. يجب ألا يزامن تطبيقان نفس المجلد. اختر مجلداً آخر، أو سجّل الخروج من التطبيق الآخر أولاً.
-	A parent folder syncs, so this folder syncs too	المجلد الرئيسي قيد المزامنة، لذا ستتم مزامنة هذا المجلد أيضاً
+	A parent folder syncs, so this folder syncs too	المجلد الأصل قيد المزامنة، لذا ستتم مزامنة هذا المجلد أيضاً
 	Access key ID	معرّف مفتاح الوصول
 	Account	الحساب
 	Accounts	الحسابات
@@ -43,7 +43,7 @@
 	Cannot limit the access to the rclone file {file}: {error}	تعذّر تقييد الوصول إلى ملف rclone {file}: {error}
 	Cannot restore the old keys: {error}	تعذّرت استعادة المفاتيح القديمة: {error}
 	DriveCraft keeps the keys on this computer	يحتفظ DriveCraft بالمفاتيح على هذا الكمبيوتر
-	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	يزامن DriveCraft هذا المجلد فقط. إذا لم يكن المجلد موجوداً، سيقوم DriveCraft بإنشائه. اكتب اسم مجلد داخل مجلدك الرئيسي، مثل Documents، أو مساراً كاملاً يبدأ بـ /.
+	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	يزامن DriveCraft هذا المجلد فقط. إذا لم يكن المجلد موجوداً، سيقوم DriveCraft بإنشائه. اكتب اسم مجلد داخل مجلد المستخدم الخاص بك، مثل Documents، أو مساراً كاملاً يبدأ بـ /.
 	Folder on the server	المجلد على الخادم
 	Region (only if your provider needs it)	المنطقة (فقط إذا كان مزود الخدمة يطلبها)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	لا يحتوي S3 على جلسة تسجيل دخول، لذا يحتاج rclone إلى المفاتيح في كل مزامنة. تبقى المفاتيح في ملف rclone الخاص بـ DriveCraft، ولا يمكن قراءتها إلا من خلال حساب المستخدم الخاص بك. لا يمتلك DriveCraft أي خادم، لذا لا يُرسل أي شيء إلى DriveCraft.
@@ -125,14 +125,14 @@
 	cannot read .ssh/authorized_keys of the server	تعذّرت قراءة .ssh/authorized_keys على الخادم
 	on the server, .ssh/authorized_keys is a folder	على الخادم، .ssh/authorized_keys عبارة عن مجلد
 	rclone did not keep the key of the server	لم يحتفظ rclone بمفتاح الخادم
-	the folder on the server is a home folder or a .ssh folder. Type another folder.	المجلد على الخادم هو مجلد رئيسي أو مجلد .ssh. اكتب مجلداً آخر.
+	the folder on the server is a home folder or a .ssh folder. Type another folder.	المجلد على الخادم هو مجلد مستخدم أو مجلد .ssh. اكتب مجلداً آخر.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	لم يقبل الخادم مفتاح هذا الكمبيوتر. تأكد من أن الخادم يسمح بمفاتيح SSH.
 	the server did not accept the user name or the password	لم يقبل الخادم اسم المستخدم أو كلمة المرور
 	the server has a different .ssh/authorized_keys than DriveCraft wrote	يحتوي الخادم على ملف .ssh/authorized_keys مختلف عمّا كتبه DriveCraft
 	the server has a different key than at the first sign-in. Somebody can be between this computer and the server. Ask the administrator of the server.	يمتلك الخادم مفتاحاً مختلفاً عن المفتاح عند أول تسجيل دخول. قد يكون هناك طرف وسيط بين هذا الكمبيوتر والخادم. اسأل مدير الخادم.
 	DriveCraft does not support "{provider}".	لا يدعم DriveCraft الخدمة "{provider}".
 	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	أصبح لدى DriveCraft الآن ملف إعدادات rclone خاص به. وقد نسخ هذه الحسابات إليه: {accounts}.
-	DriveCraft signs in…	جارٍ تسجيل الدخول في DriveCraft…
+	DriveCraft signs in…	جارٍ تسجيل الدخول…
 	DriveCraft starts when you sign in to this computer, so your files stay in sync.	يعمل DriveCraft تلقائياً عند تسجيل دخولك إلى هذا الكمبيوتر، لتبقى ملفاتك متزامنة دائماً.
 	DriveCraft stops syncing this account. You select what happens to the folder.	سيوقف DriveCraft مزامنة هذا الحساب. يمكنك اختيار ما يحدث للمجلد.
 	DriveCraft stops syncing this account. Your files stay in {provider}.	سيوقف DriveCraft مزامنة هذا الحساب. ستبقى ملفاتك في {provider}.
@@ -206,7 +206,7 @@
 	Removed at next sync	سيُزال في المزامنة التالية
 	Rename	إعادة تسمية
 	Run full resync	تشغيل إعادة المزامنة الكاملة
-	Select a folder inside your home folder, not {folder}.	اختر مجلداً داخل مجلدك الرئيسي، وليس {folder}.
+	Select a folder inside your home folder, not {folder}.	اختر مجلداً داخل مجلد المستخدم الخاص بك، وليس {folder}.
 	Select a folder outside the DriveCraft settings folder.	اختر مجلداً خارج مجلد إعدادات DriveCraft.
 	Select a full folder path.	اختر مسار مجلد كامل.
 	Select your cloud	اختر خدمتك السحابية
@@ -256,11 +256,11 @@
 	The folder of this account is now {folder}.	مجلد هذا الحساب هو الآن {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	المجلد {folder} مفقود. إذا نقلته أو أعدت تسميته، اختره مجدداً من إعدادات هذا الحساب. لن يزامنه DriveCraft حتى ذلك الحين.
 	The installation is not complete. Install DriveCraft again.	التثبيت غير مكتمل. أعد تثبيت DriveCraft.
-	the kDrive token is not valid	رمز kDrive غير صالح
+	the kDrive token is not valid	رمز الوصول إلى kDrive غير صالح
 	The name in DriveCraft. It does not change the folder.	الاسم داخل DriveCraft. لا يغيّر هذا اسم المجلد.
 	the Nextcloud server answered with HTTP {status}	استجاب خادم Nextcloud بالرمز HTTP {status}
 	the Nextcloud server sent an unexpected answer	أرسل خادم Nextcloud استجابة غير متوقعة
-	the OneDrive token is not valid	رمز OneDrive غير صالح
+	the OneDrive token is not valid	رمز الوصول إلى OneDrive غير صالح
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	أوقف المزود التنزيل بسبب استنفاد حد النقل لحسابك. يحصل حساب MEGA المجاني على رصيد نقل إضافي بعد بضع ساعات. سيحاول DriveCraft مجدداً في كل مزامنة ويكمل من حيث توقف.
 	the region or the server address is not correct for this bucket	المنطقة أو عنوان الخادم غير صحيح لهذه الحاوية
 	the sign-in took too long. Try again.	استغرق تسجيل الدخول وقتاً طويلاً. حاول مرة أخرى.
@@ -276,7 +276,7 @@
 	This account syncs now. Wait until the sync is complete.	هذا الحساب قيد المزامنة الآن. انتظر حتى تكتمل المزامنة.
 	This computer has priority	الأولوية لهذا الكمبيوتر
 	this Infomaniak account has no kDrive	لا يحتوي حساب Infomaniak هذا على kDrive
-	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	أوقف تشغيل المجلدات التي تريد إبقاءها على الإنترنت فقط. لن يُنزَّل أي شيء حتى تبدأ المزامنة الأولى.
+	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	ألغِ تحديد المجلدات التي تريد إبقاءها على الإنترنت فقط. لن يُنزَّل أي شيء حتى تبدأ المزامنة الأولى.
 	Two-factor code (only if your account uses it)	رمز التحقق بخطوتين (فقط إذا كان حسابك يستخدمه)
 	Type the code	اكتب الرمز
 	Type the password, and this value: {field}.	اكتب كلمة المرور، وهذه القيمة: {field}.
@@ -307,13 +307,13 @@
 	You stopped the sign-in.	أوقفتَ عملية تسجيل الدخول.
 	Your account is in sync.	حسابك متزامن.
 	Your accounts on this computer.	حساباتك على هذا الكمبيوتر.
-	Your OneDrive	حساب OneDrive الخاص بك
+	Your OneDrive	OneDrive الخاص بك
 	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	يحتوي حساب {provider} الخاص بك على أكثر من محرك أقراص. اختر المحرك الذي تريد مزامنته مع هذا الكمبيوتر. لمزامنة محرك آخر، أضف الحساب مجدداً.
 	this access key has no permission to read the bucket	لا يملك مفتاح الوصول هذا إذن قراءة الحاوية
 	{action} · in {folder}	{action} · في {folder}
-	{action} · in the root	{action} · في المجلد الرئيسي
+	{action} · in the root	{action} · في المجلد الجذر
 	{action} · {account} · in {folder}	{action} · {account} · في {folder}
-	{action} · {account} · in the root	{action} · {account} · في المجلد الرئيسي
+	{action} · {account} · in the root	{action} · {account} · في المجلد الجذر
 	{folder} and its files stay as they are. They do not sync any more.	سيبقى {folder} وملفاته كما هي، ولن تتم مزامنتها بعد الآن.
 	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	ينتمي {folder} إلى تطبيق سحابي آخر (macOS CloudStorage). اختر مجلداً آخر.
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	يحتوي {folder} على مجلد واحد لكل حساب. اختر مجلداً بداخله، مثل {example}.

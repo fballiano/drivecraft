@@ -44,6 +44,11 @@ static CATALOGS: &Embedded = &[
     ("sv", "", include_str!("../../../i18n/sv.tsv")),
     ("tr", "", include_str!("../../../i18n/tr.tsv")),
     ("uk", "", include_str!("../../../i18n/uk.tsv")),
+    // Arabic (`i18n/ar.tsv`) waits for bidi support in egui: egui 0.37 joins
+    // the letters, but puts the words of a right-to-left text in the wrong
+    // order. Then add an Arabic font (craft-fonts uses Noto Sans Arabic) and
+    // this line: ("ar", "", include_str!("../../../i18n/ar.tsv")). Until then,
+    // the tests do not check this catalog.
 ];
 
 static I18N: LazyLock<I18n> = LazyLock::new(|| {
