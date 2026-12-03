@@ -1,0 +1,347 @@
+# Arabic (ar) catalog for DriveCraft.
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+#   context  empty for most rows. `@plural`: the English `one|other`; the translation lists the
+#            plural forms of the language in CLDR order, separated by `|`. `@id language.name`:
+#            the name of the language in itself. `unit`: a size unit, `{n}` is the number.
+#   escapes  \n  \t  \\  inside a column. `{name}` placeholders must appear in both columns (in
+#            any order), and a trailing "…" in one needs one in the other.
+#   A missing row shows in English. Lines that start with # and empty lines are ignored.
+#
+# Write each translation from the plain meaning of the English text. Do not copy the
+# translations of other products.
+
+@id	language.name	العربية
+	"{folder}" is now only online.	المجلد "{folder}" أصبح متاحاً عبر الإنترنت فقط.
+	"{name}" is a new folder on this computer. It does not sync until you select it in Overview.	"{name}" مجلد جديد على هذا الكمبيوتر. لن تتم مزامنته حتى تحدده من صفحة نظرة عامة.
+	"{name}" never synced, so the files in {folder} are not online. DriveCraft keeps the folder. Keep the folder on this computer when you sign out.	لم تتم مزامنة "{name}" من قبل، لذا فإن الملفات في {folder} غير موجودة على الإنترنت. سيحتفظ DriveCraft بالمجلد. احتفظ بالمجلد على هذا الكمبيوتر عند تسجيل الخروج.
+	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	حساب آخر يزامن {folder}. يحتاج كل حساب إلى مجلد خاص به، ويجب ألا يكون أحد المجلدين داخل الآخر.
+	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	تطبيق سحابي آخر يزامن {folder}. يجب ألا يزامن تطبيقان نفس المجلد. اختر مجلداً آخر، أو سجّل الخروج من التطبيق الآخر أولاً.
+	A parent folder syncs, so this folder syncs too	المجلد الرئيسي قيد المزامنة، لذا ستتم مزامنة هذا المجلد أيضاً
+	Access key ID	معرّف مفتاح الوصول
+	Account	الحساب
+	Accounts	الحسابات
+	Accounts on this computer	الحسابات على هذا الكمبيوتر
+	Activity	النشاط
+	Add account	إضافة حساب
+	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	تطبيق مفتوح المصدر لخدمات OneDrive وDropbox وBox وغيرها.\nسجّل الدخول إلى حسابك الأول للبدء.
+	Answer	الإجابة
+	Answer the question	أجب عن السؤال
+	Appearance	المظهر
+	Apple ID	Apple ID
+	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	تعرض Apple رمزاً على جهاز iPhone أو iPad أو Mac الخاص بك. اكتب الرمز هنا. إذا لم يكن لديك جهاز، اكتب sms للحصول على الرمز في رسالة نصية.
+	Apply	تطبيق
+	Bucket, and a folder in it if you want	الحاوية (Bucket)، ومجلد بداخلها إن أردت
+	Cancel	إلغاء
+	Cannot change the start at login: {error}	تعذّر تغيير التشغيل عند تسجيل الدخول: {error}
+	Cannot connect the account. Check the server address, the region, and the bucket.	تعذّر ربط الحساب. تحقق من عنوان الخادم والمنطقة والحاوية.
+	Cannot connect the account. The folder on the server is not valid.	تعذّر ربط الحساب. المجلد الموجود على الخادم غير صالح.
+	Cannot connect the account. The server address is not valid.	تعذّر ربط الحساب. عنوان الخادم غير صالح.
+	Cannot connect the account. This value is not valid: {field}.	تعذّر ربط الحساب. هذه القيمة غير صالحة: {field}.
+	Cannot connect the account: {error}	تعذّر ربط الحساب: {error}
+	Cannot connect the account: {provider} needs a password.	تعذّر ربط الحساب: يتطلب {provider} كلمة مرور.
+	Cannot copy "{file}": {reason}	تعذّر نسخ "{file}": {reason}
+	Cannot limit the access to the rclone file {file}: {error}	تعذّر تقييد الوصول إلى ملف rclone {file}: {error}
+	Cannot restore the old keys: {error}	تعذّرت استعادة المفاتيح القديمة: {error}
+	DriveCraft keeps the keys on this computer	يحتفظ DriveCraft بالمفاتيح على هذا الكمبيوتر
+	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	يزامن DriveCraft هذا المجلد فقط. إذا لم يكن المجلد موجوداً، سيقوم DriveCraft بإنشائه. اكتب اسم مجلد داخل مجلدك الرئيسي، مثل Documents، أو مساراً كاملاً يبدأ بـ /.
+	Folder on the server	المجلد على الخادم
+	Region (only if your provider needs it)	المنطقة (فقط إذا كان مزود الخدمة يطلبها)
+	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	لا يحتوي S3 على جلسة تسجيل دخول، لذا يحتاج rclone إلى المفاتيح في كل مزامنة. تبقى المفاتيح في ملف rclone الخاص بـ DriveCraft، ولا يمكن قراءتها إلا من خلال حساب المستخدم الخاص بك. لا يمتلك DriveCraft أي خادم، لذا لا يُرسل أي شيء إلى DriveCraft.
+	Secret access key	مفتاح الوصول السري
+	The access key does not work. The sync of this account waits until you sign in again with a new key.	مفتاح الوصول لا يعمل. ستنتظر مزامنة هذا الحساب حتى تسجّل الدخول مجدداً بمفتاح جديد.
+	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	مفتاح الوصول الخاص بـ "{name}" لا يعمل. سجّل الدخول مجدداً بمفتاح جديد لمواصلة المزامنة.
+	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	الخادم لا يقبل مفتاح هذا الكمبيوتر. ستنتظر مزامنة هذا الحساب حتى تسجّل الدخول مجدداً.
+	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	خادم "{name}" لا يقبل مفتاح هذا الكمبيوتر. سجّل الدخول مجدداً لمواصلة المزامنة.
+	This value is not valid.	هذه القيمة غير صالحة.
+	Type a new access key. The server and the bucket stay the same.	اكتب مفتاح وصول جديداً. سيبقى الخادم والحاوية كما هما.
+	Type the access key ID and the secret access key.	اكتب معرّف مفتاح الوصول ومفتاح الوصول السري.
+	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	استخدم مساحة تخزين تعمل ببروتوكول S3، مثل Amazon S3 أو Cloudflare R2 أو Backblaze B2 أو Wasabi أو Hetzner أو MinIO. يجب أن تكون الحاوية موجودة مسبقاً: لا ينشئ DriveCraft حاويات.
+	another program changes .ssh/authorized_keys on the server now. Try again later.	يقوم برنامج آخر بتعديل .ssh/authorized_keys على الخادم الآن. حاول مرة أخرى لاحقاً.
+	bucket/folder	حاوية/مجلد
+	cannot create {folder}	تعذّر إنشاء {folder}
+	cannot find the DriveCraft binary	تعذّر العثور على الملف التنفيذي لـ DriveCraft
+	cannot find the DriveCraft binary: {error}	تعذّر العثور على الملف التنفيذي لـ DriveCraft: {error}
+	Cannot list the folders of "{name}": {error}	تعذّر عرض مجلدات "{name}": {error}
+	Cannot move {folder} to the Trash. DriveCraft did not sign out	تعذّر نقل {folder} إلى سلة المهملات. لم يقم DriveCraft بتسجيل الخروج
+	cannot open the Run key: {error}	تعذّر فتح مفتاح Run: {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	تعذّرت قراءة محركات الأقراص في OneDrive: {error}. سيستخدم DriveCraft أول محرك أقراص في الحساب.
+	Cannot read the storage use: {error}	تعذّرت قراءة استخدام مساحة التخزين: {error}
+	cannot read the user of the Nextcloud account	تعذّرت قراءة مستخدم حساب Nextcloud
+	cannot read the user of the Nextcloud account (HTTP {status})	تعذّرت قراءة مستخدم حساب Nextcloud (HTTP {status})
+	cannot read {file}	تعذّرت قراءة {file}
+	Cannot remove the old session: {error}	تعذّرت إزالة الجلسة القديمة: {error}
+	Cannot remove the password from the rclone file: {error}	تعذّرت إزالة كلمة المرور من ملف rclone: {error}
+	Cannot remove the rclone remote: {error}	تعذّرت إزالة الاتصال البعيد في rclone: {error}
+	cannot remove {file}: {error}	تعذّرت إزالة {file}: {error}
+	Cannot remove {folder}: {error}	تعذّرت إزالة {folder}: {error}
+	Cannot save the file list: {error}	تعذّر حفظ قائمة الملفات: {error}
+	Cannot save the settings: {error}	تعذّر حفظ الإعدادات: {error}
+	Cannot sign in again: the rclone file has no valid server address for this account.	تعذّر تسجيل الدخول مجدداً: لا يحتوي ملف rclone على عنوان خادم صالح لهذا الحساب.
+	Cannot sign in again: {error}	تعذّر تسجيل الدخول مجدداً: {error}
+	cannot start "{file}"	تعذّر تشغيل "{file}"
+	cannot start gio	تعذّر تشغيل gio
+	Cannot sync "{file}": {error}	تعذّرت مزامنة "{file}": {error}
+	cannot write the Run key: {error}	تعذّرت الكتابة إلى مفتاح Run: {error}
+	cannot write {file}: {error}	تعذّرت الكتابة إلى {file}: {error}
+	Change the appearance	تغيير المظهر
+	Change…	تغيير…
+	Check for updates	التحقق من التحديثات
+	Checking for changes…	جارٍ التحقق من التغييرات…
+	Choose a drive	اختر محرك أقراص
+	Choose folders	اختر المجلدات
+	Choose the folders for this computer	اختر المجلدات لهذا الكمبيوتر
+	Choose the folders for this computer.	اختر المجلدات لهذا الكمبيوتر.
+	Choose the folders of {name}	اختر مجلدات {name}
+	Choose your folders	اختر مجلداتك
+	Cloud providers can block files that they mark as infected with a virus. Turn this on to download them anyway. Scan such files before you open them.	قد تحظر الخدمات السحابية الملفات التي تصنّفها على أنها مصابة بفيروس. فعّل هذا الخيار لتنزيلها على أي حال. افحص هذه الملفات قبل فتحها.
+	Compares all synced files again. Use this after a sync problem.	يقارن جميع الملفات المتزامنة مرة أخرى. استخدم هذا الخيار بعد حدوث مشكلة في المزامنة.
+	Conflict copy (changed on both sides)	نسخة متعارضة (تم التعديل من الجهتين)
+	Continue	متابعة
+	Dark	داكن
+	Deleted on this computer (deleted online)	محذوف على هذا الكمبيوتر (حُذف عبر الإنترنت)
+	Deleted online (deleted on this computer)	محذوف عبر الإنترنت (حُذف على هذا الكمبيوتر)
+	Do not copy or move files from the folder of that app. DriveCraft downloads your files from the cloud.	لا تنسخ أو تنقل الملفات من مجلد ذلك التطبيق. سيقوم DriveCraft بتنزيل ملفاتك من السحابة.
+	Do not sync	عدم المزامنة
+	Do you use the official app of your cloud?	هل تستخدم التطبيق الرسمي لخدمتك السحابية؟
+	Download	تنزيل
+	Download blocked files	تنزيل الملفات المحظورة
+	Downloaded	تم التنزيل
+	Downloading	جارٍ التنزيل
+	Downloads at next sync	سيُنزَّل في المزامنة التالية
+	DriveCraft cannot start	تعذّر تشغيل DriveCraft
+	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	يقارن DriveCraft جميع الملفات مرة أخرى (إعادة مزامنة كاملة)، لأن المزامنة السابقة توقفت قبل اكتمالها.
+	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	لم يسجّل DriveCraft الخروج من "{name}" لأن آخر مزامنة فشلت. سيبقى الحساب ومجلده كما هما.
+	DriveCraft does not save your password	لا يحفظ DriveCraft كلمة مرورك
+	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	تعذّرت إزالة مفتاح هذا الكمبيوتر من .ssh/authorized_keys على خادم "{name}": {error}
+	DriveCraft added a key for this computer to .ssh/authorized_keys on {server}.	أضاف DriveCraft مفتاحاً لهذا الكمبيوتر إلى .ssh/authorized_keys على {server}.
+	DriveCraft makes a key for this computer and uses your password one time to add the key to the server. Then DriveCraft deletes the password. To stop the access of this computer, remove its key from the server.	ينشئ DriveCraft مفتاحاً لهذا الكمبيوتر ويستخدم كلمة مرورك مرة واحدة لإضافة المفتاح إلى الخادم، ثم يحذف كلمة المرور. لإيقاف وصول هذا الكمبيوتر، أزل مفتاحه من الخادم.
+	DriveCraft removed the key of this computer from the server of "{name}".	أزال DriveCraft مفتاح هذا الكمبيوتر من خادم "{name}".
+	DriveCraft signs in with a key	يسجّل DriveCraft الدخول باستخدام مفتاح
+	The address of your SFTP server, for example sftp.example.com. Add the port if it is not 22, for example sftp.example.com:2222.	عنوان خادم SFTP الخاص بك، مثل sftp.example.com. أضف المنفذ إذا لم يكن 22، مثل sftp.example.com:2222.
+	The key of the server {server} is {fingerprint}. DriveCraft refuses a different key later.	مفتاح الخادم {server} هو {fingerprint}. سيرفض DriveCraft أي مفتاح مختلف لاحقاً.
+	The server must accept a sign-in with a password and with an SSH key.	يجب أن يقبل الخادم تسجيل الدخول بكلمة مرور وبمفتاح SSH.
+	User name	اسم المستخدم
+	cannot make an SSH key	تعذّر إنشاء مفتاح SSH
+	cannot read .ssh/authorized_keys of the server	تعذّرت قراءة .ssh/authorized_keys على الخادم
+	on the server, .ssh/authorized_keys is a folder	على الخادم، .ssh/authorized_keys عبارة عن مجلد
+	rclone did not keep the key of the server	لم يحتفظ rclone بمفتاح الخادم
+	the folder on the server is a home folder or a .ssh folder. Type another folder.	المجلد على الخادم هو مجلد رئيسي أو مجلد .ssh. اكتب مجلداً آخر.
+	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	لم يقبل الخادم مفتاح هذا الكمبيوتر. تأكد من أن الخادم يسمح بمفاتيح SSH.
+	the server did not accept the user name or the password	لم يقبل الخادم اسم المستخدم أو كلمة المرور
+	the server has a different .ssh/authorized_keys than DriveCraft wrote	يحتوي الخادم على ملف .ssh/authorized_keys مختلف عمّا كتبه DriveCraft
+	the server has a different key than at the first sign-in. Somebody can be between this computer and the server. Ask the administrator of the server.	يمتلك الخادم مفتاحاً مختلفاً عن المفتاح عند أول تسجيل دخول. قد يكون هناك طرف وسيط بين هذا الكمبيوتر والخادم. اسأل مدير الخادم.
+	DriveCraft does not support "{provider}".	لا يدعم DriveCraft الخدمة "{provider}".
+	DriveCraft now has its own rclone configuration file. It copied these accounts into it: {accounts}.	أصبح لدى DriveCraft الآن ملف إعدادات rclone خاص به. وقد نسخ هذه الحسابات إليه: {accounts}.
+	DriveCraft signs in…	جارٍ تسجيل الدخول في DriveCraft…
+	DriveCraft starts when you sign in to this computer, so your files stay in sync.	يعمل DriveCraft تلقائياً عند تسجيل دخولك إلى هذا الكمبيوتر، لتبقى ملفاتك متزامنة دائماً.
+	DriveCraft stops syncing this account. You select what happens to the folder.	سيوقف DriveCraft مزامنة هذا الحساب. يمكنك اختيار ما يحدث للمجلد.
+	DriveCraft stops syncing this account. Your files stay in {provider}.	سيوقف DriveCraft مزامنة هذا الحساب. ستبقى ملفاتك في {provider}.
+	DriveCraft syncs "{name}" one last time. Then it signs out and moves the folder to the Trash.	سيزامن DriveCraft الحساب "{name}" لمرة أخيرة، ثم يسجّل الخروج وينقل المجلد إلى سلة المهملات.
+	DriveCraft syncs one last time, then moves the folder to the Trash. If the sync fails, the account and the folder stay.	سيزامن DriveCraft لمرة أخيرة، ثم ينقل المجلد إلى سلة المهملات. إذا فشلت المزامنة، سيبقى الحساب والمجلد كما هما.
+	DriveCraft {version} is available	الإصدار {version} من DriveCraft متاح الآن
+	DriveCraft {version} · bundled rclone {rclone}	DriveCraft {version} · مع rclone {rclone}
+	Each account syncs to a folder of its own in ~/DriveCraft.	يُزامن كل حساب إلى مجلد خاص به داخل ~/DriveCraft.
+	Email	البريد الإلكتروني
+	Files	الملفات
+	File Explorer	مستكشف الملفات
+	Finish the sign-in in your browser…	أكمل تسجيل الدخول في المتصفح…
+	Finish the sign-in that runs now first.	أكمل عملية تسجيل الدخول الجارية الآن أولاً.
+	Folder on this computer	المجلد على هذا الكمبيوتر
+	Folders	المجلدات
+	Follow the system, or select light or dark.	اتّبع مظهر النظام، أو اختر الفاتح أو الداكن.
+	Full resync	إعادة مزامنة كاملة
+	gio trash failed: {error}	فشل أمر gio trash: {error}
+	How often DriveCraft checks each account for changes.	معدل تحقّق DriveCraft من التغييرات في كل حساب.
+	iCloud answered with HTTP {status}	استجاب iCloud بالرمز HTTP {status}
+	iCloud did not report the storage use	لم يُبلغ iCloud عن استخدام مساحة التخزين
+	iCloud gives "{file}" only as an archive: it is a macOS package, for example a GarageBand or Logic project. DriveCraft skips it. It stays in iCloud.	يوفّر iCloud الملف "{file}" كأرشيف فقط: إنه حزمة macOS، مثل مشروع GarageBand أو Logic. سيتخطاه DriveCraft وسيبقى في iCloud.
+	If you change it, the next sync fills the new folder. The old folder stays as it is.	إذا غيّرته، ستملأ المزامنة التالية المجلد الجديد. وسيبقى المجلد القديم كما هو.
+	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	إذا طلب جهاز iPhone السماح بالوصول إلى بيانات iCloud على الويب، اختر "سماح" مرة واحدة، ثم انتظر: قد تستغرق Apple دقيقة.
+	In its settings, sign out, or unlink this computer.	في إعدادات التطبيق، سجّل الخروج أو ألغِ ربط هذا الكمبيوتر.
+	Included	مضمّن
+	Its first sync starts after you choose the folders for this computer.	تبدأ أول مزامنة بعد أن تختار المجلدات لهذا الكمبيوتر.
+	kDrive did not give the list of your drives: {error}	لم يعرض kDrive قائمة محركات الأقراص الخاصة بك: {error}
+	Keep the folder on this computer	الاحتفاظ بالمجلد على هذا الكمبيوتر
+	Keep this folder only on this computer	الاحتفاظ بهذا المجلد على هذا الكمبيوتر فقط
+	Language	اللغة
+	Language of DriveCraft	لغة DriveCraft
+	Light	فاتح
+	Loading…	جارٍ التحميل…
+	Location	الموقع
+	min	دقيقة
+	Move the folder to the Trash	نقل المجلد إلى سلة المهملات
+	Name	الاسم
+	no connection to iCloud	لا يوجد اتصال بـ iCloud
+	no connection to kDrive	لا يوجد اتصال بـ kDrive
+	no connection to the Nextcloud server	لا يوجد اتصال بخادم Nextcloud
+	no connection to the server. Check the server address	لا يوجد اتصال بالخادم. تحقق من عنوان الخادم
+	no connection to {server}	لا يوجد اتصال بـ {server}
+	no sync runs	لا توجد مزامنة قيد التشغيل
+	Not now	ليس الآن
+	Nothing yet.	لا يوجد شيء بعد.
+	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	مرة واحدة يومياً، يتحقق DriveCraft من GitHub للبحث عن إصدار جديد دون إرسال أي بيانات عنك. يقوم كل من Homebrew وScoop وFlatpak وAUR بتحديث DriveCraft تلقائياً.
+	Only on this computer. This folder does not sync.	على هذا الكمبيوتر فقط. لا تتم مزامنة هذا المجلد.
+	Only online	على الإنترنت فقط
+	Open	فتح
+	Open DriveCraft	فتح DriveCraft
+	Open DriveCraft folder	فتح مجلد DriveCraft
+	Open in {app}	فتح في {app}
+	Open the page again	فتح الصفحة مجدداً
+	Open the rclone log	فتح سجل rclone
+	Overview	نظرة عامة
+	Password	كلمة المرور
+	Preparing a full sync…	جارٍ التحضير لمزامنة كاملة…
+	Quit DriveCraft	إنهاء DriveCraft
+	rclone could not finish the sign-in. The details are in {file}.	لم يتمكن rclone من إتمام تسجيل الدخول. التفاصيل في {file}.
+	rclone did not return a job id	لم يُرجع rclone معرّف المهمة
+	rclone stopped at this error: "{error}". The details are in {file}.	توقف rclone عند هذا الخطأ: "{error}". التفاصيل في {file}.
+	rclone did not answer in 15 seconds. See {file}	لم يستجب rclone خلال 15 ثانية. راجع {file}
+	rclone did not finish the sign-in.	لم يُتمّ rclone تسجيل الدخول.
+	rclone stopped ({status}). DriveCraft starts it again. The details are in {file}.	توقف rclone ({status}). سيعيد DriveCraft تشغيله. التفاصيل في {file}.
+	rclone stopped at start ({status}). See {file}	توقف rclone عند البدء ({status}). راجع {file}
+	rclone uses your password on this computer for the sign-in only. Then DriveCraft deletes it. DriveCraft has no server, so nothing goes to DriveCraft.	يستخدم rclone كلمة مرورك على هذا الكمبيوتر لتسجيل الدخول فقط، ثم يحذفها DriveCraft. لا يمتلك DriveCraft أي خادم، لذا لا يُرسل أي شيء إلى DriveCraft.
+	Reading the storage use…	جارٍ قراءة استخدام مساحة التخزين…
+	Recent activity	النشاط الأخير
+	Reload the folder list	إعادة تحميل قائمة المجلدات
+	Removed at next sync	سيُزال في المزامنة التالية
+	Rename	إعادة تسمية
+	Run full resync	تشغيل إعادة المزامنة الكاملة
+	Select a folder inside your home folder, not {folder}.	اختر مجلداً داخل مجلدك الرئيسي، وليس {folder}.
+	Select a folder outside the DriveCraft settings folder.	اختر مجلداً خارج مجلد إعدادات DriveCraft.
+	Select a full folder path.	اختر مسار مجلد كامل.
+	Select your cloud	اختر خدمتك السحابية
+	Server address	عنوان الخادم
+	Settings	الإعدادات
+	Sign in	تسجيل الدخول
+	Sign in again	تسجيل الدخول مجدداً
+	Sign in again. The sync waits.	سجّل الدخول مجدداً. المزامنة بانتظارك.
+	Sign in and approve DriveCraft in your browser…	سجّل الدخول ووافق على DriveCraft في متصفحك…
+	Sign in to "{name}" again first: the last sync before the sign-out needs it. Or keep the folder on this computer when you sign out.	سجّل الدخول إلى "{name}" مجدداً أولاً: المزامنة الأخيرة قبل تسجيل الخروج تحتاج إلى ذلك. أو احتفظ بالمجلد على هذا الكمبيوتر عند تسجيل الخروج.
+	Sign in to {name} again	تسجيل الدخول إلى {name} مجدداً
+	Sign in to {provider}	تسجيل الدخول إلى {provider}
+	Sign in to {provider} again.	سجّل الدخول إلى {provider} مجدداً.
+	Sign in to {provider} in the browser window that opens.	سجّل الدخول إلى {provider} في نافذة المتصفح التي ستفتح.
+	Sign out	تسجيل الخروج
+	Sign out of {name}?	هل تريد تسجيل الخروج من {name}؟
+	Sign out…	تسجيل الخروج…
+	Start at login	التشغيل عند تسجيل الدخول
+	Start sync	بدء المزامنة
+	Starting…	جارٍ البدء…
+	Storage	مساحة التخزين
+	Sync	مزامنة
+	Sync every	المزامنة كل
+	Sync now	مزامنة الآن
+	Sync problem	مشكلة في المزامنة
+	Sync problem in {name}	مشكلة في المزامنة في {name}
+	Sync to this computer	مزامنة إلى هذا الكمبيوتر
+	Sync {name} to this computer	مزامنة {name} إلى هذا الكمبيوتر
+	Sync, appearance, and language, for all accounts.	المزامنة والمظهر واللغة لجميع الحسابات.
+	Synced	تمت المزامنة
+	Syncing {name}	جارٍ مزامنة {name}
+	Syncing {name} now	جارٍ مزامنة {name} الآن
+	Syncing · {status}	جارٍ المزامنة · {status}
+	Syncing…	جارٍ المزامنة…
+	System	النظام
+	System ({language})	النظام ({language})
+	The account "{name}" is connected.	تم ربط الحساب "{name}".
+	The account "{name}" is not set up in DriveCraft. Sign in again. Its folder {folder} stays on this computer.	الحساب "{name}" غير مُعَدّ في DriveCraft. سجّل الدخول مجدداً. سيبقى مجلده {folder} على هذا الكمبيوتر.
+	the access key ID or the secret access key is not correct	معرّف مفتاح الوصول أو مفتاح الوصول السري غير صحيح
+	the account does not exist any more	لم يعد هذا الحساب موجوداً
+	The address of your Nextcloud, for example cloud.example.com.	عنوان خادم Nextcloud الخاص بك، مثل cloud.example.com.
+	the Background portal failed: {error}	فشلت بوابة الخلفية: {error}
+	the bucket does not exist. Make it on the website of your provider. DriveCraft does not make buckets	الحاوية غير موجودة. أنشئها عبر موقع مزود الخدمة. لا ينشئ DriveCraft حاويات
+	the bundled rclone is missing. Expected it at {file}	ملف rclone المدمج مفقود. كان من المتوقع وجوده في {file}
+	The default is the language of the system. Messages that DriveCraft showed before do not change.	اللغة الافتراضية هي لغة النظام. لن تتغير الرسائل التي عرضها DriveCraft مسبقاً.
+	the DriveCraft binary has no folder	لا يحتوي الملف التنفيذي لـ DriveCraft على مجلد
+	The folder of this account is now {folder}.	مجلد هذا الحساب هو الآن {folder}.
+	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	المجلد {folder} مفقود. إذا نقلته أو أعدت تسميته، اختره مجدداً من إعدادات هذا الحساب. لن يزامنه DriveCraft حتى ذلك الحين.
+	The installation is not complete. Install DriveCraft again.	التثبيت غير مكتمل. أعد تثبيت DriveCraft.
+	the kDrive token is not valid	رمز kDrive غير صالح
+	The name in DriveCraft. It does not change the folder.	الاسم داخل DriveCraft. لا يغيّر هذا اسم المجلد.
+	the Nextcloud server answered with HTTP {status}	استجاب خادم Nextcloud بالرمز HTTP {status}
+	the Nextcloud server sent an unexpected answer	أرسل خادم Nextcloud استجابة غير متوقعة
+	the OneDrive token is not valid	رمز OneDrive غير صالح
+	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	أوقف المزود التنزيل بسبب استنفاد حد النقل لحسابك. يحصل حساب MEGA المجاني على رصيد نقل إضافي بعد بضع ساعات. سيحاول DriveCraft مجدداً في كل مزامنة ويكمل من حيث توقف.
+	the region or the server address is not correct for this bucket	المنطقة أو عنوان الخادم غير صحيح لهذه الحاوية
+	the sign-in took too long. Try again.	استغرق تسجيل الدخول وقتاً طويلاً. حاول مرة أخرى.
+	The sync failed: {error}	فشلت المزامنة: {error}
+	The sync is complete. Nothing changed.	اكتملت المزامنة. لم يتغير شيء.
+	The sync rules changed, so this sync compares all files again. It deletes nothing.	تغيّرت قواعد المزامنة، لذا ستقارن هذه المزامنة جميع الملفات مرة أخرى دون حذف أي شيء.
+	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	توقفت المزامنة عند ملفات لا يستطيع DriveCraft مزامنتها. سيعيد DriveCraft تشغيل المزامنة ويتخطى هذه الملفات.
+	The sync stopped: {reason}	توقفت المزامنة: {reason}
+	Theme	السمة
+	These folders are only on this computer. They go to the Trash too: {folders}.	هذه المجلدات موجودة على هذا الكمبيوتر فقط، وستُنقَل إلى سلة المهملات أيضاً: {folders}.
+	This account does not exist any more.	لم يعد هذا الحساب موجوداً.
+	This account has no folders.	لا يحتوي هذا الحساب على مجلدات.
+	This account syncs now. Wait until the sync is complete.	هذا الحساب قيد المزامنة الآن. انتظر حتى تكتمل المزامنة.
+	This computer has priority	الأولوية لهذا الكمبيوتر
+	this Infomaniak account has no kDrive	لا يحتوي حساب Infomaniak هذا على kDrive
+	Turn off the folders that you want only online. Nothing downloads until you start the first sync.	أوقف تشغيل المجلدات التي تريد إبقاءها على الإنترنت فقط. لن يُنزَّل أي شيء حتى تبدأ المزامنة الأولى.
+	Two-factor code (only if your account uses it)	رمز التحقق بخطوتين (فقط إذا كان حسابك يستخدمه)
+	Type the code	اكتب الرمز
+	Type the password, and this value: {field}.	اكتب كلمة المرور، وهذه القيمة: {field}.
+	Type your password to sign in to {provider} again.	اكتب كلمة مرورك لتسجيل الدخول إلى {provider} مجدداً.
+	Uninstall the app.	ألغِ تثبيت التطبيق.
+	Up to date	محدَّث
+	Up to date · last sync at {time}	محدَّث · آخر مزامنة في {time}
+	Upload this folder and keep it in sync	رفع هذا المجلد وإبقاؤه متزامناً
+	Uploaded	تم الرفع
+	Uploading	جارٍ الرفع
+	Use the email and the password of your MEGA account.	استخدم البريد الإلكتروني وكلمة المرور لحساب MEGA الخاص بك.
+	Use this when DriveCraft cannot connect to {provider}, for example after you changed your password.	استخدم هذا الخيار عندما يتعذر على DriveCraft الاتصال بـ {provider}، مثلاً بعد تغيير كلمة مرورك.
+	Use your normal Apple Account password, not an app-specific password. On your iPhone, turn on Settings > Apple Account > iCloud > Access iCloud Data on the Web.	استخدم كلمة مرور حساب Apple العادية، وليس كلمة مرور خاصة بالتطبيقات. على جهاز iPhone، فعّل الإعدادات > حساب Apple > iCloud > الوصول إلى بيانات iCloud على الويب.
+	Uses rclone {version}	يستخدم rclone {version}
+	View all	عرض الكل
+	Wait until the app shows that your files are up to date.	انتظر حتى يُظهر التطبيق أن ملفاتك محدَّثة.
+	Wait until the sync is complete, then change the folder.	انتظر حتى تكتمل المزامنة، ثم غيّر المجلد.
+	Wait until the sync is complete, then sign in again.	انتظر حتى تكتمل المزامنة، ثم سجّل الدخول مجدداً.
+	Wait until the sync of this account is complete, then sign out.	انتظر حتى تكتمل مزامنة هذا الحساب، ثم سجّل الخروج.
+	Waiting for the first sync.	بانتظار المزامنة الأولى.
+	Welcome to DriveCraft	مرحباً بك في DriveCraft
+	What DriveCraft did recently.	ما قام به DriveCraft مؤخراً.
+	You have version {version}. Download the new version and install it as the first time. Your accounts and settings stay.	لديك الإصدار {version}. نزّل الإصدار الجديد وثبّته كما في المرة الأولى. ستبقى حساباتك وإعداداتك كما هي.
+	You made these folders in {folder}. They do not sync yet. Select "Sync" to upload a folder to {provider}.	أنشأتَ هذه المجلدات في {folder}. لم تتم مزامنتها بعد. اختر "مزامنة" لرفع مجلد إلى {provider}.
+	You signed in to "{name}" again. The sync continues.	تم تسجيل دخولك إلى "{name}" مجدداً. ستتواصل المزامنة.
+	You signed out of "{name}". Its folder {folder} is in the Trash.	تم تسجيل خروجك من "{name}". نُقل مجلده {folder} إلى سلة المهملات.
+	You signed out of "{name}". Its folder {folder} stays on this computer.	تم تسجيل خروجك من "{name}". سيبقى مجلده {folder} على هذا الكمبيوتر.
+	You stopped the sign-in.	أوقفتَ عملية تسجيل الدخول.
+	Your account is in sync.	حسابك متزامن.
+	Your accounts on this computer.	حساباتك على هذا الكمبيوتر.
+	Your OneDrive	حساب OneDrive الخاص بك
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	يحتوي حساب {provider} الخاص بك على أكثر من محرك أقراص. اختر المحرك الذي تريد مزامنته مع هذا الكمبيوتر. لمزامنة محرك آخر، أضف الحساب مجدداً.
+	this access key has no permission to read the bucket	لا يملك مفتاح الوصول هذا إذن قراءة الحاوية
+	{action} · in {folder}	{action} · في {folder}
+	{action} · in the root	{action} · في المجلد الرئيسي
+	{action} · {account} · in {folder}	{action} · {account} · في {folder}
+	{action} · {account} · in the root	{action} · {account} · في المجلد الرئيسي
+	{folder} and its files stay as they are. They do not sync any more.	سيبقى {folder} وملفاته كما هي، ولن تتم مزامنتها بعد الآن.
+	{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.	ينتمي {folder} إلى تطبيق سحابي آخر (macOS CloudStorage). اختر مجلداً آخر.
+	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	يحتوي {folder} على مجلد واحد لكل حساب. اختر مجلداً بداخله، مثل {example}.
+	{method}: no connection to rclone	{method}: لا يوجد اتصال بـ rclone
+	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	يحظر {provider} الملف "{file}" لأنه يصنّفه كمصاب بفيروس. سيتخطى DriveCraft هذا الملف. لتنزيل الملفات المحظورة، فعّل "تنزيل الملفات المحظورة" في الإعدادات.
+	{provider} does not report the storage use.	لا يُبلغ {provider} عن استخدام مساحة التخزين.
+	{provider} does not use a password.	لا يستخدم {provider} كلمة مرور.
+	{provider} does not use an access key.	لا يستخدم {provider} مفتاح وصول.
+	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	أنهى {provider} جلسة تسجيل الدخول لـ "{name}". سجّل الدخول مجدداً لمواصلة المزامنة.
+	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	أنهى {provider} جلسة تسجيل الدخول. لن يزامن DriveCraft هذا الحساب حتى تسجّل الدخول مجدداً.
+	{provider} ended the sign-in. The sync of this account waits until you sign in again.	أنهى {provider} جلسة تسجيل الدخول. ستنتظر مزامنة هذا الحساب حتى تسجّل الدخول مجدداً.
+	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	لا يحتفظ {provider} بأوقات التعديل. عندما يختلف ملف بين هذا الكمبيوتر والإنترنت، تُعتمد نسخة هذا الكمبيوتر.
+	{server} is not a Nextcloud server	{server} ليس خادم Nextcloud
+	{server} is not a Nextcloud server (HTTP {status})	{server} ليس خادم Nextcloud (HTTP {status})
+	{used} of {total}	{used} من {total}
+	{used} of {total} used on {provider}.	تم استخدام {used} من {total} على {provider}.
+heading	Sync	المزامنة
+@plural	All {n} account is in sync.|All {n} accounts are in sync.	جميع الحسابات ({n}) متزامنة.|حساب واحد ({n}) متزامن.|الحسابان ({n}) متزامنان.|جميع الحسابات الـ {n} متزامنة.|جميع الـ {n} حساباً متزامنة.|جميع الـ {n} حساب متزامنة.
+@plural	DriveCraft moved the file lists of the sync ({n} file) into its own folder {folder}.|DriveCraft moved the file lists of the sync ({n} files) into its own folder {folder}.	نقل DriveCraft قوائم ملفات المزامنة ({n} ملف) إلى مجلده الخاص {folder}.|نقل DriveCraft قوائم ملفات المزامنة ({n} ملف) إلى مجلده الخاص {folder}.|نقل DriveCraft قوائم ملفات المزامنة ({n} ملفين) إلى مجلده الخاص {folder}.|نقل DriveCraft قوائم ملفات المزامنة ({n} ملفات) إلى مجلده الخاص {folder}.|نقل DriveCraft قوائم ملفات المزامنة ({n} ملفاً) إلى مجلده الخاص {folder}.|نقل DriveCraft قوائم ملفات المزامنة ({n} ملف) إلى مجلده الخاص {folder}.
+@plural	rclone stopped {n} time in 10 minutes ({status}). Security software can stop it. The details are in {file}.|rclone stopped {n} times in 10 minutes ({status}). Security software can stop it. The details are in {file}.	توقف rclone {n} مرة خلال 10 دقائق ({status}). قد توقفه برامج الحماية. التفاصيل في {file}.|توقف rclone {n} مرة خلال 10 دقائق ({status}). قد توقفه برامج الحماية. التفاصيل في {file}.|توقف rclone {n} مرتين خلال 10 دقائق ({status}). قد توقفه برامج الحماية. التفاصيل في {file}.|توقف rclone {n} مرات خلال 10 دقائق ({status}). قد توقفه برامج الحماية. التفاصيل في {file}.|توقف rclone {n} مرة خلال 10 دقائق ({status}). قد توقفه برامج الحماية. التفاصيل في {file}.|توقف rclone {n} مرة خلال 10 دقائق ({status}). قد توقفه برامج الحماية. التفاصيل في {file}.
+@plural	The sign-in did not finish in {n} minute. A proxy server or a firewall can block rclone. The details are in {file}.|The sign-in did not finish in {n} minutes. A proxy server or a firewall can block rclone. The details are in {file}.	لم يكتمل تسجيل الدخول خلال {n} دقيقة. قد يحظر خادم وكيل أو جدار حماية عمل rclone. التفاصيل في {file}.|لم يكتمل تسجيل الدخول خلال {n} دقيقة. قد يحظر خادم وكيل أو جدار حماية عمل rclone. التفاصيل في {file}.|لم يكتمل تسجيل الدخول خلال {n} دقيقتين. قد يحظر خادم وكيل أو جدار حماية عمل rclone. التفاصيل في {file}.|لم يكتمل تسجيل الدخول خلال {n} دقائق. قد يحظر خادم وكيل أو جدار حماية عمل rclone. التفاصيل في {file}.|لم يكتمل تسجيل الدخول خلال {n} دقيقة. قد يحظر خادم وكيل أو جدار حماية عمل rclone. التفاصيل في {file}.|لم يكتمل تسجيل الدخول خلال {n} دقيقة. قد يحظر خادم وكيل أو جدار حماية عمل rclone. التفاصيل في {file}.
+@plural	The sync is complete. {n} file changed.|The sync is complete. {n} files changed.	اكتملت المزامنة. تغيّر {n} ملف.|اكتملت المزامنة. تغيّر {n} ملف.|اكتملت المزامنة. تغيّر {n} ملفان.|اكتملت المزامنة. تغيّرت {n} ملفات.|اكتملت المزامنة. تغيّر {n} ملفاً.|اكتملت المزامنة. تغيّر {n} ملف.
+@plural	{done} of {n} file · {size} of {total}|{done} of {n} files · {size} of {total}	{done} من {n} ملف · {size} من {total}|{done} من {n} ملف · {size} من {total}|{done} من {n} ملفين · {size} من {total}|{done} من {n} ملفات · {size} من {total}|{done} من {n} ملفاً · {size} من {total}|{done} من {n} ملف · {size} من {total}
+@plural	{n} file is blocked now.|{n} files are blocked now.	{n} ملف محظور الآن.|{n} ملف محظور الآن.|{n} ملفان محظوران الآن.|{n} ملفات محظورة الآن.|{n} ملفاً محظوراً الآن.|{n} ملف محظور الآن.
+@plural	{n} more file changed.|{n} more files changed.	تغيّر {n} ملف إضافي.|تغيّر {n} ملف إضافي.|تغيّر {n} ملفان إضافيان.|تغيّرت {n} ملفات إضافية.|تغيّر {n} ملفاً إضافياً.|تغيّر {n} ملف إضافي.
+@plural	{n} new folder in {name}|{n} new folders in {name}	{n} مجلد جديد في {name}|{n} مجلد جديد في {name}|{n} مجلدان جديدان في {name}|{n} مجلدات جديدة في {name}|{n} مجلداً جديداً في {name}|{n} مجلد جديد في {name}
+unit	{n} B	{n} بايت
+unit	{n} GB	{n} ج.ب
+unit	{n} KB	{n} ك.ب
+unit	{n} MB	{n} م.ب
+unit	{n} TB	{n} ت.ب
