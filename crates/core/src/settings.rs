@@ -869,13 +869,20 @@ fn escape_glob(s: &str) -> String {
     out
 }
 
-/// True when the path is a safe relative path inside the OneDrive root.
+/// True when the path is a safe relative path inside the local folder of
+/// the account. On Windows, `\` is a separator too, and a drive (`C:`) or a
+/// root makes `local_dir.join(path)` leave the folder, so each part must be
+/// a plain name. A provider can give such a name (S3, SFTP): `\` and `:`
+/// are valid there. On macOS and Linux, `\` and `:` are plain characters.
 pub fn is_safe_relative(path: &str) -> bool {
     !path.is_empty()
         && !path.starts_with('/')
         && path
             .split('/')
             .all(|c| !c.is_empty() && c != "." && c != "..")
+        && Path::new(path)
+            .components()
+            .all(|c| matches!(c, Component::Normal(_)))
 }
 
 #[cfg(test)]
@@ -1383,5 +1390,16 @@ mod tests {
         assert!(!is_safe_relative("Docs/../.."));
         assert!(!is_safe_relative("/abs"));
         assert!(!is_safe_relative(""));
+        // On Windows, these leave the local folder. Elsewhere, `\` and `:`
+        // are plain characters of a name.
+        for path in [
+            r"..\etc",
+            r"Docs\..\..",
+            r"C:\Windows",
+            r"\\server\share",
+            "C:x",
+        ] {
+            assert_eq!(is_safe_relative(path), cfg!(not(windows)), "{path}");
+        }
     }
 }
