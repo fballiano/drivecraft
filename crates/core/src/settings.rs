@@ -644,26 +644,33 @@ impl Account {
     /// The top-level folders whose files are only on this computer: the
     /// `local_only` folders that exist, and `new_local_folders`. The
     /// sign-out window lists them, because they go to the Trash too.
-    pub fn folders_only_here(&self) -> Vec<String> {
+    /// Unlike `new_local_folders`, a folder or an entry that DriveCraft
+    /// cannot read gives an error, so that the caller does not take it as
+    /// "no folders".
+    pub fn folders_only_here(&self) -> std::io::Result<Vec<String>> {
         let mut out: Vec<String> = self
             .local_only
             .iter()
             .filter(|name| self.local_dir.join(name).is_dir())
             .cloned()
-            .chain(self.new_local_folders())
+            .chain(self.local_folders(true)?)
             .collect();
         out.sort_by_key(|n| n.to_lowercase());
         out.dedup();
-        out
+        Ok(out)
     }
 
     /// The top-level folders in the local folder that do not sync and are
     /// not in `local_only`. The user made them on this computer, so the UI
     /// asks if they sync. Hidden folders and system files are not included.
     pub fn new_local_folders(&self) -> Vec<String> {
-        let Ok(entries) = fs::read_dir(&self.local_dir) else {
-            return Vec::new();
-        };
+        self.local_folders(false).unwrap_or_default()
+    }
+
+    /// `new_local_folders`. With `strict`, a folder or an entry that
+    /// DriveCraft cannot read gives an error; else it is skipped.
+    fn local_folders(&self, strict: bool) -> std::io::Result<Vec<String>> {
+        let entries = fs::read_dir(&self.local_dir)?;
         // macOS can store a name in NFD and OneDrive in NFC, so compare in NFC.
         let known: BTreeSet<String> = self
             .pinned
@@ -682,20 +689,32 @@ impl Account {
             )
             .map(nfc)
             .collect();
-        let mut out: Vec<String> = entries
-            .flatten()
-            .filter_map(|e| {
-                let name = e.file_name().into_string().ok()?;
-                let is_dir = e.file_type().ok()?.is_dir(); // Links are not followed.
-                let new = is_dir
-                    && !name.starts_with('.')
-                    && !crate::snapshot::is_junk(&name)
-                    && !known.contains(&nfc(&name));
-                new.then_some(name)
-            })
-            .collect();
+        let mut out = Vec::new();
+        for entry in entries {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(e) if strict => return Err(e),
+                Err(_) => continue,
+            };
+            let Ok(name) = entry.file_name().into_string() else {
+                continue;
+            };
+            // Links are not followed.
+            let is_dir = match entry.file_type() {
+                Ok(kind) => kind.is_dir(),
+                Err(e) if strict => return Err(e),
+                Err(_) => continue,
+            };
+            let new = is_dir
+                && !name.starts_with('.')
+                && !crate::snapshot::is_junk(&name)
+                && !known.contains(&nfc(&name));
+            if new {
+                out.push(name);
+            }
+        }
         out.sort_by_key(|n| n.to_lowercase());
-        out
+        Ok(out)
     }
 
     /// Removes the `local_only` entries whose local folder no longer exists.
@@ -1265,7 +1284,17 @@ mod tests {
         s.unreadable.clear();
         // The sign-out window lists these folders: they go to the Trash
         // too. "Gone" is local only, but it does not exist.
-        assert_eq!(s.folders_only_here(), vec!["Fresh", "Kept here", "Mine"]);
+        assert_eq!(
+            s.folders_only_here().unwrap(),
+            vec!["Fresh", "Kept here", "Mine"]
+        );
+        // A folder that DriveCraft cannot read is an error, not "no folders".
+        let missing = Account {
+            local_dir: dir.join("no such folder"),
+            ..settings(&[])
+        };
+        assert!(missing.folders_only_here().is_err());
+        assert!(missing.new_local_folders().is_empty());
 
         assert!(s.prune_local_only());
         assert_eq!(s.local_only.iter().collect::<Vec<_>>(), vec!["Kept here"]);

@@ -72,9 +72,10 @@ pub fn aborted(dir: &Path, session: &str) -> bool {
 }
 
 /// True when the bisync of `session` has a lock file: a job runs, or a
-/// job stopped without its end (`Engine::release_stale_lock`).
+/// job stopped without its end (`Engine::release_stale_lock`). A lock file
+/// that DriveCraft cannot check counts as a lock.
 pub fn locked(dir: &Path, session: &str) -> bool {
-    dir.join(format!("{session}.lck")).exists()
+    !matches!(dir.join(format!("{session}.lck")).try_exists(), Ok(false))
 }
 
 /// True if `file` is a file of the session `session`.

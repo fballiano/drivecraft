@@ -400,7 +400,9 @@ struct Engine {
     /// The account that signs out after its last sync, and moves its folder
     /// to the Trash. See `Command::RemoveAccount`.
     removing: Option<String>,
-    /// The `only_here` folders of the sign-out of `removing`.
+    /// The `only_here` folders of the sign-out of `removing`. Only that
+    /// sign-out sets them, so a command for another account cannot change
+    /// them.
     removing_seen: Vec<String>,
     /// The sign-in that runs. Only one runs at a time.
     signing_in: Option<SignInRun>,
@@ -671,10 +673,7 @@ impl Engine {
                 account,
                 trash_folder,
                 only_here,
-            } => {
-                self.removing_seen = only_here;
-                self.report(|s| s.sign_out(&account, trash_folder));
-            }
+            } => self.report(|s| s.sign_out(&account, trash_folder, only_here)),
             Command::UpdatePrefs(p) => self.update_prefs(p),
             Command::UpdateAccount {
                 account,
@@ -2416,12 +2415,14 @@ impl Engine {
 
     /// Signs out of an account at once, or after a last sync when the
     /// folder goes to the Trash.
-    fn sign_out(&mut self, id: &str, trash_folder: bool) -> Result<()> {
+    /// `only_here`: the folders that the sign-out window listed as only on
+    /// this computer (`Command::RemoveAccount`).
+    fn sign_out(&mut self, id: &str, trash_folder: bool, only_here: Vec<String>) -> Result<()> {
         let Some(account) = self.settings.account(id).cloned() else {
             return Ok(());
         };
         if !trash_folder {
-            return self.remove_account(id, false);
+            return self.remove_account(id, false, &[]);
         }
         if account.needs_sign_in && !account.awaiting_selection {
             bail!(tf(
@@ -2443,9 +2444,10 @@ impl Engine {
                     ]
                 ));
             }
-            return self.remove_account(id, true);
+            return self.remove_account(id, true, &only_here);
         }
         self.removing = Some(id.to_string());
+        self.removing_seen = only_here;
         self.log(
             Some(id),
             tf(
@@ -2459,7 +2461,9 @@ impl Engine {
     }
 
     /// Removes an account. Its folder stays, or goes to the Trash.
-    fn remove_account(&mut self, id: &str, trash_folder: bool) -> Result<()> {
+    /// `seen`: with `trash_folder`, the folders that the sign-out window
+    /// listed as only on this computer.
+    fn remove_account(&mut self, id: &str, trash_folder: bool, seen: &[String]) -> Result<()> {
         if self.sync.as_ref().is_some_and(|s| s.account == id) {
             bail!(t(
                 "Wait until the sync of this account is complete, then sign out."
@@ -2480,9 +2484,17 @@ impl Engine {
             // The folders that are only on this computer go to the Trash
             // too. The sign-out window listed them, but the last sync can
             // take time, and a folder can come or stop syncing meanwhile.
-            let seen: HashSet<String> = self.removing_seen.iter().map(|f| nfc(f)).collect();
+            // A folder that DriveCraft cannot read stops the Trash move:
+            // DriveCraft does not know what it holds.
+            let seen: HashSet<String> = seen.iter().map(|f| nfc(f)).collect();
             let unseen: Vec<String> = account
                 .folders_only_here()
+                .with_context(|| {
+                    tf(
+                        "cannot read {file}",
+                        &[("file", &account.local_dir.display().to_string())],
+                    )
+                })?
                 .into_iter()
                 .filter(|f| !seen.contains(&nfc(f)))
                 .collect();
@@ -3629,13 +3641,14 @@ impl Engine {
         self.emit.send(Event::Settings(self.settings.clone()));
         if self.removing.as_deref() == Some(id) {
             self.removing = None;
+            let seen = std::mem::take(&mut self.removing_seen);
             let name = self
                 .settings
                 .account(id)
                 .map(|a| a.name.clone())
                 .unwrap_or_default();
             if ok {
-                self.report(|s| s.remove_account(id, true));
+                self.report(|s| s.remove_account(id, true, &seen));
                 return;
             }
             self.error(
