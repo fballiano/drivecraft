@@ -225,7 +225,7 @@ It works like the official OneDrive client before "Files On-Demand", or like sel
 - A new account starts with all top-level folders on. DriveCraft does not sync it yet: it opens **Folders** of the account.
   Switch off the folders that you want only online, then click **Start sync**. Only then does the first download start.
 - When you switch a folder off, the next sync uploads all local changes first. Then it deletes the local copy. The files stay online.
-- The Personal Vault of OneDrive does not sync: Microsoft does not let other apps read it. DriveCraft finds it when you add the account, and it does not show in **Folders**. The name of the vault depends on the language of the account.
+- The Personal Vault of OneDrive does not sync: Microsoft does not let other apps read it. DriveCraft usually finds it when you add the account, else at the first sync. Then it switches the vault off in **Folders**. If you switch it on, DriveCraft tries it again at the next sync. The name of the vault depends on the language of the account.
 - When you make a new top-level folder in the local folder, it does not sync immediately. **Overview** shows the new folder.
   Select **Sync** to upload it. Select **Do not sync** to keep it only on this computer.
   The **Account** tab shows the folders that are only on this computer. You can sync them there later.

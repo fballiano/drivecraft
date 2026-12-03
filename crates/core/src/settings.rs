@@ -88,9 +88,11 @@ pub struct Account {
     pub skipped_files: BTreeSet<String>,
     /// The top-level folders that the provider does not let rclone read,
     /// for example the Personal Vault of OneDrive (issue #26). Each sync
-    /// stopped at them. They never sync, and the folder list does not show
-    /// them. Their name depends on the language of the account, so
-    /// DriveCraft finds them from the error of a sync (`unreadable_folder`).
+    /// stopped at them. DriveCraft switched them off; the folder list shows
+    /// them as off, and the user can switch them on again to try once more
+    /// (`set_keep`). Their name depends on the language of the account, so
+    /// DriveCraft finds them from an error (`unreadable_folder`). The names
+    /// are in the NFC form.
     pub unreadable: BTreeSet<String>,
     /// True when the provider ended the sign-in, for example after a
     /// password change or after 30 days for iCloud. DriveCraft does not
@@ -468,10 +470,10 @@ impl Account {
 
     /// Records a switch change. The next sync applies it.
     pub fn set_keep(&mut self, path: &str, keep: bool) {
-        if keep && self.unreadable.contains(path) {
-            return; // Each sync would stop at it.
-        }
         if keep {
+            // The user tries again a folder that DriveCraft switched off. If
+            // it still gives the error, DriveCraft switches it off again.
+            self.unreadable.remove(&nfc(path));
             self.local_only.remove(path);
             if !self.pending_unpin.remove(path) && !self.pinned.contains(path) {
                 self.pending_pin.insert(path.to_string());
@@ -504,12 +506,13 @@ impl Account {
     }
 
     /// Records a top-level folder that the provider does not let rclone
-    /// read, and removes it from the selection. The local copy stays: the
-    /// folder was never readable, so it cannot hold synced files. The next
-    /// sync is a resync, because the filter rules change. Returns false
-    /// when the folder was known already.
+    /// read, and switches it off. Nothing is deleted. The caller marks only
+    /// a folder without local files (`has_local_files`). The folder list
+    /// still shows it, and `set_keep` can switch it on again. The next sync
+    /// is a resync, because the filter rules change. Returns false when the
+    /// folder was known already (in any Unicode form).
     pub fn mark_unreadable(&mut self, folder: &str) -> bool {
-        if !self.unreadable.insert(folder.to_string()) {
+        if !self.unreadable.insert(nfc(folder)) {
             return false;
         }
         // The name in the error and the name in the selection can be in
@@ -528,9 +531,9 @@ impl Account {
     /// An unsafe path counts as one with files.
     pub fn has_local_files(&self, folder: &str) -> bool {
         !is_safe_relative(folder)
-            || [nfc(folder), nfd(folder)]
-                .iter()
-                .any(|form| holds_files(&self.local_dir.join(form)))
+            || [nfc(folder), nfd(folder)].iter().any(|form| {
+                link_on_path(&self.local_dir, form) || holds_files(&self.local_dir.join(form))
+            })
     }
 
     /// Removes the local copy of `folder`, in the NFC and the NFD form of
@@ -541,8 +544,15 @@ impl Account {
             return Ok(());
         }
         for form in [nfc(folder), nfd(folder)] {
+            // A link is not followed, also in a parent folder (`Docs` of
+            // `Docs/Old`): the removal must stay in the local folder.
+            // `has_local_files` refuses such a path before, so this error
+            // is only a second guard.
+            if link_on_path(&self.local_dir, &form) {
+                return Err(std::io::ErrorKind::InvalidInput.into());
+            }
             let local = self.local_dir.join(form);
-            // A link is not followed, and a file is not a local copy.
+            // A file is not a local copy.
             match fs::symlink_metadata(&local) {
                 Ok(meta) if meta.is_dir() => remove_without_files(&local)?,
                 _ => {}
@@ -578,14 +588,27 @@ impl Account {
     }
 
     /// Switches off the `folders` at once, without a sync before. Only for
-    /// the folders of `unpins_to_drop`.
-    pub fn drop_unpins(&mut self, folders: &[String]) {
+    /// the folders of `unpins_to_drop`. It checks again that each folder has
+    /// no local files, because a file can have come since the first check,
+    /// and removes the local copy first (`remove_copy_without_files`). Only
+    /// a folder whose copy is gone leaves the selection. A folder with files
+    /// or a failed removal stays in `pending_unpin`: the sync with the old
+    /// selection runs for it. Returns the result of each removal.
+    pub fn drop_unpins(&mut self, folders: &[String]) -> Vec<(String, std::io::Result<()>)> {
+        let mut results = Vec::new();
         for folder in folders {
-            if self.pending_unpin.remove(folder) {
+            if !self.pending_unpin.contains(folder) || self.has_local_files(folder) {
+                continue;
+            }
+            let removed = self.remove_copy_without_files(folder);
+            if removed.is_ok() {
+                self.pending_unpin.remove(folder);
                 self.pinned.remove(folder);
                 self.needs_resync = true;
             }
+            results.push((folder.clone(), removed));
         }
+        results
     }
 
     /// The top-level folders in the local folder that do not sync and are
@@ -770,11 +793,47 @@ fn remove_without_files(path: &Path) -> std::io::Result<()> {
                 .to_str()
                 .is_some_and(crate::snapshot::is_junk)
         {
+            writable(&entry.path())?;
             fs::remove_file(entry.path())?;
         }
     }
     // `remove_dir` fails when the folder is not empty.
+    writable(path)?;
     fs::remove_dir(path)
+}
+
+/// On Windows, clears the read-only attribute, so that a delete works. A
+/// folder with a custom icon has it, and `desktop.ini` often has it too.
+/// `remove_dir_all` does the same. Other systems need nothing.
+#[cfg(windows)]
+#[allow(clippy::permissions_set_readonly_false)] // Windows: only the attribute.
+fn writable(path: &Path) -> std::io::Result<()> {
+    let mut permissions = fs::symlink_metadata(path)?.permissions();
+    if permissions.readonly() {
+        permissions.set_readonly(false);
+        fs::set_permissions(path, permissions)?;
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn writable(_path: &Path) -> std::io::Result<()> {
+    Ok(())
+}
+
+/// True when a part of `relative` in `base` is a link, from the first part
+/// to the last one. A missing part ends the check: nothing is below it.
+fn link_on_path(base: &Path, relative: &str) -> bool {
+    let mut path = base.to_path_buf();
+    for part in Path::new(relative).components() {
+        path.push(part);
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.file_type().is_symlink() => return true,
+            Ok(_) => {}
+            Err(_) => return false,
+        }
+    }
+    false
 }
 
 fn is_strictly_under(path: &str, ancestor: &str) -> bool {
@@ -859,8 +918,12 @@ mod tests {
         assert!(!s.has_pending());
         assert_eq!(s.pinned.iter().collect::<Vec<_>>(), vec!["Docs"]);
         assert!(s.needs_resync);
-        // The user cannot switch it on again.
+        // The user can switch it on again to try once more. If it still
+        // gives the error, DriveCraft switches it off again.
         s.set_keep("Personal Vault", true);
+        assert!(s.unreadable.is_empty());
+        assert!(s.pending_pin.contains("Personal Vault"));
+        assert!(s.mark_unreadable("Personal Vault"));
         assert!(!s.has_pending());
         let mut new = settings(&[]);
         new.pending_pin.insert("Persönlicher Tresor".into());
@@ -870,6 +933,10 @@ mod tests {
         let mut nfd_pinned = settings(&["Perso\u{308}nlicher Tresor"]);
         assert!(nfd_pinned.mark_unreadable("Pers\u{f6}nlicher Tresor"));
         assert!(nfd_pinned.pinned.is_empty());
+        // The name is stored in NFC, so the other form is known too.
+        assert!(!nfd_pinned.mark_unreadable("Perso\u{308}nlicher Tresor"));
+        nfd_pinned.set_keep("Perso\u{308}nlicher Tresor", true);
+        assert!(nfd_pinned.unreadable.is_empty());
     }
 
     #[test]
@@ -920,12 +987,31 @@ mod tests {
         assert!(dir.join("Full/Sub/report.pdf").exists());
         #[cfg(unix)]
         {
-            // A link is not followed.
-            fs::create_dir_all(dir.join("Target")).unwrap();
+            // A link is not followed, also when it is a parent folder.
+            fs::create_dir_all(dir.join("Target/Old")).unwrap();
             fs::write(dir.join("Target/.DS_Store"), "x").unwrap();
+            fs::write(dir.join("Target/Old/.DS_Store"), "x").unwrap();
             std::os::unix::fs::symlink(dir.join("Target"), dir.join("Link")).unwrap();
-            s.remove_copy_without_files("Link").unwrap();
+            assert!(s.has_local_files("Link"));
+            assert!(s.remove_copy_without_files("Link").is_err());
             assert!(dir.join("Target/.DS_Store").exists());
+            assert!(s.has_local_files("Link/Old"));
+            assert!(s.remove_copy_without_files("Link/Old").is_err());
+            assert!(dir.join("Target/Old/.DS_Store").exists());
+        }
+        #[cfg(windows)]
+        {
+            // A folder with a custom icon: the folder and desktop.ini are
+            // read-only.
+            fs::create_dir_all(dir.join("Icon")).unwrap();
+            fs::write(dir.join("Icon/desktop.ini"), "x").unwrap();
+            for path in [dir.join("Icon/desktop.ini"), dir.join("Icon")] {
+                let mut permissions = fs::metadata(&path).unwrap().permissions();
+                permissions.set_readonly(true);
+                fs::set_permissions(&path, permissions).unwrap();
+            }
+            s.remove_copy_without_files("Icon").unwrap();
+            assert!(!dir.join("Icon").exists());
         }
         let _ = fs::remove_dir_all(&dir);
     }
@@ -951,7 +1037,20 @@ mod tests {
         s.needs_resync = false;
         let empty = s.unpins_without_files();
         assert_eq!(empty, vec!["Empty".to_string(), "Missing".to_string()]);
-        s.drop_unpins(&empty);
+        // A file came in "Empty/Sub" after the first check: the folder
+        // waits for the sync with the old selection, and the file stays.
+        fs::write(dir.join("Empty/Sub/new.txt"), "x").unwrap();
+        assert!(
+            s.drop_unpins(&empty)
+                .iter()
+                .all(|(f, r)| f == "Missing" && r.is_ok())
+        );
+        assert!(s.pending_unpin.contains("Empty"));
+        assert!(dir.join("Empty/Sub/new.txt").exists());
+        fs::remove_file(dir.join("Empty/Sub/new.txt")).unwrap();
+        let results = s.drop_unpins(&empty);
+        assert_eq!(results.len(), 1);
+        assert!(!dir.join("Empty").exists());
         assert_eq!(
             s.pending_unpin.iter().collect::<Vec<_>>(),
             vec!["Caf\u{e9}", "Full"]

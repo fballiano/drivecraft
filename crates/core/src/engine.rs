@@ -2351,15 +2351,21 @@ impl Engine {
         let Some(fs) = self.settings.account(id).map(Account::remote_fs) else {
             return Vec::new();
         };
+        // The sign-in waits for this, so it has a total time limit. The
+        // folders after the limit stay selected: the first sync finds the
+        // vault then.
+        let deadline = Instant::now() + UNLISTABLE_CHECK_TIME;
         folders
             .iter()
             .filter(|folder| {
-                self.rc
-                    .call(
-                        "operations/list",
-                        json!({ "fs": fs, "remote": folder, "opt": { "dirsOnly": true } }),
-                    )
-                    .is_err_and(|e| format!("{e:#}").contains(VAULT_ERROR))
+                Instant::now() < deadline
+                    && self
+                        .rc
+                        .call(
+                            "operations/list",
+                            json!({ "fs": fs, "remote": folder, "opt": { "dirsOnly": true } }),
+                        )
+                        .is_err_and(|e| format!("{e:#}").contains(VAULT_ERROR))
             })
             .cloned()
             .collect()
@@ -2836,14 +2842,12 @@ impl Engine {
                 .map_or(&[][..], |p| crate::sftp::private_folders(p.backend)),
             _ => &[],
         };
-        // The provider does not let rclone read these folders (issue #26).
-        let unreadable = |name: &str| path.is_empty() && account.unreadable.contains(name);
         let mut names: Vec<String> = v["list"]
             .as_array()
             .map(|a| {
                 a.iter()
                     .filter_map(|e| e["Name"].as_str().map(String::from))
-                    .filter(|name| !private.contains(&name.as_str()) && !unreadable(name))
+                    .filter(|name| !private.contains(&name.as_str()))
                     .collect()
             })
             .unwrap_or_default();
@@ -3166,27 +3170,29 @@ impl Engine {
             }
             // A folder that the provider does not let rclone read stops each
             // sync, for example the Personal Vault of OneDrive (issue #26).
-            // It leaves the selection, and the sync starts again. The number
-            // of folders is finite, so this cannot repeat for ever.
+            // DriveCraft switches it off, and the sync starts again. It does
+            // not start again for a folder that is known already
+            // (`mark_unreadable` gives false), so this cannot repeat for ever.
+            // The user can switch the folder on to try once more.
             // A folder with files on this computer stays: the error can come
             // from a folder that synced before, and its local changes must
             // not stop syncing without a word. The user moves the files.
             if let Some(folder) = unreadable_folder(&status)
                 && let Some(a) = self.settings.account(&id)
                 && a.provider == "onedrive"
-                && !a.unreadable.contains(&folder)
+                && !a.unreadable.contains(&nfc(&folder))
                 && a.has_local_files(&folder)
             {
                 let provider = provider_label(&a.provider).to_string();
-                self.error(
-                    Some(&id),
-                    tf(
-                        "{provider} does not let DriveCraft read \"{folder}\", so the sync stops. \
+                // The account page shows the message of `finish`.
+                let message = tf(
+                    "{provider} does not let DriveCraft read \"{folder}\", so the sync stops. \
                        The folder on this computer has files. To stop the sync of this folder, \
                        move the files to a different folder.",
-                        &[("provider", &provider), ("folder", &folder)],
-                    ),
+                    &[("provider", &provider), ("folder", &folder)],
                 );
+                self.finish(&id, false, message);
+                return;
             } else if let Some(folder) = unreadable_folder(&status)
                 && let Some(a) = self.settings.account_mut(&id)
                 && a.provider == "onedrive"
@@ -3286,32 +3292,26 @@ impl Engine {
 
     /// Switches off the `folders` of an account at once, without a sync
     /// before. They have no files on this computer
-    /// (`Account::unpins_without_files`), so the empty local folders go.
+    /// (`Account::unpins_to_drop`), so the empty local folders go.
     fn drop_unpins(&mut self, id: &str, folders: &[String]) {
         let Some(a) = self.settings.account_mut(id) else {
             return;
         };
-        // Check again: a file can have come since the first check. A folder
-        // with files waits for the sync with the old selection.
-        let folders: Vec<String> = folders
-            .iter()
-            .filter(|f| !a.has_local_files(f))
-            .cloned()
-            .collect();
-        a.drop_unpins(&folders);
-        let a = a.clone();
-        for folder in &folders {
-            match a.remove_copy_without_files(folder) {
+        let results = a.drop_unpins(folders);
+        let dir = a.local_dir.clone();
+        for (folder, result) in results {
+            match result {
                 Ok(()) => self.log(
                     Some(id),
-                    tf("\"{folder}\" is now only online.", &[("folder", folder)]),
+                    tf("\"{folder}\" is now only online.", &[("folder", &folder)]),
                 ),
+                // The folder still waits for the sync with the old selection.
                 Err(e) => self.error(
                     Some(id),
                     tf(
                         "Cannot remove {folder}: {error}",
                         &[
-                            ("folder", &a.local_dir.join(folder).display().to_string()),
+                            ("folder", &dir.join(&folder).display().to_string()),
                             ("error", &e.to_string()),
                         ],
                     ),
@@ -3737,6 +3737,10 @@ fn critical_error(status: &Value) -> Option<&str> {
 /// #8736), for example "couldn't list files: invalidRequest:
 /// invalidResourceId: ObjectHandle is Invalid".
 const VAULT_ERROR: &str = "invalidResourceId: ObjectHandle is Invalid";
+
+/// The total time of the vault check at the sign-in (`unlistable_folders`).
+/// A large folder needs many pages, and the sign-in waits.
+const UNLISTABLE_CHECK_TIME: Duration = Duration::from_secs(15);
 
 /// The top-level folder that stopped a failed bisync because OneDrive
 /// does not let rclone list it: the Personal Vault (rclone issue #8736).
