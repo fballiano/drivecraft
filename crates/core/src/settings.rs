@@ -557,10 +557,14 @@ impl Account {
                 return Err(std::io::ErrorKind::InvalidInput.into());
             }
             let local = self.local_dir.join(form);
-            // A file is not a local copy.
+            // Only a missing copy is no error. A file in the place of the
+            // folder, or a path that DriveCraft cannot read, stays, and the
+            // folder waits for the sync with the old selection.
             match fs::symlink_metadata(&local) {
                 Ok(meta) if meta.is_dir() => remove_without_files(&local)?,
-                _ => {}
+                Ok(_) => return Err(std::io::ErrorKind::AlreadyExists.into()),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e),
             }
         }
         Ok(())
@@ -631,7 +635,14 @@ impl Account {
             .chain(&self.pending_unpin)
             .map(|p| p.split('/').next().unwrap_or(p))
             .chain(self.local_only.iter().map(String::as_str))
-            .chain(self.unreadable.iter().map(String::as_str))
+            // A switched-off unreadable folder with files on this computer
+            // shows: its files are not online.
+            .chain(
+                self.unreadable
+                    .iter()
+                    .filter(|name| !self.has_local_files(name))
+                    .map(String::as_str),
+            )
             .map(nfc)
             .collect();
         let mut out: Vec<String> = entries
@@ -999,6 +1010,10 @@ mod tests {
         s.remove_copy_without_files("Missing").unwrap();
         // A file that came after the check stays: the removal fails.
         assert!(s.remove_copy_without_files("Full").is_err());
+        // A file in the place of the folder is not a removed copy.
+        fs::write(dir.join("Plain"), "x").unwrap();
+        assert!(s.remove_copy_without_files("Plain").is_err());
+        assert!(dir.join("Plain").exists());
         assert!(dir.join("Full/Sub/report.pdf").exists());
         #[cfg(unix)]
         {
@@ -1190,6 +1205,13 @@ mod tests {
         s.set_keep("Leaving", false);
         s.set_keep("Coming", true);
         assert_eq!(s.new_local_folders(), vec!["Fresh", "Mine"]);
+        // A switched-off unreadable folder shows only when it has files:
+        // they are not online.
+        s.unreadable.insert("Fresh".into());
+        assert_eq!(s.new_local_folders(), vec!["Mine"]);
+        fs::write(dir.join("Fresh/notes.txt"), "1").unwrap();
+        assert_eq!(s.new_local_folders(), vec!["Fresh", "Mine"]);
+        s.unreadable.clear();
 
         assert!(s.prune_local_only());
         assert_eq!(s.local_only.iter().collect::<Vec<_>>(), vec!["Kept here"]);

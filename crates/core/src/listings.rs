@@ -71,6 +71,12 @@ pub fn aborted(dir: &Path, session: &str) -> bool {
     err && !(usable("path1") && usable("path2"))
 }
 
+/// True when the bisync of `session` has a lock file: a job runs, or a
+/// job stopped without its end (`Engine::release_stale_lock`).
+pub fn locked(dir: &Path, session: &str) -> bool {
+    dir.join(format!("{session}.lck")).exists()
+}
+
 /// True if `file` is a file of the session `session`.
 fn belongs_to(file: &str, session: &str) -> bool {
     file.strip_prefix(session)
@@ -159,6 +165,11 @@ mod tests {
         touch("path1.lst-old");
         touch("path2.lst-old");
         assert!(!aborted(&dir, "s"));
+        // A lock file: a job can still run.
+        assert!(!locked(&dir, "s"));
+        fs::write(dir.join("s.lck"), "").unwrap();
+        assert!(locked(&dir, "s"));
+        assert!(!locked(&dir, "other"));
         fs::remove_dir_all(&dir).unwrap();
     }
 

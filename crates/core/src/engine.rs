@@ -2358,17 +2358,48 @@ impl Engine {
         folders
             .iter()
             .filter(|folder| {
-                Instant::now() < deadline
-                    && self
-                        .rc
-                        .call(
-                            "operations/list",
-                            json!({ "fs": fs, "remote": folder, "opt": { "dirsOnly": true } }),
-                        )
-                        .is_err_and(|e| format!("{e:#}").contains(VAULT_ERROR))
+                self.list_error_before(&fs, folder, deadline)
+                    .is_some_and(|e| e.contains(VAULT_ERROR))
             })
             .cloned()
             .collect()
+    }
+
+    /// The error of a listing of `folder` in `fs`, or None when the listing
+    /// works or does not end before `deadline`. The listing runs as an rc
+    /// job, so that DriveCraft can stop it at the deadline: a single call
+    /// waits up to the time limit of the rc client.
+    fn list_error_before(&self, fs: &str, folder: &str, deadline: Instant) -> Option<String> {
+        if Instant::now() >= deadline {
+            return None;
+        }
+        let started = self.rc.call(
+            "operations/list",
+            json!({
+                "fs": fs,
+                "remote": folder,
+                "opt": { "dirsOnly": true },
+                "_async": true,
+            }),
+        );
+        let job = match started {
+            Ok(v) => v["jobid"].as_i64()?,
+            Err(e) => return Some(format!("{e:#}")),
+        };
+        loop {
+            let status = self.rc.call("job/status", json!({ "jobid": job })).ok()?;
+            if status["finished"].as_bool().unwrap_or(false) {
+                return status["error"]
+                    .as_str()
+                    .filter(|e| !e.is_empty())
+                    .map(String::from);
+            }
+            if Instant::now() >= deadline {
+                let _ = self.rc.call("job/stop", json!({ "jobid": job }));
+                return None;
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
     }
 
     /// Signs out of an account at once, or after a last sync when the
@@ -2940,8 +2971,12 @@ impl Engine {
                 &Settings::bisync_dir(),
                 &session_name(&a.local_dir, &a.remote_fs()),
             );
+        // A bisync lock means that a job can still run (for example after
+        // a failed `job/status`): the switch-off waits for the normal path.
+        let session = session_name(&a.local_dir, &a.remote_fs());
+        let locked = crate::listings::locked(&Settings::bisync_dir(), &session);
         let empty = a.unpins_to_drop(&home(), &self.settings.other_account_dirs(id));
-        if resync_due && !empty.is_empty() {
+        if resync_due && !locked && !empty.is_empty() {
             self.drop_unpins(id, &empty);
         }
         let Some(a) = self.settings.account(id) else {
