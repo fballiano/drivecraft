@@ -3489,12 +3489,21 @@ impl Engine {
             if sync.uploads_reported {
                 changes.extend(added(last, &before, ChangeKind::Uploaded));
             } else {
-                changes.extend(diff(
-                    last,
-                    &before,
-                    ChangeKind::Uploaded,
-                    ChangeKind::DeletedOnline,
-                ));
+                // A folder that `drop_unpins` switched off before this job
+                // is not in `before`. Its files were not deleted online:
+                // the folder no longer syncs.
+                changes.extend(
+                    diff(
+                        last,
+                        &before,
+                        ChangeKind::Uploaded,
+                        ChangeKind::DeletedOnline,
+                    )
+                    .into_iter()
+                    .filter(|c| {
+                        c.kind != ChangeKind::DeletedOnline || account.is_synced_path(&c.path)
+                    }),
+                );
             }
         }
         sync.uploads_reported = true;

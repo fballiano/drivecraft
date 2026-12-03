@@ -516,12 +516,17 @@ impl Account {
             return false;
         }
         // The name in the error and the name in the selection can be in
-        // different Unicode forms. The filter rules match both forms.
-        for form in [nfc(folder), nfd(folder)] {
-            self.pinned.remove(&form);
-            self.pending_pin.remove(&form);
-            self.pending_unpin.remove(&form);
-        }
+        // different Unicode forms. The filter rules match both forms. A
+        // selected folder inside it (`Docs/Work` of `Docs`) goes too: else
+        // its rule stays, and the next sync stops at the folder again.
+        let name = nfc(folder);
+        let inside = |path: &String| {
+            let path = nfc(path);
+            path == name || is_strictly_under(&path, &name)
+        };
+        self.pinned.retain(|p| !inside(p));
+        self.pending_pin.retain(|p| !inside(p));
+        self.pending_unpin.retain(|p| !inside(p));
         self.needs_resync = true;
         true
     }
@@ -933,6 +938,16 @@ mod tests {
         let mut nfd_pinned = settings(&["Perso\u{308}nlicher Tresor"]);
         assert!(nfd_pinned.mark_unreadable("Pers\u{f6}nlicher Tresor"));
         assert!(nfd_pinned.pinned.is_empty());
+        // A selected folder inside it goes too, but not a folder with a
+        // similar name.
+        let mut nested = settings(&["Docs/Work", "Docs2", "Photos"]);
+        nested.pending_pin.insert("Docs/New".into());
+        assert!(nested.mark_unreadable("Docs"));
+        assert_eq!(
+            nested.pinned.iter().collect::<Vec<_>>(),
+            vec!["Docs2", "Photos"]
+        );
+        assert!(nested.pending_pin.is_empty());
         // The name is stored in NFC, so the other form is known too.
         assert!(!nfd_pinned.mark_unreadable("Perso\u{308}nlicher Tresor"));
         nfd_pinned.set_keep("Perso\u{308}nlicher Tresor", true);
