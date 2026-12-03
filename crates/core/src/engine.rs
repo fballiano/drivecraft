@@ -2301,7 +2301,25 @@ impl Engine {
             top = self.list_dir(&id, "");
         }
         match top {
-            Ok(top) => account.pending_pin.extend(top),
+            Ok(top) => {
+                let unreadable = match account.provider.as_str() {
+                    "onedrive" => self.unlistable_folders(&id, &top),
+                    _ => Vec::new(),
+                };
+                account.pending_pin.extend(top);
+                let provider = provider_label(&account.provider).to_string();
+                for folder in unreadable {
+                    account.mark_unreadable(&folder);
+                    self.log(
+                        Some(&id),
+                        tf(
+                            "{provider} does not let DriveCraft read \"{folder}\" (for example, \
+                           the Personal Vault). DriveCraft does not sync this folder.",
+                            &[("provider", &provider), ("folder", &folder)],
+                        ),
+                    );
+                }
+            }
             Err(e) => self.error(
                 Some(&id),
                 tf(
@@ -2321,6 +2339,30 @@ impl Engine {
         self.refresh_about(&id);
         self.check_local_folders(&id);
         Ok(())
+    }
+
+    /// The top-level `folders` of a new OneDrive account that OneDrive does
+    /// not let rclone list: the Personal Vault (issue #26). Its name depends
+    /// on the language of the account, and Graph has no property that marks
+    /// it (rclone issue #8736), so DriveCraft lists each folder once. Only
+    /// the error of the vault (`VAULT_ERROR`) counts. Any other error keeps
+    /// the folder: then the first sync finds the vault (`unreadable_folder`).
+    fn unlistable_folders(&self, id: &str, folders: &[String]) -> Vec<String> {
+        let Some(fs) = self.settings.account(id).map(Account::remote_fs) else {
+            return Vec::new();
+        };
+        folders
+            .iter()
+            .filter(|folder| {
+                self.rc
+                    .call(
+                        "operations/list",
+                        json!({ "fs": fs, "remote": folder, "opt": { "dirsOnly": true } }),
+                    )
+                    .is_err_and(|e| format!("{e:#}").contains(VAULT_ERROR))
+            })
+            .cloned()
+            .collect()
     }
 
     /// Signs out of an account at once, or after a last sync when the
@@ -3691,6 +3733,11 @@ fn critical_error(status: &Value) -> Option<&str> {
         .find(|l| l.contains("Bisync critical error:"))
 }
 
+/// The error of OneDrive when rclone lists the Personal Vault (rclone issue
+/// #8736), for example "couldn't list files: invalidRequest:
+/// invalidResourceId: ObjectHandle is Invalid".
+const VAULT_ERROR: &str = "invalidResourceId: ObjectHandle is Invalid";
+
 /// The top-level folder that stopped a failed bisync because OneDrive
 /// does not let rclone list it: the Personal Vault (rclone issue #8736).
 /// Its name depends on the language of the account, so DriveCraft reads it
@@ -3703,7 +3750,7 @@ fn unreadable_folder(status: &Value) -> Option<String> {
         .as_str()?
         .lines()
         .find_map(|line| {
-            if !line.contains("invalidResourceId: ObjectHandle is Invalid") {
+            if !line.contains(VAULT_ERROR) {
                 return None;
             }
             let (_, rest) = line.split_once("ERROR : ")?;

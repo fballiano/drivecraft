@@ -319,6 +319,8 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} chứa một thư mục cho mỗi tài khoản. Chọn một thư mục bên trong nó, ví dụ {example}.
 	{method}: no connection to rclone	{method}: không có kết nối tới rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} chặn "{file}": nhà cung cấp đánh dấu tệp này nhiễm vi-rút. DriveCraft bỏ qua tệp này. Để tải xuống các tệp bị chặn, bật "Tải xuống tệp bị chặn" trong Cài đặt.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} không cho phép DriveCraft đọc "{folder}" (ví dụ: Kho Cá nhân). DriveCraft không đồng bộ thư mục này.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} không cho phép DriveCraft đọc "{folder}", nên quá trình đồng bộ dừng lại. Thư mục trên máy tính này có tệp. Để dừng đồng bộ thư mục này, hãy chuyển các tệp sang một thư mục khác.
 	{provider} does not report the storage use.	{provider} không báo cáo mức dùng dung lượng lưu trữ.
 	{provider} does not use a password.	{provider} không dùng mật khẩu.
 	{provider} does not use an access key.	{provider} không dùng khóa truy cập.
