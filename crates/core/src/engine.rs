@@ -49,6 +49,11 @@ pub enum Command {
     RemoveAccount {
         account: String,
         trash_folder: bool,
+        /// The folders that the sign-out window showed as "only on this
+        /// computer" (`Account::folders_only_here`). With `trash_folder`,
+        /// another such folder just before the Trash move stops the
+        /// sign-out: the user did not see that its files go too.
+        only_here: Vec<String>,
     },
     UpdatePrefs(Prefs),
     /// Renames an account, or gives it a different local folder.
@@ -395,6 +400,8 @@ struct Engine {
     /// The account that signs out after its last sync, and moves its folder
     /// to the Trash. See `Command::RemoveAccount`.
     removing: Option<String>,
+    /// The `only_here` folders of the sign-out of `removing`.
+    removing_seen: Vec<String>,
     /// The sign-in that runs. Only one runs at a time.
     signing_in: Option<SignInRun>,
     /// The drive options that a sign-in again could not write back
@@ -557,6 +564,7 @@ impl Engine {
             restart_rclone: false,
             last_folder_check: Instant::now(),
             removing: None,
+            removing_seen: Vec::new(),
             signing_in: None,
             lost_drives: HashMap::new(),
             rclone_exits: Vec::new(),
@@ -662,7 +670,11 @@ impl Engine {
             Command::RemoveAccount {
                 account,
                 trash_folder,
-            } => self.report(|s| s.sign_out(&account, trash_folder)),
+                only_here,
+            } => {
+                self.removing_seen = only_here;
+                self.report(|s| s.sign_out(&account, trash_folder));
+            }
             Command::UpdatePrefs(p) => self.update_prefs(p),
             Command::UpdateAccount {
                 account,
@@ -2465,6 +2477,23 @@ impl Engine {
                 &home(),
                 &self.settings.other_account_dirs(id),
             )?;
+            // The folders that are only on this computer go to the Trash
+            // too. The sign-out window listed them, but the last sync can
+            // take time, and a folder can come or stop syncing meanwhile.
+            let seen: HashSet<String> = self.removing_seen.iter().map(|f| nfc(f)).collect();
+            let unseen: Vec<String> = account
+                .folders_only_here()
+                .into_iter()
+                .filter(|f| !seen.contains(&nfc(f)))
+                .collect();
+            if !unseen.is_empty() {
+                bail!(tf(
+                    "DriveCraft did not sign out of \"{name}\". These folders are only on this \
+                     computer, and the sign-out window did not show them: {folders}. Sign out \
+                     again to see them.",
+                    &[("name", &account.name), ("folders", &unseen.join(", "))]
+                ));
+            }
             move_to_trash(&account.local_dir).with_context(|| {
                 tf(
                     "Cannot move {folder} to the Trash. DriveCraft did not sign out",

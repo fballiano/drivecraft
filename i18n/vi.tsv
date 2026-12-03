@@ -110,6 +110,7 @@
 	Downloads at next sync	Tải xuống ở lần đồng bộ tiếp theo
 	DriveCraft cannot start	DriveCraft không thể khởi động
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft so sánh lại toàn bộ tệp (đồng bộ lại toàn bộ), vì lần đồng bộ trước đã dừng trước khi hoàn tất.
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft chưa đăng xuất khỏi "{name}". Các thư mục này chỉ có trên máy tính này, và cửa sổ đăng xuất chưa hiển thị chúng: {folders}. Hãy đăng xuất lại để xem chúng.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft chưa đăng xuất khỏi "{name}", vì lần đồng bộ cuối đã thất bại. Tài khoản và thư mục của tài khoản vẫn còn.
 	DriveCraft does not save your password	DriveCraft không lưu mật khẩu của bạn
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Không thể xóa khóa của máy tính này khỏi .ssh/authorized_keys trên máy chủ của "{name}": {error}

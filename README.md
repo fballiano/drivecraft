@@ -235,6 +235,7 @@ It works like the official OneDrive client before "Files On-Demand", or like sel
   - **Keep the folder on this computer**: the folder and its files stay. They do not sync any more.
   - **Move the folder to the Trash**: DriveCraft syncs one last time, then moves the folder to the Trash (the Recycle Bin on Windows). If the last sync fails, the account and the folder stay.
     The dialog names the folders that are only on this computer, because they go to the Trash too.
+    If such a folder comes during the last sync, DriveCraft does not sign out. Sign out again to see the folder in the dialog.
     An account that never synced moves its folder to the Trash only when the folder is empty.
 - **Activity** shows each file that a sync changed: downloaded, uploaded, deleted on this computer, or deleted online.
   DriveCraft compares lists of the synced local files before and after each sync. It keeps the last list of each account in `snapshot-<id>.json` in the settings folder.

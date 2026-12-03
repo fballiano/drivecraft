@@ -110,6 +110,7 @@
 	Downloads at next sync	Lastes ned ved neste synk
 	DriveCraft cannot start	DriveCraft kan ikke starte
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft sammenligner alle filer på nytt (full resynkronisering), fordi den forrige synkroniseringen stoppet før den var ferdig.
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft logget ikke av "{name}". Disse mappene er bare på denne datamaskinen, og vinduet for avlogging viste dem ikke: {folders}. Logg av igjen for å se dem.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft logget ikke av "{name}", fordi den siste synkroniseringen mislyktes. Kontoen og mappen blir værende.
 	DriveCraft does not save your password	DriveCraft lagrer ikke passordet ditt
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Kan ikke fjerne nøkkelen til denne datamaskinen fra .ssh/authorized_keys på serveren for "{name}": {error}

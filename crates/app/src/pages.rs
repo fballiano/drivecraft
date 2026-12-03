@@ -1497,6 +1497,8 @@ fn sign_out_dialog(app: &mut App, ui: &mut Ui, account: &Account) {
         app.engine.send(Command::RemoveAccount {
             account: account.id.clone(),
             trash_folder: choice,
+            // The engine checks them again just before the Trash move.
+            only_here: local.clone(),
         });
         app.sign_out = None;
     } else if cancel || modal.should_close() {

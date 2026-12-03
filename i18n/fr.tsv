@@ -110,6 +110,7 @@
 	Downloads at next sync	Téléchargement prévu
 	DriveCraft cannot start	DriveCraft ne peut pas démarrer
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft compare de nouveau tous les fichiers (resynchronisation complète), car la synchronisation précédente s'est arrêtée avant la fin.
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft ne s'est pas déconnecté de « {name} ». Ces dossiers sont uniquement sur cet ordinateur, et la fenêtre de déconnexion ne les a pas affichés : {folders}. Déconnectez-vous à nouveau pour les voir.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft ne s'est pas déconnecté de « {name} », car la dernière synchronisation a échoué. Le compte et son dossier restent.
 	DriveCraft does not save your password	DriveCraft n'enregistre pas votre mot de passe
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Impossible de supprimer la clé de cet ordinateur de .ssh/authorized_keys sur le serveur de « {name} » : {error}

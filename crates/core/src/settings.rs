@@ -5,6 +5,8 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
+use cap_std::ambient_authority;
+use cap_std::fs::Dir;
 
 use crate::i18n::{t, tf};
 use serde::{Deserialize, Serialize};
@@ -544,26 +546,45 @@ impl Account {
     /// Removes the local copy of `folder`, in the NFC and the NFD form of
     /// its name, when it holds no files: only system files and empty
     /// folders go (`remove_without_files`). A missing copy is no error.
+    ///
+    /// Each operation goes through the handle of a folder that DriveCraft
+    /// opened, from the local folder down, and no link is followed (`cap-std`
+    /// keeps each operation in its folder). So the removal stays in the local
+    /// folder, also when another process changes a path during the removal.
     pub fn remove_copy_without_files(&self, folder: &str) -> std::io::Result<()> {
+        use std::io::ErrorKind;
         if !is_safe_relative(folder) {
             return Ok(());
         }
-        for form in [nfc(folder), nfd(folder)] {
-            // A link is not followed, also in a parent folder (`Docs` of
-            // `Docs/Old`): the removal must stay in the local folder.
-            // `has_local_files` refuses such a path before, so this error
+        let root = match Dir::open_ambient_dir(&self.local_dir, ambient_authority()) {
+            Ok(root) => root,
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(e),
+        };
+        'forms: for form in [nfc(folder), nfd(folder)] {
+            let parts: Vec<&str> = form.split('/').collect();
+            let Some((last, parents)) = parts.split_last() else {
+                continue;
+            };
+            // A link in a parent folder (`Docs` of `Docs/Old`) gives an
+            // error. `has_local_files` refuses such a path before, so this
             // is only a second guard.
-            if link_on_path(&self.local_dir, &form) {
-                return Err(std::io::ErrorKind::InvalidInput.into());
+            let mut parent = root.try_clone()?;
+            for part in parents {
+                let next = open_dir_nofollow(&parent, part.as_ref());
+                parent = match next {
+                    Ok(next) => next,
+                    Err(e) if e.kind() == ErrorKind::NotFound => continue 'forms,
+                    Err(e) => return Err(e),
+                };
             }
-            let local = self.local_dir.join(form);
-            // Only a missing copy is no error. A file in the place of the
-            // folder, or a path that DriveCraft cannot read, stays, and the
-            // folder waits for the sync with the old selection.
-            match fs::symlink_metadata(&local) {
-                Ok(meta) if meta.is_dir() => remove_without_files(&local)?,
-                Ok(_) => return Err(std::io::ErrorKind::AlreadyExists.into()),
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            // Only a missing copy is no error. A file or a link in the place
+            // of the folder, or a path that DriveCraft cannot read, stays,
+            // and the folder waits for the sync with the old selection.
+            match parent.symlink_metadata(last) {
+                Ok(meta) if meta.is_dir() => remove_without_files(&parent, last.as_ref())?,
+                Ok(_) => return Err(ErrorKind::AlreadyExists.into()),
+                Err(e) if e.kind() == ErrorKind::NotFound => {}
                 Err(e) => return Err(e),
             }
         }
@@ -618,6 +639,22 @@ impl Account {
             results.push((folder.clone(), removed));
         }
         results
+    }
+
+    /// The top-level folders whose files are only on this computer: the
+    /// `local_only` folders that exist, and `new_local_folders`. The
+    /// sign-out window lists them, because they go to the Trash too.
+    pub fn folders_only_here(&self) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .local_only
+            .iter()
+            .filter(|name| self.local_dir.join(name).is_dir())
+            .cloned()
+            .chain(self.new_local_folders())
+            .collect();
+        out.sort_by_key(|n| n.to_lowercase());
+        out.dedup();
+        out
     }
 
     /// The top-level folders in the local folder that do not sync and are
@@ -793,47 +830,54 @@ pub(crate) fn holds_files(path: &Path) -> bool {
     })
 }
 
-/// Removes the folder `path` when it holds no files: it deletes the system
-/// files (`snapshot::JUNK`) and then each empty folder, from the bottom up.
-/// It deletes no other file: a folder that is not empty gives an error, also
-/// when a file comes during the removal. A link is not followed.
-fn remove_without_files(path: &Path) -> std::io::Result<()> {
-    for entry in fs::read_dir(path)? {
-        let entry = entry?;
-        let kind = entry.file_type()?;
-        if kind.is_dir() {
-            remove_without_files(&entry.path())?;
-        } else if !kind.is_symlink()
-            && entry
-                .file_name()
-                .to_str()
-                .is_some_and(crate::snapshot::is_junk)
-        {
-            writable(&entry.path())?;
-            fs::remove_file(entry.path())?;
+/// Removes the folder `name` in `parent` when it holds no files: it
+/// deletes the system files (`snapshot::JUNK`) and then each empty folder,
+/// from the bottom up. It deletes no other file: a folder that is not empty
+/// gives an error, also when a file comes during the removal. A link is not
+/// followed, and each operation goes through a folder handle.
+fn remove_without_files(parent: &Dir, name: &std::ffi::OsStr) -> std::io::Result<()> {
+    {
+        let dir = open_dir_nofollow(parent, name.as_ref())?;
+        for entry in dir.entries()? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            let child = entry.file_name();
+            if kind.is_dir() {
+                remove_without_files(&dir, &child)?;
+            } else if !kind.is_symlink() && child.to_str().is_some_and(crate::snapshot::is_junk) {
+                writable(&dir, &child)?;
+                dir.remove_file(&child)?;
+            }
         }
-    }
+    } // The handle of the folder closes before its removal (Windows).
     // `remove_dir` fails when the folder is not empty.
-    writable(path)?;
-    fs::remove_dir(path)
+    writable(parent, name)?;
+    parent.remove_dir(name)
 }
 
-/// On Windows, clears the read-only attribute, so that a delete works. A
-/// folder with a custom icon has it, and `desktop.ini` often has it too.
-/// `remove_dir_all` does the same. Other systems need nothing.
+/// Opens the folder `name` in `dir`. A link gives an error: it is not
+/// followed, also not to a folder in `dir`.
+fn open_dir_nofollow(dir: &Dir, name: &Path) -> std::io::Result<Dir> {
+    let file = dir.try_clone()?.into_std_file();
+    cap_primitives::fs::open_dir_nofollow(&file, name).map(Dir::from_std_file)
+}
+
+/// On Windows, clears the read-only attribute of `name` in `dir`, so that
+/// a delete works. A folder with a custom icon has it, and `desktop.ini`
+/// often has it too. `remove_dir_all` does the same. Other systems need
+/// nothing.
 #[cfg(windows)]
-#[allow(clippy::permissions_set_readonly_false)] // Windows: only the attribute.
-fn writable(path: &Path) -> std::io::Result<()> {
-    let mut permissions = fs::symlink_metadata(path)?.permissions();
+fn writable(dir: &Dir, name: &std::ffi::OsStr) -> std::io::Result<()> {
+    let mut permissions = dir.symlink_metadata(name)?.permissions();
     if permissions.readonly() {
         permissions.set_readonly(false);
-        fs::set_permissions(path, permissions)?;
+        dir.set_permissions(name, permissions)?;
     }
     Ok(())
 }
 
 #[cfg(not(windows))]
-fn writable(_path: &Path) -> std::io::Result<()> {
+fn writable(_dir: &Dir, _name: &std::ffi::OsStr) -> std::io::Result<()> {
     Ok(())
 }
 
@@ -1219,6 +1263,9 @@ mod tests {
         fs::write(dir.join("Fresh/notes.txt"), "1").unwrap();
         assert_eq!(s.new_local_folders(), vec!["Fresh", "Mine"]);
         s.unreadable.clear();
+        // The sign-out window lists these folders: they go to the Trash
+        // too. "Gone" is local only, but it does not exist.
+        assert_eq!(s.folders_only_here(), vec!["Fresh", "Kept here", "Mine"]);
 
         assert!(s.prune_local_only());
         assert_eq!(s.local_only.iter().collect::<Vec<_>>(), vec!["Kept here"]);

@@ -110,6 +110,7 @@
 	Downloads at next sync	Ladataan seuraavaksi
 	DriveCraft cannot start	DriveCraft ei käynnisty
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft vertaa kaikkia tiedostoja uudelleen (täysi uudelleensynkronointi), koska edellinen synkronointi pysähtyi kesken.
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft ei kirjautunut ulos tililtä "{name}". Nämä kansiot ovat vain tässä tietokoneessa, eikä uloskirjautumisikkuna näyttänyt niitä: {folders}. Kirjaudu ulos uudelleen, niin näet ne.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft ei kirjautunut ulos tililtä "{name}", koska viimeinen synkronointi epäonnistui. Tili ja sen kansio säilyvät.
 	DriveCraft does not save your password	DriveCraft ei tallenna salasanaasi
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Tämän tietokoneen avainta ei voi poistaa tiedostosta .ssh/authorized_keys tilin "{name}" palvelimella: {error}

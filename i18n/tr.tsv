@@ -110,6 +110,7 @@
 	Downloads at next sync	İndirilecek
 	DriveCraft cannot start	DriveCraft başlatılamıyor
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	Önceki eşitleme bitmeden durduğu için DriveCraft tüm dosyaları yeniden karşılaştırıyor (tam yeniden eşitleme).
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft "{name}" hesabında oturumu kapatmadı. Bu klasörler yalnızca bu bilgisayarda ve oturum kapatma penceresi bunları göstermedi: {folders}. Bunları görmek için oturumu yeniden kapatın.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	Son eşitleme başarısız olduğu için DriveCraft "{name}" hesabında oturumu kapatmadı. Hesap ve klasörü kalır.
 	DriveCraft does not save your password	DriveCraft parolanızı kaydetmez
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Bu bilgisayarın anahtarı "{name}" sunucusundaki .ssh/authorized_keys dosyasından kaldırılamıyor: {error}
