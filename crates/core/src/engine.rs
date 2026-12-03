@@ -3179,10 +3179,23 @@ impl Engine {
             // checker and each transfer (8 + 4). Hetzner advises fewer.
             params["_config"]["Checkers"] = json!(4);
         }
-        let v = self.rc.call("sync/bisync", params)?;
-        let job = v["jobid"]
-            .as_i64()
-            .with_context(|| t("rclone did not return a job id"))?;
+        // Without a job ID, rclone can have started the job anyway (for
+        // example, the answer did not arrive): the same as a lost job.
+        let job = match self.rc.call("sync/bisync", params) {
+            Ok(v) => v["jobid"]
+                .as_i64()
+                .with_context(|| t("rclone did not return a job id")),
+            Err(e) => Err(e),
+        };
+        let job = match job {
+            Ok(job) => job,
+            Err(e) => {
+                if let Some(r) = self.runtimes.get_mut(&id) {
+                    r.job_lost = true;
+                }
+                return Err(e);
+            }
+        };
         if let Some(sync) = self.sync.as_mut() {
             sync.job = job;
             sync.phase = phase;
