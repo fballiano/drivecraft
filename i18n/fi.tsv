@@ -320,6 +320,7 @@
 	{method}: no connection to rclone	{method}: ei yhteyttä rcloneen
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} estää tiedoston "{file}": se on merkitty virustartunnan saaneeksi. DriveCraft ohittaa tämän tiedoston. Jos haluat ladata estetyt tiedostot, ota käyttöön "Lataa estetyt tiedostot" kohdassa Asetukset.
 	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} ei anna DriveCraftin lukea kansiota "{folder}" (esimerkiksi Henkilökohtainen holvi). DriveCraft ei synkronoi tätä kansiota.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} ei anna DriveCraftin lukea kansiota "{folder}", joten synkronointi pysähtyy. Tämän tietokoneen kansiossa on tiedostoja. Jos haluat lopettaa tämän kansion synkronoinnin, siirrä tiedostot toiseen kansioon.
 	{provider} does not report the storage use.	{provider} ei ilmoita tallennustilan käyttöä.
 	{provider} does not use a password.	{provider} ei käytä salasanaa.
 	{provider} does not use an access key.	{provider} ei käytä käyttöavainta.

@@ -320,6 +320,7 @@
 	{method}: no connection to rclone	{method}: žádné připojení k rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	Služba {provider} blokuje „{file}“: označuje soubor jako napadený virem. DriveCraft tento soubor přeskočí. Chcete-li stahovat blokované soubory, zapněte v Nastavení „Stahovat blokované soubory“.
 	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	Služba {provider} nedovolí aplikaci DriveCraft číst „{folder}“ (například Osobní trezor). DriveCraft tuto složku nesynchronizuje.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	Služba {provider} nedovolí aplikaci DriveCraft číst „{folder}“, proto se synchronizace zastaví. Složka v tomto počítači obsahuje soubory. Chcete-li synchronizaci této složky zastavit, přesuňte soubory do jiné složky.
 	{provider} does not report the storage use.	Služba {provider} neposkytuje využití úložiště.
 	{provider} does not use a password.	Služba {provider} nepoužívá heslo.
 	{provider} does not use an access key.	Služba {provider} nepoužívá přístupový klíč.

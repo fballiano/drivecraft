@@ -512,11 +512,43 @@ impl Account {
         if !self.unreadable.insert(folder.to_string()) {
             return false;
         }
-        self.pinned.remove(folder);
-        self.pending_pin.remove(folder);
-        self.pending_unpin.remove(folder);
+        // The name in the error and the name in the selection can be in
+        // different Unicode forms. The filter rules match both forms.
+        for form in [nfc(folder), nfd(folder)] {
+            self.pinned.remove(&form);
+            self.pending_pin.remove(&form);
+            self.pending_unpin.remove(&form);
+        }
         self.needs_resync = true;
         true
+    }
+
+    /// True when the top-level or nested `folder` holds a file on this
+    /// computer (`holds_files`), in the NFC or the NFD form of its name.
+    /// An unsafe path counts as one with files.
+    pub fn has_local_files(&self, folder: &str) -> bool {
+        !is_safe_relative(folder)
+            || [nfc(folder), nfd(folder)]
+                .iter()
+                .any(|form| holds_files(&self.local_dir.join(form)))
+    }
+
+    /// Removes the local copy of `folder`, in the NFC and the NFD form of
+    /// its name, when it holds no files: only system files and empty
+    /// folders go (`remove_without_files`). A missing copy is no error.
+    pub fn remove_copy_without_files(&self, folder: &str) -> std::io::Result<()> {
+        if !is_safe_relative(folder) {
+            return Ok(());
+        }
+        for form in [nfc(folder), nfd(folder)] {
+            let local = self.local_dir.join(form);
+            // A link is not followed, and a file is not a local copy.
+            match fs::symlink_metadata(&local) {
+                Ok(meta) if meta.is_dir() => remove_without_files(&local)?,
+                _ => {}
+            }
+        }
+        Ok(())
     }
 
     /// The folders that wait to be switched off and have no files on this
@@ -527,20 +559,26 @@ impl Account {
     pub fn unpins_without_files(&self) -> Vec<String> {
         self.pending_unpin
             .iter()
-            .filter(|p| is_safe_relative(p))
-            .filter(|p| {
-                let mut forms = vec![nfc(p), nfd(p)];
-                forms.dedup();
-                forms
-                    .iter()
-                    .all(|form| !holds_files(&self.local_dir.join(form)))
-            })
+            .filter(|p| !self.has_local_files(p))
             .cloned()
             .collect()
     }
 
+    /// `unpins_without_files`, but only when the local folder exists and
+    /// `check_local_dir` accepts it (`home`, `other_accounts`). Switching
+    /// them off makes the next sync a resync, and a resync creates a
+    /// missing folder: the missing-folder check must stop that sync.
+    pub fn unpins_to_drop(&self, home: &Path, other_accounts: &[PathBuf]) -> Vec<String> {
+        if !self.local_dir.is_dir()
+            || check_local_dir(&self.local_dir, home, other_accounts).is_err()
+        {
+            return Vec::new();
+        }
+        self.unpins_without_files()
+    }
+
     /// Switches off the `folders` at once, without a sync before. Only for
-    /// the folders of `unpins_without_files`.
+    /// the folders of `unpins_to_drop`.
     pub fn drop_unpins(&mut self, folders: &[String]) {
         for folder in folders {
             if self.pending_unpin.remove(folder) {
@@ -716,6 +754,29 @@ pub(crate) fn holds_files(path: &Path) -> bool {
     })
 }
 
+/// Removes the folder `path` when it holds no files: it deletes the system
+/// files (`snapshot::JUNK`) and then each empty folder, from the bottom up.
+/// It deletes no other file: a folder that is not empty gives an error, also
+/// when a file comes during the removal. A link is not followed.
+fn remove_without_files(path: &Path) -> std::io::Result<()> {
+    for entry in fs::read_dir(path)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            remove_without_files(&entry.path())?;
+        } else if !kind.is_symlink()
+            && entry
+                .file_name()
+                .to_str()
+                .is_some_and(crate::snapshot::is_junk)
+        {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    // `remove_dir` fails when the folder is not empty.
+    fs::remove_dir(path)
+}
+
 fn is_strictly_under(path: &str, ancestor: &str) -> bool {
     path.len() > ancestor.len() + 1
         && path.starts_with(ancestor)
@@ -805,6 +866,68 @@ mod tests {
         new.pending_pin.insert("Persönlicher Tresor".into());
         new.mark_unreadable("Persönlicher Tresor");
         assert!(!new.has_pending());
+        // The error can give the name in another Unicode form.
+        let mut nfd_pinned = settings(&["Perso\u{308}nlicher Tresor"]);
+        assert!(nfd_pinned.mark_unreadable("Pers\u{f6}nlicher Tresor"));
+        assert!(nfd_pinned.pinned.is_empty());
+    }
+
+    #[test]
+    fn no_fast_switch_off_without_a_usable_local_folder() {
+        let base = std::env::temp_dir().join(format!("dc-unpin-guard-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let home = base.join("home");
+        let dir = home.join("DriveCraft/OneDrive");
+        let mut s = Account {
+            local_dir: dir.clone(),
+            ..settings(&["Empty", "Docs"])
+        };
+        s.set_keep("Empty", false);
+        // A moved or deleted folder: a resync would create it again.
+        assert!(s.unpins_to_drop(&home, &[]).is_empty());
+        fs::create_dir_all(&dir).unwrap();
+        assert_eq!(s.unpins_to_drop(&home, &[]), vec!["Empty".to_string()]);
+        // A folder that `check_local_dir` refuses.
+        assert!(
+            s.unpins_to_drop(&home, std::slice::from_ref(&dir))
+                .is_empty()
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn remove_copy_without_files_deletes_only_system_files() {
+        let dir = std::env::temp_dir().join(format!("dc-remove-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("Empty/Sub")).unwrap();
+        fs::write(dir.join("Empty/Sub/.DS_Store"), "x").unwrap();
+        fs::create_dir_all(dir.join("Full/Sub")).unwrap();
+        fs::write(dir.join("Full/Sub/report.pdf"), "x").unwrap();
+        fs::write(dir.join("Full/Thumbs.db"), "x").unwrap();
+        // macOS can store a name in NFD; the selection has NFC.
+        fs::create_dir_all(dir.join("Cafe\u{301}/Sub")).unwrap();
+        let s = Account {
+            local_dir: dir.clone(),
+            ..settings(&[])
+        };
+        s.remove_copy_without_files("Empty").unwrap();
+        assert!(!dir.join("Empty").exists());
+        s.remove_copy_without_files("Caf\u{e9}").unwrap();
+        assert!(!dir.join("Cafe\u{301}").exists());
+        s.remove_copy_without_files("Missing").unwrap();
+        // A file that came after the check stays: the removal fails.
+        assert!(s.remove_copy_without_files("Full").is_err());
+        assert!(dir.join("Full/Sub/report.pdf").exists());
+        #[cfg(unix)]
+        {
+            // A link is not followed.
+            fs::create_dir_all(dir.join("Target")).unwrap();
+            fs::write(dir.join("Target/.DS_Store"), "x").unwrap();
+            std::os::unix::fs::symlink(dir.join("Target"), dir.join("Link")).unwrap();
+            s.remove_copy_without_files("Link").unwrap();
+            assert!(dir.join("Target/.DS_Store").exists());
+        }
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

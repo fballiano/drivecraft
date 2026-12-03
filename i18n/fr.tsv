@@ -320,6 +320,7 @@
 	{method}: no connection to rclone	{method} : pas de connexion à rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} bloque « {file} » : il marque le fichier comme infecté par un virus. DriveCraft ignore ce fichier. Pour télécharger les fichiers bloqués, activez « Télécharger les fichiers bloqués » dans Paramètres.
 	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} ne permet pas à DriveCraft de lire « {folder} » (par exemple, le coffre-fort personnel). DriveCraft ne synchronise pas ce dossier.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} ne permet pas à DriveCraft de lire « {folder} », donc la synchronisation s'arrête. Le dossier sur cet ordinateur contient des fichiers. Pour arrêter la synchronisation de ce dossier, déplacez les fichiers dans un autre dossier.
 	{provider} does not report the storage use.	{provider} n'indique pas l'espace utilisé.
 	{provider} does not use a password.	{provider} n'utilise pas de mot de passe.
 	{provider} does not use an access key.	{provider} n'utilise pas de clé d'accès.

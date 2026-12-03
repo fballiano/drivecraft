@@ -26,7 +26,7 @@ use crate::rclone::{
     make_private, write_private,
 };
 use crate::settings::{
-    Account, Settings, check_local_dir, filters_match_last_resync, holds_files, is_safe_relative,
+    Account, Settings, check_local_dir, filters_match_last_resync, is_safe_relative,
     new_account_dir, nfc,
 };
 use crate::signin::{ConfigStep, Drive, SignInStep, config_step, expired};
@@ -2894,7 +2894,7 @@ impl Engine {
                 &Settings::bisync_dir(),
                 &session_name(&a.local_dir, &a.remote_fs()),
             );
-        let empty = a.unpins_without_files();
+        let empty = a.unpins_to_drop(&home(), &self.settings.other_account_dirs(id));
         if resync_due && !empty.is_empty() {
             self.drop_unpins(id, &empty);
         }
@@ -3126,7 +3126,26 @@ impl Engine {
             // sync, for example the Personal Vault of OneDrive (issue #26).
             // It leaves the selection, and the sync starts again. The number
             // of folders is finite, so this cannot repeat for ever.
+            // A folder with files on this computer stays: the error can come
+            // from a folder that synced before, and its local changes must
+            // not stop syncing without a word. The user moves the files.
             if let Some(folder) = unreadable_folder(&status)
+                && let Some(a) = self.settings.account(&id)
+                && a.provider == "onedrive"
+                && !a.unreadable.contains(&folder)
+                && a.has_local_files(&folder)
+            {
+                let provider = provider_label(&a.provider).to_string();
+                self.error(
+                    Some(&id),
+                    tf(
+                        "{provider} does not let DriveCraft read \"{folder}\", so the sync stops. \
+                       The folder on this computer has files. To stop the sync of this folder, \
+                       move the files to a different folder.",
+                        &[("provider", &provider), ("folder", &folder)],
+                    ),
+                );
+            } else if let Some(folder) = unreadable_folder(&status)
                 && let Some(a) = self.settings.account_mut(&id)
                 && a.provider == "onedrive"
                 && a.mark_unreadable(&folder)
@@ -3230,18 +3249,32 @@ impl Engine {
         let Some(a) = self.settings.account_mut(id) else {
             return;
         };
-        a.drop_unpins(folders);
-        let dir = a.local_dir.clone();
-        for folder in folders {
-            let local = dir.join(folder);
-            // Check again: a file can have come since the first check.
-            if local.is_dir() && !local.is_symlink() && !holds_files(&local) {
-                let _ = fs::remove_dir_all(&local);
+        // Check again: a file can have come since the first check. A folder
+        // with files waits for the sync with the old selection.
+        let folders: Vec<String> = folders
+            .iter()
+            .filter(|f| !a.has_local_files(f))
+            .cloned()
+            .collect();
+        a.drop_unpins(&folders);
+        let a = a.clone();
+        for folder in &folders {
+            match a.remove_copy_without_files(folder) {
+                Ok(()) => self.log(
+                    Some(id),
+                    tf("\"{folder}\" is now only online.", &[("folder", folder)]),
+                ),
+                Err(e) => self.error(
+                    Some(id),
+                    tf(
+                        "Cannot remove {folder}: {error}",
+                        &[
+                            ("folder", &a.local_dir.join(folder).display().to_string()),
+                            ("error", &e.to_string()),
+                        ],
+                    ),
+                ),
             }
-            self.log(
-                Some(id),
-                tf("\"{folder}\" is now only online.", &[("folder", folder)]),
-            );
         }
         self.save();
     }
