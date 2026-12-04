@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Přístupový klíč účtu „{name}“ nefunguje. Chcete-li pokračovat v synchronizaci, přihlaste se znovu s novým klíčem.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Server nepřijímá klíč tohoto počítače. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Server účtu „{name}“ nepřijímá klíč tohoto počítače. Chcete-li pokračovat v synchronizaci, znovu se přihlaste.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Tento klíč API patří uživateli pixeldrain „{user}“, ne „{old}“. Přihlaste se znovu s klíčem uživatele „{old}“. Chcete-li synchronizovat soubory uživatele „{user}“, přidejte nový účet.
 	This value is not valid.	Tato hodnota není platná.
 	Type a new API key.	Zadejte nový klíč API.
 	Type a new access key. The server and the bucket stay the same.	Zadejte nový přístupový klíč. Server a bucket zůstanou stejné.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	nelze vytvořit klíč SSH
 	cannot read .ssh/authorized_keys of the server	nelze přečíst .ssh/authorized_keys ze serveru
 	no connection to pixeldrain	žádné spojení s pixeldrain
+	no connection to pixeldrain: {error}	žádné spojení s pixeldrain: {error}
 	on the server, .ssh/authorized_keys is a folder	na serveru je .ssh/authorized_keys složka
+	pixeldrain did not give the user of this API key: {error}	pixeldrain nevrátil uživatele tohoto klíče API: {error}
 	pixeldrain does not accept this API key	pixeldrain tento klíč API nepřijímá
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain nedává přístup k souborovému systému. Souborový systém potřebuje tarif Prepaid nebo předplatné Pro
 	rclone did not keep the key of the server	rclone neuložil klíč serveru

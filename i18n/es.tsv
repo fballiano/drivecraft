@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	La clave de acceso de "{name}" no funciona. Vuelve a iniciar sesión con una clave nueva para continuar la sincronización.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	El servidor no acepta la clave de este equipo. La sincronización de esta cuenta espera hasta que vuelvas a iniciar sesión.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	El servidor de "{name}" no acepta la clave de este equipo. Vuelve a iniciar sesión para continuar la sincronización.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Esta clave de API es del usuario de pixeldrain "{user}", no de "{old}". Vuelve a iniciar sesión con una clave de "{old}". Para sincronizar los archivos de "{user}", añade una cuenta nueva.
 	This value is not valid.	Este valor no es válido.
 	Type a new API key.	Escriba una clave de API nueva.
 	Type a new access key. The server and the bucket stay the same.	Escriba una nueva clave de acceso. El servidor y el bucket no cambian.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	no se puede crear una clave SSH
 	cannot read .ssh/authorized_keys of the server	no se puede leer .ssh/authorized_keys del servidor
 	no connection to pixeldrain	no hay conexión con pixeldrain
+	no connection to pixeldrain: {error}	no hay conexión con pixeldrain: {error}
 	on the server, .ssh/authorized_keys is a folder	en el servidor, .ssh/authorized_keys es una carpeta
+	pixeldrain did not give the user of this API key: {error}	pixeldrain no dio el usuario de esta clave de API: {error}
 	pixeldrain does not accept this API key	pixeldrain no acepta esta clave de API
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain no da acceso al sistema de archivos. El sistema de archivos necesita el plan Prepaid o una suscripción Pro
 	rclone did not keep the key of the server	rclone no guardó la clave del servidor

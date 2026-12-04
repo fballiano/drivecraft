@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Ключ доступу «{name}» не працює. Увійдіть знову з новим ключем, щоб продовжити синхронізацію.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Сервер не приймає ключ цього комп’ютера. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Сервер «{name}» не приймає ключ цього комп’ютера. Увійдіть знову, щоб продовжити синхронізацію.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Цей ключ API належить користувачу pixeldrain «{user}», а не «{old}». Увійдіть знову з ключем користувача «{old}». Щоб синхронізувати файли «{user}», додайте новий обліковий запис.
 	This value is not valid.	Це значення недійсне.
 	Type a new API key.	Введіть новий ключ API.
 	Type a new access key. The server and the bucket stay the same.	Введіть новий ключ доступу. Сервер і bucket залишаються тими самими.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	не вдалося створити ключ SSH
 	cannot read .ssh/authorized_keys of the server	не вдалося прочитати .ssh/authorized_keys на сервері
 	no connection to pixeldrain	немає з’єднання з pixeldrain
+	no connection to pixeldrain: {error}	немає з’єднання з pixeldrain: {error}
 	on the server, .ssh/authorized_keys is a folder	на сервері .ssh/authorized_keys є папкою
+	pixeldrain did not give the user of this API key: {error}	pixeldrain не повідомив користувача цього ключа API: {error}
 	pixeldrain does not accept this API key	pixeldrain не приймає цей ключ API
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain не дає доступу до файлової системи. Для файлової системи потрібен тариф Prepaid або підписка Pro
 	rclone did not keep the key of the server	rclone не зберіг ключ сервера

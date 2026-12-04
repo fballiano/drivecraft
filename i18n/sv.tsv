@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Åtkomstnyckeln för "{name}" fungerar inte. Logga in igen med en ny nyckel för att fortsätta synkroniseringen.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Servern godtar inte nyckeln för den här datorn. Synkroniseringen av det här kontot väntar tills du loggar in igen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Servern för "{name}" godtar inte nyckeln för den här datorn. Logga in igen för att fortsätta synkroniseringen.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Den här API-nyckeln tillhör pixeldrain-användaren "{user}", inte "{old}". Logga in igen med en nyckel för "{old}". Lägg till ett nytt konto för att synkronisera filerna för "{user}".
 	This value is not valid.	Värdet är inte giltigt.
 	Type a new API key.	Skriv en ny API-nyckel.
 	Type a new access key. The server and the bucket stay the same.	Skriv en ny åtkomstnyckel. Servern och bucketen förblir desamma.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	det går inte att skapa en SSH-nyckel
 	cannot read .ssh/authorized_keys of the server	det går inte att läsa serverns .ssh/authorized_keys
 	no connection to pixeldrain	ingen anslutning till pixeldrain
+	no connection to pixeldrain: {error}	ingen anslutning till pixeldrain: {error}
 	on the server, .ssh/authorized_keys is a folder	på servern är .ssh/authorized_keys en mapp
+	pixeldrain did not give the user of this API key: {error}	pixeldrain gav inte användaren för den här API-nyckeln: {error}
 	pixeldrain does not accept this API key	pixeldrain godkänner inte den här API-nyckeln
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain ger inte åtkomst till filsystemet. Filsystemet kräver Prepaid-planen eller en Pro-prenumeration
 	rclone did not keep the key of the server	rclone sparade inte serverns nyckel

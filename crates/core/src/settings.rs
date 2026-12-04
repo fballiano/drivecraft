@@ -100,6 +100,12 @@ pub struct Account {
     /// password change or after 30 days for iCloud. DriveCraft does not
     /// sync the account until the user signs in again.
     pub needs_sign_in: bool,
+    /// The user name at the provider, for a provider where a sign-in again
+    /// with a key of a different user is possible (pixeldrain). A sign-in
+    /// again must give the same user: a different user has different files,
+    /// and bisync would delete the local copies or upload them to the wrong
+    /// account. Empty for the other providers.
+    pub remote_user: String,
 }
 
 impl Default for Account {
@@ -121,6 +127,7 @@ impl Default for Account {
             skipped_files: BTreeSet::new(),
             unreadable: BTreeSet::new(),
             needs_sign_in: false,
+            remote_user: String::new(),
         }
     }
 }

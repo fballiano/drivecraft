@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Khóa truy cập của "{name}" không hoạt động. Đăng nhập lại bằng một khóa mới để tiếp tục đồng bộ.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Máy chủ không chấp nhận khóa của máy tính này. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Máy chủ của "{name}" không chấp nhận khóa của máy tính này. Đăng nhập lại để tiếp tục đồng bộ.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Khóa API này thuộc người dùng pixeldrain "{user}", không phải "{old}". Đăng nhập lại bằng một khóa của "{old}". Để đồng bộ các tệp của "{user}", hãy thêm một tài khoản mới.
 	This value is not valid.	Giá trị này không hợp lệ.
 	Type a new API key.	Nhập một khóa API mới.
 	Type a new access key. The server and the bucket stay the same.	Nhập một khóa truy cập mới. Máy chủ và bucket giữ nguyên.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	không thể tạo khóa SSH
 	cannot read .ssh/authorized_keys of the server	không thể đọc .ssh/authorized_keys của máy chủ
 	no connection to pixeldrain	không có kết nối tới pixeldrain
+	no connection to pixeldrain: {error}	không có kết nối tới pixeldrain: {error}
 	on the server, .ssh/authorized_keys is a folder	trên máy chủ, .ssh/authorized_keys là một thư mục
+	pixeldrain did not give the user of this API key: {error}	pixeldrain không cho biết người dùng của khóa API này: {error}
 	pixeldrain does not accept this API key	pixeldrain không chấp nhận khóa API này
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain không cho truy cập hệ thống tệp. Hệ thống tệp cần gói Prepaid hoặc gói đăng ký Pro
 	rclone did not keep the key of the server	rclone không giữ khóa của máy chủ

@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	La chiave di accesso di "{name}" non funziona. Accedi di nuovo con una nuova chiave per continuare la sincronizzazione.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Il server non accetta la chiave di questo computer. La sincronizzazione di questo account attende finché non accedi di nuovo.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Il server di "{name}" non accetta la chiave di questo computer. Accedi di nuovo per continuare la sincronizzazione.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Questa chiave API è dell'utente pixeldrain "{user}", non di "{old}". Accedi di nuovo con una chiave di "{old}". Per sincronizzare i file di "{user}", aggiungi un nuovo account.
 	This value is not valid.	Questo valore non è valido.
 	Type a new API key.	Inserisci una nuova chiave API.
 	Type a new access key. The server and the bucket stay the same.	Inserisci una nuova chiave di accesso. Il server e il bucket restano gli stessi.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	impossibile creare una chiave SSH
 	cannot read .ssh/authorized_keys of the server	impossibile leggere .ssh/authorized_keys del server
 	no connection to pixeldrain	nessuna connessione a pixeldrain
+	no connection to pixeldrain: {error}	nessuna connessione a pixeldrain: {error}
 	on the server, .ssh/authorized_keys is a folder	sul server, .ssh/authorized_keys è una cartella
+	pixeldrain did not give the user of this API key: {error}	pixeldrain non ha dato l'utente di questa chiave API: {error}
 	pixeldrain does not accept this API key	pixeldrain non accetta questa chiave API
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain non dà accesso al filesystem. Il filesystem richiede il piano Prepaid o un abbonamento Pro
 	rclone did not keep the key of the server	rclone non ha salvato la chiave del server

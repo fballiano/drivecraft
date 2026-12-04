@@ -14,7 +14,16 @@
 //! rclone sets modification times (1 millisecond) on files and folders, and
 //! reads SHA-256 hashes. So bisync can find the newer version.
 
-use crate::i18n::later;
+use std::time::Duration;
+
+use anyhow::{Result, bail};
+use base64::Engine as _;
+use serde_json::Value;
+
+use crate::i18n::{later, t, tf};
+
+/// The user of an API key. rclone asks the same address when it connects.
+const USER_URL: &str = "https://pixeldrain.com/api/user";
 
 /// The page where the user makes an API key.
 pub const API_KEYS_PAGE: &str = "https://pixeldrain.com/user/api_keys";
@@ -30,6 +39,48 @@ pub const AUTH_FAILED: &str = "pd api: authentication failed";
 pub fn api_key(input: &str) -> bool {
     let input = input.trim();
     !input.is_empty() && !input.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
+/// The user name of an API key. DriveCraft asks pixeldrain before it gives
+/// the key to rclone: a key that does not work never replaces the key of an
+/// account, and a sign-in again can check that the user is the same.
+pub fn user(key: &str) -> Result<String> {
+    // Basic authentication with an empty user name, like rclone.
+    let auth = base64::engine::general_purpose::STANDARD.encode(format!(":{key}"));
+    let agent = crate::rclone::http_agent(Duration::from_secs(30));
+    let mut resp = match agent
+        .get(USER_URL)
+        .header("Authorization", &format!("Basic {auth}"))
+        .call()
+    {
+        Ok(resp) => resp,
+        Err(e) => bail!(tf(
+            "no connection to pixeldrain: {error}",
+            &[("error", &e.to_string())]
+        )),
+    };
+    let status = resp.status().as_u16();
+    let body: Value = resp.body_mut().read_json().unwrap_or(Value::Null);
+    parse_user(status, &body)
+}
+
+/// The user name in an answer of `USER_URL`.
+fn parse_user(status: u16, body: &Value) -> Result<String> {
+    if status == 401 || body["value"] == "authentication_failed" {
+        bail!(t("pixeldrain does not accept this API key"));
+    }
+    match body["username"].as_str().filter(|u| !u.is_empty()) {
+        Some(user) if status == 200 => Ok(user.to_string()),
+        _ => {
+            let reason = body["message"]
+                .as_str()
+                .map_or_else(|| format!("HTTP {status}"), String::from);
+            bail!(tf(
+                "pixeldrain did not give the user of this API key: {error}",
+                &[("error", &reason)]
+            ))
+        }
+    }
 }
 
 /// A clear reason for an error of the check at the sign-in, in English (the
@@ -60,6 +111,28 @@ mod tests {
         assert!(!api_key(""));
         assert!(!api_key("  "));
         assert!(!api_key("abc def"));
+    }
+
+    #[test]
+    fn the_user_comes_from_the_answer() {
+        use serde_json::json;
+        let user = |status, body| parse_user(status, &body).map_err(|e| e.to_string());
+        assert_eq!(
+            user(
+                200,
+                json!({"username": "alice", "subscription": {"name": "Prepaid"}})
+            ),
+            Ok("alice".into())
+        );
+        let refused = json!({"success": false, "value": "authentication_failed"});
+        assert!(user(401, refused.clone()).unwrap_err().contains("API key"));
+        assert!(user(403, refused).unwrap_err().contains("API key"));
+        assert!(user(200, json!({})).unwrap_err().contains("did not give"));
+        assert!(
+            user(500, json!({"message": "internal error"}))
+                .unwrap_err()
+                .contains("internal error")
+        );
     }
 
     #[test]

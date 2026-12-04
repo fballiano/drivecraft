@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Tilin "{name}" käyttöavain ei toimi. Jatka synkronointia kirjautumalla uudelleen uudella avaimella.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Palvelin ei hyväksy tämän tietokoneen avainta. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Tilin "{name}" palvelin ei hyväksy tämän tietokoneen avainta. Jatka synkronointia kirjautumalla uudelleen.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Tämä API-avain kuuluu pixeldrain-käyttäjälle "{user}", ei käyttäjälle "{old}". Kirjaudu uudelleen käyttäjän "{old}" avaimella. Jos haluat synkronoida käyttäjän "{user}" tiedostot, lisää uusi tili.
 	This value is not valid.	Tämä arvo ei kelpaa.
 	Type a new API key.	Kirjoita uusi API-avain.
 	Type a new access key. The server and the bucket stay the same.	Kirjoita uusi käyttöavain. Palvelin ja bucket pysyvät samoina.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	SSH-avainta ei voi luoda
 	cannot read .ssh/authorized_keys of the server	palvelimen tiedostoa .ssh/authorized_keys ei voi lukea
 	no connection to pixeldrain	ei yhteyttä pixeldrainiin
+	no connection to pixeldrain: {error}	ei yhteyttä pixeldrainiin: {error}
 	on the server, .ssh/authorized_keys is a folder	palvelimella .ssh/authorized_keys on kansio
+	pixeldrain did not give the user of this API key: {error}	pixeldrain ei antanut tämän API-avaimen käyttäjää: {error}
 	pixeldrain does not accept this API key	pixeldrain ei hyväksy tätä API-avainta
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain ei anna pääsyä tiedostojärjestelmään. Tiedostojärjestelmä vaatii Prepaid-paketin tai Pro-tilauksen
 	rclone did not keep the key of the server	rclone ei tallentanut palvelimen avainta

@@ -540,7 +540,7 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 
 - Make an API key on [pixeldrain.com/user/api_keys](https://pixeldrain.com/user/api_keys), and paste it in DriveCraft. **Make an API key** in the form opens that page.
 - pixeldrain has no sign-in session, so rclone needs the API key for each sync. DriveCraft keeps it in the rclone file. To stop the access of DriveCraft, delete the key on the website.
-- When the key stops working, DriveCraft shows "The API key does not work" and asks you to sign in again with a new key.
+- When the key stops working, DriveCraft shows "The API key does not work" and asks you to sign in again with a new key. The new key must be of the same pixeldrain user: DriveCraft refuses a key of a different user. To sync a different user, add a new account.
 - rclone sets the modification times on pixeldrain, so the newer version wins, as for the other providers.
 - pixeldrain is new in DriveCraft, and nobody has tested it with a real account yet. Tell us in an [issue](https://github.com/fballiano/drivecraft/issues) if something does not work.
 

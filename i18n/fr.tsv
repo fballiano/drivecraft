@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	La clé d'accès de « {name} » ne fonctionne pas. Reconnectez-vous avec une nouvelle clé pour continuer la synchronisation.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Le serveur n'accepte pas la clé de cet ordinateur. La synchronisation de ce compte attend que vous vous reconnectiez.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Le serveur de « {name} » n'accepte pas la clé de cet ordinateur. Reconnectez-vous pour continuer la synchronisation.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Cette clé API appartient à l'utilisateur pixeldrain « {user} », pas à « {old} ». Reconnectez-vous avec une clé de « {old} ». Pour synchroniser les fichiers de « {user} », ajoutez un nouveau compte.
 	This value is not valid.	Cette valeur n'est pas valide.
 	Type a new API key.	Saisissez une nouvelle clé API.
 	Type a new access key. The server and the bucket stay the same.	Saisissez une nouvelle clé d'accès. Le serveur et le bucket restent les mêmes.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	impossible de créer une clé SSH
 	cannot read .ssh/authorized_keys of the server	impossible de lire .ssh/authorized_keys sur le serveur
 	no connection to pixeldrain	pas de connexion à pixeldrain
+	no connection to pixeldrain: {error}	pas de connexion à pixeldrain : {error}
 	on the server, .ssh/authorized_keys is a folder	sur le serveur, .ssh/authorized_keys est un dossier
+	pixeldrain did not give the user of this API key: {error}	pixeldrain n'a pas donné l'utilisateur de cette clé API : {error}
 	pixeldrain does not accept this API key	pixeldrain n'accepte pas cette clé API
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain ne donne pas accès au système de fichiers. Le système de fichiers nécessite l'offre Prepaid ou un abonnement Pro
 	rclone did not keep the key of the server	rclone n'a pas conservé la clé du serveur

@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Klucz dostępu konta „{name}” nie działa. Zaloguj się ponownie z nowym kluczem, aby kontynuować synchronizację.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serwer nie akceptuje klucza tego komputera. Synchronizacja tego konta czeka, aż zalogujesz się ponownie.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serwer konta „{name}” nie akceptuje klucza tego komputera. Zaloguj się ponownie, aby kontynuować synchronizację.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Ten klucz API należy do użytkownika pixeldrain „{user}”, a nie „{old}”. Zaloguj się ponownie kluczem użytkownika „{old}”. Aby synchronizować pliki użytkownika „{user}”, dodaj nowe konto.
 	This value is not valid.	Ta wartość jest nieprawidłowa.
 	Type a new API key.	Wpisz nowy klucz API.
 	Type a new access key. The server and the bucket stay the same.	Wpisz nowy klucz dostępu. Serwer i bucket pozostają bez zmian.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	nie można utworzyć klucza SSH
 	cannot read .ssh/authorized_keys of the server	nie można odczytać .ssh/authorized_keys z serwera
 	no connection to pixeldrain	brak połączenia z pixeldrain
+	no connection to pixeldrain: {error}	brak połączenia z pixeldrain: {error}
 	on the server, .ssh/authorized_keys is a folder	na serwerze .ssh/authorized_keys jest folderem
+	pixeldrain did not give the user of this API key: {error}	pixeldrain nie podał użytkownika tego klucza API: {error}
 	pixeldrain does not accept this API key	pixeldrain nie akceptuje tego klucza API
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain nie daje dostępu do systemu plików. System plików wymaga planu Prepaid lub subskrypcji Pro
 	rclone did not keep the key of the server	rclone nie zapisał klucza serwera

@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Tilgangsnøkkelen til "{name}" virker ikke. Logg på igjen med en ny nøkkel for å fortsette synkroniseringen.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serveren godtar ikke nøkkelen til denne datamaskinen. Synkroniseringen av denne kontoen venter til du logger på igjen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serveren til "{name}" godtar ikke nøkkelen til denne datamaskinen. Logg på igjen for å fortsette synkroniseringen.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Denne API-nøkkelen tilhører pixeldrain-brukeren "{user}", ikke "{old}". Logg på igjen med en nøkkel for "{old}". Legg til en ny konto for å synkronisere filene til "{user}".
 	This value is not valid.	Denne verdien er ikke gyldig.
 	Type a new API key.	Skriv inn en ny API-nøkkel.
 	Type a new access key. The server and the bucket stay the same.	Skriv inn en ny tilgangsnøkkel. Serveren og bucketen forblir de samme.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	kan ikke lage en SSH-nøkkel
 	cannot read .ssh/authorized_keys of the server	kan ikke lese .ssh/authorized_keys på serveren
 	no connection to pixeldrain	ingen tilkobling til pixeldrain
+	no connection to pixeldrain: {error}	ingen tilkobling til pixeldrain: {error}
 	on the server, .ssh/authorized_keys is a folder	på serveren er .ssh/authorized_keys en mappe
+	pixeldrain did not give the user of this API key: {error}	pixeldrain ga ikke brukeren til denne API-nøkkelen: {error}
 	pixeldrain does not accept this API key	pixeldrain godtar ikke denne API-nøkkelen
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain gir ikke tilgang til filsystemet. Filsystemet krever Prepaid-planen eller et Pro-abonnement
 	rclone did not keep the key of the server	rclone lagret ikke nøkkelen til serveren

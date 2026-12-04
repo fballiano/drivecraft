@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Der Zugriffsschlüssel von „{name}“ funktioniert nicht. Melden Sie sich mit einem neuen Schlüssel erneut an, um die Synchronisierung fortzusetzen.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Der Server akzeptiert den Schlüssel dieses Computers nicht. Die Synchronisierung dieses Kontos wartet, bis Sie sich erneut anmelden.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Der Server von „{name}“ akzeptiert den Schlüssel dieses Computers nicht. Melden Sie sich erneut an, um die Synchronisierung fortzusetzen.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Dieser API-Schlüssel gehört dem pixeldrain-Benutzer „{user}“, nicht „{old}“. Melden Sie sich mit einem Schlüssel von „{old}“ erneut an. Um die Dateien von „{user}“ zu synchronisieren, fügen Sie ein neues Konto hinzu.
 	This value is not valid.	Dieser Wert ist nicht gültig.
 	Type a new API key.	Geben Sie einen neuen API-Schlüssel ein.
 	Type a new access key. The server and the bucket stay the same.	Geben Sie einen neuen Zugriffsschlüssel ein. Server und Bucket bleiben gleich.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	kann keinen SSH-Schlüssel erstellen
 	cannot read .ssh/authorized_keys of the server	kann .ssh/authorized_keys des Servers nicht lesen
 	no connection to pixeldrain	keine Verbindung zu pixeldrain
+	no connection to pixeldrain: {error}	keine Verbindung zu pixeldrain: {error}
 	on the server, .ssh/authorized_keys is a folder	auf dem Server ist .ssh/authorized_keys ein Ordner
+	pixeldrain did not give the user of this API key: {error}	pixeldrain hat den Benutzer dieses API-Schlüssels nicht angegeben: {error}
 	pixeldrain does not accept this API key	pixeldrain akzeptiert diesen API-Schlüssel nicht
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain gibt keinen Zugriff auf das Dateisystem. Das Dateisystem braucht den Prepaid-Tarif oder ein Pro-Abo
 	rclone did not keep the key of the server	rclone hat den Schlüssel des Servers nicht gespeichert

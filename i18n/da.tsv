@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Adgangsnøglen til "{name}" virker ikke. Log ind igen med en ny nøgle for at fortsætte synkroniseringen.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serveren accepterer ikke nøglen fra denne computer. Synkroniseringen af denne konto venter, indtil du logger ind igen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serveren for "{name}" accepterer ikke nøglen fra denne computer. Log ind igen for at fortsætte synkroniseringen.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Denne API-nøgle tilhører pixeldrain-brugeren "{user}", ikke "{old}". Log ind igen med en nøgle til "{old}". Tilføj en ny konto for at synkronisere filerne til "{user}".
 	This value is not valid.	Denne værdi er ikke gyldig.
 	Type a new API key.	Skriv en ny API-nøgle.
 	Type a new access key. The server and the bucket stay the same.	Skriv en ny adgangsnøgle. Serveren og bucket forbliver de samme.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	kan ikke lave en SSH-nøgle
 	cannot read .ssh/authorized_keys of the server	kan ikke læse serverens .ssh/authorized_keys
 	no connection to pixeldrain	ingen forbindelse til pixeldrain
+	no connection to pixeldrain: {error}	ingen forbindelse til pixeldrain: {error}
 	on the server, .ssh/authorized_keys is a folder	på serveren er .ssh/authorized_keys en mappe
+	pixeldrain did not give the user of this API key: {error}	pixeldrain gav ikke brugeren af denne API-nøgle: {error}
 	pixeldrain does not accept this API key	pixeldrain accepterer ikke denne API-nøgle
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain giver ikke adgang til filsystemet. Filsystemet kræver Prepaid-planen eller et Pro-abonnement
 	rclone did not keep the key of the server	rclone gemte ikke serverens nøgle

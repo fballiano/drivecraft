@@ -58,6 +58,7 @@
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	"{name}" hesabının erişim anahtarı çalışmıyor. Eşitlemeye devam etmek için yeni bir anahtarla yeniden oturum açın.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Sunucu bu bilgisayarın anahtarını kabul etmiyor. Bu hesabın eşitlemesi, yeniden oturum açana kadar bekler.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	"{name}" hesabının sunucusu bu bilgisayarın anahtarını kabul etmiyor. Eşitlemeye devam etmek için yeniden oturum açın.
+	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Bu API anahtarı "{old}" kullanıcısının değil, "{user}" pixeldrain kullanıcısının. "{old}" kullanıcısının bir anahtarıyla yeniden oturum açın. "{user}" kullanıcısının dosyalarını eşitlemek için yeni bir hesap ekleyin.
 	This value is not valid.	Bu değer geçerli değil.
 	Type a new API key.	Yeni bir API anahtarı yazın.
 	Type a new access key. The server and the bucket stay the same.	Yeni bir erişim anahtarı yazın. Sunucu ve bucket aynı kalır.
@@ -133,7 +134,9 @@
 	cannot make an SSH key	SSH anahtarı oluşturulamıyor
 	cannot read .ssh/authorized_keys of the server	sunucunun .ssh/authorized_keys dosyası okunamıyor
 	no connection to pixeldrain	pixeldrain ile bağlantı yok
+	no connection to pixeldrain: {error}	pixeldrain ile bağlantı yok: {error}
 	on the server, .ssh/authorized_keys is a folder	sunucuda .ssh/authorized_keys bir klasör
+	pixeldrain did not give the user of this API key: {error}	pixeldrain bu API anahtarının kullanıcısını vermedi: {error}
 	pixeldrain does not accept this API key	pixeldrain bu API anahtarını kabul etmiyor
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain dosya sistemine erişim vermiyor. Dosya sistemi için Prepaid planı veya Pro aboneliği gerekir
 	rclone did not keep the key of the server	rclone sunucunun anahtarını saklamadı
