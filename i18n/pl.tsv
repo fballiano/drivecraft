@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Folder {folder} synchronizuje inne konto. Każde konto potrzebuje własnego folderu, a jeden folder nie może być wewnątrz drugiego.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Folder {folder} synchronizuje inna aplikacja chmurowa. Dwie aplikacje nie mogą synchronizować tego samego folderu. Wybierz inny folder albo najpierw wyloguj się z tamtej aplikacji.
 	A parent folder syncs, so this folder syncs too	Folder nadrzędny jest synchronizowany, więc ten folder też
+	API key	Klucz API
 	Access key ID	Identyfikator klucza dostępu
 	Account	Konto
 	Accounts	Konta
@@ -42,18 +43,25 @@
 	Cannot copy "{file}": {reason}	Nie można skopiować „{file}”: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Nie można ograniczyć dostępu do pliku rclone {file}: {error}
 	Cannot restore the old keys: {error}	Nie można przywrócić starych kluczy: {error}
+	DriveCraft keeps the key on this computer	DriveCraft przechowuje klucz na tym komputerze
 	DriveCraft keeps the keys on this computer	DriveCraft przechowuje klucze na tym komputerze
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchronizuje tylko ten folder. Jeśli folder nie istnieje, DriveCraft go utworzy. Wpisz folder w swoim folderze domowym, na przykład Documents, lub pełną ścieżkę, która zaczyna się od /.
+	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchronizuje system plików pixeldrain. Wymaga on planu Prepaid lub subskrypcji Pro. Utwórz klucz API na stronie pixeldrain, a potem wklej go tutaj.
 	Folder on the server	Folder na serwerze
+	Make an API key	Utwórz klucz API
 	Region (only if your provider needs it)	Region (tylko jeśli wymaga go dostawca)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 nie ma sesji logowania, więc rclone potrzebuje kluczy przy każdej synchronizacji. Pozostają w pliku rclone programu DriveCraft, który może odczytać tylko Twoje konto użytkownika. DriveCraft nie ma serwera, więc nic nie trafia do DriveCraft.
 	Secret access key	Tajny klucz dostępu
+	The API key does not work. The sync of this account waits until you sign in again with a new key.	Klucz API nie działa. Synchronizacja tego konta czeka, aż zalogujesz się ponownie z nowym kluczem.
+	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Klucz API konta „{name}” nie działa. Zaloguj się ponownie z nowym kluczem, aby kontynuować synchronizację.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Klucz dostępu nie działa. Synchronizacja tego konta czeka, aż zalogujesz się ponownie z nowym kluczem.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Klucz dostępu konta „{name}” nie działa. Zaloguj się ponownie z nowym kluczem, aby kontynuować synchronizację.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serwer nie akceptuje klucza tego komputera. Synchronizacja tego konta czeka, aż zalogujesz się ponownie.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serwer konta „{name}” nie akceptuje klucza tego komputera. Zaloguj się ponownie, aby kontynuować synchronizację.
 	This value is not valid.	Ta wartość jest nieprawidłowa.
+	Type a new API key.	Wpisz nowy klucz API.
 	Type a new access key. The server and the bucket stay the same.	Wpisz nowy klucz dostępu. Serwer i bucket pozostają bez zmian.
+	Type the API key.	Wpisz klucz API.
 	Type the access key ID and the secret access key.	Wpisz identyfikator klucza dostępu i tajny klucz dostępu.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Użyj magazynu zgodnego z protokołem S3, na przykład Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner lub MinIO. Bucket musi istnieć: DriveCraft nie tworzy bucketów.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	inny program zmienia teraz plik .ssh/authorized_keys na serwerze. Spróbuj ponownie później.
@@ -124,7 +132,10 @@
 	User name	Nazwa użytkownika
 	cannot make an SSH key	nie można utworzyć klucza SSH
 	cannot read .ssh/authorized_keys of the server	nie można odczytać .ssh/authorized_keys z serwera
+	no connection to pixeldrain	brak połączenia z pixeldrain
 	on the server, .ssh/authorized_keys is a folder	na serwerze .ssh/authorized_keys jest folderem
+	pixeldrain does not accept this API key	pixeldrain nie akceptuje tego klucza API
+	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain nie daje dostępu do systemu plików. System plików wymaga planu Prepaid lub subskrypcji Pro
 	rclone did not keep the key of the server	rclone nie zapisał klucza serwera
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	folder na serwerze jest folderem domowym lub folderem .ssh. Wpisz inny folder.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	serwer nie zaakceptował klucza tego komputera. Upewnij się, że serwer zezwala na klucze SSH.
@@ -324,10 +335,12 @@
 	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} nie pozwala aplikacji DriveCraft odczytać „{folder}”, więc synchronizacja zostaje zatrzymana. Folder na tym komputerze zawiera pliki. Aby zatrzymać synchronizację tego folderu, przenieś pliki do innego folderu.
 	{provider} does not report the storage use.	{provider} nie podaje użycia miejsca.
 	{provider} does not use a password.	{provider} nie używa hasła.
+	{provider} does not use an API key.	{provider} nie używa klucza API.
 	{provider} does not use an access key.	{provider} nie używa klucza dostępu.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	Usługa {provider} zakończyła sesję logowania konta „{name}”. Zaloguj się ponownie, aby kontynuować synchronizację.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	Usługa {provider} zakończyła sesję logowania. DriveCraft nie synchronizuje tego konta, dopóki nie zalogujesz się ponownie.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider}: sesja logowania została zakończona. Synchronizacja tego konta czeka, aż zalogujesz się ponownie.
+	{provider} has no sign-in session, so rclone needs the API key for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	{provider} nie ma sesji logowania, więc rclone potrzebuje klucza API przy każdej synchronizacji. Pozostaje on w pliku rclone programu DriveCraft, który może odczytać tylko Twoje konto użytkownika. DriveCraft nie ma serwera, więc nic nie trafia do DriveCraft.
 	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	{provider} nie przechowuje czasów modyfikacji. Gdy plik różni się na tym komputerze i w chmurze, wygrywa kopia z tego komputera.
 	{server} is not a Nextcloud server	{server} nie jest serwerem Nextcloud
 	{server} is not a Nextcloud server (HTTP {status})	{server} nie jest serwerem Nextcloud (HTTP {status})

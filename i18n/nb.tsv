@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	En annen konto synkroniserer {folder}. Hver konto trenger sin egen mappe, og den ene mappen kan ikke ligge i den andre.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	En annen skyapp synkroniserer {folder}. To apper kan ikke synkronisere den samme mappen. Velg en annen mappe, eller logg av den andre appen først.
 	A parent folder syncs, so this folder syncs too	En overordnet mappe synkroniseres, så denne mappen synkroniseres også
+	API key	API-nøkkel
 	Access key ID	Tilgangsnøkkel-ID
 	Account	Konto
 	Accounts	Kontoer
@@ -42,18 +43,25 @@
 	Cannot copy "{file}": {reason}	Kan ikke kopiere "{file}": {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Kan ikke begrense tilgangen til rclone-filen {file}: {error}
 	Cannot restore the old keys: {error}	Kan ikke gjenopprette de gamle nøklene: {error}
+	DriveCraft keeps the key on this computer	DriveCraft lagrer nøkkelen på denne datamaskinen
 	DriveCraft keeps the keys on this computer	DriveCraft lagrer nøklene på denne datamaskinen
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synkroniserer bare denne mappen. Hvis mappen ikke finnes, oppretter DriveCraft den. Skriv inn en mappe i hjemmemappen din, for eksempel Documents, eller en full bane som starter med /.
+	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synkroniserer filsystemet til pixeldrain. Det krever Prepaid-planen eller et Pro-abonnement. Lag en API-nøkkel på nettstedet til pixeldrain, og lim den inn her.
 	Folder on the server	Mappe på serveren
+	Make an API key	Lag en API-nøkkel
 	Region (only if your provider needs it)	Region (bare hvis leverandøren trenger den)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 har ingen påloggingsøkt, så rclone trenger nøklene ved hver synkronisering. De blir i rclone-filen til DriveCraft, og bare brukerkontoen din kan lese den. DriveCraft har ingen server, så ingenting går til DriveCraft.
 	Secret access key	Hemmelig tilgangsnøkkel
+	The API key does not work. The sync of this account waits until you sign in again with a new key.	API-nøkkelen virker ikke. Synkroniseringen av denne kontoen venter til du logger på igjen med en ny nøkkel.
+	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	API-nøkkelen til "{name}" virker ikke. Logg på igjen med en ny nøkkel for å fortsette synkroniseringen.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Tilgangsnøkkelen virker ikke. Synkroniseringen av denne kontoen venter til du logger på igjen med en ny nøkkel.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Tilgangsnøkkelen til "{name}" virker ikke. Logg på igjen med en ny nøkkel for å fortsette synkroniseringen.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serveren godtar ikke nøkkelen til denne datamaskinen. Synkroniseringen av denne kontoen venter til du logger på igjen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serveren til "{name}" godtar ikke nøkkelen til denne datamaskinen. Logg på igjen for å fortsette synkroniseringen.
 	This value is not valid.	Denne verdien er ikke gyldig.
+	Type a new API key.	Skriv inn en ny API-nøkkel.
 	Type a new access key. The server and the bucket stay the same.	Skriv inn en ny tilgangsnøkkel. Serveren og bucketen forblir de samme.
+	Type the API key.	Skriv inn API-nøkkelen.
 	Type the access key ID and the secret access key.	Skriv inn tilgangsnøkkel-ID-en og den hemmelige tilgangsnøkkelen.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Bruk lagring som fungerer med S3-protokollen, for eksempel Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner eller MinIO. Bucketen må finnes: DriveCraft lager ikke buckets.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	et annet program endrer .ssh/authorized_keys på serveren nå. Prøv igjen senere.
@@ -124,7 +132,10 @@
 	User name	Brukernavn
 	cannot make an SSH key	kan ikke lage en SSH-nøkkel
 	cannot read .ssh/authorized_keys of the server	kan ikke lese .ssh/authorized_keys på serveren
+	no connection to pixeldrain	ingen tilkobling til pixeldrain
 	on the server, .ssh/authorized_keys is a folder	på serveren er .ssh/authorized_keys en mappe
+	pixeldrain does not accept this API key	pixeldrain godtar ikke denne API-nøkkelen
+	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain gir ikke tilgang til filsystemet. Filsystemet krever Prepaid-planen eller et Pro-abonnement
 	rclone did not keep the key of the server	rclone lagret ikke nøkkelen til serveren
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	mappen på serveren er en hjemmemappe eller en .ssh-mappe. Skriv inn en annen mappe.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	serveren godtok ikke nøkkelen til denne datamaskinen. Kontroller at serveren tillater SSH-nøkler.
@@ -324,10 +335,12 @@
 	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} lar ikke DriveCraft lese "{folder}", så synkroniseringen stopper. Mappen på denne datamaskinen inneholder filer. Flytt filene til en annen mappe for å stoppe synkroniseringen av denne mappen.
 	{provider} does not report the storage use.	{provider} oppgir ikke lagringsbruken.
 	{provider} does not use a password.	{provider} bruker ikke passord.
+	{provider} does not use an API key.	{provider} bruker ikke API-nøkkel.
 	{provider} does not use an access key.	{provider} bruker ikke tilgangsnøkkel.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider} avsluttet påloggingen til "{name}". Logg på igjen for å fortsette synkroniseringen.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} avsluttet påloggingen. DriveCraft synkroniserer ikke denne kontoen før du logger på igjen.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} avsluttet påloggingen. Synkroniseringen av denne kontoen venter til du logger på igjen.
+	{provider} has no sign-in session, so rclone needs the API key for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	{provider} har ingen påloggingsøkt, så rclone trenger API-nøkkelen ved hver synkronisering. Den blir i rclone-filen til DriveCraft, og bare brukerkontoen din kan lese den. DriveCraft har ingen server, så ingenting går til DriveCraft.
 	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	{provider} lagrer ikke endringstidspunkter. Når en fil er forskjellig på denne datamaskinen og på nett, vinner kopien på denne datamaskinen.
 	{server} is not a Nextcloud server	{server} er ikke en Nextcloud-server
 	{server} is not a Nextcloud server (HTTP {status})	{server} er ikke en Nextcloud-server (HTTP {status})

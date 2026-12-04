@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Een ander account synchroniseert {folder}. Elk account heeft een eigen map nodig, en de ene map mag niet in de andere staan.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Een andere cloud-app synchroniseert {folder}. Twee apps mogen niet dezelfde map synchroniseren. Kies een andere map, of meld je eerst af bij de andere app.
 	A parent folder syncs, so this folder syncs too	Een bovenliggende map wordt gesynchroniseerd, dus deze map ook
+	API key	API-sleutel
 	Access key ID	Toegangssleutel-ID
 	Account	Account
 	Accounts	Accounts
@@ -42,18 +43,25 @@
 	Cannot copy "{file}": {reason}	Kan "{file}" niet kopiëren: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Kan de toegang tot het rclone-bestand {file} niet beperken: {error}
 	Cannot restore the old keys: {error}	Kan de oude sleutels niet herstellen: {error}
+	DriveCraft keeps the key on this computer	DriveCraft bewaart de sleutel op deze computer
 	DriveCraft keeps the keys on this computer	DriveCraft bewaart de sleutels op deze computer
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchroniseert alleen deze map. Als de map niet bestaat, maakt DriveCraft hem aan. Typ een map in je thuismap, bijvoorbeeld Documents, of een volledig pad dat begint met /.
+	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchroniseert het bestandssysteem van pixeldrain. Dat vereist het Prepaid-abonnement of een Pro-abonnement. Maak een API-sleutel op de website van pixeldrain en plak die hier.
 	Folder on the server	Map op de server
+	Make an API key	Een API-sleutel maken
 	Region (only if your provider needs it)	Regio (alleen als uw provider die nodig heeft)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 heeft geen aanmeldsessie, dus rclone heeft de sleutels bij elke synchronisatie nodig. Ze blijven in het rclone-bestand van DriveCraft, en alleen uw gebruikersaccount kan het lezen. DriveCraft heeft geen server, dus er gaat niets naar DriveCraft.
 	Secret access key	Geheime toegangssleutel
+	The API key does not work. The sync of this account waits until you sign in again with a new key.	De API-sleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.
+	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	De API-sleutel van "{name}" werkt niet. Meld je opnieuw aan met een nieuwe sleutel om de synchronisatie voort te zetten.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	De toegangssleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	De toegangssleutel van "{name}" werkt niet. Meld je opnieuw aan met een nieuwe sleutel om de synchronisatie voort te zetten.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	De server accepteert de sleutel van deze computer niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	De server van "{name}" accepteert de sleutel van deze computer niet. Meld je opnieuw aan om de synchronisatie voort te zetten.
 	This value is not valid.	Deze waarde is niet geldig.
+	Type a new API key.	Typ een nieuwe API-sleutel.
 	Type a new access key. The server and the bucket stay the same.	Typ een nieuwe toegangssleutel. De server en de bucket blijven hetzelfde.
+	Type the API key.	Typ de API-sleutel.
 	Type the access key ID and the secret access key.	Typ de toegangssleutel-ID en de geheime toegangssleutel.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Gebruik opslag die met het S3-protocol werkt, bijvoorbeeld Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner of MinIO. De bucket moet bestaan: DriveCraft maakt geen buckets.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	een ander programma wijzigt nu .ssh/authorized_keys op de server. Probeer het later opnieuw.
@@ -124,7 +132,10 @@
 	User name	Gebruikersnaam
 	cannot make an SSH key	kan geen SSH-sleutel maken
 	cannot read .ssh/authorized_keys of the server	kan .ssh/authorized_keys van de server niet lezen
+	no connection to pixeldrain	geen verbinding met pixeldrain
 	on the server, .ssh/authorized_keys is a folder	op de server is .ssh/authorized_keys een map
+	pixeldrain does not accept this API key	pixeldrain accepteert deze API-sleutel niet
+	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain geeft geen toegang tot het bestandssysteem. Het bestandssysteem vereist het Prepaid-abonnement of een Pro-abonnement
 	rclone did not keep the key of the server	rclone heeft de sleutel van de server niet bewaard
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	de map op de server is een thuismap of een .ssh-map. Typ een andere map.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	de server heeft de sleutel van deze computer niet geaccepteerd. Controleer of de server SSH-sleutels toestaat.
@@ -324,10 +335,12 @@
 	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} laat DriveCraft "{folder}" niet lezen, dus de synchronisatie stopt. De map op deze computer bevat bestanden. Verplaats de bestanden naar een andere map om de synchronisatie van deze map te stoppen.
 	{provider} does not report the storage use.	{provider} meldt het opslaggebruik niet.
 	{provider} does not use a password.	{provider} gebruikt geen wachtwoord.
+	{provider} does not use an API key.	{provider} gebruikt geen API-sleutel.
 	{provider} does not use an access key.	{provider} gebruikt geen toegangssleutel.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider} heeft de aanmelding van "{name}" beëindigd. Meld je opnieuw aan om de synchronisatie voort te zetten.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} heeft de aanmelding beëindigd. DriveCraft synchroniseert dit account pas weer als je je opnieuw aanmeldt.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} heeft de aanmelding beëindigd. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt.
+	{provider} has no sign-in session, so rclone needs the API key for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	{provider} heeft geen aanmeldsessie, dus rclone heeft de API-sleutel bij elke synchronisatie nodig. Die blijft in het rclone-bestand van DriveCraft, en alleen uw gebruikersaccount kan het lezen. DriveCraft heeft geen server, dus er gaat niets naar DriveCraft.
 	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	{provider} bewaart geen wijzigingstijden. Als een bestand op deze computer en online verschilt, wint de kopie op deze computer.
 	{server} is not a Nextcloud server	{server} is geen Nextcloud-server
 	{server} is not a Nextcloud server (HTTP {status})	{server} is geen Nextcloud-server (HTTP {status})

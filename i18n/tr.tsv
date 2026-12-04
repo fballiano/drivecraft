@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	{folder} klasörünü başka bir hesap eşitliyor. Her hesabın kendi klasörü olmalı ve bir klasör diğerinin içinde olmamalı.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	{folder} klasörünü başka bir bulut uygulaması eşitliyor. İki uygulama aynı klasörü eşitlememeli. Başka bir klasör seçin veya önce diğer uygulamada oturumu kapatın.
 	A parent folder syncs, so this folder syncs too	Bir üst klasör eşitleniyor, bu yüzden bu klasör de eşitleniyor
+	API key	API anahtarı
 	Access key ID	Erişim anahtarı kimliği
 	Account	Hesap
 	Accounts	Hesaplar
@@ -42,18 +43,25 @@
 	Cannot copy "{file}": {reason}	"{file}" kopyalanamıyor: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	{file} rclone dosyasına erişim sınırlanamıyor: {error}
 	Cannot restore the old keys: {error}	Eski anahtarlar geri yüklenemiyor: {error}
+	DriveCraft keeps the key on this computer	DriveCraft anahtarı bu bilgisayarda saklar
 	DriveCraft keeps the keys on this computer	DriveCraft anahtarları bu bilgisayarda saklar
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft yalnızca bu klasörü eşitler. Klasör yoksa DriveCraft onu oluşturur. Ana klasörünüzdeki bir klasörü, örneğin Documents, veya / ile başlayan tam bir yolu yazın.
+	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft, pixeldrain dosya sistemini eşitler. Bunun için Prepaid planı veya Pro aboneliği gerekir. pixeldrain web sitesinde bir API anahtarı oluşturun, sonra buraya yapıştırın.
 	Folder on the server	Sunucudaki klasör
+	Make an API key	API anahtarı oluştur
 	Region (only if your provider needs it)	Bölge (yalnızca sağlayıcınız gerektiriyorsa)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3'te oturum yoktur, bu yüzden rclone her eşitlemede anahtarlara ihtiyaç duyar. Anahtarlar DriveCraft'ın rclone dosyasında kalır ve bu dosyayı yalnızca kullanıcı hesabınız okuyabilir. DriveCraft'ın sunucusu yoktur, bu yüzden DriveCraft'a hiçbir şey gitmez.
 	Secret access key	Gizli erişim anahtarı
+	The API key does not work. The sync of this account waits until you sign in again with a new key.	API anahtarı çalışmıyor. Bu hesabın eşitlemesi, yeni bir anahtarla yeniden oturum açana kadar bekler.
+	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	"{name}" hesabının API anahtarı çalışmıyor. Eşitlemeye devam etmek için yeni bir anahtarla yeniden oturum açın.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Erişim anahtarı çalışmıyor. Bu hesabın eşitlemesi, yeni bir anahtarla yeniden oturum açana kadar bekler.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	"{name}" hesabının erişim anahtarı çalışmıyor. Eşitlemeye devam etmek için yeni bir anahtarla yeniden oturum açın.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Sunucu bu bilgisayarın anahtarını kabul etmiyor. Bu hesabın eşitlemesi, yeniden oturum açana kadar bekler.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	"{name}" hesabının sunucusu bu bilgisayarın anahtarını kabul etmiyor. Eşitlemeye devam etmek için yeniden oturum açın.
 	This value is not valid.	Bu değer geçerli değil.
+	Type a new API key.	Yeni bir API anahtarı yazın.
 	Type a new access key. The server and the bucket stay the same.	Yeni bir erişim anahtarı yazın. Sunucu ve bucket aynı kalır.
+	Type the API key.	API anahtarını yazın.
 	Type the access key ID and the secret access key.	Erişim anahtarı kimliğini ve gizli erişim anahtarını yazın.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	S3 protokolüyle çalışan bir depolama kullanın, örneğin Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner veya MinIO. Bucket mevcut olmalıdır: DriveCraft bucket oluşturmaz.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	başka bir program şu anda sunucudaki .ssh/authorized_keys dosyasını değiştiriyor. Daha sonra yeniden deneyin.
@@ -124,7 +132,10 @@
 	User name	Kullanıcı adı
 	cannot make an SSH key	SSH anahtarı oluşturulamıyor
 	cannot read .ssh/authorized_keys of the server	sunucunun .ssh/authorized_keys dosyası okunamıyor
+	no connection to pixeldrain	pixeldrain ile bağlantı yok
 	on the server, .ssh/authorized_keys is a folder	sunucuda .ssh/authorized_keys bir klasör
+	pixeldrain does not accept this API key	pixeldrain bu API anahtarını kabul etmiyor
+	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain dosya sistemine erişim vermiyor. Dosya sistemi için Prepaid planı veya Pro aboneliği gerekir
 	rclone did not keep the key of the server	rclone sunucunun anahtarını saklamadı
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	sunucudaki klasör bir ana klasör veya bir .ssh klasörü. Başka bir klasör yazın.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	sunucu bu bilgisayarın anahtarını kabul etmedi. Sunucunun SSH anahtarlarına izin verdiğinden emin olun.
@@ -324,10 +335,12 @@
 	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider}, DriveCraft'ın "{folder}" klasörünü okumasına izin vermiyor, bu yüzden eşitleme duruyor. Bu bilgisayardaki klasörde dosyalar var. Bu klasörün eşitlenmesini durdurmak için dosyaları başka bir klasöre taşıyın.
 	{provider} does not report the storage use.	{provider} depolama kullanımını bildirmiyor.
 	{provider} does not use a password.	{provider} parola kullanmıyor.
+	{provider} does not use an API key.	{provider} API anahtarı kullanmıyor.
 	{provider} does not use an access key.	{provider} erişim anahtarı kullanmıyor.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider}, "{name}" hesabının oturumunu sonlandırdı. Eşitlemeye devam etmek için yeniden oturum açın.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} oturumu sonlandırdı. Yeniden oturum açana kadar DriveCraft bu hesabı eşitlemez.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} oturumu sonlandırdı. Bu hesabın eşitlemesi, yeniden oturum açmanızı bekliyor.
+	{provider} has no sign-in session, so rclone needs the API key for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	{provider} hizmetinde oturum yoktur, bu yüzden rclone her eşitlemede API anahtarına ihtiyaç duyar. Anahtar DriveCraft'ın rclone dosyasında kalır ve bu dosyayı yalnızca kullanıcı hesabınız okuyabilir. DriveCraft'ın sunucusu yoktur, bu yüzden DriveCraft'a hiçbir şey gitmez.
 	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	{provider} değiştirilme zamanlarını saklamaz. Bir dosya bu bilgisayarda ve çevrimiçinde farklı olduğunda bu bilgisayardaki kopya kazanır.
 	{server} is not a Nextcloud server	{server} bir Nextcloud sunucusu değil
 	{server} is not a Nextcloud server (HTTP {status})	{server} bir Nextcloud sunucusu değil (HTTP {status})

@@ -7,6 +7,7 @@
 //! Nextcloud uses its own Login Flow in the browser (`SignIn::LoginFlow`).
 //! SFTP servers sign in with a key of this computer (`SignIn::SshKey`).
 //! S3 storage signs in with an access key (`SignIn::Keys`).
+//! pixeldrain signs in with an API key from its website (`SignIn::ApiKey`).
 //! bisync needs modification times that rclone can set, or hashes (see
 //! https://rclone.org/overview/). A provider without them (Mega) has
 //! `computer_wins`: this computer is the master of the account.
@@ -89,6 +90,17 @@ pub enum SignIn {
     /// session, so the keys stay in the rclone file. A sign-in again
     /// changes only the keys: the server and the bucket stay.
     Keys,
+    /// One API key that the user makes on the website of the provider
+    /// (pixeldrain, `pixeldrain.rs`). The provider has no session, so the
+    /// key stays in the rclone file, like the keys of S3.
+    ApiKey {
+        /// The rclone option of the key.
+        key: &'static str,
+        /// What the user must know before the sign-in.
+        hint: &'static str,
+        /// The page where the user makes a key.
+        page: &'static str,
+    },
 }
 
 /// One value that the user types before the sign-in, for example the
@@ -309,6 +321,28 @@ pub const PROVIDERS: &[Provider] = &[
         sign_in: SignIn::Keys,
         computer_wins: false,
     },
+    Provider {
+        id: "pixeldrain",
+        // The personal filesystem (`root_folder_id` "me", the default).
+        // rclone sets modification times (1 millisecond) and reads SHA-256
+        // hashes. Not tested with a real account yet: the user decided to
+        // make it available, and the reporter of issue #27 tests it.
+        backend: "pixeldrain",
+        label: "pixeldrain",
+        options: &[],
+        available: true,
+        field: None,
+        sign_in: SignIn::ApiKey {
+            key: "api_key",
+            hint: later(
+                "DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a \
+                 Pro subscription. Make an API key on the website of pixeldrain, then paste it \
+                 here.",
+            ),
+            page: crate::pixeldrain::API_KEYS_PAGE,
+        },
+        computer_wins: false,
+    },
 ];
 
 /// The providers that the user can add now.
@@ -374,6 +408,7 @@ mod tests {
         assert_eq!(id("s3", None), Some("s3"));
         assert_eq!(id("sftp", None), Some("sftp"));
         assert_eq!(id("sftp", Some("other")), None);
+        assert_eq!(id("pixeldrain", None), Some("pixeldrain"));
     }
 
     #[test]

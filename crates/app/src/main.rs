@@ -231,7 +231,8 @@ struct PasswordForm {
     code: String,
 }
 
-/// The form of a sign-in with an access key (`SignIn::Keys`, S3).
+/// The form of a sign-in with an access key (`SignIn::Keys`, S3), or with
+/// an API key (`SignIn::ApiKey`, pixeldrain: only `secret`).
 struct KeysForm {
     provider: String,
     /// None for a new account, else the account that signs in again. Then
@@ -1050,7 +1051,8 @@ mod preview {
     }
 
     /// The access key form of S3: a new account, a value that is not valid,
-    /// and an account that signs in again.
+    /// and an account that signs in again. The API key form of pixeldrain: a
+    /// new account, and an account that signs in again.
     fn keys_form_demos() -> Vec<(&'static str, App)> {
         let mut new = demo_app(Page::AddAccount);
         new.keys_form = Some(KeysForm {
@@ -1080,10 +1082,31 @@ mod preview {
         }
         again.account_tab = AccountTab::Account;
         again.keys_form = Some(KeysForm::new("s3", Some("s3".into())));
+        let mut api_key = demo_app(Page::AddAccount);
+        api_key.keys_form = Some(KeysForm {
+            secret: "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0".into(),
+            ..KeysForm::new("pixeldrain", None)
+        });
+        let mut api_key_again = demo_app(Page::Account("pixeldrain".into()));
+        if let Some(s) = &mut api_key_again.settings {
+            s.accounts.push(Account {
+                id: "pixeldrain".into(),
+                name: "pixeldrain".into(),
+                provider: "pixeldrain".into(),
+                local_dir: PathBuf::from("/home/demo/DriveCraft/pixeldrain"),
+                needs_resync: false,
+                needs_sign_in: true,
+                ..Account::default()
+            });
+        }
+        api_key_again.account_tab = AccountTab::Account;
+        api_key_again.keys_form = Some(KeysForm::new("pixeldrain", Some("pixeldrain".into())));
         vec![
             ("add-account-s3", new),
             ("add-account-s3-invalid", invalid),
             ("account-sign-in-s3", again),
+            ("add-account-pixeldrain", api_key),
+            ("account-sign-in-pixeldrain", api_key_again),
         ]
     }
 

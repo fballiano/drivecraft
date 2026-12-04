@@ -10,6 +10,7 @@ pub mod listings;
 pub mod nextcloud;
 pub mod onedrive;
 pub mod other_clients;
+pub mod pixeldrain;
 pub mod providers;
 pub mod rclone;
 pub mod s3;

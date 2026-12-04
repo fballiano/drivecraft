@@ -352,6 +352,11 @@ fn status_card(app: &mut App, ui: &mut Ui, status: &Status) {
                              this account waits until you sign in again.",
                         )
                         .into(),
+                        Some(SignIn::ApiKey { .. }) => t(
+                            "The API key does not work. The sync of this account waits until \
+                             you sign in again with a new key.",
+                        )
+                        .into(),
                         _ => tf(
                             "{provider} ended the sign-in. The sync of this account waits until \
                              you sign in again.",
@@ -1793,7 +1798,7 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
                 app.add_field = None;
                 app.password_form = None;
                 app.keys_form = None;
-                if matches!(p.sign_in, SignIn::Keys) {
+                if matches!(p.sign_in, SignIn::Keys | SignIn::ApiKey { .. }) {
                     app.keys_form = Some(KeysForm::new(p.id, None));
                 } else if matches!(p.sign_in, SignIn::Password { .. } | SignIn::SshKey { .. }) {
                     app.password_form = Some(PasswordForm {
@@ -1870,7 +1875,7 @@ fn start_sign_in_again(app: &mut App, account: &Account) {
     app.password_form = None;
     app.keys_form = None;
     match provider(&account.provider).map(|p| &p.sign_in) {
-        Some(SignIn::Keys) => {
+        Some(SignIn::Keys | SignIn::ApiKey { .. }) => {
             app.keys_form = Some(KeysForm::new(&account.provider, Some(account.id.clone())));
         }
         Some(SignIn::Password { .. } | SignIn::SshKey { .. }) => {
@@ -2236,10 +2241,14 @@ fn keys_field(
 /// The server, the bucket, and the access key of S3 storage
 /// (`SignIn::Keys`). An account that signs in again changes only the keys:
 /// a different server or bucket would make bisync delete the local copies.
+/// A provider with `SignIn::ApiKey` gets `api_key_form`.
 fn keys_form(app: &mut App, ui: &mut Ui) {
     let Some(form) = app.keys_form.as_ref() else {
         return;
     };
+    if let Some(SignIn::ApiKey { hint, page, .. }) = provider(&form.provider).map(|p| &p.sign_in) {
+        return api_key_form(app, ui, hint, page);
+    }
     let label = provider_label(&form.provider).to_string();
     let again = form.account.is_some();
     let tk = Tokens::of(ui);
@@ -2329,6 +2338,69 @@ fn keys_form(app: &mut App, ui: &mut Ui) {
             bucket: form.bucket,
             key_id: form.key_id,
             secret: form.secret,
+        });
+    } else if cancel {
+        app.keys_form = None;
+    }
+}
+
+/// The API key of a provider with `SignIn::ApiKey` (pixeldrain), in
+/// `KeysForm::secret`.
+fn api_key_form(app: &mut App, ui: &mut Ui, hint: &str, page: &str) {
+    let Some(form) = app.keys_form.as_ref() else {
+        return;
+    };
+    let label = provider_label(&form.provider).to_string();
+    let again = form.account.is_some();
+    let tk = Tokens::of(ui);
+    let mut send = false;
+    let mut cancel = false;
+    form_frame(ui, |ui| {
+        let Some(form) = app.keys_form.as_mut() else {
+            return;
+        };
+        ui.label(
+            RichText::new(tf("Sign in to {provider}", &[("provider", &label)]))
+                .font(semibold(15.0))
+                .color(tk.text),
+        );
+        let hint = if again {
+            t("Type a new API key.")
+        } else {
+            t(hint)
+        };
+        ui.add(egui::Label::new(RichText::new(hint).font(regular(13.0)).color(tk.text_dim)).wrap());
+        if widgets::link(ui, t("Make an API key")).clicked() {
+            crate::open_url(page);
+        }
+        form_note(
+            ui,
+            icons::LOCK,
+            t("DriveCraft keeps the key on this computer"),
+            &tf(
+                "{provider} has no sign-in session, so rclone needs the API key for each sync. \
+                 It stays in the rclone file of DriveCraft, and only your user account can read \
+                 it. DriveCraft has no server, so nothing goes to DriveCraft.",
+                &[("provider", &label)],
+            ),
+        );
+        ui.add_space(2.0);
+        let ready = drivecraft_core::pixeldrain::api_key(&form.secret);
+        let enter = keys_field(ui, t("API key"), &mut form.secret, "", true, true);
+        ui.add_space(2.0);
+        ui.horizontal(|ui| {
+            send = primary(ui, ready, t("Sign in")).clicked() || (enter && ready);
+            cancel = secondary(ui, true, t("Cancel")).clicked();
+        });
+    });
+    if send && let Some(form) = app.keys_form.take() {
+        if form.account.is_none() {
+            start_adding(app);
+        }
+        app.engine.send(Command::SignInWithApiKey {
+            provider: form.provider,
+            account: form.account,
+            key: form.secret,
         });
     } else if cancel {
         app.keys_form = None;

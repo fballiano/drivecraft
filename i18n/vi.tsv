@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Một tài khoản khác đang đồng bộ {folder}. Mỗi tài khoản cần một thư mục riêng, và một thư mục không được nằm trong thư mục còn lại.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Một ứng dụng đám mây khác đang đồng bộ {folder}. Hai ứng dụng không được đồng bộ cùng một thư mục. Hãy chọn một thư mục khác, hoặc đăng xuất khỏi ứng dụng kia trước.
 	A parent folder syncs, so this folder syncs too	Thư mục cha đang đồng bộ, nên thư mục này cũng đồng bộ
+	API key	Khóa API
 	Access key ID	ID khóa truy cập
 	Account	Tài khoản
 	Accounts	Tài khoản
@@ -42,18 +43,25 @@
 	Cannot copy "{file}": {reason}	Không thể sao chép "{file}": {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Không thể giới hạn quyền truy cập vào tệp rclone {file}: {error}
 	Cannot restore the old keys: {error}	Không thể khôi phục các khóa cũ: {error}
+	DriveCraft keeps the key on this computer	DriveCraft giữ khóa trên máy tính này
 	DriveCraft keeps the keys on this computer	DriveCraft giữ các khóa trên máy tính này
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft chỉ đồng bộ thư mục này. Nếu thư mục chưa tồn tại, DriveCraft sẽ tạo nó. Nhập một thư mục trong thư mục chính của bạn, ví dụ Documents, hoặc một đường dẫn đầy đủ bắt đầu bằng /.
+	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft đồng bộ hệ thống tệp của pixeldrain. Hệ thống này cần gói Prepaid hoặc gói đăng ký Pro. Tạo một khóa API trên trang web của pixeldrain, rồi dán vào đây.
 	Folder on the server	Thư mục trên máy chủ
+	Make an API key	Tạo khóa API
 	Region (only if your provider needs it)	Vùng (chỉ khi nhà cung cấp của bạn yêu cầu)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 không có phiên đăng nhập, nên rclone cần các khóa cho mỗi lần đồng bộ. Các khóa nằm trong tệp rclone của DriveCraft, và chỉ tài khoản người dùng của bạn mới đọc được tệp đó. DriveCraft không có máy chủ, nên không có gì được gửi đến DriveCraft.
 	Secret access key	Khóa truy cập bí mật
+	The API key does not work. The sync of this account waits until you sign in again with a new key.	Khóa API không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một khóa mới.
+	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Khóa API của "{name}" không hoạt động. Đăng nhập lại bằng một khóa mới để tiếp tục đồng bộ.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Khóa truy cập không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một khóa mới.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Khóa truy cập của "{name}" không hoạt động. Đăng nhập lại bằng một khóa mới để tiếp tục đồng bộ.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Máy chủ không chấp nhận khóa của máy tính này. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Máy chủ của "{name}" không chấp nhận khóa của máy tính này. Đăng nhập lại để tiếp tục đồng bộ.
 	This value is not valid.	Giá trị này không hợp lệ.
+	Type a new API key.	Nhập một khóa API mới.
 	Type a new access key. The server and the bucket stay the same.	Nhập một khóa truy cập mới. Máy chủ và bucket giữ nguyên.
+	Type the API key.	Nhập khóa API.
 	Type the access key ID and the secret access key.	Nhập ID khóa truy cập và khóa truy cập bí mật.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Dùng bộ nhớ hoạt động với giao thức S3, ví dụ Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner hoặc MinIO. Bucket phải tồn tại: DriveCraft không tạo bucket.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	một chương trình khác đang thay đổi .ssh/authorized_keys trên máy chủ. Hãy thử lại sau.
@@ -124,7 +132,10 @@
 	User name	Tên người dùng
 	cannot make an SSH key	không thể tạo khóa SSH
 	cannot read .ssh/authorized_keys of the server	không thể đọc .ssh/authorized_keys của máy chủ
+	no connection to pixeldrain	không có kết nối tới pixeldrain
 	on the server, .ssh/authorized_keys is a folder	trên máy chủ, .ssh/authorized_keys là một thư mục
+	pixeldrain does not accept this API key	pixeldrain không chấp nhận khóa API này
+	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain không cho truy cập hệ thống tệp. Hệ thống tệp cần gói Prepaid hoặc gói đăng ký Pro
 	rclone did not keep the key of the server	rclone không giữ khóa của máy chủ
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	thư mục trên máy chủ là thư mục chính hoặc thư mục .ssh. Nhập thư mục khác.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	máy chủ không chấp nhận khóa của máy tính này. Hãy chắc chắn máy chủ cho phép khóa SSH.
@@ -324,10 +335,12 @@
 	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} không cho phép DriveCraft đọc "{folder}", nên quá trình đồng bộ dừng lại. Thư mục trên máy tính này có tệp. Để dừng đồng bộ thư mục này, hãy chuyển các tệp sang một thư mục khác.
 	{provider} does not report the storage use.	{provider} không báo cáo mức dùng dung lượng lưu trữ.
 	{provider} does not use a password.	{provider} không dùng mật khẩu.
+	{provider} does not use an API key.	{provider} không dùng khóa API.
 	{provider} does not use an access key.	{provider} không dùng khóa truy cập.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	{provider} đã kết thúc phiên đăng nhập của "{name}". Đăng nhập lại để tiếp tục đồng bộ.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	{provider} đã kết thúc phiên đăng nhập. DriveCraft không đồng bộ tài khoản này cho đến khi bạn đăng nhập lại.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider} đã kết thúc phiên đăng nhập. Quá trình đồng bộ của tài khoản này chờ đến khi bạn đăng nhập lại.
+	{provider} has no sign-in session, so rclone needs the API key for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	{provider} không có phiên đăng nhập, nên rclone cần khóa API cho mỗi lần đồng bộ. Khóa nằm trong tệp rclone của DriveCraft, và chỉ tài khoản người dùng của bạn mới đọc được tệp đó. DriveCraft không có máy chủ, nên không có gì được gửi đến DriveCraft.
 	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	{provider} không lưu thời gian sửa đổi. Khi một tệp khác nhau trên máy tính này và trên mạng, bản sao trên máy tính này được giữ lại.
 	{server} is not a Nextcloud server	{server} không phải là máy chủ Nextcloud
 	{server} is not a Nextcloud server (HTTP {status})	{server} không phải là máy chủ Nextcloud (HTTP {status})

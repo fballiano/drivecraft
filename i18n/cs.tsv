@@ -17,6 +17,7 @@
 	A different account syncs {folder}. Each account needs a folder of its own, and one folder must not be inside the other.	Složku {folder} synchronizuje jiný účet. Každý účet potřebuje vlastní složku a jedna složka nesmí být uvnitř druhé.
 	A different cloud app syncs {folder}. Two apps must not sync the same folder. Select a different folder, or sign out of the other app first.	Složku {folder} synchronizuje jiná cloudová aplikace. Dvě aplikace nesmí synchronizovat stejnou složku. Vyberte jinou složku, nebo se nejprve odhlaste z druhé aplikace.
 	A parent folder syncs, so this folder syncs too	Nadřazená složka se synchronizuje, takže se synchronizuje i tato složka
+	API key	Klíč API
 	Access key ID	ID přístupového klíče
 	Account	Účet
 	Accounts	Účty
@@ -42,18 +43,25 @@
 	Cannot copy "{file}": {reason}	Nelze zkopírovat „{file}“: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Nelze omezit přístup k souboru rclone {file}: {error}
 	Cannot restore the old keys: {error}	Nelze obnovit staré klíče: {error}
+	DriveCraft keeps the key on this computer	DriveCraft uchovává klíč v tomto počítači
 	DriveCraft keeps the keys on this computer	DriveCraft uchovává klíče v tomto počítači
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchronizuje jen tuto složku. Pokud složka neexistuje, DriveCraft ji vytvoří. Zadejte složku ve své domovské složce, například Documents, nebo úplnou cestu, která začíná znakem /.
+	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchronizuje souborový systém pixeldrain. Ten potřebuje tarif Prepaid nebo předplatné Pro. Vytvořte klíč API na webu pixeldrain a vložte ho sem.
 	Folder on the server	Složka na serveru
+	Make an API key	Vytvořit klíč API
 	Region (only if your provider needs it)	Region (jen pokud ho poskytovatel vyžaduje)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 nemá relaci přihlášení, proto rclone potřebuje klíče při každé synchronizaci. Zůstávají v souboru rclone aplikace DriveCraft, který může číst jen váš uživatelský účet. DriveCraft nemá žádný server, takže nic neodchází do DriveCraft.
 	Secret access key	Tajný přístupový klíč
+	The API key does not work. The sync of this account waits until you sign in again with a new key.	Klíč API nefunguje. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte s novým klíčem.
+	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Klíč API účtu „{name}“ nefunguje. Chcete-li pokračovat v synchronizaci, přihlaste se znovu s novým klíčem.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Přístupový klíč nefunguje. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte s novým klíčem.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Přístupový klíč účtu „{name}“ nefunguje. Chcete-li pokračovat v synchronizaci, přihlaste se znovu s novým klíčem.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Server nepřijímá klíč tohoto počítače. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Server účtu „{name}“ nepřijímá klíč tohoto počítače. Chcete-li pokračovat v synchronizaci, znovu se přihlaste.
 	This value is not valid.	Tato hodnota není platná.
+	Type a new API key.	Zadejte nový klíč API.
 	Type a new access key. The server and the bucket stay the same.	Zadejte nový přístupový klíč. Server a bucket zůstanou stejné.
+	Type the API key.	Zadejte klíč API.
 	Type the access key ID and the secret access key.	Zadejte ID přístupového klíče a tajný přístupový klíč.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Použijte úložiště, které podporuje protokol S3, například Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner nebo MinIO. Bucket musí existovat: DriveCraft buckety nevytváří.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	jiný program právě mění .ssh/authorized_keys na serveru. Zkuste to znovu později.
@@ -124,7 +132,10 @@
 	User name	Uživatelské jméno
 	cannot make an SSH key	nelze vytvořit klíč SSH
 	cannot read .ssh/authorized_keys of the server	nelze přečíst .ssh/authorized_keys ze serveru
+	no connection to pixeldrain	žádné spojení s pixeldrain
 	on the server, .ssh/authorized_keys is a folder	na serveru je .ssh/authorized_keys složka
+	pixeldrain does not accept this API key	pixeldrain tento klíč API nepřijímá
+	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain nedává přístup k souborovému systému. Souborový systém potřebuje tarif Prepaid nebo předplatné Pro
 	rclone did not keep the key of the server	rclone neuložil klíč serveru
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	složka na serveru je domovská složka nebo složka .ssh. Zadejte jinou složku.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	server nepřijal klíč tohoto počítače. Ověřte, že server povoluje klíče SSH.
@@ -324,10 +335,12 @@
 	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	Služba {provider} nedovolí aplikaci DriveCraft číst „{folder}“, proto se synchronizace zastaví. Složka v tomto počítači obsahuje soubory. Chcete-li synchronizaci této složky zastavit, přesuňte soubory do jiné složky.
 	{provider} does not report the storage use.	Služba {provider} neposkytuje využití úložiště.
 	{provider} does not use a password.	Služba {provider} nepoužívá heslo.
+	{provider} does not use an API key.	Služba {provider} nepoužívá klíč API.
 	{provider} does not use an access key.	Služba {provider} nepoužívá přístupový klíč.
 	{provider} ended the sign-in of "{name}". Sign in again to continue the sync.	Služba {provider} ukončila přihlášení účtu „{name}“. Chcete-li pokračovat v synchronizaci, znovu se přihlaste.
 	{provider} ended the sign-in. DriveCraft does not sync this account until you sign in again.	Služba {provider} ukončila přihlášení. DriveCraft tento účet nesynchronizuje, dokud se znovu nepřihlásíte.
 	{provider} ended the sign-in. The sync of this account waits until you sign in again.	{provider}: přihlášení skončilo. Synchronizace tohoto účtu čeká, až se znovu přihlásíte.
+	{provider} has no sign-in session, so rclone needs the API key for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	{provider} nemá relaci přihlášení, proto rclone potřebuje klíč API při každé synchronizaci. Zůstává v souboru rclone aplikace DriveCraft, který může číst jen váš uživatelský účet. DriveCraft nemá žádný server, takže nic neodchází do DriveCraft.
 	{provider} keeps no modification times. When a file is different on this computer and online, the copy on this computer wins.	Služba {provider} neuchovává časy změn. Když se soubor v tomto počítači a online liší, vyhraje kopie z tohoto počítače.
 	{server} is not a Nextcloud server	{server} není server Nextcloud
 	{server} is not a Nextcloud server (HTTP {status})	{server} není server Nextcloud (HTTP {status})

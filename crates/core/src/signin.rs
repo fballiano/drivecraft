@@ -85,6 +85,8 @@ impl SignInStep {
 ///   key changed (`SignatureDoesNotMatch`), or the key cannot list the
 ///   bucket any more (`AccessDenied` on `ListObjects`). An `AccessDenied` on
 ///   one file is not a sign-in problem.
+/// - pixeldrain: the API key does not exist any more
+///   (`pixeldrain::AUTH_FAILED`).
 pub fn expired(error: &str) -> bool {
     let e = error.to_lowercase();
     if e.contains("api error accessdenied") && e.contains("listobjects") {
@@ -105,6 +107,7 @@ pub fn expired(error: &str) -> bool {
         "ssh: unable to authenticate",
         "api error invalidaccesskeyid",
         "api error signaturedoesnotmatch",
+        crate::pixeldrain::AUTH_FAILED,
     ]
     .iter()
     .any(|p| e.contains(p))
@@ -178,6 +181,8 @@ mod tests {
              SignatureDoesNotMatch: The request signature we calculated does not match",
             "operation error S3: ListObjectsV2, https response error StatusCode: 403, api error \
              AccessDenied: Access Denied.",
+            "failed to get user data: pd api: authentication failed",
+            "about failed: failed to read user info: pd api: authentication failed",
         ] {
             assert!(expired(e), "{e}");
         }
@@ -190,6 +195,7 @@ mod tests {
             "operation error S3: PutObject, https response error StatusCode: 403, api error \
              AccessDenied: Access Denied.",
             "accessDenied: Access denied",
+            "pd api: node already exists",
         ] {
             assert!(!expired(e), "{e}");
         }
