@@ -22,6 +22,8 @@ windows-registry = "0.100"
 # Start at login in a Flatpak: the Background portal (autostart.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = "5"
+# dlopen of the libraries that the AppImage brings (bundled.rs).
+libc = "0.2"
 # The tray icon: StatusNotifierItem over D-Bus, without GTK (tray.rs).
 # async-io is the runtime of zbus, so no second runtime.
 ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }

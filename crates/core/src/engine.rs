@@ -49,6 +49,11 @@ pub enum Command {
     RemoveAccount {
         account: String,
         trash_folder: bool,
+        /// The folders that the sign-out window showed as "only on this
+        /// computer" (`Account::folders_only_here`). With `trash_folder`,
+        /// another such folder just before the Trash move stops the
+        /// sign-out: the user did not see that its files go too.
+        only_here: Vec<String>,
     },
     UpdatePrefs(Prefs),
     /// Renames an account, or gives it a different local folder.
@@ -321,6 +326,10 @@ struct Runtime {
     /// True after DriveCraft released a stale bisync lock, until a sync
     /// succeeds. It releases a lock only once in a row.
     lock_released: bool,
+    /// True after a failed `job/status` request, until a sync succeeds or
+    /// rclone starts again: the job can still run without a lock file that
+    /// DriveCraft sees, so no fast switch-off (`drop_unpins`) runs.
+    job_lost: bool,
 }
 
 impl Runtime {
@@ -331,6 +340,7 @@ impl Runtime {
             last_ok: true,
             new_folders: None,
             lock_released: false,
+            job_lost: false,
         }
     }
 }
@@ -395,6 +405,10 @@ struct Engine {
     /// The account that signs out after its last sync, and moves its folder
     /// to the Trash. See `Command::RemoveAccount`.
     removing: Option<String>,
+    /// The `only_here` folders of the sign-out of `removing`. Only that
+    /// sign-out sets them, so a command for another account cannot change
+    /// them.
+    removing_seen: Vec<String>,
     /// The sign-in that runs. Only one runs at a time.
     signing_in: Option<SignInRun>,
     /// The drive options that a sign-in again could not write back
@@ -557,6 +571,7 @@ impl Engine {
             restart_rclone: false,
             last_folder_check: Instant::now(),
             removing: None,
+            removing_seen: Vec::new(),
             signing_in: None,
             lost_drives: HashMap::new(),
             rclone_exits: Vec::new(),
@@ -662,7 +677,8 @@ impl Engine {
             Command::RemoveAccount {
                 account,
                 trash_folder,
-            } => self.report(|s| s.sign_out(&account, trash_folder)),
+                only_here,
+            } => self.report(|s| s.sign_out(&account, trash_folder, only_here)),
             Command::UpdatePrefs(p) => self.update_prefs(p),
             Command::UpdateAccount {
                 account,
@@ -2301,7 +2317,25 @@ impl Engine {
             top = self.list_dir(&id, "");
         }
         match top {
-            Ok(top) => account.pending_pin.extend(top),
+            Ok(top) => {
+                let unreadable = match account.provider.as_str() {
+                    "onedrive" => self.unlistable_folders(&id, &top),
+                    _ => Vec::new(),
+                };
+                account.pending_pin.extend(top);
+                let provider = provider_label(&account.provider).to_string();
+                for folder in unreadable {
+                    account.mark_unreadable(&folder);
+                    self.log(
+                        Some(&id),
+                        tf(
+                            "{provider} does not let DriveCraft read \"{folder}\" (for example, \
+                           the Personal Vault). DriveCraft does not sync this folder.",
+                            &[("provider", &provider), ("folder", &folder)],
+                        ),
+                    );
+                }
+            }
             Err(e) => self.error(
                 Some(&id),
                 tf(
@@ -2323,14 +2357,80 @@ impl Engine {
         Ok(())
     }
 
+    /// The top-level `folders` of a new OneDrive account that OneDrive does
+    /// not let rclone list: the Personal Vault (issue #26). Its name depends
+    /// on the language of the account, and Graph has no property that marks
+    /// it (rclone issue #8736), so DriveCraft lists each folder once. Only
+    /// the error of the vault (`VAULT_ERROR`) counts. Any other error keeps
+    /// the folder: then the first sync finds the vault (`unreadable_folder`).
+    fn unlistable_folders(&self, id: &str, folders: &[String]) -> Vec<String> {
+        let Some(fs) = self.settings.account(id).map(Account::remote_fs) else {
+            return Vec::new();
+        };
+        // The sign-in waits for this, so it has a total time limit. The
+        // folders after the limit stay selected: the first sync finds the
+        // vault then.
+        let deadline = Instant::now() + UNLISTABLE_CHECK_TIME;
+        folders
+            .iter()
+            .filter(|folder| {
+                self.list_error_before(&fs, folder, deadline)
+                    .is_some_and(|e| e.contains(VAULT_ERROR))
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// The error of a listing of `folder` in `fs`, or None when the listing
+    /// works or does not end before `deadline`. The listing runs as an rc
+    /// job, so that DriveCraft can stop it at the deadline: a single call
+    /// waits up to the time limit of the rc client.
+    fn list_error_before(&self, fs: &str, folder: &str, deadline: Instant) -> Option<String> {
+        if Instant::now() >= deadline {
+            return None;
+        }
+        let started = self.rc.call(
+            "operations/list",
+            json!({
+                "fs": fs,
+                "remote": folder,
+                "opt": { "dirsOnly": true },
+                "_async": true,
+            }),
+        );
+        let job = match started {
+            Ok(v) => v["jobid"].as_i64()?,
+            Err(e) => return Some(format!("{e:#}")),
+        };
+        loop {
+            let Ok(status) = self.rc.call("job/status", json!({ "jobid": job })) else {
+                let _ = self.rc.call("job/stop", json!({ "jobid": job }));
+                return None;
+            };
+            if status["finished"].as_bool().unwrap_or(false) {
+                return status["error"]
+                    .as_str()
+                    .filter(|e| !e.is_empty())
+                    .map(String::from);
+            }
+            if Instant::now() >= deadline {
+                let _ = self.rc.call("job/stop", json!({ "jobid": job }));
+                return None;
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+    }
+
     /// Signs out of an account at once, or after a last sync when the
     /// folder goes to the Trash.
-    fn sign_out(&mut self, id: &str, trash_folder: bool) -> Result<()> {
+    /// `only_here`: the folders that the sign-out window listed as only on
+    /// this computer (`Command::RemoveAccount`).
+    fn sign_out(&mut self, id: &str, trash_folder: bool, only_here: Vec<String>) -> Result<()> {
         let Some(account) = self.settings.account(id).cloned() else {
             return Ok(());
         };
         if !trash_folder {
-            return self.remove_account(id, false);
+            return self.remove_account(id, false, &[]);
         }
         if account.needs_sign_in && !account.awaiting_selection {
             bail!(tf(
@@ -2352,9 +2452,10 @@ impl Engine {
                     ]
                 ));
             }
-            return self.remove_account(id, true);
+            return self.remove_account(id, true, &only_here);
         }
         self.removing = Some(id.to_string());
+        self.removing_seen = only_here;
         self.log(
             Some(id),
             tf(
@@ -2368,7 +2469,9 @@ impl Engine {
     }
 
     /// Removes an account. Its folder stays, or goes to the Trash.
-    fn remove_account(&mut self, id: &str, trash_folder: bool) -> Result<()> {
+    /// `seen`: with `trash_folder`, the folders that the sign-out window
+    /// listed as only on this computer.
+    fn remove_account(&mut self, id: &str, trash_folder: bool, seen: &[String]) -> Result<()> {
         if self.sync.as_ref().is_some_and(|s| s.account == id) {
             bail!(t(
                 "Wait until the sync of this account is complete, then sign out."
@@ -2386,6 +2489,31 @@ impl Engine {
                 &home(),
                 &self.settings.other_account_dirs(id),
             )?;
+            // The folders that are only on this computer go to the Trash
+            // too. The sign-out window listed them, but the last sync can
+            // take time, and a folder can come or stop syncing meanwhile.
+            // A folder that DriveCraft cannot read stops the Trash move:
+            // DriveCraft does not know what it holds.
+            let seen: HashSet<String> = seen.iter().map(|f| nfc(f)).collect();
+            let unseen: Vec<String> = account
+                .folders_only_here()
+                .with_context(|| {
+                    tf(
+                        "cannot read {file}",
+                        &[("file", &account.local_dir.display().to_string())],
+                    )
+                })?
+                .into_iter()
+                .filter(|f| !seen.contains(&nfc(f)))
+                .collect();
+            if !unseen.is_empty() {
+                bail!(tf(
+                    "DriveCraft did not sign out of \"{name}\". These folders are only on this \
+                     computer, and the sign-out window did not show them: {folders}. Sign out \
+                     again to see them.",
+                    &[("name", &account.name), ("folders", &unseen.join(", "))]
+                ));
+            }
             move_to_trash(&account.local_dir).with_context(|| {
                 tf(
                     "Cannot move {folder} to the Trash. DriveCraft did not sign out",
@@ -2694,8 +2822,10 @@ impl Engine {
         ) {
             Ok(rc) => {
                 self.rc = rc;
+                // The old rclone and its jobs stopped.
                 for r in self.runtimes.values_mut() {
                     r.last_sync = None;
+                    r.job_lost = false;
                 }
             }
             Err(e) => self.emit.send(Event::Fatal(format!("{e:#}"))),
@@ -2883,6 +3013,27 @@ impl Engine {
         if a.needs_sign_in || self.signs_in_again(id) {
             return; // It waits for `Command::SignInAgain`, or for its end.
         }
+        // A folder without local files needs no sync before the switch-off,
+        // when that sync is a resync: a resync uploads no deletes, so the
+        // change loses nothing. That sync can fail at the folder itself, and
+        // the change never applied (issue #26).
+        let resync_due = a.needs_resync
+            || crate::listings::aborted(
+                &Settings::bisync_dir(),
+                &session_name(&a.local_dir, &a.remote_fs()),
+            );
+        // A bisync lock means that a job can still run (for example after
+        // a failed `job/status`): the switch-off waits for the normal path.
+        let session = session_name(&a.local_dir, &a.remote_fs());
+        let locked = crate::listings::locked(&Settings::bisync_dir(), &session)
+            || self.runtimes.get(id).is_some_and(|r| r.job_lost);
+        let empty = a.unpins_to_drop(&home(), &self.settings.other_account_dirs(id));
+        if resync_due && !locked && !empty.is_empty() {
+            self.drop_unpins(id, &empty);
+        }
+        let Some(a) = self.settings.account(id) else {
+            return;
+        };
         // Before a switch change, sync once with the old selection, so that no
         // local change is lost. Without a previous sync (needs_resync) this is
         // only needed when a folder gets removed from this computer.
@@ -3028,10 +3179,23 @@ impl Engine {
             // checker and each transfer (8 + 4). Hetzner advises fewer.
             params["_config"]["Checkers"] = json!(4);
         }
-        let v = self.rc.call("sync/bisync", params)?;
-        let job = v["jobid"]
-            .as_i64()
-            .with_context(|| t("rclone did not return a job id"))?;
+        // Without a job ID, rclone can have started the job anyway (for
+        // example, the answer did not arrive): the same as a lost job.
+        let job = match self.rc.call("sync/bisync", params) {
+            Ok(v) => v["jobid"]
+                .as_i64()
+                .with_context(|| t("rclone did not return a job id")),
+            Err(e) => Err(e),
+        };
+        let job = match job {
+            Ok(job) => job,
+            Err(e) => {
+                if let Some(r) = self.runtimes.get_mut(&id) {
+                    r.job_lost = true;
+                }
+                return Err(e);
+            }
+        };
         if let Some(sync) = self.sync.as_mut() {
             sync.job = job;
             sync.phase = phase;
@@ -3057,6 +3221,9 @@ impl Engine {
         let status = match self.rc.call("job/status", json!({ "jobid": job })) {
             Ok(v) => v,
             Err(e) => {
+                if let Some(r) = self.runtimes.get_mut(&id) {
+                    r.job_lost = true;
+                }
                 self.sync = None;
                 self.finish(&id, false, format!("{e:#}"));
                 return;
@@ -3100,6 +3267,49 @@ impl Engine {
                        starts it again and skips these files.",
                     )
                     .into(),
+                );
+                self.start_sync(&id);
+                return;
+            }
+            // A folder that the provider does not let rclone read stops each
+            // sync, for example the Personal Vault of OneDrive (issue #26).
+            // DriveCraft switches it off, and the sync starts again. It does
+            // not start again for a folder that is known already
+            // (`mark_unreadable` gives false), so this cannot repeat for ever.
+            // The user can switch the folder on to try once more.
+            // A folder with files on this computer stays: the error can come
+            // from a folder that synced before, and its local changes must
+            // not stop syncing without a word. The user moves the files.
+            if let Some(folder) = unreadable_folder(&status)
+                && let Some(a) = self.settings.account(&id)
+                && a.provider == "onedrive"
+                && !a.unreadable.contains(&nfc(&folder))
+                && a.has_local_files(&folder)
+            {
+                let provider = provider_label(&a.provider).to_string();
+                // The account page shows the message of `finish`.
+                let message = tf(
+                    "{provider} does not let DriveCraft read \"{folder}\", so the sync stops. \
+                       The folder on this computer has files. To stop the sync of this folder, \
+                       move the files to a different folder.",
+                    &[("provider", &provider), ("folder", &folder)],
+                );
+                self.finish(&id, false, message);
+                return;
+            } else if let Some(folder) = unreadable_folder(&status)
+                && let Some(a) = self.settings.account_mut(&id)
+                && a.provider == "onedrive"
+                && a.mark_unreadable(&folder)
+            {
+                let provider = provider_label(&a.provider).to_string();
+                self.save();
+                self.log(
+                    Some(&id),
+                    tf(
+                        "{provider} does not let DriveCraft read \"{folder}\" (for example, \
+                       the Personal Vault). DriveCraft does not sync this folder.",
+                        &[("provider", &provider), ("folder", &folder)],
+                    ),
                 );
                 self.start_sync(&id);
                 return;
@@ -3181,6 +3391,37 @@ impl Engine {
                 self.finish(&id, true, message);
             }
         }
+    }
+
+    /// Switches off the `folders` of an account at once, without a sync
+    /// before. They have no files on this computer
+    /// (`Account::unpins_to_drop`), so the empty local folders go.
+    fn drop_unpins(&mut self, id: &str, folders: &[String]) {
+        let Some(a) = self.settings.account_mut(id) else {
+            return;
+        };
+        let results = a.drop_unpins(folders);
+        let dir = a.local_dir.clone();
+        for (folder, result) in results {
+            match result {
+                Ok(()) => self.log(
+                    Some(id),
+                    tf("\"{folder}\" is now only online.", &[("folder", &folder)]),
+                ),
+                // The folder still waits for the sync with the old selection.
+                Err(e) => self.error(
+                    Some(id),
+                    tf(
+                        "Cannot remove {folder}: {error}",
+                        &[
+                            ("folder", &dir.join(&folder).display().to_string()),
+                            ("error", &e.to_string()),
+                        ],
+                    ),
+                ),
+            }
+        }
+        self.save();
     }
 
     /// Applies the switch changes of an account. The local copies of
@@ -3351,12 +3592,21 @@ impl Engine {
             if sync.uploads_reported {
                 changes.extend(added(last, &before, ChangeKind::Uploaded));
             } else {
-                changes.extend(diff(
-                    last,
-                    &before,
-                    ChangeKind::Uploaded,
-                    ChangeKind::DeletedOnline,
-                ));
+                // A folder that `drop_unpins` switched off before this job
+                // is not in `before`. Its files were not deleted online:
+                // the folder no longer syncs.
+                changes.extend(
+                    diff(
+                        last,
+                        &before,
+                        ChangeKind::Uploaded,
+                        ChangeKind::DeletedOnline,
+                    )
+                    .into_iter()
+                    .filter(|c| {
+                        c.kind != ChangeKind::DeletedOnline || account.is_synced_path(&c.path)
+                    }),
+                );
             }
         }
         sync.uploads_reported = true;
@@ -3405,6 +3655,8 @@ impl Engine {
     fn finish(&mut self, id: &str, ok: bool, message: String) {
         if let Some(r) = self.runtimes.get_mut(id) {
             r.last_ok = ok;
+            // A successful sync owned the session, so no lost job runs.
+            r.job_lost &= !ok;
         }
         if !ok {
             self.check_sign_in(id, &message);
@@ -3418,13 +3670,14 @@ impl Engine {
         self.emit.send(Event::Settings(self.settings.clone()));
         if self.removing.as_deref() == Some(id) {
             self.removing = None;
+            let seen = std::mem::take(&mut self.removing_seen);
             let name = self
                 .settings
                 .account(id)
                 .map(|a| a.name.clone())
                 .unwrap_or_default();
             if ok {
-                self.report(|s| s.remove_account(id, true));
+                self.report(|s| s.remove_account(id, true, &seen));
                 return;
             }
             self.error(
@@ -3593,6 +3846,39 @@ fn critical_error(status: &Value) -> Option<&str> {
         .as_str()?
         .lines()
         .find(|l| l.contains("Bisync critical error:"))
+}
+
+/// The error of OneDrive when rclone lists the Personal Vault (rclone issue
+/// #8736), for example "couldn't list files: invalidRequest:
+/// invalidResourceId: ObjectHandle is Invalid".
+const VAULT_ERROR: &str = "invalidResourceId: ObjectHandle is Invalid";
+
+/// The total time of the vault check at the sign-in (`unlistable_folders`).
+/// A large folder needs many pages, and the sign-in waits.
+const UNLISTABLE_CHECK_TIME: Duration = Duration::from_secs(15);
+
+/// The top-level folder that stopped a failed bisync because OneDrive
+/// does not let rclone list it: the Personal Vault (rclone issue #8736).
+/// Its name depends on the language of the account, so DriveCraft reads it
+/// from the output, for example
+/// "ERROR : Personal Vault: error reading source directory: couldn't list
+/// files: invalidRequest: invalidResourceId: ObjectHandle is Invalid".
+/// A folder in a folder gives None: the user decides about its parent.
+fn unreadable_folder(status: &Value) -> Option<String> {
+    status["output"]["output"]
+        .as_str()?
+        .lines()
+        .find_map(|line| {
+            if !line.contains(VAULT_ERROR) {
+                return None;
+            }
+            let (_, rest) = line.split_once("ERROR : ")?;
+            let (folder, _) = rest
+                .split_once(": error reading source directory:")
+                .or_else(|| rest.split_once(": error listing:"))?;
+            let ok = is_safe_relative(folder) && !folder.contains('/');
+            ok.then(|| folder.to_string())
+        })
 }
 
 /// True when rclone's name of a remote (`srcFs` of a transfer, without a
@@ -4280,5 +4566,46 @@ mod tests {
         let cause = critical_error(&status).unwrap();
         assert!(expired(cause), "{cause}");
         assert_eq!(critical_error(&json!({ "error": "bisync aborted" })), None);
+    }
+
+    #[test]
+    fn the_personal_vault_is_found_in_the_output() {
+        // The output of rclone v1.76.0 in issue #26 (the first resync).
+        let output = |folder: &str| {
+            json!({ "error": "bisync aborted", "output": { "output": format!(
+                "2026/12/01 09:12:03 INFO  : Bisyncing\n\
+                 2026/12/01 09:12:04 ERROR : {folder}: error reading source directory: \
+                 couldn't list files: invalidRequest: invalidResourceId: ObjectHandle is Invalid\n\
+                 2026/12/01 09:12:04 ERROR : Bisync critical error: couldn't list files: \
+                 invalidRequest: invalidResourceId: ObjectHandle is Invalid\n\
+                 2026/12/01 09:12:04 ERROR : Bisync aborted. Must run --resync to recover.\n"
+            ) } })
+        };
+        assert_eq!(
+            unreadable_folder(&output("Personal Vault")).as_deref(),
+            Some("Personal Vault")
+        );
+        // The name depends on the language of the account.
+        assert_eq!(
+            unreadable_folder(&output("Cofre Pessoal")).as_deref(),
+            Some("Cofre Pessoal")
+        );
+        // The form of `rclone lsf` and of a normal sync.
+        let listing = json!({ "output": { "output": "ERROR : Personal Vault: error listing: \
+            couldn't list files: invalidRequest: invalidResourceId: ObjectHandle is Invalid" } });
+        assert_eq!(
+            unreadable_folder(&listing).as_deref(),
+            Some("Personal Vault")
+        );
+        // A folder in a folder: the user decides about its parent.
+        assert_eq!(unreadable_folder(&output("Docs/Vault")), None);
+        // Other errors.
+        assert_eq!(
+            unreadable_folder(&json!({ "error": "bisync aborted" })),
+            None
+        );
+        let other = json!({ "output": { "output": "ERROR : Docs: error reading source \
+            directory: couldn't list files: accessDenied: Access denied" } });
+        assert_eq!(unreadable_folder(&other), None);
     }
 }

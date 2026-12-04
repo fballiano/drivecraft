@@ -110,6 +110,7 @@
 	Downloads at next sync	Downloades ved næste synk
 	DriveCraft cannot start	DriveCraft kan ikke starte
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft sammenligner alle filer igen (fuld resynkronisering), fordi den forrige synkronisering stoppede, før den var færdig.
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft loggede ikke ud af "{name}". Disse mapper er kun på denne computer, og vinduet til log ud viste dem ikke: {folders}. Log ud igen for at se dem.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft loggede ikke ud af "{name}", fordi den sidste synkronisering mislykkedes. Kontoen og dens mappe bliver.
 	DriveCraft does not save your password	DriveCraft gemmer ikke din adgangskode
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Kan ikke fjerne denne computers nøgle fra .ssh/authorized_keys på serveren for "{name}": {error}
@@ -319,6 +320,8 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} indeholder en mappe for hver konto. Vælg en mappe i den, for eksempel {example}.
 	{method}: no connection to rclone	{method}: ingen forbindelse til rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blokerer "{file}": filen er markeret som inficeret med virus. DriveCraft springer filen over. Slå "Download blokerede filer" til i Indstillinger for at downloade blokerede filer.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} tillader ikke DriveCraft at læse "{folder}" (for eksempel Personlig boks). DriveCraft synkroniserer ikke denne mappe.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} tillader ikke DriveCraft at læse "{folder}", så synkroniseringen stopper. Mappen på denne computer indeholder filer. Flyt filerne til en anden mappe for at stoppe synkroniseringen af denne mappe.
 	{provider} does not report the storage use.	{provider} oplyser ikke lagerforbruget.
 	{provider} does not use a password.	{provider} bruger ikke en adgangskode.
 	{provider} does not use an access key.	{provider} bruger ikke en adgangsnøgle.

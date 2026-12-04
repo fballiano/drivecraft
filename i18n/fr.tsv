@@ -110,6 +110,7 @@
 	Downloads at next sync	Téléchargement prévu
 	DriveCraft cannot start	DriveCraft ne peut pas démarrer
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft compare de nouveau tous les fichiers (resynchronisation complète), car la synchronisation précédente s'est arrêtée avant la fin.
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft ne s'est pas déconnecté de « {name} ». Ces dossiers sont uniquement sur cet ordinateur, et la fenêtre de déconnexion ne les a pas affichés : {folders}. Déconnectez-vous à nouveau pour les voir.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft ne s'est pas déconnecté de « {name} », car la dernière synchronisation a échoué. Le compte et son dossier restent.
 	DriveCraft does not save your password	DriveCraft n'enregistre pas votre mot de passe
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Impossible de supprimer la clé de cet ordinateur de .ssh/authorized_keys sur le serveur de « {name} » : {error}
@@ -319,6 +320,8 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} contient un dossier pour chaque compte. Sélectionnez un dossier à l'intérieur, par exemple {example}.
 	{method}: no connection to rclone	{method} : pas de connexion à rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} bloque « {file} » : il marque le fichier comme infecté par un virus. DriveCraft ignore ce fichier. Pour télécharger les fichiers bloqués, activez « Télécharger les fichiers bloqués » dans Paramètres.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} ne permet pas à DriveCraft de lire « {folder} » (par exemple, le coffre-fort personnel). DriveCraft ne synchronise pas ce dossier.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} ne permet pas à DriveCraft de lire « {folder} », donc la synchronisation s'arrête. Le dossier sur cet ordinateur contient des fichiers. Pour arrêter la synchronisation de ce dossier, déplacez les fichiers dans un autre dossier.
 	{provider} does not report the storage use.	{provider} n'indique pas l'espace utilisé.
 	{provider} does not use a password.	{provider} n'utilise pas de mot de passe.
 	{provider} does not use an access key.	{provider} n'utilise pas de clé d'accès.

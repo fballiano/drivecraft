@@ -110,6 +110,7 @@
 	Downloads at next sync	Da scaricare
 	DriveCraft cannot start	DriveCraft non può avviarsi
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft confronta di nuovo tutti i file (risincronizzazione completa), perché la sincronizzazione precedente si è interrotta prima della fine.
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft non è uscito da "{name}". Queste cartelle sono solo su questo computer e la finestra di uscita non le ha mostrate: {folders}. Esci di nuovo per vederle.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft non è uscito da "{name}", perché l'ultima sincronizzazione non è riuscita. L'account e la sua cartella restano.
 	DriveCraft does not save your password	DriveCraft non salva la tua password
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Impossibile rimuovere la chiave di questo computer da .ssh/authorized_keys sul server di "{name}": {error}
@@ -319,6 +320,8 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} contiene una cartella per ogni account. Seleziona una cartella al suo interno, per esempio {example}.
 	{method}: no connection to rclone	{method}: nessuna connessione a rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blocca "{file}": segna il file come infetto da virus. DriveCraft salta questo file. Per scaricare i file bloccati, attiva "Scarica i file bloccati" in Impostazioni.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} non permette a DriveCraft di leggere "{folder}" (ad esempio, la Cassaforte personale). DriveCraft non sincronizza questa cartella.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} non permette a DriveCraft di leggere "{folder}", quindi la sincronizzazione si ferma. La cartella su questo computer contiene file. Per interrompere la sincronizzazione di questa cartella, sposta i file in un'altra cartella.
 	{provider} does not report the storage use.	{provider} non indica lo spazio usato.
 	{provider} does not use a password.	{provider} non usa una password.
 	{provider} does not use an access key.	{provider} non usa una chiave di accesso.

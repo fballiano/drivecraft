@@ -87,14 +87,17 @@ jobs:
             os: windows-11-arm
             targets: aarch64-pc-windows-msvc
             names: windows-arm64
+          # The oldest Ubuntu LTS with standard support: the binary needs the
+          # glibc of the build system or newer, and the AppImage catalog tests
+          # on that release.
           - name: linux-x64
-            os: ubuntu-24.04
+            os: ubuntu-22.04
             targets: x86_64-unknown-linux-gnu
             names: linux-x64
             test: true
             fmt: true
           - name: linux-arm64
-            os: ubuntu-24.04-arm
+            os: ubuntu-22.04-arm
             targets: aarch64-unknown-linux-gnu
             names: linux-arm64
     runs-on: ${{ matrix.os }}
@@ -111,8 +114,9 @@ jobs:
       - name: Install Linux libraries
         if: runner.os == 'Linux'
         run: |
-          # appimagetool (scripts/package.sh) needs file.
-          scripts/ci-apt.sh libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev file
+          # appimagetool (scripts/package.sh) needs file. The AppImage
+          # brings libxkbcommon-x11.
+          scripts/ci-apt.sh libxkbcommon-dev libxkbcommon-x11-0 libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev file
       - name: Install rustup and clang (Windows on Arm)
         if: matrix.targets == 'aarch64-pc-windows-msvc'
         run: |
@@ -131,9 +135,11 @@ jobs:
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
           rustup default stable
           for target in $TARGETS; do rustup target add "$target"; done
+      # The runner image is in the key: a cache from another Ubuntu release
+      # gave "can't find crate" errors.
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.name }}
+          key: ${{ matrix.name }}-${{ matrix.os }}
       # The same on each system: one job is enough.
       - name: Check the format
         if: matrix.fmt

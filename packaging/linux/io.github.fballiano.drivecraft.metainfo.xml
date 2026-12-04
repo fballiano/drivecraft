@@ -83,6 +83,18 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.17.0" date="2026-12-03">
+      <description>
+        <ul>
+          <li>New: Vietnamese.</li>
+          <li>OneDrive: the Personal Vault no longer stops the sync. Microsoft does not let other apps read it. DriveCraft finds it when you add the account, or at the first sync, and switches it off in Folders. If you switch it on, DriveCraft tries it again at the next sync.</li>
+          <li>When the next sync compares all files again, a folder that you switch off and that has no files on this computer is switched off at once. Before, the change waited for a sync that could stop at that folder.</li>
+          <li>Sign out with "Move the folder to the Trash": the dialog also names hidden folders that have files. If a folder that is only on this computer comes during the last sync, DriveCraft does not sign out. Sign out again to see the folder.</li>
+          <li>Safer removal of local folders: DriveCraft removes only system files and empty folders when it switches off a folder without a sync, and it never follows a link out of the DriveCraft folder. On Windows, a folder name with a drive or a backslash cannot point outside the DriveCraft folder.</li>
+          <li>AppImage: it runs on Ubuntu 22.04 and other older Linux versions, and it brings the keyboard libraries that some systems do not have. Its file name has the architecture (x86_64, aarch64), not "linux".</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.16.0" date="2026-12-02">
       <description>
         <ul>

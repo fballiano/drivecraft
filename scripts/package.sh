@@ -9,7 +9,8 @@
 #   Windows: DriveCraft-<version>-<name>.zip
 #   Linux:   DriveCraft-<version>-<name>.tar.gz (with share/ for the
 #            desktop file, the AppStream metadata, and the icons), and
-#            DriveCraft-<version>-<name>.AppImage
+#            DriveCraft-<version>-<arch>.AppImage (x86_64 or aarch64:
+#            the AppImage catalog wants no "linux" in the name)
 #
 # macOS signature: with MACOS_SIGN_IDENTITY (a certificate SHA-1 hash or
 # name) and optional MACOS_KEYCHAIN, the app gets a Developer ID signature
@@ -83,7 +84,7 @@ fetch() {
     fi
 }
 
-# Makes dist/$package.AppImage from the Linux folder $1. The AppImage runs
+# Makes dist/DriveCraft-$version-$arch.AppImage from the Linux folder $1. The AppImage runs
 # usr/bin/drivecraft, with rclone in the same folder.
 appimage() {
     local arch
@@ -104,13 +105,28 @@ appimage() {
     cp "$1/drivecraft" "$1/rclone" "$appdir/usr/bin/"
     cp -R "$1/share/." "$appdir/usr/share/"
     cp -R "$1/licenses" "$appdir/usr/share/licenses/drivecraft"
+    # Copies of the libraries that winit loads at run time, for systems
+    # without them (crates/app/src/bundled.rs keeps the same list). They come
+    # from the build system, so build on the oldest supported Ubuntu LTS.
+    mkdir -p "$appdir/usr/lib"
+    local lib path
+    for lib in libxcb-xkb.so.1 libxkbcommon.so.0 libxkbcommon-x11.so.0; do
+        path=$(/sbin/ldconfig -p | awk -v lib="$lib" '$1 == lib { print $NF; exit }')
+        if [ -z "$path" ]; then
+            echo "$lib is missing on the build system." >&2
+            exit 1
+        fi
+        cp -L "$path" "$appdir/usr/lib/$lib"
+    done
+    cp /usr/share/doc/libxkbcommon0/copyright "$appdir/usr/share/licenses/drivecraft/libxkbcommon.txt"
+    cp /usr/share/doc/libxcb-xkb1/copyright "$appdir/usr/share/licenses/drivecraft/libxcb.txt"
     cp "$1/share/applications/$id.desktop" "$appdir/"
     cp "$1/share/icons/hicolor/256x256/apps/$id.png" "$appdir/$id.png"
     ln -s "$id.png" "$appdir/.DirIcon"
     ln -s usr/bin/drivecraft "$appdir/AppRun"
     # The tool is an AppImage too: extract-and-run needs no FUSE.
     ARCH=$arch APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream \
-        --runtime-file "$runtime" "$appdir" "dist/$package.AppImage" >/dev/null
+        --runtime-file "$runtime" "$appdir" "dist/DriveCraft-$version-$arch.AppImage" >/dev/null
 }
 
 case "$target" in

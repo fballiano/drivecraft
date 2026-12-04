@@ -110,6 +110,7 @@
 	Downloads at next sync	Download gepland
 	DriveCraft cannot start	DriveCraft kan niet starten
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft vergelijkt alle bestanden opnieuw (volledige hersynchronisatie), omdat de vorige synchronisatie voor het einde stopte.
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft heeft zich niet afgemeld bij "{name}". Deze mappen staan alleen op deze computer, en het afmeldvenster toonde ze niet: {folders}. Meld je opnieuw af om ze te zien.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft heeft zich niet afgemeld bij "{name}", omdat de laatste synchronisatie is mislukt. Het account en de map blijven.
 	DriveCraft does not save your password	DriveCraft bewaart je wachtwoord niet
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Kan de sleutel van deze computer niet verwijderen uit .ssh/authorized_keys op de server van "{name}": {error}
@@ -319,6 +320,8 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} bevat één map voor elk account. Kies een map daarin, bijvoorbeeld {example}.
 	{method}: no connection to rclone	{method}: geen verbinding met rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} blokkeert "{file}": het markeert het bestand als besmet met een virus. DriveCraft slaat dit bestand over. Zet "Geblokkeerde bestanden downloaden" aan in Instellingen om geblokkeerde bestanden te downloaden.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} laat DriveCraft "{folder}" niet lezen (bijvoorbeeld de Persoonlijke kluis). DriveCraft synchroniseert deze map niet.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} laat DriveCraft "{folder}" niet lezen, dus de synchronisatie stopt. De map op deze computer bevat bestanden. Verplaats de bestanden naar een andere map om de synchronisatie van deze map te stoppen.
 	{provider} does not report the storage use.	{provider} meldt het opslaggebruik niet.
 	{provider} does not use a password.	{provider} gebruikt geen wachtwoord.
 	{provider} does not use an access key.	{provider} gebruikt geen toegangssleutel.

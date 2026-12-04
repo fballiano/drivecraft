@@ -110,6 +110,7 @@
 	Downloads at next sync	İndirilecek
 	DriveCraft cannot start	DriveCraft başlatılamıyor
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	Önceki eşitleme bitmeden durduğu için DriveCraft tüm dosyaları yeniden karşılaştırıyor (tam yeniden eşitleme).
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft "{name}" hesabında oturumu kapatmadı. Bu klasörler yalnızca bu bilgisayarda ve oturum kapatma penceresi bunları göstermedi: {folders}. Bunları görmek için oturumu yeniden kapatın.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	Son eşitleme başarısız olduğu için DriveCraft "{name}" hesabında oturumu kapatmadı. Hesap ve klasörü kalır.
 	DriveCraft does not save your password	DriveCraft parolanızı kaydetmez
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Bu bilgisayarın anahtarı "{name}" sunucusundaki .ssh/authorized_keys dosyasından kaldırılamıyor: {error}
@@ -319,6 +320,8 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} her hesap için bir klasör içerir. Bunun içinde bir klasör seçin, örneğin {example}.
 	{method}: no connection to rclone	{method}: rclone ile bağlantı yok
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider}, "{file}" dosyasını engelliyor: dosyayı virüslü olarak işaretliyor. DriveCraft bu dosyayı atlar. Engellenen dosyaları indirmek için Ayarlar'da "Engellenen dosyaları indir" seçeneğini açın.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider}, DriveCraft'ın "{folder}" klasörünü okumasına izin vermiyor (örneğin Kişisel Kasa). DriveCraft bu klasörü eşitlemiyor.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider}, DriveCraft'ın "{folder}" klasörünü okumasına izin vermiyor, bu yüzden eşitleme duruyor. Bu bilgisayardaki klasörde dosyalar var. Bu klasörün eşitlenmesini durdurmak için dosyaları başka bir klasöre taşıyın.
 	{provider} does not report the storage use.	{provider} depolama kullanımını bildirmiyor.
 	{provider} does not use a password.	{provider} parola kullanmıyor.
 	{provider} does not use an access key.	{provider} erişim anahtarı kullanmıyor.

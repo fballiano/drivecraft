@@ -110,6 +110,7 @@
 	Downloads at next sync	Ke stažení
 	DriveCraft cannot start	DriveCraft nelze spustit
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft znovu porovná všechny soubory (úplná resynchronizace), protože předchozí synchronizace skončila předčasně.
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft se z účtu „{name}“ neodhlásil. Tyto složky jsou jen v tomto počítači a okno odhlášení je nezobrazilo: {folders}. Odhlaste se znovu, abyste je viděli.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft se z účtu „{name}“ neodhlásil, protože poslední synchronizace selhala. Účet i jeho složka zůstávají.
 	DriveCraft does not save your password	DriveCraft vaše heslo neukládá
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Klíč tohoto počítače nelze odebrat z .ssh/authorized_keys na serveru účtu „{name}“: {error}
@@ -319,6 +320,8 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	Složka {folder} obsahuje jednu složku pro každý účet. Vyberte složku uvnitř, například {example}.
 	{method}: no connection to rclone	{method}: žádné připojení k rclone
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	Služba {provider} blokuje „{file}“: označuje soubor jako napadený virem. DriveCraft tento soubor přeskočí. Chcete-li stahovat blokované soubory, zapněte v Nastavení „Stahovat blokované soubory“.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	Služba {provider} nedovolí aplikaci DriveCraft číst „{folder}“ (například Osobní trezor). DriveCraft tuto složku nesynchronizuje.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	Služba {provider} nedovolí aplikaci DriveCraft číst „{folder}“, proto se synchronizace zastaví. Složka v tomto počítači obsahuje soubory. Chcete-li synchronizaci této složky zastavit, přesuňte soubory do jiné složky.
 	{provider} does not report the storage use.	Služba {provider} neposkytuje využití úložiště.
 	{provider} does not use a password.	Služba {provider} nepoužívá heslo.
 	{provider} does not use an access key.	Služba {provider} nepoužívá přístupový klíč.

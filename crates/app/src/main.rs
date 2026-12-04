@@ -6,6 +6,8 @@
 
 mod art;
 mod autostart;
+#[cfg(target_os = "linux")]
+mod bundled;
 mod gpu;
 mod icons;
 mod instance;
@@ -28,6 +30,9 @@ use eframe::egui::{self, ViewportCommand};
 use crate::tray::{Tray, TrayAction, TrayState};
 
 fn main() -> eframe::Result {
+    // Before winit loads libxkbcommon.
+    #[cfg(target_os = "linux")]
+    bundled::load();
     let dir = Settings::dir();
     let (guard, show_request) = match instance::start(&dir) {
         Ok(instance::Start::First(guard, request)) => (Some(guard), Some(request)),
@@ -259,6 +264,9 @@ struct SignOut {
     account: String,
     /// True: move the folder to the Trash after a last sync.
     trash: bool,
+    /// The hidden folders with files (`Account::hidden_folders_with_files`),
+    /// read once when the dialog opens. They go to the Trash too.
+    hidden: Vec<String>,
 }
 
 /// The sync that runs now.
@@ -1450,6 +1458,7 @@ mod preview {
             confirm.sign_out = Some(SignOut {
                 account: "onedrive".into(),
                 trash: true,
+                hidden: Vec::new(),
             });
             shoot("account-sign-out", confirm, dark);
             shoot(
@@ -1673,6 +1682,7 @@ mod preview {
                 confirm.sign_out = Some(SignOut {
                     account: "onedrive".into(),
                     trash: true,
+                    hidden: Vec::new(),
                 });
                 shoot("account-sign-out", confirm, width);
                 shoot("settings", demo_app(Page::Settings), width);

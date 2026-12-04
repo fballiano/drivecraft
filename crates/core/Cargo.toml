@@ -32,6 +32,13 @@ craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "dd491ec0b
 ssh-key = { version = "0.6.7", features = ["ed25519", "getrandom"] }
 # The name of this computer in the comment of the SSH key (sftp.rs).
 gethostname = "1"
+# The removal of a folder without files at a fast switch-off
+# (settings.rs, remove_copy_without_files): each operation stays in the
+# folder handle that DriveCraft opened, also when another process changes
+# a path during the removal.
+cap-std = "4"
+# `open_dir_nofollow`: cap-std opens a folder through a link in it.
+cap-primitives = "4"
 
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.100"

@@ -45,6 +45,7 @@ static CATALOGS: &Embedded = &[
     ("sv", "", include_str!("../../../i18n/sv.tsv")),
     ("tr", "", include_str!("../../../i18n/tr.tsv")),
     ("uk", "", include_str!("../../../i18n/uk.tsv")),
+    ("vi", "", include_str!("../../../i18n/vi.tsv")),
 ];
 
 /// Catalogs that the app does not offer yet. The tests check them, but the

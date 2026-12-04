@@ -110,6 +110,7 @@
 	Downloads at next sync	Ladataan seuraavaksi
 	DriveCraft cannot start	DriveCraft ei käynnisty
 	DriveCraft compares all files again (full resync), because the earlier sync stopped before its end.	DriveCraft vertaa kaikkia tiedostoja uudelleen (täysi uudelleensynkronointi), koska edellinen synkronointi pysähtyi kesken.
+	DriveCraft did not sign out of "{name}". These folders are only on this computer, and the sign-out window did not show them: {folders}. Sign out again to see them.	DriveCraft ei kirjautunut ulos tililtä "{name}". Nämä kansiot ovat vain tässä tietokoneessa, eikä uloskirjautumisikkuna näyttänyt niitä: {folders}. Kirjaudu ulos uudelleen, niin näet ne.
 	DriveCraft did not sign out of "{name}", because the last sync failed. The account and its folder stay.	DriveCraft ei kirjautunut ulos tililtä "{name}", koska viimeinen synkronointi epäonnistui. Tili ja sen kansio säilyvät.
 	DriveCraft does not save your password	DriveCraft ei tallenna salasanaasi
 	Cannot remove the key of this computer from .ssh/authorized_keys on the server of "{name}": {error}	Tämän tietokoneen avainta ei voi poistaa tiedostosta .ssh/authorized_keys tilin "{name}" palvelimella: {error}
@@ -319,6 +320,8 @@
 	{folder} holds one folder for each account. Select a folder inside it, for example {example}.	{folder} sisältää yhden kansion kullekin tilille. Valitse kansio sen sisältä, esimerkiksi {example}.
 	{method}: no connection to rclone	{method}: ei yhteyttä rcloneen
 	{provider} blocks "{file}": it marks the file as infected with a virus. DriveCraft skips this file. To download blocked files, turn on "Download blocked files" in Settings.	{provider} estää tiedoston "{file}": se on merkitty virustartunnan saaneeksi. DriveCraft ohittaa tämän tiedoston. Jos haluat ladata estetyt tiedostot, ota käyttöön "Lataa estetyt tiedostot" kohdassa Asetukset.
+	{provider} does not let DriveCraft read "{folder}" (for example, the Personal Vault). DriveCraft does not sync this folder.	{provider} ei anna DriveCraftin lukea kansiota "{folder}" (esimerkiksi Henkilökohtainen holvi). DriveCraft ei synkronoi tätä kansiota.
+	{provider} does not let DriveCraft read "{folder}", so the sync stops. The folder on this computer has files. To stop the sync of this folder, move the files to a different folder.	{provider} ei anna DriveCraftin lukea kansiota "{folder}", joten synkronointi pysähtyy. Tämän tietokoneen kansiossa on tiedostoja. Jos haluat lopettaa tämän kansion synkronoinnin, siirrä tiedostot toiseen kansioon.
 	{provider} does not report the storage use.	{provider} ei ilmoita tallennustilan käyttöä.
 	{provider} does not use a password.	{provider} ei käytä salasanaa.
 	{provider} does not use an access key.	{provider} ei käytä käyttöavainta.
