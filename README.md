@@ -563,6 +563,7 @@ The links open the project that is selected at the top of the Google Cloud page.
 - DriveCraft syncs "My Drive". Shared drives and the files in "Shared with me" do not sync.
 - Google Docs, Sheets, and Slides stay only online. A local copy of them is not safe in a two-way sync.
 - When Google ends the sign-in, DriveCraft asks you to sign in again. If you deleted your Google app, make a new app, and type its client ID and client secret in **Sign in again**. To keep your app, leave the two fields empty.
+- Google Drive is new in DriveCraft, and nobody has tested it with a real account yet. Tell us in an [issue](https://github.com/fballiano/drivecraft/issues) if something does not work, or if a step is different in Google Cloud.
 
 ## Plan
 
