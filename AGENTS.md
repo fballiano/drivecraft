@@ -83,7 +83,7 @@ Render every page in light and dark mode with demo data, then look at the PNG fi
 cargo test -p drivecraft screenshots -- --ignored   # writes target/screenshots/*.png
 ```
 
-A pull request that changes the UI shows screenshots of the changed pages in its description. Push the PNG files to the branch `pr-screenshots` (an orphan branch, in a folder with the number of the pull request), never to the branch of the pull request, and link them with `https://raw.githubusercontent.com/fballiano/drivecraft/pr-screenshots/<number>/<file>.png`.
+A pull request that changes the UI shows screenshots of the changed pages in its description. Upload the PNG files to GitHub with Chrome: attach them to the comment box of the pull request (its file input), copy the `https://github.com/user-attachments/assets/...` addresses, clear the comment box without posting it, and put the addresses in the description. Never push screenshots to a branch, also not to the branch of the pull request.
 
 The egui_kittest accessibility check fails on unnamed controls. Name them (`labelled_by`, `widget_info`); keep the check on.
 
