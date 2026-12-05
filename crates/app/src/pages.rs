@@ -1762,8 +1762,10 @@ fn add_account(app: &mut App, ui: &mut Ui) {
     );
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         card(ui, |ui| {
-            card_title(ui, icons::CLOUD, t("Select your cloud"), None);
-            ui.add_space(12.0);
+            if shows_providers(app) {
+                card_title(ui, icons::CLOUD, t("Select your cloud"), None);
+                ui.add_space(12.0);
+            }
             sign_in(app, ui);
         });
         ui.add_space(14.0);
@@ -1771,11 +1773,40 @@ fn add_account(app: &mut App, ui: &mut Ui) {
     });
 }
 
+/// True when `sign_in` shows the provider buttons: no sign-in to a new
+/// account runs, and no form of a new account is open.
+fn shows_providers(app: &App) -> bool {
+    let sign_in_runs = !app.sign_in.is_idle() && app.sign_in.account().is_none();
+    let password = app
+        .password_form
+        .as_ref()
+        .is_some_and(|f| f.account.is_none());
+    let keys = app.keys_form.as_ref().is_some_and(|f| f.account.is_none());
+    !sign_in_runs && app.add_field.is_none() && !password && !keys
+}
+
 /// One sign-in button for each provider, in one row if they fit, or the
-/// progress of a sign-in.
+/// form of the provider that the user selected, or the progress of a
+/// sign-in. The form and the progress replace the buttons: with many
+/// providers, a form under the buttons was outside the window.
 fn sign_in(app: &mut App, ui: &mut Ui) {
     if !app.sign_in.is_idle() && app.sign_in.account().is_none() {
         sign_in_step(app, ui);
+        return;
+    }
+    if !shows_providers(app) {
+        // Each form shows only for a new account (`account` None).
+        provider_field(app, ui);
+        if app
+            .password_form
+            .as_ref()
+            .is_some_and(|f| f.account.is_none())
+        {
+            password_form(app, ui);
+        }
+        if app.keys_form.as_ref().is_some_and(|f| f.account.is_none()) {
+            keys_form(app, ui);
+        }
         return;
     }
     let gap = 10.0;
@@ -1828,17 +1859,6 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
             }
         });
         ui.add_space(gap - ui.spacing().item_spacing.y);
-    }
-    provider_field(app, ui);
-    if app
-        .password_form
-        .as_ref()
-        .is_some_and(|f| f.account.is_none())
-    {
-        password_form(app, ui);
-    }
-    if app.keys_form.as_ref().is_some_and(|f| f.account.is_none()) {
-        keys_form(app, ui);
     }
     add_error(app, ui);
 }
@@ -2601,19 +2621,19 @@ fn provider_field(app: &mut App, ui: &mut Ui) {
             let Some((_, value)) = app.add_field.as_mut() else {
                 return;
             };
+            ui.label(
+                RichText::new(tf("Sign in to {provider}", &[("provider", &label)]))
+                    .font(semibold(15.0))
+                    .color(tk.text),
+            );
+            ui.add_space(6.0);
             let valid = field.accept(value);
             widgets::text_and_actions(
                 ui,
                 Align::Center,
                 |ui| widgets::setting_label(ui, t(field.label), t(field.hint)),
                 |ui, title| {
-                    if primary(
-                        ui,
-                        valid.is_some(),
-                        &tf("Sign in to {provider}", &[("provider", &label)]),
-                    )
-                    .clicked()
-                    {
+                    if primary(ui, valid.is_some(), t("Sign in")).clicked() {
                         send = valid.clone();
                     }
                     if secondary(ui, true, t("Cancel")).clicked() {
