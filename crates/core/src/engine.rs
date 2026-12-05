@@ -140,6 +140,16 @@ pub enum Command {
         account: Option<String>,
         key: String,
     },
+    /// Signs in in the browser with an OAuth app of the user
+    /// (`SignIn::OwnClient`, Google Drive). `account` is None for a new
+    /// account, else the account that signs in again: then two empty values
+    /// keep the app of the account.
+    SignInWithClient {
+        provider: String,
+        account: Option<String>,
+        client_id: String,
+        client_secret: String,
+    },
     /// The answer to `SignInStep::Question`, for example the code.
     SignInAnswer(String),
     /// The drive that the user selected in `SignInStep::Choose`: its `id`.
@@ -441,6 +451,9 @@ const RCLONE_EXIT_WINDOW: Duration = Duration::from_secs(10 * 60);
 /// The rclone options that select the drive of a remote (OneDrive, kDrive).
 const KEPT_OPTIONS: &[&str] = &["drive_id", "drive_type"];
 
+/// The rclone options of the OAuth app of the user (`SignIn::OwnClient`).
+const CLIENT_OPTIONS: [&str; 2] = ["client_id", "client_secret"];
+
 /// A drive in `SignInStep::Choose`, with the rclone options that select it:
 /// `drive_id` (kDrive), and also `drive_type` (OneDrive).
 struct DriveChoice {
@@ -464,8 +477,9 @@ struct SignInRun {
     restart: bool,
     /// The config state that waits for the answer of the user.
     state: Option<String>,
-    /// Stops the thread of a sign-in in the browser (`SignIn::Browser` and
-    /// `SignIn::LoginFlow`). None for a password sign-in.
+    /// Stops the thread of a sign-in in the browser (`SignIn::Browser`,
+    /// `SignIn::OwnClient`, and `SignIn::LoginFlow`). None for a password
+    /// sign-in.
     stop: Option<Arc<AtomicBool>>,
     /// The WebDAV address of a Nextcloud account that signs in again. A
     /// sign-in as a different user must not change it: bisync would see
@@ -638,7 +652,7 @@ impl Engine {
     fn handle(&mut self, cmd: Command) {
         match cmd {
             Command::AddAccount { provider, value } => self.connect_account(provider, value),
-            Command::SignInAgain(id) => self.sign_in_again(&id),
+            Command::SignInAgain(id) => self.sign_in_again(&id, None),
             Command::SignInWithPassword {
                 provider,
                 account,
@@ -674,6 +688,12 @@ impl Engine {
                 account,
                 key,
             } => self.sign_in_with_api_key(provider, account, key),
+            Command::SignInWithClient {
+                provider,
+                account,
+                client_id,
+                client_secret,
+            } => self.sign_in_with_client(provider, account, [client_id, client_secret]),
             Command::SignInAnswer(answer) => self.answer_sign_in(answer),
             Command::SignInChoice(drive) => self.choose_drive(drive),
             Command::CancelSignIn => self.cancel_sign_in(),
@@ -941,14 +961,20 @@ impl Engine {
         });
     }
 
-    fn sign_in_again(&mut self, id: &str) {
+    /// Signs in to an account again in the browser. `client` is a new
+    /// client ID and secret for `SignIn::OwnClient`, else the remote keeps
+    /// its own.
+    fn sign_in_again(&mut self, id: &str, client: Option<[String; 2]>) {
         let Some(account) = self.settings.account(id).cloned() else {
             return;
         };
         let Some(p) = crate::providers::provider(&account.provider) else {
             return;
         };
-        if !matches!(p.sign_in, SignIn::Browser | SignIn::LoginFlow) {
+        if !matches!(
+            p.sign_in,
+            SignIn::Browser | SignIn::LoginFlow | SignIn::OwnClient { .. }
+        ) {
             self.error(
                 Some(id),
                 tf(
@@ -1017,6 +1043,144 @@ impl Engine {
                     return;
                 }
             },
+        };
+        if let Some(client) = client {
+            // The old app comes back if the sign-in fails (`restore_keys`).
+            match self.rc.call("config/get", json!({ "name": id })) {
+                Ok(remote) => {
+                    run.old_keys = CLIENT_OPTIONS
+                        .iter()
+                        .map(|&k| (k, remote[k].as_str().unwrap_or_default().to_string()))
+                        .collect();
+                }
+                Err(e) => {
+                    self.error(
+                        Some(id),
+                        tf(
+                            "Cannot sign in again: {error}",
+                            &[("error", &format!("{e:#}"))],
+                        ),
+                    );
+                    return;
+                }
+            }
+            let new: Vec<_> = CLIENT_OPTIONS.iter().copied().zip(client).collect();
+            if let Err(e) = self.set_options(id, &new) {
+                self.error(
+                    Some(id),
+                    tf(
+                        "Cannot sign in again: {error}",
+                        &[("error", &format!("{e:#}"))],
+                    ),
+                );
+                return;
+            }
+        }
+        self.browser_sign_in(run, None);
+    }
+
+    /// Signs in with an OAuth app of the user (`SignIn::OwnClient`). A new
+    /// account gets its rclone remote with the client ID and secret first,
+    /// through the local API of rclone. That stops at the question of the
+    /// browser sign-in, so `config reconnect` then signs in, as for a
+    /// sign-in again.
+    fn sign_in_with_client(
+        &mut self,
+        provider: String,
+        account: Option<String>,
+        [client_id, client_secret]: [String; 2],
+    ) {
+        let Some(p) = crate::providers::provider(&provider)
+            .filter(|p| matches!(p.sign_in, SignIn::OwnClient { .. }))
+        else {
+            self.error(
+                account.as_deref(),
+                tf(
+                    "DriveCraft does not support \"{provider}\".",
+                    &[("provider", &provider)],
+                ),
+            );
+            return;
+        };
+        let (client_id, client_secret) = (client_id.trim(), client_secret.trim());
+        let keep = client_id.is_empty() && client_secret.is_empty();
+        if let Some(id) = &account
+            && keep
+        {
+            return self.sign_in_again(id, None);
+        }
+        if !crate::google::client_id(client_id) || !crate::google::client_secret(client_secret) {
+            let text = t("The client ID or the client secret is not valid.");
+            match &account {
+                Some(id) => self.error(
+                    Some(id),
+                    tf("Cannot sign in again: {error}", &[("error", text)]),
+                ),
+                None => self.error(
+                    None,
+                    tf("Cannot connect the account: {error}", &[("error", text)]),
+                ),
+            }
+            return;
+        }
+        let client = [client_id.to_string(), client_secret.to_string()];
+        if let Some(id) = &account {
+            return self.sign_in_again(id, Some(client));
+        }
+        if !p.available || self.sign_in_runs() {
+            return;
+        }
+        let id = self.unused_remote(p.id);
+        let mut parameters: serde_json::Map<String, Value> = p
+            .options
+            .iter()
+            .map(|(k, v)| (k.to_string(), Value::from(*v)))
+            .collect();
+        for (k, v) in CLIENT_OPTIONS.iter().zip(client) {
+            parameters.insert(k.to_string(), Value::from(v));
+        }
+        // Without a terminal, rclone stops at the first question ("Use web
+        // browser to automatically authenticate?"), after it saved the
+        // remote. DriveCraft does not answer it here: rclone would wait for
+        // the browser in the rc server.
+        let created = self.rc.call(
+            "config/create",
+            json!({
+                "name": id,
+                "type": p.backend,
+                "parameters": parameters,
+                "opt": { "nonInteractive": true },
+            }),
+        );
+        let error = match &created {
+            Ok(out) => out["Error"]
+                .as_str()
+                .filter(|e| !e.is_empty())
+                .map(String::from),
+            Err(e) => Some(format!("{e:#}")),
+        };
+        if let Some(e) = error {
+            let _ = self.rc.call("config/delete", json!({ "name": id }));
+            self.error(
+                None,
+                tf("Cannot connect the account: {error}", &[("error", &e)]),
+            );
+            return;
+        }
+        let run = SignInRun {
+            id,
+            provider,
+            again: false,
+            forget: Vec::new(),
+            restart: false,
+            state: None,
+            stop: None,
+            webdav_url: None,
+            kept: Vec::new(),
+            drives: Vec::new(),
+            remote_path: String::new(),
+            old_keys: Vec::new(),
+            remote_user: String::new(),
         };
         self.browser_sign_in(run, None);
     }
@@ -2352,8 +2516,12 @@ impl Engine {
             else {
                 continue;
             };
-            // The S3 or pixeldrain keys of a new account that never connected.
-            if matches!(p.sign_in, SignIn::Keys | SignIn::ApiKey { .. }) {
+            // The S3 or pixeldrain keys, or the Google app, of a new account
+            // that never connected.
+            if matches!(
+                p.sign_in,
+                SignIn::Keys | SignIn::ApiKey { .. } | SignIn::OwnClient { .. }
+            ) {
                 if self.settings.account(name).is_none()
                     && let Err(e) = self.rc.call("config/delete", json!({ "name": name }))
                 {

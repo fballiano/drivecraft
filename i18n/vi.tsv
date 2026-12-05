@@ -43,8 +43,12 @@
 	Cannot copy "{file}": {reason}	Không thể sao chép "{file}": {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Không thể giới hạn quyền truy cập vào tệp rclone {file}: {error}
 	Cannot restore the old keys: {error}	Không thể khôi phục các khóa cũ: {error}
+	Client ID	ID ứng dụng khách
+	Client secret	Mã bí mật ứng dụng khách
+	DriveCraft keeps the client secret on this computer	DriveCraft giữ mã bí mật ứng dụng khách trên máy tính này
 	DriveCraft keeps the key on this computer	DriveCraft giữ khóa trên máy tính này
 	DriveCraft keeps the keys on this computer	DriveCraft giữ các khóa trên máy tính này
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft đăng nhập bằng ứng dụng Google của riêng bạn. Hãy tạo ứng dụng một lần trong Google Cloud, rồi dán ID ứng dụng khách và mã bí mật ứng dụng khách vào đây. Hướng dẫn cho thấy từng bước.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft chỉ đồng bộ thư mục này. Nếu thư mục chưa tồn tại, DriveCraft sẽ tạo nó. Nhập một thư mục trong thư mục chính của bạn, ví dụ Documents, hoặc một đường dẫn đầy đủ bắt đầu bằng /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft đồng bộ hệ thống tệp của pixeldrain. Hệ thống này cần gói Prepaid hoặc gói đăng ký Pro. Tạo một khóa API trên trang web của pixeldrain, rồi dán vào đây.
 	Folder on the server	Thư mục trên máy chủ
@@ -52,14 +56,17 @@
 	Region (only if your provider needs it)	Vùng (chỉ khi nhà cung cấp của bạn yêu cầu)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 không có phiên đăng nhập, nên rclone cần các khóa cho mỗi lần đồng bộ. Các khóa nằm trong tệp rclone của DriveCraft, và chỉ tài khoản người dùng của bạn mới đọc được tệp đó. DriveCraft không có máy chủ, nên không có gì được gửi đến DriveCraft.
 	Secret access key	Khóa truy cập bí mật
+	Show the guide	Xem hướng dẫn
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	Khóa API không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một khóa mới.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Khóa API của "{name}" không hoạt động. Đăng nhập lại bằng một khóa mới để tiếp tục đồng bộ.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Khóa truy cập không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một khóa mới.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Khóa truy cập của "{name}" không hoạt động. Đăng nhập lại bằng một khóa mới để tiếp tục đồng bộ.
+	The client ID or the client secret is not valid.	ID ứng dụng khách hoặc mã bí mật ứng dụng khách không hợp lệ.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Máy chủ không chấp nhận khóa của máy tính này. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Máy chủ của "{name}" không chấp nhận khóa của máy tính này. Đăng nhập lại để tiếp tục đồng bộ.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Khóa API này thuộc người dùng pixeldrain "{user}", không phải "{old}". Đăng nhập lại bằng một khóa của "{old}". Để đồng bộ các tệp của "{user}", hãy thêm một tài khoản mới.
 	This value is not valid.	Giá trị này không hợp lệ.
+	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Để dùng một ứng dụng Google khác, hãy nhập ID ứng dụng khách và mã bí mật ứng dụng khách của ứng dụng đó. Để giữ ứng dụng Google của bạn, hãy để trống cả hai trường.
 	Type a new API key.	Nhập một khóa API mới.
 	Type a new access key. The server and the bucket stay the same.	Nhập một khóa truy cập mới. Máy chủ và bucket giữ nguyên.
 	Type the API key.	Nhập khóa API.
@@ -141,6 +148,7 @@
 	pixeldrain does not accept this API key	pixeldrain không chấp nhận khóa API này
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain không cho truy cập hệ thống tệp. Hệ thống tệp cần gói Prepaid hoặc gói đăng ký Pro
 	rclone did not keep the key of the server	rclone không giữ khóa của máy chủ
+	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone cần ID ứng dụng khách và mã bí mật ứng dụng khách mỗi lần làm mới phiên đăng nhập. Chúng nằm trong tệp rclone của DriveCraft, và chỉ tài khoản người dùng của bạn mới đọc được tệp đó. DriveCraft không có máy chủ, nên không có gì được gửi đến DriveCraft.
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	thư mục trên máy chủ là thư mục chính hoặc thư mục .ssh. Nhập thư mục khác.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	máy chủ không chấp nhận khóa của máy tính này. Hãy chắc chắn máy chủ cho phép khóa SSH.
 	the server did not accept the user name or the password	máy chủ không chấp nhận tên người dùng hoặc mật khẩu

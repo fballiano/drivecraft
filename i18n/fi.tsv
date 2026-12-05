@@ -43,8 +43,12 @@
 	Cannot copy "{file}": {reason}	Kohdetta "{file}" ei voi kopioida: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	rclone-tiedoston {file} käyttöä ei voi rajoittaa: {error}
 	Cannot restore the old keys: {error}	Vanhoja avaimia ei voi palauttaa: {error}
+	Client ID	Asiakastunnus
+	Client secret	Asiakassalaisuus
+	DriveCraft keeps the client secret on this computer	DriveCraft säilyttää asiakassalaisuuden tällä tietokoneella
 	DriveCraft keeps the key on this computer	DriveCraft säilyttää avaimen tällä tietokoneella
 	DriveCraft keeps the keys on this computer	DriveCraft säilyttää avaimet tällä tietokoneella
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft kirjautuu omalla Google-sovelluksellasi. Luo sovellus kerran Google Cloudissa ja liitä sitten sen asiakastunnus ja asiakassalaisuus tähän. Ohje näyttää jokaisen vaiheen.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synkronoi vain tämän kansion. Jos kansiota ei ole, DriveCraft luo sen. Kirjoita kansio kotikansiossasi, esimerkiksi Documents, tai koko polku, joka alkaa merkillä /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synkronoi pixeldrainin tiedostojärjestelmän. Se vaatii Prepaid-paketin tai Pro-tilauksen. Luo API-avain pixeldrainin verkkosivustolla ja liitä se tähän.
 	Folder on the server	Kansio palvelimella
@@ -52,14 +56,17 @@
 	Region (only if your provider needs it)	Alue (vain jos palveluntarjoaja vaatii sen)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3:ssa ei ole kirjautumisistuntoa, joten rclone tarvitsee avaimet jokaisessa synkronoinnissa. Ne pysyvät DriveCraftin rclone-tiedostossa, ja vain käyttäjätilisi voi lukea sen. DriveCraftilla ei ole palvelinta, joten mitään ei lähetetä DriveCraftille.
 	Secret access key	Salainen käyttöavain
+	Show the guide	Näytä ohje
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	API-avain ei toimi. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen uudella avaimella.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Tilin "{name}" API-avain ei toimi. Jatka synkronointia kirjautumalla uudelleen uudella avaimella.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Käyttöavain ei toimi. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen uudella avaimella.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Tilin "{name}" käyttöavain ei toimi. Jatka synkronointia kirjautumalla uudelleen uudella avaimella.
+	The client ID or the client secret is not valid.	Asiakastunnus tai asiakassalaisuus ei kelpaa.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Palvelin ei hyväksy tämän tietokoneen avainta. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Tilin "{name}" palvelin ei hyväksy tämän tietokoneen avainta. Jatka synkronointia kirjautumalla uudelleen.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Tämä API-avain kuuluu pixeldrain-käyttäjälle "{user}", ei käyttäjälle "{old}". Kirjaudu uudelleen käyttäjän "{old}" avaimella. Jos haluat synkronoida käyttäjän "{user}" tiedostot, lisää uusi tili.
 	This value is not valid.	Tämä arvo ei kelpaa.
+	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Jos haluat käyttää toista Google-sovellusta, kirjoita sen asiakastunnus ja asiakassalaisuus. Jos haluat pitää Google-sovelluksesi, jätä molemmat kentät tyhjiksi.
 	Type a new API key.	Kirjoita uusi API-avain.
 	Type a new access key. The server and the bucket stay the same.	Kirjoita uusi käyttöavain. Palvelin ja bucket pysyvät samoina.
 	Type the API key.	Kirjoita API-avain.
@@ -141,6 +148,7 @@
 	pixeldrain does not accept this API key	pixeldrain ei hyväksy tätä API-avainta
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain ei anna pääsyä tiedostojärjestelmään. Tiedostojärjestelmä vaatii Prepaid-paketin tai Pro-tilauksen
 	rclone did not keep the key of the server	rclone ei tallentanut palvelimen avainta
+	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone tarvitsee asiakastunnuksen ja asiakassalaisuuden aina, kun se uusii kirjautumisen. Ne pysyvät DriveCraftin rclone-tiedostossa, ja vain käyttäjätilisi voi lukea sen. DriveCraftilla ei ole palvelinta, joten mitään ei lähetetä DriveCraftille.
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	palvelimen kansio on kotikansio tai .ssh-kansio. Kirjoita toinen kansio.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	palvelin ei hyväksynyt tämän tietokoneen avainta. Varmista, että palvelin sallii SSH-avaimet.
 	the server did not accept the user name or the password	palvelin ei hyväksynyt käyttäjätunnusta tai salasanaa

@@ -43,8 +43,12 @@
 	Cannot copy "{file}": {reason}	Kan "{file}" niet kopiëren: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Kan de toegang tot het rclone-bestand {file} niet beperken: {error}
 	Cannot restore the old keys: {error}	Kan de oude sleutels niet herstellen: {error}
+	Client ID	Client-ID
+	Client secret	Clientgeheim
+	DriveCraft keeps the client secret on this computer	DriveCraft bewaart het clientgeheim op deze computer
 	DriveCraft keeps the key on this computer	DriveCraft bewaart de sleutel op deze computer
 	DriveCraft keeps the keys on this computer	DriveCraft bewaart de sleutels op deze computer
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft meldt zich aan met een eigen Google-app. Maak de app één keer in Google Cloud en plak daarna hier de client-ID en het clientgeheim. De handleiding toont elke stap.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchroniseert alleen deze map. Als de map niet bestaat, maakt DriveCraft hem aan. Typ een map in je thuismap, bijvoorbeeld Documents, of een volledig pad dat begint met /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchroniseert het bestandssysteem van pixeldrain. Dat vereist het Prepaid-abonnement of een Pro-abonnement. Maak een API-sleutel op de website van pixeldrain en plak die hier.
 	Folder on the server	Map op de server
@@ -52,14 +56,17 @@
 	Region (only if your provider needs it)	Regio (alleen als uw provider die nodig heeft)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 heeft geen aanmeldsessie, dus rclone heeft de sleutels bij elke synchronisatie nodig. Ze blijven in het rclone-bestand van DriveCraft, en alleen uw gebruikersaccount kan het lezen. DriveCraft heeft geen server, dus er gaat niets naar DriveCraft.
 	Secret access key	Geheime toegangssleutel
+	Show the guide	De handleiding tonen
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	De API-sleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	De API-sleutel van "{name}" werkt niet. Meld je opnieuw aan met een nieuwe sleutel om de synchronisatie voort te zetten.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	De toegangssleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	De toegangssleutel van "{name}" werkt niet. Meld je opnieuw aan met een nieuwe sleutel om de synchronisatie voort te zetten.
+	The client ID or the client secret is not valid.	De client-ID of het clientgeheim is niet geldig.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	De server accepteert de sleutel van deze computer niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	De server van "{name}" accepteert de sleutel van deze computer niet. Meld je opnieuw aan om de synchronisatie voort te zetten.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Deze API-sleutel is van de pixeldrain-gebruiker "{user}", niet van "{old}". Meld je opnieuw aan met een sleutel van "{old}". Voeg een nieuw account toe om de bestanden van "{user}" te synchroniseren.
 	This value is not valid.	Deze waarde is niet geldig.
+	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Typ de client-ID en het clientgeheim van een andere Google-app om die te gebruiken. Laat beide velden leeg om uw Google-app te houden.
 	Type a new API key.	Typ een nieuwe API-sleutel.
 	Type a new access key. The server and the bucket stay the same.	Typ een nieuwe toegangssleutel. De server en de bucket blijven hetzelfde.
 	Type the API key.	Typ de API-sleutel.
@@ -141,6 +148,7 @@
 	pixeldrain does not accept this API key	pixeldrain accepteert deze API-sleutel niet
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain geeft geen toegang tot het bestandssysteem. Het bestandssysteem vereist het Prepaid-abonnement of een Pro-abonnement
 	rclone did not keep the key of the server	rclone heeft de sleutel van de server niet bewaard
+	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone heeft de client-ID en het clientgeheim nodig telkens wanneer het de aanmelding vernieuwt. Ze blijven in het rclone-bestand van DriveCraft, en alleen uw gebruikersaccount kan het lezen. DriveCraft heeft geen server, dus er gaat niets naar DriveCraft.
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	de map op de server is een thuismap of een .ssh-map. Typ een andere map.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	de server heeft de sleutel van deze computer niet geaccepteerd. Controleer of de server SSH-sleutels toestaat.
 	the server did not accept the user name or the password	de server heeft de gebruikersnaam of het wachtwoord niet geaccepteerd

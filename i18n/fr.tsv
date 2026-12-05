@@ -43,8 +43,12 @@
 	Cannot copy "{file}": {reason}	Impossible de copier « {file} » : {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Impossible de limiter l'accès au fichier rclone {file} : {error}
 	Cannot restore the old keys: {error}	Impossible de restaurer les anciennes clés : {error}
+	Client ID	ID client
+	Client secret	Code secret du client
+	DriveCraft keeps the client secret on this computer	DriveCraft garde le code secret du client sur cet ordinateur
 	DriveCraft keeps the key on this computer	DriveCraft garde la clé sur cet ordinateur
 	DriveCraft keeps the keys on this computer	DriveCraft garde les clés sur cet ordinateur
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft se connecte avec votre propre app Google. Créez l'app une fois dans Google Cloud, puis collez ici son ID client et son code secret. Le guide montre chaque étape.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchronise uniquement ce dossier. Si le dossier n'existe pas, DriveCraft le crée. Saisissez un dossier de votre dossier personnel, par exemple Documents, ou un chemin complet qui commence par /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchronise le système de fichiers de pixeldrain. Il nécessite l'offre Prepaid ou un abonnement Pro. Créez une clé API sur le site web de pixeldrain, puis collez-la ici.
 	Folder on the server	Dossier sur le serveur
@@ -52,14 +56,17 @@
 	Region (only if your provider needs it)	Région (seulement si votre fournisseur la demande)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 n'a pas de session de connexion : rclone a donc besoin des clés à chaque synchronisation. Elles restent dans le fichier rclone de DriveCraft, et seul votre compte utilisateur peut le lire. DriveCraft n'a pas de serveur : rien ne va à DriveCraft.
 	Secret access key	Clé d'accès secrète
+	Show the guide	Afficher le guide
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	La clé API ne fonctionne pas. La synchronisation de ce compte attend que vous vous reconnectiez avec une nouvelle clé.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	La clé API de « {name} » ne fonctionne pas. Reconnectez-vous avec une nouvelle clé pour continuer la synchronisation.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	La clé d'accès ne fonctionne pas. La synchronisation de ce compte attend que vous vous reconnectiez avec une nouvelle clé.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	La clé d'accès de « {name} » ne fonctionne pas. Reconnectez-vous avec une nouvelle clé pour continuer la synchronisation.
+	The client ID or the client secret is not valid.	L'ID client ou le code secret du client n'est pas valide.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Le serveur n'accepte pas la clé de cet ordinateur. La synchronisation de ce compte attend que vous vous reconnectiez.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Le serveur de « {name} » n'accepte pas la clé de cet ordinateur. Reconnectez-vous pour continuer la synchronisation.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Cette clé API appartient à l'utilisateur pixeldrain « {user} », pas à « {old} ». Reconnectez-vous avec une clé de « {old} ». Pour synchroniser les fichiers de « {user} », ajoutez un nouveau compte.
 	This value is not valid.	Cette valeur n'est pas valide.
+	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Pour utiliser une autre app Google, saisissez son ID client et son code secret. Pour garder votre app Google, laissez les deux champs vides.
 	Type a new API key.	Saisissez une nouvelle clé API.
 	Type a new access key. The server and the bucket stay the same.	Saisissez une nouvelle clé d'accès. Le serveur et le bucket restent les mêmes.
 	Type the API key.	Saisissez la clé API.
@@ -141,6 +148,7 @@
 	pixeldrain does not accept this API key	pixeldrain n'accepte pas cette clé API
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain ne donne pas accès au système de fichiers. Le système de fichiers nécessite l'offre Prepaid ou un abonnement Pro
 	rclone did not keep the key of the server	rclone n'a pas conservé la clé du serveur
+	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone a besoin de l'ID client et du code secret du client chaque fois qu'il renouvelle la connexion. Ils restent dans le fichier rclone de DriveCraft, et seul votre compte utilisateur peut le lire. DriveCraft n'a pas de serveur : rien ne va à DriveCraft.
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	le dossier sur le serveur est un dossier personnel ou un dossier .ssh. Saisissez un autre dossier.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	le serveur n'a pas accepté la clé de cet ordinateur. Vérifiez que le serveur autorise les clés SSH.
 	the server did not accept the user name or the password	le serveur n'a pas accepté le nom d'utilisateur ou le mot de passe

@@ -43,8 +43,12 @@
 	Cannot copy "{file}": {reason}	"{file}" kopyalanamıyor: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	{file} rclone dosyasına erişim sınırlanamıyor: {error}
 	Cannot restore the old keys: {error}	Eski anahtarlar geri yüklenemiyor: {error}
+	Client ID	İstemci kimliği
+	Client secret	İstemci gizli anahtarı
+	DriveCraft keeps the client secret on this computer	DriveCraft istemci gizli anahtarını bu bilgisayarda saklar
 	DriveCraft keeps the key on this computer	DriveCraft anahtarı bu bilgisayarda saklar
 	DriveCraft keeps the keys on this computer	DriveCraft anahtarları bu bilgisayarda saklar
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft kendi Google uygulamanızla oturum açar. Uygulamayı Google Cloud'da bir kez oluşturun, sonra istemci kimliğini ve istemci gizli anahtarını buraya yapıştırın. Kılavuz her adımı gösterir.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft yalnızca bu klasörü eşitler. Klasör yoksa DriveCraft onu oluşturur. Ana klasörünüzdeki bir klasörü, örneğin Documents, veya / ile başlayan tam bir yolu yazın.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft, pixeldrain dosya sistemini eşitler. Bunun için Prepaid planı veya Pro aboneliği gerekir. pixeldrain web sitesinde bir API anahtarı oluşturun, sonra buraya yapıştırın.
 	Folder on the server	Sunucudaki klasör
@@ -52,14 +56,17 @@
 	Region (only if your provider needs it)	Bölge (yalnızca sağlayıcınız gerektiriyorsa)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3'te oturum yoktur, bu yüzden rclone her eşitlemede anahtarlara ihtiyaç duyar. Anahtarlar DriveCraft'ın rclone dosyasında kalır ve bu dosyayı yalnızca kullanıcı hesabınız okuyabilir. DriveCraft'ın sunucusu yoktur, bu yüzden DriveCraft'a hiçbir şey gitmez.
 	Secret access key	Gizli erişim anahtarı
+	Show the guide	Kılavuzu göster
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	API anahtarı çalışmıyor. Bu hesabın eşitlemesi, yeni bir anahtarla yeniden oturum açana kadar bekler.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	"{name}" hesabının API anahtarı çalışmıyor. Eşitlemeye devam etmek için yeni bir anahtarla yeniden oturum açın.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Erişim anahtarı çalışmıyor. Bu hesabın eşitlemesi, yeni bir anahtarla yeniden oturum açana kadar bekler.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	"{name}" hesabının erişim anahtarı çalışmıyor. Eşitlemeye devam etmek için yeni bir anahtarla yeniden oturum açın.
+	The client ID or the client secret is not valid.	İstemci kimliği veya istemci gizli anahtarı geçerli değil.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Sunucu bu bilgisayarın anahtarını kabul etmiyor. Bu hesabın eşitlemesi, yeniden oturum açana kadar bekler.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	"{name}" hesabının sunucusu bu bilgisayarın anahtarını kabul etmiyor. Eşitlemeye devam etmek için yeniden oturum açın.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Bu API anahtarı "{old}" kullanıcısının değil, "{user}" pixeldrain kullanıcısının. "{old}" kullanıcısının bir anahtarıyla yeniden oturum açın. "{user}" kullanıcısının dosyalarını eşitlemek için yeni bir hesap ekleyin.
 	This value is not valid.	Bu değer geçerli değil.
+	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Başka bir Google uygulaması kullanmak için onun istemci kimliğini ve istemci gizli anahtarını yazın. Google uygulamanızı korumak için iki alanı da boş bırakın.
 	Type a new API key.	Yeni bir API anahtarı yazın.
 	Type a new access key. The server and the bucket stay the same.	Yeni bir erişim anahtarı yazın. Sunucu ve bucket aynı kalır.
 	Type the API key.	API anahtarını yazın.
@@ -141,6 +148,7 @@
 	pixeldrain does not accept this API key	pixeldrain bu API anahtarını kabul etmiyor
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain dosya sistemine erişim vermiyor. Dosya sistemi için Prepaid planı veya Pro aboneliği gerekir
 	rclone did not keep the key of the server	rclone sunucunun anahtarını saklamadı
+	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone oturumu her yenilediğinde istemci kimliğine ve istemci gizli anahtarına ihtiyaç duyar. Bunlar DriveCraft'ın rclone dosyasında kalır ve bu dosyayı yalnızca kullanıcı hesabınız okuyabilir. DriveCraft'ın sunucusu yoktur, bu yüzden DriveCraft'a hiçbir şey gitmez.
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	sunucudaki klasör bir ana klasör veya bir .ssh klasörü. Başka bir klasör yazın.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	sunucu bu bilgisayarın anahtarını kabul etmedi. Sunucunun SSH anahtarlarına izin verdiğinden emin olun.
 	the server did not accept the user name or the password	sunucu kullanıcı adını veya parolayı kabul etmedi

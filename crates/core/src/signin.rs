@@ -87,6 +87,9 @@ impl SignInStep {
 ///   one file is not a sign-in problem.
 /// - pixeldrain: the API key does not exist any more
 ///   (`pixeldrain::AUTH_FAILED`).
+/// - Google Drive: the Google app of the user does not exist any more
+///   (`invalid_client`), or the app is in the "Testing" state and its token
+///   ended after 7 days (`invalid_grant`).
 pub fn expired(error: &str) -> bool {
     let e = error.to_lowercase();
     if e.contains("api error accessdenied") && e.contains("listobjects") {
@@ -95,6 +98,9 @@ pub fn expired(error: &str) -> bool {
     [
         "config reconnect",
         "invalid_grant",
+        // The OAuth app of the user does not exist anymore (Google Drive,
+        // `SignIn::OwnClient`). A sign-in again with a new app fixes it.
+        "invalid_client",
         "expired_access_token",
         "invalid_access_token",
         "invalid 'access_token'",
@@ -183,6 +189,9 @@ mod tests {
              AccessDenied: Access Denied.",
             "failed to get user data: pd api: authentication failed",
             "about failed: failed to read user info: pd api: authentication failed",
+            "couldn't fetch token: invalid_client: maybe token expired? - try refreshing with \
+             \"rclone config reconnect drive:\"",
+            "oauth2: \"invalid_client\" \"The OAuth client was not found.\"",
         ] {
             assert!(expired(e), "{e}");
         }

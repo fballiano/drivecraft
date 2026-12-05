@@ -43,8 +43,12 @@
 	Cannot copy "{file}": {reason}	Nelze zkopírovat „{file}“: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Nelze omezit přístup k souboru rclone {file}: {error}
 	Cannot restore the old keys: {error}	Nelze obnovit staré klíče: {error}
+	Client ID	ID klienta
+	Client secret	Tajný klíč klienta
+	DriveCraft keeps the client secret on this computer	DriveCraft uchovává tajný klíč klienta v tomto počítači
 	DriveCraft keeps the key on this computer	DriveCraft uchovává klíč v tomto počítači
 	DriveCraft keeps the keys on this computer	DriveCraft uchovává klíče v tomto počítači
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft se přihlašuje pomocí vaší vlastní aplikace Google. Vytvořte aplikaci jednou v Google Cloud a pak sem vložte její ID klienta a tajný klíč klienta. Návod ukazuje každý krok.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchronizuje jen tuto složku. Pokud složka neexistuje, DriveCraft ji vytvoří. Zadejte složku ve své domovské složce, například Documents, nebo úplnou cestu, která začíná znakem /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchronizuje souborový systém pixeldrain. Ten potřebuje tarif Prepaid nebo předplatné Pro. Vytvořte klíč API na webu pixeldrain a vložte ho sem.
 	Folder on the server	Složka na serveru
@@ -52,14 +56,17 @@
 	Region (only if your provider needs it)	Region (jen pokud ho poskytovatel vyžaduje)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 nemá relaci přihlášení, proto rclone potřebuje klíče při každé synchronizaci. Zůstávají v souboru rclone aplikace DriveCraft, který může číst jen váš uživatelský účet. DriveCraft nemá žádný server, takže nic neodchází do DriveCraft.
 	Secret access key	Tajný přístupový klíč
+	Show the guide	Zobrazit návod
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	Klíč API nefunguje. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte s novým klíčem.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Klíč API účtu „{name}“ nefunguje. Chcete-li pokračovat v synchronizaci, přihlaste se znovu s novým klíčem.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Přístupový klíč nefunguje. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte s novým klíčem.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Přístupový klíč účtu „{name}“ nefunguje. Chcete-li pokračovat v synchronizaci, přihlaste se znovu s novým klíčem.
+	The client ID or the client secret is not valid.	ID klienta nebo tajný klíč klienta není platný.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Server nepřijímá klíč tohoto počítače. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Server účtu „{name}“ nepřijímá klíč tohoto počítače. Chcete-li pokračovat v synchronizaci, znovu se přihlaste.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Tento klíč API patří uživateli pixeldrain „{user}“, ne „{old}“. Přihlaste se znovu s klíčem uživatele „{old}“. Chcete-li synchronizovat soubory uživatele „{user}“, přidejte nový účet.
 	This value is not valid.	Tato hodnota není platná.
+	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Chcete-li použít jinou aplikaci Google, zadejte její ID klienta a tajný klíč klienta. Chcete-li ponechat svou aplikaci Google, nechte obě pole prázdná.
 	Type a new API key.	Zadejte nový klíč API.
 	Type a new access key. The server and the bucket stay the same.	Zadejte nový přístupový klíč. Server a bucket zůstanou stejné.
 	Type the API key.	Zadejte klíč API.
@@ -141,6 +148,7 @@
 	pixeldrain does not accept this API key	pixeldrain tento klíč API nepřijímá
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain nedává přístup k souborovému systému. Souborový systém potřebuje tarif Prepaid nebo předplatné Pro
 	rclone did not keep the key of the server	rclone neuložil klíč serveru
+	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone potřebuje ID klienta a tajný klíč klienta pokaždé, když obnovuje přihlášení. Zůstávají v souboru rclone aplikace DriveCraft, který může číst jen váš uživatelský účet. DriveCraft nemá žádný server, takže nic neodchází do DriveCraft.
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	složka na serveru je domovská složka nebo složka .ssh. Zadejte jinou složku.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	server nepřijal klíč tohoto počítače. Ověřte, že server povoluje klíče SSH.
 	the server did not accept the user name or the password	server nepřijal uživatelské jméno nebo heslo

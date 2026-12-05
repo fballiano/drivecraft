@@ -27,9 +27,9 @@ puts no server of its own between your computer and your cloud.
 
 DriveCraft keeps real copies of your cloud files in a folder on your computer,
 and syncs them in both directions. You select the folders that sync; the
-other folders stay only online. It works with OneDrive, Dropbox, Box, pCloud,
-kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP servers, S3
-storage, and pixeldrain, and with more than one account at a time.
+other folders stay only online. It works with OneDrive, Google Drive, Dropbox,
+Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP
+servers, S3 storage, and pixeldrain, and with more than one account at a time.
 
 DriveCraft runs on macOS, Windows, and Linux. For the sync, it uses
 [rclone](https://rclone.org), a tool that people trust with their files for
@@ -270,12 +270,12 @@ When a sync finds a file with different content on the two sides, and there is n
 DriveCraft has no server. Your files and your sign-in go only between your computer and your cloud.
 
 - **rclone does the sync.** DriveCraft has no sync engine of its own. It uses rclone, a tool that many people trust with their files.
-- **Your password stays with your provider.** For most providers, you sign in on the web page of the provider. iCloud Drive and MEGA need your password in DriveCraft. DriveCraft uses it for the sign-in only and does not keep it. Nextcloud gives DriveCraft an app password for this device, which you can revoke in Nextcloud. pixeldrain uses an API key that you make on its website and can delete there.
+- **Your password stays with your provider.** For most providers, you sign in on the web page of the provider. iCloud Drive and MEGA need your password in DriveCraft. DriveCraft uses it for the sign-in only and does not keep it. Nextcloud gives DriveCraft an app password for this device, which you can revoke in Nextcloud. pixeldrain uses an API key that you make on its website and can delete there. Google Drive uses a Google app that you make, and only you use it.
 - **No data about you.** DriveCraft sends no telemetry. It only checks for updates one time each day, and you can turn this off.
 - **Open source.** Anyone can examine the code. GitHub builds the packages in public, and Apple notarizes the macOS app.
 - **Private settings.** On macOS and Linux, other users of this computer cannot open the settings folder.
 
-**One limit:** rclone keeps the sign-in token in a file in the settings folder. Other programs that you run can read this file. If you lose your computer, remove the access of "rclone" in the security settings of your cloud provider. For Nextcloud, remove the device "DriveCraft" in **Settings > Security > Devices & sessions**. For iCloud Drive and MEGA, change your password. For S3 storage and pixeldrain, delete the key on the website of your provider.
+**One limit:** rclone keeps the sign-in token in a file in the settings folder. Other programs that you run can read this file. If you lose your computer, remove the access of "rclone" in the security settings of your cloud provider. For Nextcloud, remove the device "DriveCraft" in **Settings > Security > Devices & sessions**. For iCloud Drive and MEGA, change your password. For S3 storage and pixeldrain, delete the key on the website of your provider. For Google Drive, delete the client of your Google app in Google Cloud.
 
 <details>
 <summary>Technical details</summary>
@@ -286,6 +286,7 @@ DriveCraft has no server. Your files and your sign-in go only between your compu
 - An SFTP account signs in with an SSH key of this computer. The private key is in the settings folder, with mode 600 and no passphrase: the same limit as the sign-in tokens applies. rclone keeps the host key of the server in the rclone file and refuses a different key.
 - S3 storage is also different: rclone signs each request with the keys. DriveCraft keeps the access key and the secret key in the rclone file. rclone keeps the secret key in plain text, not obscured.
 - pixeldrain is the same: rclone sends the API key with each request. DriveCraft keeps it in the rclone file, in plain text.
+- Google Drive: rclone needs the client ID and the client secret of your Google app each time it renews the sign-in. DriveCraft gives them to rclone through the rclone API, and keeps them in the rclone file, in plain text. Without your sign-in token, they give no access to your files.
 - The settings folder has mode 700. `rclone.conf` and `rclone-session.json` have mode 600. At each start, DriveCraft sets mode 600 on `rclone.conf` again, if other users can read it.
 - DriveCraft has its own `rclone.conf`. It does not read or change the accounts of your own rclone.
 - The build downloads one fixed rclone version from rclone.org and compares it with the SHA-256 list of that release. DriveCraft never uses a different rclone from your computer.
@@ -341,9 +342,9 @@ For most providers, you sign in in your browser, so DriveCraft never sees your p
 DriveCraft sends no telemetry. The only request that it makes for itself is the daily check for updates, and you can turn it off.
 For more, see [Security](#security).
 
-### Why is there no Google Drive?
+### Why must I make a Google app for Google Drive?
 
-See [Google Drive](#google-drive).
+Each program that signs in to Google Drive needs a Google app. rclone's shared app stops working during 2026. An app for all DriveCraft users needs a long review by Google. Your own app needs no review, because only you use it. See [Google Drive](#google-drive).
 
 ### What does DriveCraft cost?
 
@@ -547,12 +548,25 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 
 ## Google Drive
 
-Google Drive is not available yet. rclone's shared Google sign-in stops working during 2026.
-DriveCraft needs a Google sign-in of its own first. The code for Google Drive is ready (`crates/core/src/providers.rs`).
+DriveCraft signs in to Google Drive with a Google app of your own. You make the app one time, in approximately 10 minutes. Google does not review it, because only you use it.
+
+1. Open [console.cloud.google.com](https://console.cloud.google.com/), and sign in with your Google account.
+2. Make a new project, for example "DriveCraft".
+3. Go to **APIs & Services > Library**. Find "Google Drive API", and click **Enable**.
+4. Go to **Google Auth Platform**, and click **Get started**. Type an app name (for example "DriveCraft") and your email. For **Audience**, select **External**. Type your email as the contact information, accept the terms, and click **Create**.
+5. Go to **Data Access**, and click **Add or remove scopes**. Add `https://www.googleapis.com/auth/drive`, click **Update**, then click **Save**.
+6. Go to **Audience**, and click **Publish app**. If you do not publish the app, Google ends the sign-in after 7 days. If you cannot click **Publish app**, go to **Branding**, and type an address for **Application home page** and **Application privacy policy link** first.
+7. Go to **Clients**, and click **Create client**. For **Application type**, select **Desktop app**, and click **Create**.
+8. In DriveCraft, go to **Add account > Google Drive**. Paste the client ID and the client secret, and click **Sign in**.
+9. Sign in to Google in your browser. Google shows that it has not verified the app. This is correct: you made the app, and only you use it. Click **Advanced**, then click the name of your app, and allow the access.
+
+- DriveCraft syncs "My Drive". Shared drives and the files in "Shared with me" do not sync.
+- Google Docs, Sheets, and Slides stay only online. A local copy of them is not safe in a two-way sync.
+- When Google ends the sign-in, DriveCraft asks you to sign in again. If you deleted your Google app, make a new app, and type its client ID and client secret in **Sign in again**. To keep your app, leave the two fields empty.
 
 ## Plan
 
-- Phase 1 (this version): one or more accounts of OneDrive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP, S3, and pixeldrain; one local folder for each account with selective sync; sync at an interval.
+- Phase 1 (this version): one or more accounts of OneDrive, Google Drive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP, S3, and pixeldrain; one local folder for each account with selective sync; sync at an interval.
 - Phase 2: tray icon, immediate sync when a local file changes, notifications, a conflict window.
 - Phase 3: integration with Finder and Explorer (status icons, placeholder files).
 

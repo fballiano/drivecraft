@@ -43,8 +43,12 @@
 	Cannot copy "{file}": {reason}	Kan ikke kopiere "{file}": {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Adgangen til rclone-filen {file} kan ikke begrænses: {error}
 	Cannot restore the old keys: {error}	De gamle nøgler kan ikke gendannes: {error}
+	Client ID	Klient-id
+	Client secret	Klienthemmelighed
+	DriveCraft keeps the client secret on this computer	DriveCraft gemmer klienthemmeligheden på denne computer
 	DriveCraft keeps the key on this computer	DriveCraft gemmer nøglen på denne computer
 	DriveCraft keeps the keys on this computer	DriveCraft gemmer nøglerne på denne computer
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft logger ind med din egen Google-app. Lav appen én gang i Google Cloud, og indsæt derefter dens klient-id og klienthemmelighed her. Vejledningen viser hvert trin.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synkroniserer kun denne mappe. Hvis mappen ikke findes, opretter DriveCraft den. Skriv en mappe i din hjemmemappe, for eksempel Documents, eller en fuld sti, der starter med /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synkroniserer filsystemet i pixeldrain. Det kræver Prepaid-planen eller et Pro-abonnement. Lav en API-nøgle på pixeldrains websted, og indsæt den her.
 	Folder on the server	Mappe på serveren
@@ -52,14 +56,17 @@
 	Region (only if your provider needs it)	Region (kun hvis din udbyder kræver den)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 har ingen login-session, så rclone skal bruge nøglerne ved hver synkronisering. De bliver i DriveCrafts rclone-fil, og kun din brugerkonto kan læse den. DriveCraft har ingen server, så intet sendes til DriveCraft.
 	Secret access key	Hemmelig adgangsnøgle
+	Show the guide	Vis vejledningen
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	API-nøglen virker ikke. Synkroniseringen af denne konto venter, indtil du logger ind igen med en ny nøgle.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	API-nøglen til "{name}" virker ikke. Log ind igen med en ny nøgle for at fortsætte synkroniseringen.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Adgangsnøglen virker ikke. Synkroniseringen af denne konto venter, indtil du logger ind igen med en ny nøgle.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Adgangsnøglen til "{name}" virker ikke. Log ind igen med en ny nøgle for at fortsætte synkroniseringen.
+	The client ID or the client secret is not valid.	Klient-id'et eller klienthemmeligheden er ikke gyldig.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serveren accepterer ikke nøglen fra denne computer. Synkroniseringen af denne konto venter, indtil du logger ind igen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serveren for "{name}" accepterer ikke nøglen fra denne computer. Log ind igen for at fortsætte synkroniseringen.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Denne API-nøgle tilhører pixeldrain-brugeren "{user}", ikke "{old}". Log ind igen med en nøgle til "{old}". Tilføj en ny konto for at synkronisere filerne til "{user}".
 	This value is not valid.	Denne værdi er ikke gyldig.
+	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Skriv klient-id'et og klienthemmeligheden for at bruge en anden Google-app. Lad begge felter være tomme for at beholde din Google-app.
 	Type a new API key.	Skriv en ny API-nøgle.
 	Type a new access key. The server and the bucket stay the same.	Skriv en ny adgangsnøgle. Serveren og bucket forbliver de samme.
 	Type the API key.	Skriv API-nøglen.
@@ -141,6 +148,7 @@
 	pixeldrain does not accept this API key	pixeldrain accepterer ikke denne API-nøgle
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain giver ikke adgang til filsystemet. Filsystemet kræver Prepaid-planen eller et Pro-abonnement
 	rclone did not keep the key of the server	rclone gemte ikke serverens nøgle
+	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone skal bruge klient-id'et og klienthemmeligheden, hver gang det fornyer login. De bliver i DriveCrafts rclone-fil, og kun din brugerkonto kan læse den. DriveCraft har ingen server, så intet sendes til DriveCraft.
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	mappen på serveren er en hjemmemappe eller en .ssh-mappe. Skriv en anden mappe.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	serveren accepterede ikke denne computers nøgle. Kontrollér, at serveren tillader SSH-nøgler.
 	the server did not accept the user name or the password	serveren accepterede ikke brugernavnet eller adgangskoden

@@ -1051,8 +1051,9 @@ mod preview {
     }
 
     /// The access key form of S3: a new account, a value that is not valid,
-    /// and an account that signs in again. The API key form of pixeldrain: a
-    /// new account, and an account that signs in again.
+    /// and an account that signs in again. The API key form of pixeldrain,
+    /// and the Google app form of Google Drive: a new account, and an
+    /// account that signs in again.
     fn keys_form_demos() -> Vec<(&'static str, App)> {
         let mut new = demo_app(Page::AddAccount);
         new.keys_form = Some(KeysForm {
@@ -1101,12 +1102,34 @@ mod preview {
         }
         api_key_again.account_tab = AccountTab::Account;
         api_key_again.keys_form = Some(KeysForm::new("pixeldrain", Some("pixeldrain".into())));
+        let mut client = demo_app(Page::AddAccount);
+        client.keys_form = Some(KeysForm {
+            key_id: "123456789012-abc123def456.apps.googleusercontent.com".into(),
+            secret: "GOCSPX-secret".into(),
+            ..KeysForm::new("drive", None)
+        });
+        let mut client_again = demo_app(Page::Account("drive".into()));
+        if let Some(s) = &mut client_again.settings {
+            s.accounts.push(Account {
+                id: "drive".into(),
+                name: "Google Drive".into(),
+                provider: "drive".into(),
+                local_dir: PathBuf::from("/home/demo/DriveCraft/Google Drive"),
+                needs_resync: false,
+                needs_sign_in: true,
+                ..Account::default()
+            });
+        }
+        client_again.account_tab = AccountTab::Account;
+        client_again.keys_form = Some(KeysForm::new("drive", Some("drive".into())));
         vec![
             ("add-account-s3", new),
             ("add-account-s3-invalid", invalid),
             ("account-sign-in-s3", again),
             ("add-account-pixeldrain", api_key),
             ("account-sign-in-pixeldrain", api_key_again),
+            ("add-account-google-drive", client),
+            ("account-sign-in-google-drive", client_again),
         ]
     }
 

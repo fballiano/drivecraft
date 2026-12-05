@@ -3,6 +3,7 @@
 
 pub mod engine;
 pub mod flatpak;
+pub mod google;
 pub mod i18n;
 pub mod icloud;
 pub mod kdrive;

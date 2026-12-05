@@ -8,6 +8,8 @@
 //! SFTP servers sign in with a key of this computer (`SignIn::SshKey`).
 //! S3 storage signs in with an access key (`SignIn::Keys`).
 //! pixeldrain signs in with an API key from its website (`SignIn::ApiKey`).
+//! Google Drive signs in in the browser with a Google app of the user
+//! (`SignIn::OwnClient`).
 //! bisync needs modification times that rclone can set, or hashes (see
 //! https://rclone.org/overview/). A provider without them (Mega) has
 //! `computer_wins`: this computer is the master of the account.
@@ -101,6 +103,18 @@ pub enum SignIn {
         /// The page where the user makes a key.
         page: &'static str,
     },
+    /// A sign-in in the browser with an OAuth app that the user makes
+    /// (Google Drive, `google.rs`): the user types its client ID and client
+    /// secret first. They go to rclone through its local API, and stay in
+    /// the rclone file, because rclone needs them for each new access
+    /// token. A sign-in again can change them, for example after the user
+    /// deleted the old app.
+    OwnClient {
+        /// What the user must know before the sign-in.
+        hint: &'static str,
+        /// The page with the steps to make the app.
+        page: &'static str,
+    },
 }
 
 /// One value that the user types before the sign-in, for example the
@@ -150,13 +164,20 @@ pub const PROVIDERS: &[Provider] = &[
         // real files: a local export of them is not safe in a two-way sync
         // (deleting the export deletes the document). They stay only online.
         options: &[("scope", "drive"), ("skip_gdocs", "true")],
-        // rclone's shared Google client ID stops working during 2026, and
-        // rclone 1.76 refuses it by default. Google Drive needs a client ID
-        // of its own first (a Google Cloud project, and Google's review of
-        // the "drive" scope).
-        available: false,
+        available: true,
         field: None,
-        sign_in: SignIn::Browser,
+        // rclone's shared Google client ID stops working during 2026, and
+        // rclone 1.76 refuses it by default. DriveCraft has no client ID of
+        // its own (the "drive" scope needs Google's review), so the user
+        // makes a Google app (`google.rs`).
+        sign_in: SignIn::OwnClient {
+            hint: later(
+                "DriveCraft signs in with a Google app of your own. Make the app one time in \
+                 Google Cloud, then paste its client ID and client secret here. The guide shows \
+                 each step.",
+            ),
+            page: crate::google::GUIDE_PAGE,
+        },
         computer_wins: false,
     },
     Provider {

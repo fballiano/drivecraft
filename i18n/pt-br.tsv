@@ -43,8 +43,12 @@
 	Cannot copy "{file}": {reason}	Não é possível copiar "{file}": {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Não é possível limitar o acesso ao arquivo do rclone {file}: {error}
 	Cannot restore the old keys: {error}	Não é possível restaurar as chaves antigas: {error}
+	Client ID	ID do cliente
+	Client secret	Chave secreta do cliente
+	DriveCraft keeps the client secret on this computer	O DriveCraft guarda a chave secreta do cliente neste computador
 	DriveCraft keeps the key on this computer	O DriveCraft guarda a chave neste computador
 	DriveCraft keeps the keys on this computer	O DriveCraft guarda as chaves neste computador
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	O DriveCraft faz login com um app do Google que é seu. Crie o app uma vez no Google Cloud e depois cole aqui o ID do cliente e a chave secreta do cliente. O guia mostra cada etapa.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	O DriveCraft sincroniza somente esta pasta. Se a pasta não existir, o DriveCraft a cria. Digite uma pasta da sua pasta pessoal, por exemplo Documents, ou um caminho completo que começa com /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	O DriveCraft sincroniza o sistema de arquivos do pixeldrain. Ele precisa do plano Prepaid ou de uma assinatura Pro. Crie uma chave de API no site do pixeldrain e cole-a aqui.
 	Folder on the server	Pasta no servidor
@@ -52,14 +56,17 @@
 	Region (only if your provider needs it)	Região (só se o seu provedor precisar)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	O S3 não tem sessão de login, então o rclone precisa das chaves em cada sincronização. Elas ficam no arquivo do rclone do DriveCraft, e só a sua conta de usuário pode lê-lo. O DriveCraft não tem servidor, então nada vai para o DriveCraft.
 	Secret access key	Chave de acesso secreta
+	Show the guide	Mostrar o guia
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	A chave de API não funciona. A sincronização desta conta aguarda até você iniciar sessão novamente com uma nova chave.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	A chave de API de "{name}" não funciona. Inicie sessão novamente com uma nova chave para continuar a sincronização.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	A chave de acesso não funciona. A sincronização desta conta aguarda até você iniciar sessão novamente com uma nova chave.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	A chave de acesso de "{name}" não funciona. Inicie sessão novamente com uma nova chave para continuar a sincronização.
+	The client ID or the client secret is not valid.	O ID do cliente ou a chave secreta do cliente não é válido.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	O servidor não aceita a chave deste computador. A sincronização desta conta aguarda até você iniciar sessão novamente.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	O servidor de "{name}" não aceita a chave deste computador. Inicie sessão novamente para continuar a sincronização.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Esta chave de API é do usuário do pixeldrain "{user}", não de "{old}". Inicie sessão novamente com uma chave de "{old}". Para sincronizar os arquivos de "{user}", adicione uma nova conta.
 	This value is not valid.	Este valor não é válido.
+	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Para usar outro app do Google, digite o ID do cliente e a chave secreta do cliente dele. Para manter o seu app do Google, deixe os dois campos vazios.
 	Type a new API key.	Digite uma nova chave de API.
 	Type a new access key. The server and the bucket stay the same.	Digite uma nova chave de acesso. O servidor e o bucket continuam os mesmos.
 	Type the API key.	Digite a chave de API.
@@ -141,6 +148,7 @@
 	pixeldrain does not accept this API key	o pixeldrain não aceita esta chave de API
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	o pixeldrain não dá acesso ao sistema de arquivos. O sistema de arquivos precisa do plano Prepaid ou de uma assinatura Pro
 	rclone did not keep the key of the server	o rclone não guardou a chave do servidor
+	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	O rclone precisa do ID do cliente e da chave secreta do cliente cada vez que renova o login. Eles ficam no arquivo do rclone do DriveCraft, e só a sua conta de usuário pode lê-lo. O DriveCraft não tem servidor, então nada vai para o DriveCraft.
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	a pasta no servidor é uma pasta pessoal ou uma pasta .ssh. Digite outra pasta.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	o servidor não aceitou a chave deste computador. Verifique se o servidor permite chaves SSH.
 	the server did not accept the user name or the password	o servidor não aceitou o nome de usuário ou a senha
