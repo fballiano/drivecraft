@@ -1045,13 +1045,17 @@ impl Engine {
             },
         };
         if let Some(client) = client {
-            // The old app comes back if the sign-in fails (`restore_keys`).
+            // The old app and its token come back if the sign-in fails
+            // (`restore_keys`): a token works only with the app that got it.
             match self.rc.call("config/get", json!({ "name": id })) {
                 Ok(remote) => {
                     run.old_keys = CLIENT_OPTIONS
                         .iter()
                         .map(|&k| (k, remote[k].as_str().unwrap_or_default().to_string()))
                         .collect();
+                    if let Some(token) = remote["token"].as_str() {
+                        run.old_keys.push(("token", token.to_string()));
+                    }
                 }
                 Err(e) => {
                     self.error(
@@ -1073,6 +1077,8 @@ impl Engine {
                         &[("error", &format!("{e:#}"))],
                     ),
                 );
+                // The update can fail after it wrote a part of the values.
+                self.restore_keys(&run);
                 return;
             }
         }
@@ -1125,6 +1131,10 @@ impl Engine {
         }
         let client = [client_id.to_string(), client_secret.to_string()];
         if let Some(id) = &account {
+            // Only an account of this provider gets a new app.
+            if self.settings.account(id).map(|a| a.provider.as_str()) != Some(p.id) {
+                return;
+            }
             return self.sign_in_again(id, Some(client));
         }
         if !p.available || self.sign_in_runs() {
