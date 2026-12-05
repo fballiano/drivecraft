@@ -24,6 +24,7 @@
 	Accounts on this computer	Accounts op deze computer
 	Activity	Activiteit
 	Add account	Account toevoegen
+	Add the scope https://www.googleapis.com/auth/drive, and save.	Voeg het bereik https://www.googleapis.com/auth/drive toe, en sla op.
 	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Een opensourceclient voor OneDrive, Dropbox, Box en meer.\nMeld je aan bij je eerste account om te beginnen.
 	Answer	Antwoord
 	Answer the question	Beantwoord de vraag
@@ -48,15 +49,22 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft bewaart het clientgeheim op deze computer
 	DriveCraft keeps the key on this computer	DriveCraft bewaart de sleutel op deze computer
 	DriveCraft keeps the keys on this computer	DriveCraft bewaart de sleutels op deze computer
-	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft meldt zich aan met een eigen Google-app. Maak de app één keer in Google Cloud en plak daarna hier de client-ID en het clientgeheim. De handleiding toont elke stap.
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft meldt zich aan met een eigen Google-app. Maak de app één keer in Google Cloud, met deze stappen. Alleen u gebruikt de app, dus Google controleert hem niet.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchroniseert alleen deze map. Als de map niet bestaat, maakt DriveCraft hem aan. Typ een map in je thuismap, bijvoorbeeld Documents, of een volledig pad dat begint met /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchroniseert het bestandssysteem van pixeldrain. Dat vereist het Prepaid-abonnement of een Pro-abonnement. Maak een API-sleutel op de website van pixeldrain en plak die hier.
 	Folder on the server	Map op de server
+	How to make a Google app	Zo maakt u een Google-app
+	Make a new project in Google Cloud, for example "DriveCraft".	Maak een nieuw project in Google Cloud, bijvoorbeeld "DriveCraft".
 	Make an API key	Een API-sleutel maken
+	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Maak een OAuth-client van het type "Desktop-app". Kopieer de client-ID en het clientgeheim.
+	Open the page	De pagina openen
+	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Plak ze hieronder, en klik op Aanmelden. Google toont dat het de app niet heeft geverifieerd: dat klopt, want u hebt hem gemaakt. Klik op "Geavanceerd" en daarna op de naam van uw app.
+	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Publiceer de app. Als u hem niet publiceert, beëindigt Google de aanmelding na 7 dagen.
 	Region (only if your provider needs it)	Regio (alleen als uw provider die nodig heeft)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 heeft geen aanmeldsessie, dus rclone heeft de sleutels bij elke synchronisatie nodig. Ze blijven in het rclone-bestand van DriveCraft, en alleen uw gebruikersaccount kan het lezen. DriveCraft heeft geen server, dus er gaat niets naar DriveCraft.
 	Secret access key	Geheime toegangssleutel
-	Show the guide	De handleiding tonen
+	Select the new project at the top of the page. Then enable the Google Drive API.	Selecteer het nieuwe project boven aan de pagina. Schakel daarna de Google Drive API in.
+	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Start Google Auth Platform. Typ een app-naam en uw e-mailadres, en selecteer "Extern" als doelgroep.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	De API-sleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	De API-sleutel van "{name}" werkt niet. Meld je opnieuw aan met een nieuwe sleutel om de synchronisatie voort te zetten.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	De toegangssleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.

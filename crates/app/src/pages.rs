@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use drivecraft_core::i18n::{self, t, tc, tf, tn, tnf};
 use drivecraft_core::{
-    Account, ChangeKind, Command, KeepState, Prefs, SignIn, SignInStep, Transfer,
+    Account, ChangeKind, Command, KeepState, Prefs, SignIn, SignInStep, Step, Transfer,
     available_providers, provider, provider_label,
 };
 use eframe::egui::{
@@ -2272,7 +2272,7 @@ fn keys_form(app: &mut App, ui: &mut Ui) {
     };
     match provider(&form.provider).map(|p| &p.sign_in) {
         Some(SignIn::ApiKey { hint, page, .. }) => return api_key_form(app, ui, hint, page),
-        Some(SignIn::OwnClient { hint, page }) => return client_form(app, ui, hint, page),
+        Some(SignIn::OwnClient { hint, steps }) => return client_form(app, ui, hint, steps),
         _ => {}
     }
     let label = provider_label(&form.provider).to_string();
@@ -2436,8 +2436,10 @@ fn api_key_form(app: &mut App, ui: &mut Ui, hint: &str, page: &str) {
 /// The client ID and the client secret of the OAuth app of the user
 /// (`SignIn::OwnClient`, Google Drive), in `KeysForm::key_id` and
 /// `KeysForm::secret`. Then the sign-in continues in the browser. An account
-/// that signs in again keeps its app when both fields are empty.
-fn client_form(app: &mut App, ui: &mut Ui, hint: &str, page: &str) {
+/// that signs in again keeps its app when both fields are empty. A new
+/// account shows the steps to make the app; a sign-in again shows them only
+/// when the user opens them.
+fn client_form(app: &mut App, ui: &mut Ui, hint: &str, steps: &[Step]) {
     let Some(form) = app.keys_form.as_ref() else {
         return;
     };
@@ -2464,8 +2466,16 @@ fn client_form(app: &mut App, ui: &mut Ui, hint: &str, page: &str) {
             t(hint)
         };
         ui.add(egui::Label::new(RichText::new(hint).font(regular(13.0)).color(tk.text_dim)).wrap());
-        if widgets::link(ui, t("Show the guide")).clicked() {
-            crate::open_url(page);
+        if again {
+            egui::CollapsingHeader::new(
+                RichText::new(t("How to make a Google app"))
+                    .font(medium(13.0))
+                    .color(tk.text),
+            )
+            .default_open(false)
+            .show(ui, |ui| outside_steps(ui, steps));
+        } else {
+            outside_steps(ui, steps);
         }
         form_note(
             ui,
@@ -2509,6 +2519,42 @@ fn client_form(app: &mut App, ui: &mut Ui, hint: &str, page: &str) {
         });
     } else if cancel {
         app.keys_form = None;
+    }
+}
+
+/// Numbered steps that the user does outside DriveCraft, each with a link
+/// to its page.
+fn outside_steps(ui: &mut Ui, steps: &[Step]) {
+    let tk = Tokens::of(ui);
+    ui.add_space(2.0);
+    for (n, step) in steps.iter().enumerate() {
+        ui.horizontal_top(|ui| {
+            ui.add_sized(
+                vec2(18.0, 18.0),
+                egui::Label::new(
+                    RichText::new(format!("{}.", n + 1))
+                        .font(medium(13.0))
+                        .color(tk.text),
+                ),
+            );
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(t(step.text))
+                            .font(regular(13.0))
+                            .color(tk.text),
+                    )
+                    .wrap(),
+                );
+                if let Some(page) = step.page
+                    && widgets::link(ui, t("Open the page")).clicked()
+                {
+                    crate::open_url(page);
+                }
+            });
+        });
+        ui.add_space(4.0);
     }
 }
 

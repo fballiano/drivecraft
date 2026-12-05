@@ -23,7 +23,7 @@ pub mod update;
 
 pub use engine::{Command, EngineHandle, Event, Notify, Prefs, Transfer, spawn};
 pub use providers::{
-    Field, PROVIDERS, Provider, SignIn, available_providers, provider, provider_label,
+    Field, PROVIDERS, Provider, SignIn, Step, available_providers, provider, provider_label,
 };
 pub use settings::{Account, KeepState, Settings};
 pub use signin::SignInStep;

@@ -24,6 +24,7 @@
 	Accounts on this computer	Облікові записи на цьому комп’ютері
 	Activity	Активність
 	Add account	Додати обліковий запис
+	Add the scope https://www.googleapis.com/auth/drive, and save.	Додайте область доступу https://www.googleapis.com/auth/drive і збережіть.
 	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Клієнт з відкритим кодом для OneDrive, Dropbox, Box та інших сервісів.\nУвійдіть у свій перший обліковий запис, щоб почати.
 	Answer	Відповідь
 	Answer the question	Дайте відповідь на запитання
@@ -48,15 +49,22 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft зберігає секрет клієнта на цьому комп’ютері
 	DriveCraft keeps the key on this computer	DriveCraft зберігає ключ на цьому комп’ютері
 	DriveCraft keeps the keys on this computer	DriveCraft зберігає ключі на цьому комп’ютері
-	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft входить через ваш власний застосунок Google. Створіть застосунок один раз у Google Cloud, а потім вставте сюди його ідентифікатор клієнта й секрет клієнта. Інструкція показує кожен крок.
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft входить через ваш власний застосунок Google. Створіть застосунок один раз у Google Cloud за цими кроками. Застосунком користуєтеся лише ви, тому Google його не перевіряє.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft синхронізує лише цю теку. Якщо теки немає, DriveCraft створить її. Введіть теку у своїй домашній теці, наприклад Documents, або повний шлях, що починається з /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft синхронізує файлову систему pixeldrain. Для неї потрібен тариф Prepaid або підписка Pro. Створіть ключ API на вебсайті pixeldrain і вставте його сюди.
 	Folder on the server	Тека на сервері
+	How to make a Google app	Як створити застосунок Google
+	Make a new project in Google Cloud, for example "DriveCraft".	Створіть новий проєкт у Google Cloud, наприклад «DriveCraft».
 	Make an API key	Створити ключ API
+	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Створіть клієнт OAuth типу «Комп’ютерний додаток». Скопіюйте його ідентифікатор клієнта й секрет клієнта.
+	Open the page	Відкрити сторінку
+	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Вставте їх нижче й натисніть Увійти. Google покаже, що не перевірив застосунок: це правильно, бо ви створили його самі. Натисніть «Додатково», а потім назву свого застосунку.
+	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Опублікуйте застосунок. Якщо ви його не опублікуєте, Google завершить вхід через 7 днів.
 	Region (only if your provider needs it)	Регіон (лише якщо його потребує постачальник)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 не має сеансу входу, тому rclone потребує ключів під час кожної синхронізації. Вони залишаються у файлі rclone програми DriveCraft, і прочитати його може лише ваш обліковий запис користувача. DriveCraft не має сервера, тому нічого не надходить до DriveCraft.
 	Secret access key	Секретний ключ доступу
-	Show the guide	Показати інструкцію
+	Select the new project at the top of the page. Then enable the Google Drive API.	Виберіть новий проєкт угорі сторінки. Потім увімкніть Google Drive API.
+	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Запустіть Google Auth Platform. Введіть назву застосунку й свою електронну пошту, і виберіть «Зовнішній» як аудиторію.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	Ключ API не працює. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете з новим ключем.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Ключ API «{name}» не працює. Увійдіть знову з новим ключем, щоб продовжити синхронізацію.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Ключ доступу не працює. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете з новим ключем.

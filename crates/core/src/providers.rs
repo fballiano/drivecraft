@@ -112,9 +112,16 @@ pub enum SignIn {
     OwnClient {
         /// What the user must know before the sign-in.
         hint: &'static str,
-        /// The page with the steps to make the app.
-        page: &'static str,
+        /// The steps to make the app.
+        steps: &'static [Step],
     },
+}
+
+/// One step that the user does outside DriveCraft, with the page where the
+/// user does it.
+pub struct Step {
+    pub text: &'static str,
+    pub page: Option<&'static str>,
 }
 
 /// One value that the user types before the sign-in, for example the
@@ -173,10 +180,10 @@ pub const PROVIDERS: &[Provider] = &[
         sign_in: SignIn::OwnClient {
             hint: later(
                 "DriveCraft signs in with a Google app of your own. Make the app one time in \
-                 Google Cloud, then paste its client ID and client secret here. The guide shows \
-                 each step.",
+                 Google Cloud, with these steps. Only you use the app, so Google does not review \
+                 it.",
             ),
-            page: crate::google::GUIDE_PAGE,
+            steps: crate::google::STEPS,
         },
         computer_wins: false,
     },

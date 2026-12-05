@@ -24,6 +24,7 @@
 	Accounts on this computer	Tài khoản trên máy tính này
 	Activity	Hoạt động
 	Add account	Thêm tài khoản
+	Add the scope https://www.googleapis.com/auth/drive, and save.	Thêm phạm vi https://www.googleapis.com/auth/drive, rồi lưu.
 	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Ứng dụng mã nguồn mở cho OneDrive, Dropbox, Box và nhiều dịch vụ khác.\nĐăng nhập vào tài khoản đầu tiên của bạn để bắt đầu.
 	Answer	Trả lời
 	Answer the question	Trả lời câu hỏi
@@ -48,15 +49,22 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft giữ mã bí mật ứng dụng khách trên máy tính này
 	DriveCraft keeps the key on this computer	DriveCraft giữ khóa trên máy tính này
 	DriveCraft keeps the keys on this computer	DriveCraft giữ các khóa trên máy tính này
-	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft đăng nhập bằng ứng dụng Google của riêng bạn. Hãy tạo ứng dụng một lần trong Google Cloud, rồi dán ID ứng dụng khách và mã bí mật ứng dụng khách vào đây. Hướng dẫn cho thấy từng bước.
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft đăng nhập bằng ứng dụng Google của riêng bạn. Hãy tạo ứng dụng một lần trong Google Cloud theo các bước này. Chỉ bạn dùng ứng dụng, nên Google không xem xét nó.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft chỉ đồng bộ thư mục này. Nếu thư mục chưa tồn tại, DriveCraft sẽ tạo nó. Nhập một thư mục trong thư mục chính của bạn, ví dụ Documents, hoặc một đường dẫn đầy đủ bắt đầu bằng /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft đồng bộ hệ thống tệp của pixeldrain. Hệ thống này cần gói Prepaid hoặc gói đăng ký Pro. Tạo một khóa API trên trang web của pixeldrain, rồi dán vào đây.
 	Folder on the server	Thư mục trên máy chủ
+	How to make a Google app	Cách tạo ứng dụng Google
+	Make a new project in Google Cloud, for example "DriveCraft".	Tạo một dự án mới trong Google Cloud, ví dụ "DriveCraft".
 	Make an API key	Tạo khóa API
+	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Tạo một ứng dụng khách OAuth thuộc loại "Ứng dụng dành cho máy tính". Sao chép ID ứng dụng khách và mã bí mật ứng dụng khách.
+	Open the page	Mở trang
+	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Dán chúng vào bên dưới, rồi nhấp vào Đăng nhập. Google cho thấy họ chưa xác minh ứng dụng: điều này đúng, vì bạn đã tạo ứng dụng. Nhấp vào "Nâng cao", rồi nhấp vào tên ứng dụng của bạn.
+	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Xuất bản ứng dụng. Nếu bạn không xuất bản, Google sẽ kết thúc phiên đăng nhập sau 7 ngày.
 	Region (only if your provider needs it)	Vùng (chỉ khi nhà cung cấp của bạn yêu cầu)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 không có phiên đăng nhập, nên rclone cần các khóa cho mỗi lần đồng bộ. Các khóa nằm trong tệp rclone của DriveCraft, và chỉ tài khoản người dùng của bạn mới đọc được tệp đó. DriveCraft không có máy chủ, nên không có gì được gửi đến DriveCraft.
 	Secret access key	Khóa truy cập bí mật
-	Show the guide	Xem hướng dẫn
+	Select the new project at the top of the page. Then enable the Google Drive API.	Chọn dự án mới ở đầu trang. Sau đó bật Google Drive API.
+	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Bắt đầu Google Auth Platform. Nhập tên ứng dụng và email của bạn, rồi chọn "Bên ngoài" làm đối tượng.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	Khóa API không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một khóa mới.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Khóa API của "{name}" không hoạt động. Đăng nhập lại bằng một khóa mới để tiếp tục đồng bộ.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Khóa truy cập không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một khóa mới.

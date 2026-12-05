@@ -24,6 +24,7 @@
 	Accounts on this computer	Contas neste computador
 	Activity	Atividade
 	Add account	Adicionar conta
+	Add the scope https://www.googleapis.com/auth/drive, and save.	Adicione o escopo https://www.googleapis.com/auth/drive e salve.
 	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Um cliente de código aberto para OneDrive, Dropbox, Box e outros.\nInicie sessão na sua primeira conta para começar.
 	Answer	Resposta
 	Answer the question	Responda à pergunta
@@ -48,15 +49,22 @@
 	DriveCraft keeps the client secret on this computer	O DriveCraft guarda a chave secreta do cliente neste computador
 	DriveCraft keeps the key on this computer	O DriveCraft guarda a chave neste computador
 	DriveCraft keeps the keys on this computer	O DriveCraft guarda as chaves neste computador
-	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	O DriveCraft faz login com um app do Google que é seu. Crie o app uma vez no Google Cloud e depois cole aqui o ID do cliente e a chave secreta do cliente. O guia mostra cada etapa.
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	O DriveCraft faz login com um app do Google que é seu. Crie o app uma vez no Google Cloud, com estas etapas. Só você usa o app, então o Google não o revisa.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	O DriveCraft sincroniza somente esta pasta. Se a pasta não existir, o DriveCraft a cria. Digite uma pasta da sua pasta pessoal, por exemplo Documents, ou um caminho completo que começa com /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	O DriveCraft sincroniza o sistema de arquivos do pixeldrain. Ele precisa do plano Prepaid ou de uma assinatura Pro. Crie uma chave de API no site do pixeldrain e cole-a aqui.
 	Folder on the server	Pasta no servidor
+	How to make a Google app	Como criar um app do Google
+	Make a new project in Google Cloud, for example "DriveCraft".	Crie um novo projeto no Google Cloud, por exemplo "DriveCraft".
 	Make an API key	Criar uma chave de API
+	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Crie um cliente OAuth do tipo "App para computador". Copie o ID do cliente e a chave secreta do cliente.
+	Open the page	Abrir a página
+	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Cole-os abaixo e clique em Iniciar sessão. O Google mostra que não verificou o app: isso está correto, porque você o criou. Clique em "Avançado" e depois no nome do seu app.
+	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Publique o app. Se você não publicar, o Google encerra o login depois de 7 dias.
 	Region (only if your provider needs it)	Região (só se o seu provedor precisar)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	O S3 não tem sessão de login, então o rclone precisa das chaves em cada sincronização. Elas ficam no arquivo do rclone do DriveCraft, e só a sua conta de usuário pode lê-lo. O DriveCraft não tem servidor, então nada vai para o DriveCraft.
 	Secret access key	Chave de acesso secreta
-	Show the guide	Mostrar o guia
+	Select the new project at the top of the page. Then enable the Google Drive API.	Selecione o novo projeto no topo da página. Depois ative a API do Google Drive.
+	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Inicie o Google Auth Platform. Digite um nome para o app e o seu e-mail, e selecione "Externo" como público-alvo.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	A chave de API não funciona. A sincronização desta conta aguarda até você iniciar sessão novamente com uma nova chave.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	A chave de API de "{name}" não funciona. Inicie sessão novamente com uma nova chave para continuar a sincronização.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	A chave de acesso não funciona. A sincronização desta conta aguarda até você iniciar sessão novamente com uma nova chave.

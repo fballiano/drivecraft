@@ -24,6 +24,7 @@
 	Accounts on this computer	Účty v tomto počítači
 	Activity	Aktivita
 	Add account	Přidat účet
+	Add the scope https://www.googleapis.com/auth/drive, and save.	Přidejte rozsah https://www.googleapis.com/auth/drive a uložte.
 	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Open source klient pro OneDrive, Dropbox, Box a další.\nZačněte přihlášením k prvnímu účtu.
 	Answer	Odpověď
 	Answer the question	Odpovězte na otázku
@@ -48,15 +49,22 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft uchovává tajný klíč klienta v tomto počítači
 	DriveCraft keeps the key on this computer	DriveCraft uchovává klíč v tomto počítači
 	DriveCraft keeps the keys on this computer	DriveCraft uchovává klíče v tomto počítači
-	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft se přihlašuje pomocí vaší vlastní aplikace Google. Vytvořte aplikaci jednou v Google Cloud a pak sem vložte její ID klienta a tajný klíč klienta. Návod ukazuje každý krok.
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft se přihlašuje pomocí vaší vlastní aplikace Google. Vytvořte aplikaci jednou v Google Cloud podle těchto kroků. Aplikaci používáte jen vy, proto ji Google nekontroluje.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchronizuje jen tuto složku. Pokud složka neexistuje, DriveCraft ji vytvoří. Zadejte složku ve své domovské složce, například Documents, nebo úplnou cestu, která začíná znakem /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchronizuje souborový systém pixeldrain. Ten potřebuje tarif Prepaid nebo předplatné Pro. Vytvořte klíč API na webu pixeldrain a vložte ho sem.
 	Folder on the server	Složka na serveru
+	How to make a Google app	Jak vytvořit aplikaci Google
+	Make a new project in Google Cloud, for example "DriveCraft".	Vytvořte v Google Cloud nový projekt, například „DriveCraft“.
 	Make an API key	Vytvořit klíč API
+	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Vytvořte klienta OAuth typu „Aplikace pro počítač“. Zkopírujte jeho ID klienta a tajný klíč klienta.
+	Open the page	Otevřít stránku
+	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Vložte je níže a klikněte na Přihlásit se. Google ukáže, že aplikaci neověřil: to je správně, protože jste ji vytvořili vy. Klikněte na „Rozšířená nastavení“ a pak na název své aplikace.
+	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Publikujte aplikaci. Pokud ji nepublikujete, Google ukončí přihlášení po 7 dnech.
 	Region (only if your provider needs it)	Region (jen pokud ho poskytovatel vyžaduje)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 nemá relaci přihlášení, proto rclone potřebuje klíče při každé synchronizaci. Zůstávají v souboru rclone aplikace DriveCraft, který může číst jen váš uživatelský účet. DriveCraft nemá žádný server, takže nic neodchází do DriveCraft.
 	Secret access key	Tajný přístupový klíč
-	Show the guide	Zobrazit návod
+	Select the new project at the top of the page. Then enable the Google Drive API.	Nahoře na stránce vyberte nový projekt. Pak povolte Google Drive API.
+	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Spusťte Google Auth Platform. Zadejte název aplikace a svůj e-mail a jako cílovou skupinu vyberte „Externí“.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	Klíč API nefunguje. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte s novým klíčem.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Klíč API účtu „{name}“ nefunguje. Chcete-li pokračovat v synchronizaci, přihlaste se znovu s novým klíčem.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Přístupový klíč nefunguje. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte s novým klíčem.

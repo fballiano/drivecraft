@@ -24,6 +24,7 @@
 	Accounts on this computer	Tämän tietokoneen tilit
 	Activity	Toiminta
 	Add account	Lisää tili
+	Add the scope https://www.googleapis.com/auth/drive, and save.	Lisää käyttöalue https://www.googleapis.com/auth/drive ja tallenna.
 	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	Avoimen lähdekoodin asiakasohjelma OneDrivelle, Dropboxille, Boxille ja muille.\nAloita kirjautumalla ensimmäiselle tilillesi.
 	Answer	Vastaus
 	Answer the question	Vastaa kysymykseen
@@ -48,15 +49,22 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft säilyttää asiakassalaisuuden tällä tietokoneella
 	DriveCraft keeps the key on this computer	DriveCraft säilyttää avaimen tällä tietokoneella
 	DriveCraft keeps the keys on this computer	DriveCraft säilyttää avaimet tällä tietokoneella
-	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft kirjautuu omalla Google-sovelluksellasi. Luo sovellus kerran Google Cloudissa ja liitä sitten sen asiakastunnus ja asiakassalaisuus tähän. Ohje näyttää jokaisen vaiheen.
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft kirjautuu omalla Google-sovelluksellasi. Luo sovellus kerran Google Cloudissa näillä vaiheilla. Vain sinä käytät sovellusta, joten Google ei tarkista sitä.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synkronoi vain tämän kansion. Jos kansiota ei ole, DriveCraft luo sen. Kirjoita kansio kotikansiossasi, esimerkiksi Documents, tai koko polku, joka alkaa merkillä /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synkronoi pixeldrainin tiedostojärjestelmän. Se vaatii Prepaid-paketin tai Pro-tilauksen. Luo API-avain pixeldrainin verkkosivustolla ja liitä se tähän.
 	Folder on the server	Kansio palvelimella
+	How to make a Google app	Näin luot Google-sovelluksen
+	Make a new project in Google Cloud, for example "DriveCraft".	Luo uusi projekti Google Cloudissa, esimerkiksi ”DriveCraft”.
 	Make an API key	Luo API-avain
+	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Luo OAuth-asiakas, jonka tyyppi on ”Työpöytäsovellus”. Kopioi sen asiakastunnus ja asiakassalaisuus.
+	Open the page	Avaa sivu
+	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Liitä ne alle ja napsauta Kirjaudu. Google näyttää, ettei se ole vahvistanut sovellusta: tämä on oikein, koska loit sen itse. Napsauta ”Lisäasetukset” ja sitten sovelluksesi nimeä.
+	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Julkaise sovellus. Jos et julkaise sitä, Google lopettaa kirjautumisen 7 päivän kuluttua.
 	Region (only if your provider needs it)	Alue (vain jos palveluntarjoaja vaatii sen)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3:ssa ei ole kirjautumisistuntoa, joten rclone tarvitsee avaimet jokaisessa synkronoinnissa. Ne pysyvät DriveCraftin rclone-tiedostossa, ja vain käyttäjätilisi voi lukea sen. DriveCraftilla ei ole palvelinta, joten mitään ei lähetetä DriveCraftille.
 	Secret access key	Salainen käyttöavain
-	Show the guide	Näytä ohje
+	Select the new project at the top of the page. Then enable the Google Drive API.	Valitse uusi projekti sivun yläreunasta. Ota sitten Google Drive API käyttöön.
+	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Käynnistä Google Auth Platform. Kirjoita sovelluksen nimi ja sähköpostiosoitteesi, ja valitse yleisöksi ”Ulkoinen”.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	API-avain ei toimi. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen uudella avaimella.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Tilin "{name}" API-avain ei toimi. Jatka synkronointia kirjautumalla uudelleen uudella avaimella.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Käyttöavain ei toimi. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen uudella avaimella.

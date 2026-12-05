@@ -24,6 +24,7 @@
 	Accounts on this computer	Konton på den här datorn
 	Activity	Aktivitet
 	Add account	Lägg till konto
+	Add the scope https://www.googleapis.com/auth/drive, and save.	Lägg till omfånget https://www.googleapis.com/auth/drive och spara.
 	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	En klient med öppen källkod för OneDrive, Dropbox, Box med flera.\nLogga in på ditt första konto för att börja.
 	Answer	Svar
 	Answer the question	Svara på frågan
@@ -48,15 +49,22 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft sparar klienthemligheten på den här datorn
 	DriveCraft keeps the key on this computer	DriveCraft sparar nyckeln på den här datorn
 	DriveCraft keeps the keys on this computer	DriveCraft sparar nycklarna på den här datorn
-	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft loggar in med en egen Google-app. Skapa appen en gång i Google Cloud och klistra sedan in dess klient-ID och klienthemlighet här. Guiden visar varje steg.
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft loggar in med en egen Google-app. Skapa appen en gång i Google Cloud med de här stegen. Bara du använder appen, så Google granskar den inte.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synkroniserar bara den här mappen. Om mappen inte finns skapar DriveCraft den. Skriv en mapp i din hemmapp, till exempel Documents, eller en fullständig sökväg som börjar med /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synkroniserar filsystemet i pixeldrain. Det kräver Prepaid-planen eller en Pro-prenumeration. Skapa en API-nyckel på pixeldrains webbplats och klistra in den här.
 	Folder on the server	Mapp på servern
+	How to make a Google app	Så skapar du en Google-app
+	Make a new project in Google Cloud, for example "DriveCraft".	Skapa ett nytt projekt i Google Cloud, till exempel ”DriveCraft”.
 	Make an API key	Skapa en API-nyckel
+	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Skapa en OAuth-klient av typen ”Datorapp”. Kopiera dess klient-ID och klienthemlighet.
+	Open the page	Öppna sidan
+	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Klistra in dem nedan och klicka på Logga in. Google visar att den inte har verifierat appen: det är korrekt, eftersom du skapade den. Klicka på ”Avancerat” och sedan på namnet på din app.
+	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Publicera appen. Om du inte publicerar den avslutar Google inloggningen efter 7 dagar.
 	Region (only if your provider needs it)	Region (bara om din leverantör kräver den)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 har ingen inloggningssession, så rclone behöver nycklarna vid varje synkronisering. De stannar i DriveCrafts rclone-fil, och bara ditt användarkonto kan läsa den. DriveCraft har ingen server, så inget skickas till DriveCraft.
 	Secret access key	Hemlig åtkomstnyckel
-	Show the guide	Visa guiden
+	Select the new project at the top of the page. Then enable the Google Drive API.	Välj det nya projektet högst upp på sidan. Aktivera sedan Google Drive API.
+	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Starta Google Auth Platform. Skriv ett appnamn och din e-postadress, och välj ”Extern” som målgrupp.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	API-nyckeln fungerar inte. Synkroniseringen av det här kontot väntar tills du loggar in igen med en ny nyckel.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	API-nyckeln för "{name}" fungerar inte. Logga in igen med en ny nyckel för att fortsätta synkroniseringen.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Åtkomstnyckeln fungerar inte. Synkroniseringen av det här kontot väntar tills du loggar in igen med en ny nyckel.

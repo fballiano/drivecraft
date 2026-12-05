@@ -548,17 +548,17 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 
 ## Google Drive
 
-DriveCraft signs in to Google Drive with a Google app of your own. You make the app one time, in approximately 10 minutes. Google does not review it, because only you use it.
+DriveCraft signs in to Google Drive with a Google app of your own. You make the app one time, in approximately 10 minutes. Google does not review it, because only you use it. When you click **Add account > Google Drive**, DriveCraft shows these steps, each with a link to its page in Google Cloud.
 
-1. Open [console.cloud.google.com](https://console.cloud.google.com/), and sign in with your Google account.
-2. Make a new project, for example "DriveCraft".
-3. Go to **APIs & Services > Library**. Find "Google Drive API", and click **Enable**.
-4. Go to **Google Auth Platform**, and click **Get started**. Type an app name (for example "DriveCraft") and your email. For **Audience**, select **External**. Type your email as the contact information, accept the terms, and click **Create**.
-5. Go to **Data Access**, and click **Add or remove scopes**. Add `https://www.googleapis.com/auth/drive`, click **Update**, then click **Save**.
-6. Go to **Audience**, and click **Publish app**. If you do not publish the app, Google ends the sign-in after 7 days. If you cannot click **Publish app**, go to **Branding**, and type an address for **Application home page** and **Application privacy policy link** first.
-7. Go to **Clients**, and click **Create client**. For **Application type**, select **Desktop app**, and click **Create**.
-8. In DriveCraft, go to **Add account > Google Drive**. Paste the client ID and the client secret, and click **Sign in**.
-9. Sign in to Google in your browser. Google shows that it has not verified the app. This is correct: you made the app, and only you use it. Click **Advanced**, then click the name of your app, and allow the access.
+1. Make a new project in [Google Cloud](https://console.cloud.google.com/projectcreate), for example "DriveCraft".
+2. Select the new project at the top of the page. Then enable the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
+3. Start the [Google Auth Platform](https://console.cloud.google.com/auth/overview). Type an app name and your email, and select "External" as the audience.
+4. On [Data Access](https://console.cloud.google.com/auth/scopes), add the scope `https://www.googleapis.com/auth/drive`, and save.
+5. On [Audience](https://console.cloud.google.com/auth/audience), publish the app. If you do not publish it, Google ends the sign-in after 7 days. If you cannot publish it, go to **Branding**, and type an address for **Application home page** and **Application privacy policy link** first.
+6. [Make an OAuth client](https://console.cloud.google.com/auth/clients/create) of the type "Desktop app". Copy its client ID and its client secret.
+7. Paste them in DriveCraft, and click **Sign in**. Google shows that it did not verify the app: this is correct, because you made it. Click **Advanced**, then the name of your app, and allow the access.
+
+The links open the project that is selected at the top of the Google Cloud page. Make sure that it is your new project.
 
 - DriveCraft syncs "My Drive". Shared drives and the files in "Shared with me" do not sync.
 - Google Docs, Sheets, and Slides stay only online. A local copy of them is not safe in a two-way sync.

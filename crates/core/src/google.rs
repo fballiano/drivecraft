@@ -20,9 +20,59 @@
 //! (`signin::expired`). The README tells the user to publish the app. A
 //! deleted app gives `invalid_client`: a sign-in again with a new app fixes
 //! it.
+//!
+//! The form shows the steps to make the app (`STEPS`), each with a link to
+//! its page in the Google Cloud console. Without `?project=`, the console
+//! opens a page in the project that is selected, so the steps tell the user
+//! to select the new project first. The README has the same steps.
 
-/// The page with the steps to make the Google app.
-pub const GUIDE_PAGE: &str = "https://github.com/fballiano/drivecraft#google-drive";
+use crate::i18n::later;
+use crate::providers::Step;
+
+/// The steps to make the Google app, in the sign-in form.
+pub const STEPS: &[Step] = &[
+    Step {
+        text: later("Make a new project in Google Cloud, for example \"DriveCraft\"."),
+        page: Some("https://console.cloud.google.com/projectcreate"),
+    },
+    Step {
+        text: later(
+            "Select the new project at the top of the page. Then enable the Google Drive API.",
+        ),
+        page: Some("https://console.cloud.google.com/apis/library/drive.googleapis.com"),
+    },
+    Step {
+        text: later(
+            "Start the Google Auth Platform. Type an app name and your email, and select \
+             \"External\" as the audience.",
+        ),
+        page: Some("https://console.cloud.google.com/auth/overview"),
+    },
+    Step {
+        text: later("Add the scope https://www.googleapis.com/auth/drive, and save."),
+        page: Some("https://console.cloud.google.com/auth/scopes"),
+    },
+    Step {
+        text: later(
+            "Publish the app. If you do not publish it, Google ends the sign-in after 7 days.",
+        ),
+        page: Some("https://console.cloud.google.com/auth/audience"),
+    },
+    Step {
+        text: later(
+            "Make an OAuth client of the type \"Desktop app\". Copy its client ID and its client \
+             secret.",
+        ),
+        page: Some("https://console.cloud.google.com/auth/clients/create"),
+    },
+    Step {
+        text: later(
+            "Paste them below, and click Sign in. Google shows that it did not verify the app: \
+             this is correct, because you made it. Click \"Advanced\", then the name of your app.",
+        ),
+        page: None,
+    },
+];
 
 /// The end of each Google client ID.
 const CLIENT_ID_END: &str = ".apps.googleusercontent.com";
@@ -57,6 +107,19 @@ pub fn client_secret(input: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_steps_open_google_cloud() {
+        for step in STEPS {
+            if let Some(page) = step.page {
+                assert!(
+                    page.starts_with("https://console.cloud.google.com/"),
+                    "{page}"
+                );
+            }
+        }
+        assert!(STEPS.last().is_some_and(|s| s.page.is_none()));
+    }
 
     #[test]
     fn client_ids_are_checked() {

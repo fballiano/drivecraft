@@ -24,6 +24,7 @@
 	Accounts on this computer	Bu bilgisayardaki hesaplar
 	Activity	Etkinlik
 	Add account	Hesap ekle
+	Add the scope https://www.googleapis.com/auth/drive, and save.	https://www.googleapis.com/auth/drive kapsamını ekleyin ve kaydedin.
 	An open source client for OneDrive, Dropbox, Box, and more.\nSign in to your first account to start.	OneDrive, Dropbox, Box ve diğerleri için açık kaynaklı bir istemci.\nBaşlamak için ilk hesabınızda oturum açın.
 	Answer	Yanıt
 	Answer the question	Soruyu yanıtlayın
@@ -48,15 +49,22 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft istemci gizli anahtarını bu bilgisayarda saklar
 	DriveCraft keeps the key on this computer	DriveCraft anahtarı bu bilgisayarda saklar
 	DriveCraft keeps the keys on this computer	DriveCraft anahtarları bu bilgisayarda saklar
-	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, then paste its client ID and client secret here. The guide shows each step.	DriveCraft kendi Google uygulamanızla oturum açar. Uygulamayı Google Cloud'da bir kez oluşturun, sonra istemci kimliğini ve istemci gizli anahtarını buraya yapıştırın. Kılavuz her adımı gösterir.
+	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft kendi Google uygulamanızla oturum açar. Uygulamayı bu adımlarla Google Cloud'da bir kez oluşturun. Uygulamayı yalnızca siz kullanırsınız, bu yüzden Google onu incelemez.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft yalnızca bu klasörü eşitler. Klasör yoksa DriveCraft onu oluşturur. Ana klasörünüzdeki bir klasörü, örneğin Documents, veya / ile başlayan tam bir yolu yazın.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft, pixeldrain dosya sistemini eşitler. Bunun için Prepaid planı veya Pro aboneliği gerekir. pixeldrain web sitesinde bir API anahtarı oluşturun, sonra buraya yapıştırın.
 	Folder on the server	Sunucudaki klasör
+	How to make a Google app	Google uygulaması nasıl oluşturulur
+	Make a new project in Google Cloud, for example "DriveCraft".	Google Cloud'da yeni bir proje oluşturun, örneğin "DriveCraft".
 	Make an API key	API anahtarı oluştur
+	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	"Masaüstü uygulaması" türünde bir OAuth istemcisi oluşturun. İstemci kimliğini ve istemci gizli anahtarını kopyalayın.
+	Open the page	Sayfayı aç
+	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Bunları aşağıya yapıştırın ve Oturum aç'a tıklayın. Google uygulamayı doğrulamadığını gösterir: bu doğrudur, çünkü uygulamayı siz oluşturdunuz. "Gelişmiş"e, sonra uygulamanızın adına tıklayın.
+	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Uygulamayı yayınlayın. Yayınlamazsanız Google oturumu 7 gün sonra sonlandırır.
 	Region (only if your provider needs it)	Bölge (yalnızca sağlayıcınız gerektiriyorsa)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3'te oturum yoktur, bu yüzden rclone her eşitlemede anahtarlara ihtiyaç duyar. Anahtarlar DriveCraft'ın rclone dosyasında kalır ve bu dosyayı yalnızca kullanıcı hesabınız okuyabilir. DriveCraft'ın sunucusu yoktur, bu yüzden DriveCraft'a hiçbir şey gitmez.
 	Secret access key	Gizli erişim anahtarı
-	Show the guide	Kılavuzu göster
+	Select the new project at the top of the page. Then enable the Google Drive API.	Sayfanın üstünde yeni projeyi seçin. Sonra Google Drive API'yi etkinleştirin.
+	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Google Auth Platform'u başlatın. Bir uygulama adı ve e-postanızı yazın, kitle olarak "Harici" seçin.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	API anahtarı çalışmıyor. Bu hesabın eşitlemesi, yeni bir anahtarla yeniden oturum açana kadar bekler.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	"{name}" hesabının API anahtarı çalışmıyor. Eşitlemeye devam etmek için yeni bir anahtarla yeniden oturum açın.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Erişim anahtarı çalışmıyor. Bu hesabın eşitlemesi, yeni bir anahtarla yeniden oturum açana kadar bekler.
