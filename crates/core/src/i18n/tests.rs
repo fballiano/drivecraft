@@ -267,7 +267,6 @@ fn catalogs_translate_each_text() {
     let used = used_texts();
     let mut problems = Vec::new();
     for (code, _, catalog) in CATALOGS {
-        let lang = I18N.from_code(code).unwrap();
         let rows: BTreeSet<(String, String)> = catalog_rows(catalog).into_iter().collect();
         for (context, english) in &used {
             if !rows.contains(&(context.clone(), english.clone())) {
@@ -281,7 +280,7 @@ fn catalogs_translate_each_text() {
                 ));
             }
         }
-        if I18N.name(lang) == *code {
+        if !catalog.contains("\n@id\tlanguage.name\t") {
             problems.push(format!("{code}: no language.name row"));
         }
     }
@@ -301,6 +300,17 @@ fn every_catalog_file_is_embedded() {
     files.sort();
     let embedded: Vec<String> = CATALOGS.iter().map(|(c, _, _)| c.to_string()).collect();
     assert_eq!(files, embedded);
+}
+
+#[test]
+fn a_language_that_is_not_offered_never_shows() {
+    for code in NOT_OFFERED {
+        assert!(CATALOGS.iter().any(|(c, _, _)| c == code), "{code}");
+        assert_eq!(I18N.from_code(code), None, "{code}");
+        assert_eq!(I18N.match_tag(code), None, "{code}");
+        assert!(languages().iter().all(|(c, _)| c != code), "{code}");
+    }
+    assert_eq!(I18N.match_tag("ar-SA"), None);
 }
 
 #[test]

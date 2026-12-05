@@ -29,6 +29,7 @@ pub use craft_i18n::Lang;
 /// The translated languages: (code, shared catalog, catalog). English is
 /// the source text, so it has no catalog. DriveCraft has no shared catalog.
 static CATALOGS: &Embedded = &[
+    ("ar", "", include_str!("../../../i18n/ar.tsv")),
     ("cs", "", include_str!("../../../i18n/cs.tsv")),
     ("da", "", include_str!("../../../i18n/da.tsv")),
     ("de", "", include_str!("../../../i18n/de.tsv")),
@@ -47,8 +48,21 @@ static CATALOGS: &Embedded = &[
     ("vi", "", include_str!("../../../i18n/vi.tsv")),
 ];
 
+/// Catalogs that the app does not offer yet. The tests check them, but the
+/// language list does not show them, and the system language never selects
+/// them.
+///
+/// Arabic waits for bidi support in egui: egui 0.37 joins the letters, but
+/// puts the words of a right-to-left text in the wrong order. Then add an
+/// Arabic font (the Craft apps use Noto Sans Arabic) and remove "ar" here.
+const NOT_OFFERED: &[&str] = &["ar"];
+
 static I18N: LazyLock<I18n> = LazyLock::new(|| {
-    let offered: Vec<&str> = CATALOGS.iter().map(|(code, _, _)| *code).collect();
+    let offered: Vec<&str> = CATALOGS
+        .iter()
+        .map(|(code, _, _)| *code)
+        .filter(|code| !NOT_OFFERED.contains(code))
+        .collect();
     let (i18n, problems) = I18n::new(CATALOGS, &offered);
     for problem in problems {
         eprintln!("Translations: {problem}");
