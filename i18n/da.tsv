@@ -65,6 +65,8 @@
 	Secret access key	Hemmelig adgangsnøgle
 	Select the new project at the top of the page. Then enable the Google Drive API.	Vælg det nye projekt øverst på siden. Aktivér derefter Google Drive API.
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Start Google Auth Platform. Skriv et appnavn og din e-mail, og vælg "Ekstern" som målgruppe.
+	Sync only this account now	Synkroniser kun denne konto nu
+	Syncs only this account. The other accounts sync at the interval in Settings.	Synkroniserer kun denne konto. De andre konti synkroniseres med intervallet i Indstillinger.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	API-nøglen virker ikke. Synkroniseringen af denne konto venter, indtil du logger ind igen med en ny nøgle.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	API-nøglen til "{name}" virker ikke. Log ind igen med en ny nøgle for at fortsætte synkroniseringen.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Adgangsnøglen virker ikke. Synkroniseringen af denne konto venter, indtil du logger ind igen med en ny nøgle.
@@ -72,6 +74,7 @@
 	The client ID or the client secret is not valid.	Klient-id'et eller klienthemmeligheden er ikke gyldig.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serveren accepterer ikke nøglen fra denne computer. Synkroniseringen af denne konto venter, indtil du logger ind igen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serveren for "{name}" accepterer ikke nøglen fra denne computer. Log ind igen for at fortsætte synkroniseringen.
+	The sync starts after the sync that runs now.	Synkroniseringen starter efter den synkronisering, der kører nu.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Denne API-nøgle tilhører pixeldrain-brugeren "{user}", ikke "{old}". Log ind igen med en nøgle til "{old}". Tilføj en ny konto for at synkronisere filerne til "{user}".
 	This value is not valid.	Denne værdi er ikke gyldig.
 	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Skriv klient-id'et og klienthemmeligheden for at bruge en anden Google-app. Lad begge felter være tomme for at beholde din Google-app.

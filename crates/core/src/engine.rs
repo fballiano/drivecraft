@@ -80,6 +80,9 @@ pub enum Command {
     },
     /// Syncs all accounts now, one after the other.
     SyncNow,
+    /// Syncs one account now. It starts before the other accounts that
+    /// wait, after the sync that runs now (issue #31).
+    SyncAccount(String),
     /// Reads the used and total storage of all accounts.
     RefreshAbout,
     /// Makes the next sync of an account a full resync. Use this after a
@@ -347,6 +350,9 @@ struct Runtime {
     /// rclone starts again: the job can still run without a lock file that
     /// DriveCraft sees, so no fast switch-off (`drop_unpins`) runs.
     job_lost: bool,
+    /// True after `Command::SyncAccount`, until its sync starts. `tick`
+    /// starts such an account before the other accounts that are due.
+    requested: bool,
 }
 
 impl Runtime {
@@ -358,8 +364,38 @@ impl Runtime {
             new_folders: None,
             lock_released: false,
             job_lost: false,
+            requested: false,
         }
     }
+}
+
+/// The account whose sync starts next, if one is due. One sync runs at a
+/// time: an account that the user wants to sync now (`Command::SyncAccount`)
+/// starts first, else the first account that is due. `signs_in_again` is
+/// true for an account that signs in again: it does not sync.
+fn next_due<'a>(
+    accounts: &'a [Account],
+    runtimes: &HashMap<String, Runtime>,
+    interval: Duration,
+    signs_in_again: impl Fn(&str) -> bool,
+) -> Option<&'a Account> {
+    let ready = |a: &&Account| {
+        runtimes.contains_key(&a.id)
+            && !a.awaiting_selection
+            && !a.needs_sign_in
+            && !signs_in_again(&a.id)
+    };
+    accounts
+        .iter()
+        .filter(ready)
+        .find(|a| runtimes[&a.id].requested)
+        .or_else(|| {
+            accounts.iter().filter(ready).find(|a| {
+                let r = &runtimes[&a.id];
+                r.last_sync.is_none_or(|t| t.elapsed() >= interval)
+                    || (a.has_pending() && r.last_ok)
+            })
+        })
 }
 
 /// The sync that runs now. It has one or two rclone jobs: an optional
@@ -754,6 +790,12 @@ impl Engine {
             Command::SyncNow => {
                 for r in self.runtimes.values_mut() {
                     r.last_sync = None;
+                }
+            }
+            Command::SyncAccount(id) => {
+                if let Some(r) = self.runtimes.get_mut(&id) {
+                    r.last_sync = None;
+                    r.requested = true;
                 }
             }
             Command::RefreshAbout => self.refresh_about_all(),
@@ -3320,16 +3362,8 @@ impl Engine {
             }
         }
         let interval = Duration::from_secs(self.settings.sync_interval_minutes.max(1) * 60);
-        // One sync at a time: the first account that is due starts.
-        let due = self.settings.accounts.iter().find(|a| {
-            let Some(r) = self.runtimes.get(&a.id) else {
-                return false;
-            };
-            !a.awaiting_selection
-                && !a.needs_sign_in
-                && !self.signs_in_again(&a.id)
-                && (r.last_sync.is_none_or(|t| t.elapsed() >= interval)
-                    || (a.has_pending() && r.last_ok))
+        let due = next_due(&self.settings.accounts, &self.runtimes, interval, |id| {
+            self.signs_in_again(id)
         });
         if let Some(id) = due.map(|a| a.id.clone()) {
             self.start_sync(&id);
@@ -3392,6 +3426,9 @@ impl Engine {
             }
         };
         self.sync = Some(RunningSync::new(id));
+        if let Some(r) = self.runtimes.get_mut(id) {
+            r.requested = false;
+        }
         if let Err(e) = self.start_bisync(phase) {
             self.sync = None;
             if let Some(r) = self.runtimes.get_mut(id) {
@@ -4589,6 +4626,56 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The runtime of an account that synced `ago` before now.
+    fn synced(ago: Duration) -> Runtime {
+        Runtime {
+            last_files: None,
+            last_sync: Instant::now().checked_sub(ago),
+            last_ok: true,
+            new_folders: None,
+            lock_released: false,
+            job_lost: false,
+            requested: false,
+        }
+    }
+
+    /// Issue #31: "Sync now" on one account syncs that account first, and
+    /// not the other accounts.
+    #[test]
+    fn a_sync_of_one_account_starts_before_the_other_accounts() {
+        let interval = Duration::from_secs(600);
+        let account = |id: &str| Account {
+            id: id.into(),
+            ..Account::default()
+        };
+        let accounts = vec![account("a"), account("b"), account("c")];
+        let mut runtimes: HashMap<String, Runtime> = ["a", "b", "c"]
+            .iter()
+            .map(|id| (id.to_string(), synced(Duration::from_secs(60))))
+            .collect();
+        let next = |runtimes: &HashMap<String, Runtime>, again: &str| {
+            next_due(&accounts, runtimes, interval, |id| id == again).map(|a| a.id.clone())
+        };
+        assert_eq!(next(&runtimes, ""), None);
+
+        // "a" is due at the interval, but the user wants "c" now.
+        runtimes.get_mut("a").unwrap().last_sync = None;
+        let c = runtimes.get_mut("c").unwrap();
+        c.last_sync = None;
+        c.requested = true;
+        assert_eq!(next(&runtimes, "").as_deref(), Some("c"));
+
+        // An account that signs in again waits; the others go on.
+        assert_eq!(next(&runtimes, "c").as_deref(), Some("a"));
+
+        // Only "c" is due: "b" does not sync.
+        runtimes.get_mut("a").unwrap().last_sync = Some(Instant::now());
+        runtimes.get_mut("c").unwrap().requested = false;
+        assert_eq!(next(&runtimes, "").as_deref(), Some("c"));
+        runtimes.get_mut("c").unwrap().last_sync = Some(Instant::now());
+        assert_eq!(next(&runtimes, ""), None);
+    }
 
     #[test]
     fn only_a_new_onedrive_sign_in_continues_after_a_config_error() {

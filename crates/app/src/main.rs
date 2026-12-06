@@ -331,6 +331,9 @@ struct App {
     last_sync: HashMap<String, String>,
 
     syncing: Option<Syncing>,
+    /// The accounts that the user wants to sync now (`Command::SyncAccount`)
+    /// while a different account syncs, until their sync starts or ends.
+    sync_waiting: HashSet<String>,
     activity: VecDeque<Entry>,
 
     // The forms.
@@ -448,6 +451,7 @@ impl App {
             errors: HashMap::new(),
             last_sync: HashMap::new(),
             syncing: None,
+            sync_waiting: HashSet::new(),
             activity: VecDeque::new(),
             form_interval: 10,
             form_name: None,
@@ -605,6 +609,7 @@ impl App {
                     fraction,
                     current,
                 } => {
+                    self.sync_waiting.remove(&account);
                     self.syncing = Some(Syncing {
                         account,
                         text,
@@ -620,6 +625,7 @@ impl App {
                     if self.syncing.as_ref().is_some_and(|s| s.account == account) {
                         self.syncing = None;
                     }
+                    self.sync_waiting.remove(&account);
                     if ok {
                         self.errors.remove(&account);
                         self.last_sync.insert(account.clone(), now_hhmm());
@@ -733,6 +739,15 @@ impl App {
             return Status::ChooseFolders;
         }
         Status::UpToDate
+    }
+
+    /// Syncs one account now (issue #31). While a different account syncs,
+    /// it waits for the end of that sync.
+    fn sync_account(&mut self, id: &str) {
+        if self.syncing.as_ref().is_some_and(|s| s.account != id) {
+            self.sync_waiting.insert(id.to_string());
+        }
+        self.engine.send(Command::SyncAccount(id.to_string()));
     }
 
     /// The status of the app: a sync that runs, else the first problem.
@@ -1495,6 +1510,21 @@ mod preview {
                 current: Vec::new(),
             });
             shoot("overview-syncing", syncing, dark);
+            // Issue #31: "Sync now" of one account while another account syncs.
+            let mut waiting = demo_app(Page::Overview);
+            if let Some(s) = &mut waiting.settings {
+                s.accounts
+                    .iter_mut()
+                    .for_each(|a| a.awaiting_selection = false);
+            }
+            waiting.syncing = Some(Syncing {
+                account: "onedrive".into(),
+                text: progress_text(128, 342, 1_210_400_000, 3_402_000_000),
+                fraction: Some(0.37),
+                current: Vec::new(),
+            });
+            waiting.sync_waiting.insert("onedrive-2".into());
+            shoot("overview-sync-waiting", waiting, dark);
             shoot("account-folders", demo_app(personal()), dark);
             let mut account = demo_app(personal());
             account.account_tab = AccountTab::Account;
@@ -1719,6 +1749,7 @@ mod preview {
             };
             for width in [1080.0, 780.0] {
                 shoot("overview", demo_app(Page::Overview), width);
+                shoot("overview-synced", demo_synced(Page::Overview), width);
                 let mut account = demo_app(personal());
                 account.account_tab = AccountTab::Account;
                 shoot("account-settings", account, width);

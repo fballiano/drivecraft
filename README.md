@@ -231,6 +231,7 @@ It works like the official OneDrive client before "Files On-Demand", or like sel
   The **Account** tab shows the folders that are only on this computer. You can sync them there later.
   Hidden folders (names that start with ".") are not shown.
 - DriveCraft syncs each account at an interval (10 minutes by default), and when you click **Sync now**. Only one sync runs at a time; the accounts take turns.
+- To sync only one account, click **Sync now** in its row on Overview, or on its Account tab. That account syncs next, after the sync that runs now. The other accounts sync at their interval.
 - **Sign out** removes the account from DriveCraft. A dialog asks what happens to its folder:
   - **Keep the folder on this computer**: the folder and its files stay. They do not sync any more.
   - **Move the folder to the Trash**: DriveCraft syncs one last time, then moves the folder to the Trash (the Recycle Bin on Windows). If the last sync fails, the account and the folder stay.
@@ -333,7 +334,7 @@ No. Each folder that syncs has real copies of the files. A folder that you switc
 
 ### How fast does a change sync?
 
-DriveCraft syncs each account every 10 minutes by default. To sync immediately, click **Sync now**. A sync when a local file changes is in phase 2 of the [plan](#plan).
+DriveCraft syncs each account every 10 minutes by default. To sync immediately, click **Sync now**. The button at the top of Overview syncs all accounts; the button in the row of an account syncs only that account. A sync when a local file changes is in phase 2 of the [plan](#plan).
 
 ### Can DriveCraft see my files or my password?
 

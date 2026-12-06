@@ -134,6 +134,9 @@ fn status_text(app: &App, id: &str, status: &Status) -> String {
     match status {
         Status::Starting => t("Starting…").into(),
         Status::Syncing { text, .. } => tf("Syncing · {status}", &[("status", text)]),
+        Status::UpToDate | Status::Error(_) if app.sync_waiting.contains(id) => {
+            t("The sync starts after the sync that runs now.").into()
+        }
         Status::Error(e) => e.clone(),
         Status::ChooseFolders => t("Choose the folders for this computer.").into(),
         Status::SignIn => t("Sign in again. The sync waits.").into(),
@@ -456,6 +459,12 @@ fn status_card(app: &mut App, ui: &mut Ui, status: &Status) {
     });
 }
 
+/// True when "Sync now" of one account can start a sync: the account does
+/// not sync or wait already, and it needs no sign-in or folder choice.
+fn can_sync_now(app: &App, status: &Status, id: &str) -> bool {
+    matches!(status, Status::UpToDate | Status::Error(_)) && !app.sync_waiting.contains(id)
+}
+
 /// One row for each account: its status, its folder, and shortcuts.
 fn accounts_card(app: &mut App, ui: &mut Ui, accounts: &[Account]) {
     let tk = Tokens::of(ui);
@@ -515,6 +524,16 @@ fn accounts_card(app: &mut App, ui: &mut Ui, accounts: &[Account]) {
                     {
                         let _ = std::fs::create_dir_all(&a.local_dir);
                         open_in_file_manager(&a.local_dir);
+                    }
+                    if secondary(
+                        ui,
+                        can_sync_now(app, &status, &a.id),
+                        &format!("{}  {}", icons::REFRESH, t("Sync now")),
+                    )
+                    .on_hover_text(t("Sync only this account now"))
+                    .clicked()
+                    {
+                        app.sync_account(&a.id);
                     }
                 },
             );
@@ -1329,6 +1348,29 @@ fn account_settings(app: &mut App, ui: &mut Ui, account: &Account) {
             card_title(ui, icons::REFRESH, tc("heading", "Sync"), None);
             ui.add_space(6.0);
             let busy = app.syncing.as_ref().is_some_and(|s| s.account == id);
+            let status = app.account_status(&id);
+            setting_row(
+                ui,
+                t("Sync now"),
+                &if app.sync_waiting.contains(&id) {
+                    t("The sync starts after the sync that runs now.").to_string()
+                } else {
+                    t("Syncs only this account. The other accounts sync at the interval in Settings.")
+                        .to_string()
+                },
+                |ui, _| {
+                    if secondary(
+                        ui,
+                        can_sync_now(app, &status, &id),
+                        &format!("{}  {}", icons::REFRESH, t("Sync now")),
+                    )
+                    .clicked()
+                    {
+                        app.sync_account(&id);
+                    }
+                },
+            );
+            widgets::separator(ui);
             setting_row(
                 ui,
                 t("Full resync"),

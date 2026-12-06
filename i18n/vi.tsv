@@ -65,6 +65,8 @@
 	Secret access key	Khóa truy cập bí mật
 	Select the new project at the top of the page. Then enable the Google Drive API.	Chọn dự án mới ở đầu trang. Sau đó bật Google Drive API.
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Bắt đầu Google Auth Platform. Nhập tên ứng dụng và email của bạn, rồi chọn "Bên ngoài" làm đối tượng.
+	Sync only this account now	Chỉ đồng bộ tài khoản này ngay
+	Syncs only this account. The other accounts sync at the interval in Settings.	Chỉ đồng bộ tài khoản này. Các tài khoản khác đồng bộ theo khoảng thời gian trong Cài đặt.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	Khóa API không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một khóa mới.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Khóa API của "{name}" không hoạt động. Đăng nhập lại bằng một khóa mới để tiếp tục đồng bộ.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Khóa truy cập không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một khóa mới.
@@ -72,6 +74,7 @@
 	The client ID or the client secret is not valid.	ID ứng dụng khách hoặc mã bí mật ứng dụng khách không hợp lệ.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Máy chủ không chấp nhận khóa của máy tính này. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Máy chủ của "{name}" không chấp nhận khóa của máy tính này. Đăng nhập lại để tiếp tục đồng bộ.
+	The sync starts after the sync that runs now.	Lần đồng bộ bắt đầu sau lần đồng bộ đang chạy.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Khóa API này thuộc người dùng pixeldrain "{user}", không phải "{old}". Đăng nhập lại bằng một khóa của "{old}". Để đồng bộ các tệp của "{user}", hãy thêm một tài khoản mới.
 	This value is not valid.	Giá trị này không hợp lệ.
 	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Để dùng một ứng dụng Google khác, hãy nhập ID ứng dụng khách và mã bí mật ứng dụng khách của ứng dụng đó. Để giữ ứng dụng Google của bạn, hãy để trống cả hai trường.

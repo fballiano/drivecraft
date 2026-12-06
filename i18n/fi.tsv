@@ -65,6 +65,8 @@
 	Secret access key	Salainen käyttöavain
 	Select the new project at the top of the page. Then enable the Google Drive API.	Valitse uusi projekti sivun yläreunasta. Ota sitten Google Drive API käyttöön.
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Käynnistä Google Auth Platform. Kirjoita sovelluksen nimi ja sähköpostiosoitteesi, ja valitse yleisöksi ”Ulkoinen”.
+	Sync only this account now	Synkronoi vain tämä tili nyt
+	Syncs only this account. The other accounts sync at the interval in Settings.	Synkronoi vain tämän tilin. Muut tilit synkronoidaan Asetuksissa valitulla välillä.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	API-avain ei toimi. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen uudella avaimella.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Tilin "{name}" API-avain ei toimi. Jatka synkronointia kirjautumalla uudelleen uudella avaimella.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Käyttöavain ei toimi. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen uudella avaimella.
@@ -72,6 +74,7 @@
 	The client ID or the client secret is not valid.	Asiakastunnus tai asiakassalaisuus ei kelpaa.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Palvelin ei hyväksy tämän tietokoneen avainta. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Tilin "{name}" palvelin ei hyväksy tämän tietokoneen avainta. Jatka synkronointia kirjautumalla uudelleen.
+	The sync starts after the sync that runs now.	Synkronointi alkaa käynnissä olevan synkronoinnin jälkeen.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Tämä API-avain kuuluu pixeldrain-käyttäjälle "{user}", ei käyttäjälle "{old}". Kirjaudu uudelleen käyttäjän "{old}" avaimella. Jos haluat synkronoida käyttäjän "{user}" tiedostot, lisää uusi tili.
 	This value is not valid.	Tämä arvo ei kelpaa.
 	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Jos haluat käyttää toista Google-sovellusta, kirjoita sen asiakastunnus ja asiakassalaisuus. Jos haluat pitää Google-sovelluksesi, jätä molemmat kentät tyhjiksi.

@@ -65,6 +65,8 @@
 	Secret access key	Gizli erişim anahtarı
 	Select the new project at the top of the page. Then enable the Google Drive API.	Sayfanın üstünde yeni projeyi seçin. Sonra Google Drive API'yi etkinleştirin.
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Google Auth Platform'u başlatın. Bir uygulama adı ve e-postanızı yazın, kitle olarak "Harici" seçin.
+	Sync only this account now	Yalnızca bu hesabı şimdi eşitle
+	Syncs only this account. The other accounts sync at the interval in Settings.	Yalnızca bu hesabı eşitler. Diğer hesaplar Ayarlar'daki aralıkla eşitlenir.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	API anahtarı çalışmıyor. Bu hesabın eşitlemesi, yeni bir anahtarla yeniden oturum açana kadar bekler.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	"{name}" hesabının API anahtarı çalışmıyor. Eşitlemeye devam etmek için yeni bir anahtarla yeniden oturum açın.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Erişim anahtarı çalışmıyor. Bu hesabın eşitlemesi, yeni bir anahtarla yeniden oturum açana kadar bekler.
@@ -72,6 +74,7 @@
 	The client ID or the client secret is not valid.	İstemci kimliği veya istemci gizli anahtarı geçerli değil.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Sunucu bu bilgisayarın anahtarını kabul etmiyor. Bu hesabın eşitlemesi, yeniden oturum açana kadar bekler.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	"{name}" hesabının sunucusu bu bilgisayarın anahtarını kabul etmiyor. Eşitlemeye devam etmek için yeniden oturum açın.
+	The sync starts after the sync that runs now.	Eşitleme, şu anki eşitleme bittikten sonra başlar.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Bu API anahtarı "{old}" kullanıcısının değil, "{user}" pixeldrain kullanıcısının. "{old}" kullanıcısının bir anahtarıyla yeniden oturum açın. "{user}" kullanıcısının dosyalarını eşitlemek için yeni bir hesap ekleyin.
 	This value is not valid.	Bu değer geçerli değil.
 	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Başka bir Google uygulaması kullanmak için onun istemci kimliğini ve istemci gizli anahtarını yazın. Google uygulamanızı korumak için iki alanı da boş bırakın.

@@ -65,6 +65,8 @@
 	Secret access key	Hemlig åtkomstnyckel
 	Select the new project at the top of the page. Then enable the Google Drive API.	Välj det nya projektet högst upp på sidan. Aktivera sedan Google Drive API.
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Starta Google Auth Platform. Skriv ett appnamn och din e-postadress, och välj ”Extern” som målgrupp.
+	Sync only this account now	Synkronisera bara det här kontot nu
+	Syncs only this account. The other accounts sync at the interval in Settings.	Synkroniserar bara det här kontot. De andra kontona synkroniseras med intervallet i Inställningar.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	API-nyckeln fungerar inte. Synkroniseringen av det här kontot väntar tills du loggar in igen med en ny nyckel.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	API-nyckeln för "{name}" fungerar inte. Logga in igen med en ny nyckel för att fortsätta synkroniseringen.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Åtkomstnyckeln fungerar inte. Synkroniseringen av det här kontot väntar tills du loggar in igen med en ny nyckel.
@@ -72,6 +74,7 @@
 	The client ID or the client secret is not valid.	Klient-ID:t eller klienthemligheten är inte giltig.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Servern godtar inte nyckeln för den här datorn. Synkroniseringen av det här kontot väntar tills du loggar in igen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Servern för "{name}" godtar inte nyckeln för den här datorn. Logga in igen för att fortsätta synkroniseringen.
+	The sync starts after the sync that runs now.	Synkroniseringen startar efter synkroniseringen som körs nu.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Den här API-nyckeln tillhör pixeldrain-användaren "{user}", inte "{old}". Logga in igen med en nyckel för "{old}". Lägg till ett nytt konto för att synkronisera filerna för "{user}".
 	This value is not valid.	Värdet är inte giltigt.
 	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Skriv klient-ID:t och klienthemligheten för en annan Google-app om du vill använda den. Lämna båda fälten tomma om du vill behålla din Google-app.

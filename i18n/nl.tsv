@@ -65,6 +65,8 @@
 	Secret access key	Geheime toegangssleutel
 	Select the new project at the top of the page. Then enable the Google Drive API.	Selecteer het nieuwe project boven aan de pagina. Schakel daarna de Google Drive API in.
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Start Google Auth Platform. Typ een app-naam en uw e-mailadres, en selecteer "Extern" als doelgroep.
+	Sync only this account now	Alleen dit account nu synchroniseren
+	Syncs only this account. The other accounts sync at the interval in Settings.	Synchroniseert alleen dit account. De andere accounts synchroniseren met de interval uit Instellingen.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	De API-sleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	De API-sleutel van "{name}" werkt niet. Meld je opnieuw aan met een nieuwe sleutel om de synchronisatie voort te zetten.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	De toegangssleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.
@@ -72,6 +74,7 @@
 	The client ID or the client secret is not valid.	De client-ID of het clientgeheim is niet geldig.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	De server accepteert de sleutel van deze computer niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	De server van "{name}" accepteert de sleutel van deze computer niet. Meld je opnieuw aan om de synchronisatie voort te zetten.
+	The sync starts after the sync that runs now.	De synchronisatie start na de synchronisatie die nu loopt.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Deze API-sleutel is van de pixeldrain-gebruiker "{user}", niet van "{old}". Meld je opnieuw aan met een sleutel van "{old}". Voeg een nieuw account toe om de bestanden van "{user}" te synchroniseren.
 	This value is not valid.	Deze waarde is niet geldig.
 	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Typ de client-ID en het clientgeheim van een andere Google-app om die te gebruiken. Laat beide velden leeg om uw Google-app te houden.

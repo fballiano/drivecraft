@@ -65,6 +65,8 @@
 	Secret access key	Chiave di accesso segreta
 	Select the new project at the top of the page. Then enable the Google Drive API.	Seleziona il nuovo progetto in alto nella pagina. Poi abilita la Google Drive API.
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Avvia Google Auth Platform. Inserisci un nome per l'app e la tua email, e seleziona «Esterno» come pubblico.
+	Sync only this account now	Sincronizza ora solo questo account
+	Syncs only this account. The other accounts sync at the interval in Settings.	Sincronizza solo questo account. Gli altri account si sincronizzano con l'intervallo delle Impostazioni.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	La chiave API non funziona. La sincronizzazione di questo account attende finché non accedi di nuovo con una nuova chiave.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	La chiave API di "{name}" non funziona. Accedi di nuovo con una nuova chiave per continuare la sincronizzazione.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	La chiave di accesso non funziona. La sincronizzazione di questo account attende finché non accedi di nuovo con una nuova chiave.
@@ -72,6 +74,7 @@
 	The client ID or the client secret is not valid.	L'ID client o il client secret non è valido.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Il server non accetta la chiave di questo computer. La sincronizzazione di questo account attende finché non accedi di nuovo.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Il server di "{name}" non accetta la chiave di questo computer. Accedi di nuovo per continuare la sincronizzazione.
+	The sync starts after the sync that runs now.	La sincronizzazione inizia dopo quella in corso.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Questa chiave API è dell'utente pixeldrain "{user}", non di "{old}". Accedi di nuovo con una chiave di "{old}". Per sincronizzare i file di "{user}", aggiungi un nuovo account.
 	This value is not valid.	Questo valore non è valido.
 	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Per usare un'altra app Google, inserisci il suo ID client e il suo client secret. Per tenere la tua app Google, lascia vuoti entrambi i campi.

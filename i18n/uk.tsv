@@ -65,6 +65,8 @@
 	Secret access key	Секретний ключ доступу
 	Select the new project at the top of the page. Then enable the Google Drive API.	Виберіть новий проєкт угорі сторінки. Потім увімкніть Google Drive API.
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Запустіть Google Auth Platform. Введіть назву застосунку й свою електронну пошту, і виберіть «Зовнішній» як аудиторію.
+	Sync only this account now	Синхронізувати зараз лише цей обліковий запис
+	Syncs only this account. The other accounts sync at the interval in Settings.	Синхронізує лише цей обліковий запис. Інші облікові записи синхронізуються з інтервалом із Налаштувань.
 	The API key does not work. The sync of this account waits until you sign in again with a new key.	Ключ API не працює. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете з новим ключем.
 	The API key of "{name}" does not work. Sign in again with a new key to continue the sync.	Ключ API «{name}» не працює. Увійдіть знову з новим ключем, щоб продовжити синхронізацію.
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Ключ доступу не працює. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете з новим ключем.
@@ -72,6 +74,7 @@
 	The client ID or the client secret is not valid.	Ідентифікатор клієнта або секрет клієнта недійсний.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Сервер не приймає ключ цього комп’ютера. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Сервер «{name}» не приймає ключ цього комп’ютера. Увійдіть знову, щоб продовжити синхронізацію.
+	The sync starts after the sync that runs now.	Синхронізація почнеться після поточної синхронізації.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Цей ключ API належить користувачу pixeldrain «{user}», а не «{old}». Увійдіть знову з ключем користувача «{old}». Щоб синхронізувати файли «{user}», додайте новий обліковий запис.
 	This value is not valid.	Це значення недійсне.
 	To use a different Google app, type its client ID and client secret. To keep your Google app, leave both fields empty.	Щоб використати інший застосунок Google, введіть його ідентифікатор клієнта й секрет клієнта. Щоб залишити свій застосунок Google, залиште обидва поля порожніми.
