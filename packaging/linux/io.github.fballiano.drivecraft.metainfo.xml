@@ -87,6 +87,13 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.23.0" date="2026-12-08">
+      <description>
+        <ul>
+          <li>DriveCraft trusts the same certificates as your system. A Nextcloud server with a self-signed certificate, or with a certificate from your own certificate authority, works when you install that certificate on your system.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.22.0" date="2026-12-06">
       <description>
         <ul>
