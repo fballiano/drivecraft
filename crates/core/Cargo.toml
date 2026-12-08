@@ -13,7 +13,8 @@ base64 = "0.23"
 dirs = "7"
 toml = "1"
 unicode-normalization = "0.1.26"
-ureq = { version = "3", features = ["json"] }
+# The certificates of the system (rclone.rs, tls), as rclone uses them.
+ureq = { version = "3", features = ["json", "platform-verifier"] }
 md-5 = "0.11"
 # The password of the local rclone API (rclone.rs, random_token).
 getrandom = "0.4"

@@ -513,6 +513,7 @@ rclone cannot set the modification time of a file on MEGA, so the two-way sync c
 - DriveCraft keeps the app password in the rclone file, because rclone needs it for each request. In Nextcloud, **Settings > Security > Devices & sessions** shows the device "DriveCraft". Remove it there to stop the access, for example after you sign out of the account in DriveCraft.
 - When the app password stops working, DriveCraft asks you to sign in again. You must sign in with the same Nextcloud account: DriveCraft refuses a different user.
 - The address must start with `https://`. DriveCraft adds it when you type only the server name.
+- DriveCraft trusts the same certificates as your system. A server with a self-signed certificate, or with a certificate from your own certificate authority, works when you install that certificate on your system. DriveCraft has no option to accept a certificate that your system does not trust, because with such an option, other people on the network can read the app password.
 - DriveCraft ignores the "remote wipe" of Nextcloud, and never deletes your local files because of it. After a remote wipe, sign out of the account in DriveCraft.
 - DriveCraft syncs Nextcloud at the interval, like the other providers. It does not use the push notifications of Nextcloud (`notify_push`).
 

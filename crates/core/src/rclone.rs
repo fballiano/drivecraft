@@ -74,6 +74,17 @@ pub fn command(binary: &Path) -> Command {
     c
 }
 
+/// The TLS settings of each HTTP client that connects to a server on the
+/// internet: the certificates of the system, as rclone (Go) and the browser
+/// use them. A certificate authority that the user installed (a Nextcloud
+/// server with its own certificate) then works for the sign-in too. The
+/// default of ureq is a fixed copy of the Mozilla list (issue #34).
+pub fn tls() -> ureq::tls::TlsConfig {
+    ureq::tls::TlsConfig::builder()
+        .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+        .build()
+}
+
 /// An HTTP client for the API of a provider (OneDrive, kDrive), with the
 /// proxy of rclone (`command`): the proxy variables, else the proxy server
 /// of Windows. The bypass list of Windows is not used: the API addresses
@@ -82,7 +93,8 @@ pub fn http_agent(timeout: std::time::Duration) -> ureq::Agent {
     #[allow(unused_mut)]
     let mut config = ureq::Agent::config_builder()
         .http_status_as_error(false)
-        .timeout_global(Some(timeout));
+        .timeout_global(Some(timeout))
+        .tls_config(tls());
     #[cfg(windows)]
     if !env_proxy()
         && let Some((proxy, _)) = windows_proxy()
