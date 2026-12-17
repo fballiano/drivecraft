@@ -105,10 +105,17 @@ fn main() -> eframe::Result {
     }
     // eframe keeps its event loop after a run, so a new run opens a new
     // window in the same process. Only on Wayland does a run end before Quit.
+    let mut ran_without_window = false;
     let result = loop {
         if window {
             let later = app.windows > 0;
             let visible = !hidden || later;
+            // eframe makes the GPU device before `attach`, and a driver can
+            // crash there. On Wayland, `run_without_window` can confirm the
+            // backend before any window, so each window starts unconfirmed.
+            if let Some(gpu) = &mut app.gpu {
+                gpu.unconfirm();
+            }
             let result = eframe::run_native(
                 "DriveCraft",
                 options(visible),
@@ -130,6 +137,7 @@ fn main() -> eframe::Result {
                 eprintln!("The window cannot open ({e}). DriveCraft continues in the tray.");
             }
         }
+        ran_without_window = true;
         window = app.run_without_window();
         if !window {
             break Ok(());
@@ -145,11 +153,17 @@ fn main() -> eframe::Result {
             "The window cannot start ({e}). DriveCraft starts again with a different GPU backend."
         );
         drop(guard);
+        // After a run without a window (Wayland), the engine has had the
+        // files of the arguments for a while: the user can have changed
+        // them since. The new start opens the window, with no arguments.
+        let args: Vec<_> = if ran_without_window {
+            Vec::new()
+        } else {
+            std::env::args_os().skip(1).collect()
+        };
         // In an AppImage, the AppImage file: its mount goes away at this exit.
         if let Ok(exe) = autostart::exe() {
-            let _ = std::process::Command::new(exe)
-                .args(std::env::args_os().skip(1))
-                .spawn();
+            let _ = std::process::Command::new(exe).args(args).spawn();
         }
     }
     result
@@ -516,12 +530,8 @@ impl App {
         self.window_visible = !hidden;
         self.window_focused = false;
         self.focus_lost = None;
-        // A driver can crash when a new window draws, so the backend counts
-        // as confirmed again only after some frames. On Wayland, a start at
-        // login confirms it with no window (`run_without_window`).
-        if let Some(gpu) = &mut self.gpu {
-            gpu.unconfirm();
-        }
+        // The backend counts as confirmed only after some frames (`main`
+        // unconfirms it before each window).
         self.gpu_frames = 0;
         self.gpu_name = cc
             .wgpu_render_state
