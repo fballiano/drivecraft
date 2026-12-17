@@ -107,7 +107,8 @@ fn main() -> eframe::Result {
     // window in the same process. Only on Wayland does a run end before Quit.
     let result = loop {
         if window {
-            let visible = !hidden || app.windows > 0;
+            let later = app.windows > 0;
+            let visible = !hidden || later;
             let result = eframe::run_native(
                 "DriveCraft",
                 options(visible),
@@ -117,8 +118,16 @@ fn main() -> eframe::Result {
                 }),
             );
             wake.set_window(None);
-            if result.is_err() || !app.closed_to_tray {
+            if !app.closed_to_tray() {
                 break result;
+            }
+            if let Err(e) = result {
+                // The first window: the GPU fallback below starts
+                // DriveCraft again. A later one must not stop the sync.
+                if !later {
+                    break Err(e);
+                }
+                eprintln!("The window cannot open ({e}). DriveCraft continues in the tray.");
             }
         }
         window = app.run_without_window();
@@ -353,9 +362,6 @@ struct App {
     /// The windows that this run opened. On Wayland, each close of the
     /// window destroys it, and the tray opens a new one.
     windows: u32,
-    /// True when the window closed and DriveCraft continues without it
-    /// (Wayland, `run_without_window`).
-    closed_to_tray: bool,
     quitting: bool,
     /// True while the window is on screen. On macOS, DriveCraft has a Dock
     /// icon only then. `dock_icon` is the state that macOS has now.
@@ -495,7 +501,6 @@ impl App {
         self.create_tray();
         let first = self.windows == 0;
         self.windows += 1;
-        self.closed_to_tray = false;
         // macOS sent the placeholders of a double-click before the window
         // opened: as for a start at login, the window stays hidden.
         #[cfg(target_os = "macos")]
@@ -511,10 +516,10 @@ impl App {
         self.window_visible = !hidden;
         self.window_focused = false;
         self.focus_lost = None;
-        // A driver can crash when a new window draws (Wayland, after a
-        // close), so the backend counts as confirmed again only after some
-        // frames.
-        if !first && let Some(gpu) = &mut self.gpu {
+        // A driver can crash when a new window draws, so the backend counts
+        // as confirmed again only after some frames. On Wayland, a start at
+        // login confirms it with no window (`run_without_window`).
+        if let Some(gpu) = &mut self.gpu {
             gpu.unconfirm();
         }
         self.gpu_frames = 0;
@@ -542,7 +547,6 @@ impl App {
             wake: wake::Wake::new(),
             autostart: false,
             windows: 0,
-            closed_to_tray: false,
             quitting: false,
             window_visible: true,
             window_focused: false,
@@ -989,9 +993,15 @@ impl App {
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
             self.window_visible = false;
         } else {
-            self.closed_to_tray = true;
             ctx.send_viewport_cmd(ViewportCommand::Close);
         }
+    }
+
+    /// True when an end of the window is a close to the tray: on Wayland
+    /// with a tray, until Quit. DriveCraft then continues without a window
+    /// (`run_without_window`).
+    fn closed_to_tray(&self) -> bool {
+        !tray::hides_window() && self.tray.is_some() && !self.quitting
     }
 
     /// True when the window is on screen and in front.
@@ -1026,14 +1036,14 @@ impl App {
 
         // Closing the window hides it. DriveCraft continues in the tray. On
         // Wayland, the window closes, and DriveCraft continues without it
-        // (`run_without_window`). Without a tray, closing it stops DriveCraft.
-        if ctx.input(|i| i.viewport().close_requested()) && self.tray.is_some() && !self.quitting {
-            if tray::hides_window() {
-                ctx.send_viewport_cmd(ViewportCommand::CancelClose);
-                self.hide_window(ctx);
-            } else {
-                self.closed_to_tray = true;
-            }
+        // (`closed_to_tray`). Without a tray, closing it stops DriveCraft.
+        if ctx.input(|i| i.viewport().close_requested())
+            && self.tray.is_some()
+            && !self.quitting
+            && tray::hides_window()
+        {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            self.hide_window(ctx);
         }
         if self.dock_icon != Some(self.window_visible) {
             set_dock_icon(self.window_visible);
@@ -1123,6 +1133,10 @@ impl App {
                     TrayAction::Toggle | TrayAction::Open => open = true,
                     TrayAction::Quit => {
                         self.quitting = true;
+                        // A normal exit: the backend did not crash.
+                        if let Some(gpu) = &mut self.gpu {
+                            gpu.confirm();
+                        }
                         return false;
                     }
                     other => self.tray_command(other),
@@ -1237,7 +1251,7 @@ impl eframe::App for App {
         }
         // On Wayland, a close ends only the window. On macOS, eframe does
         // not return after Command-Q, so the engine stops here.
-        if !self.closed_to_tray {
+        if !self.closed_to_tray() {
             self.engine.shutdown();
         }
     }
