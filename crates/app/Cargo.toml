@@ -9,9 +9,9 @@ license.workspace = true
 drivecraft-core.workspace = true
 # Crash-safe write of the GPU record (gpu.rs).
 craft-atomic.workspace = true
-eframe = { version = "0.38", features = ["persistence"] }
+eframe = { version = "0.37", features = ["persistence"] }
 # Reads the eframe storage before the first window (main.rs, stored_values).
-# The version of eframe 0.38, so the build has one ron.
+# The version of the eframe of the fork, so the build has one ron.
 ron = "0.12"
 jiff = "1"
 resvg = "0.50"
@@ -54,4 +54,4 @@ ureq = "3"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
-egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
+egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }

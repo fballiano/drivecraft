@@ -193,7 +193,7 @@ fn style(t: &Tokens) -> Style {
     v.window_stroke = Stroke::new(1.0, t.card_border);
     v.extreme_bg_color = t.field;
     v.faint_bg_color = t.card;
-    v.code.bg_color = t.field;
+    v.code_bg_color = t.field;
     v.override_text_color = Some(t.text);
     v.hyperlink_color = t.accent;
     v.warn_fg_color = t.warning;
@@ -217,8 +217,7 @@ fn style(t: &Tokens) -> Style {
     v.text_cursor.stroke = Stroke::new(1.5, t.accent);
     v.slider_trailing_fill = true;
     v.handle_shape = egui::style::HandleShape::Circle;
-    v.grid.striped = false;
-    v.table.striped = false;
+    v.striped = false;
     v.indent_has_left_vline = false;
     let r = CornerRadius::same(RADIUS_SM);
     let w = &mut v.widgets;
