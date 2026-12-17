@@ -10,6 +10,9 @@ drivecraft-core.workspace = true
 # Crash-safe write of the GPU record (gpu.rs).
 craft-atomic.workspace = true
 eframe = { version = "0.38", features = ["persistence"] }
+# Reads the eframe storage before the first window (main.rs, stored_values).
+# The version of eframe 0.38, so the build has one ron.
+ron = "0.12"
 jiff = "1"
 resvg = "0.50"
 # The folder dialog (pages.rs, Change…). It does not stop the event loop:

@@ -19,12 +19,13 @@ mod open_documents;
 mod pages;
 mod theme;
 mod tray;
+mod wake;
 mod widgets;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::{Receiver, Sender, channel};
 
 use drivecraft_core::i18n::{self, t, tf, tn};
 use drivecraft_core::{
@@ -35,6 +36,10 @@ use eframe::egui::{self, ViewportCommand};
 
 use crate::instance::FileAction;
 use crate::tray::{Tray, TrayAction, TrayState};
+
+/// The app ID: the macOS bundle, the Wayland app ID, the desktop file, and
+/// the folder of the eframe storage.
+const APP_ID: &str = "io.github.fballiano.drivecraft";
 
 fn main() -> eframe::Result {
     // Before winit loads libxkbcommon.
@@ -58,8 +63,8 @@ fn main() -> eframe::Result {
     let gpu = gpu::choose(&dir);
     let backends = gpu.as_ref().map(gpu::Probe::backends);
     let start_again = gpu.as_ref().is_some_and(|p| !p.tried_all());
-    // After a start at login, DriveCraft waits in the tray. On Wayland, winit
-    // cannot hide the window, so there the window starts minimized.
+    // After a start at login, DriveCraft waits in the tray. On Wayland, it
+    // opens no window: the tray opens one.
     let autostart = std::env::args().any(|a| a == autostart::ARG);
     // A start to open a placeholder opens the file, not the window.
     let background = autostart || !open.is_empty();
@@ -71,27 +76,57 @@ fn main() -> eframe::Result {
     }
 
     let icon = art::render(art::APP_ICON, 256);
-    let options = eframe::NativeOptions {
+    let icon = Arc::new(egui::IconData {
+        rgba: icon.pixels,
+        width: icon.size,
+        height: icon.size,
+    });
+    let options = |visible: bool| eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("DriveCraft")
             // On Linux, the desktop file and the icon have this name.
-            .with_app_id("io.github.fballiano.drivecraft")
+            .with_app_id(APP_ID)
             .with_inner_size([980.0, 660.0])
             .with_min_inner_size([780.0, 540.0])
-            .with_visible(!hidden)
-            .with_icon(Arc::new(egui::IconData {
-                rgba: icon.pixels,
-                width: icon.size,
-                height: icon.size,
-            })),
+            .with_visible(visible)
+            .with_icon(icon.clone()),
         wgpu_options: wgpu_options(backends),
         ..Default::default()
     };
-    let result = eframe::run_native(
-        "DriveCraft",
-        options,
-        Box::new(move |cc| Ok(Box::new(App::new(cc, show_request, gpu, background, open)))),
-    );
+
+    let wake = wake::Wake::new();
+    let mut app = App::start(wake.clone(), show_request, gpu, background, open);
+    // On Wayland, the tray opens the window, so it comes first. ksni needs
+    // no event loop. macOS and Windows make the tray in `App::attach`.
+    let mut window = true;
+    if !tray::hides_window() {
+        app.create_tray();
+        window = !(background && app.tray.is_some());
+    }
+    // eframe keeps its event loop after a run, so a new run opens a new
+    // window in the same process. Only on Wayland does a run end before Quit.
+    let result = loop {
+        if window {
+            let visible = !hidden || app.windows > 0;
+            let result = eframe::run_native(
+                "DriveCraft",
+                options(visible),
+                Box::new(|cc| {
+                    app.attach(cc);
+                    Ok(Box::new(Window(&mut app)))
+                }),
+            );
+            wake.set_window(None);
+            if result.is_err() || !app.closed_to_tray {
+                break result;
+            }
+        }
+        window = app.run_without_window();
+        if !window {
+            break Ok(());
+        }
+    };
+    app.engine.shutdown();
     // Without a GPU device, eframe returns an error. gpu.txt has no
     // confirmation, so a new start takes the next backend. It needs the lock.
     if let Err(e) = &result
@@ -309,6 +344,18 @@ struct App {
     finder_progress: finder_progress::FinderProgress,
     tray: Option<Tray>,
     tray_rx: Receiver<TrayAction>,
+    /// The sender for the tray, until `create_tray` uses it.
+    tray_tx: Option<Sender<TrayAction>>,
+    /// Wakes the window, or `run_without_window`.
+    wake: Arc<wake::Wake>,
+    /// True after a start at login.
+    autostart: bool,
+    /// The windows that this run opened. On Wayland, each close of the
+    /// window destroys it, and the tray opens a new one.
+    windows: u32,
+    /// True when the window closed and DriveCraft continues without it
+    /// (Wayland, `run_without_window`).
+    closed_to_tray: bool,
     quitting: bool,
     /// True while the window is on screen. On macOS, DriveCraft has a Dock
     /// icon only then. `dock_icon` is the state that macOS has now.
@@ -392,66 +439,89 @@ struct App {
 }
 
 impl App {
-    fn new(
-        cc: &eframe::CreationContext<'_>,
+    /// Starts the engine. This runs once, before the first window.
+    fn start(
+        wake: Arc<wake::Wake>,
         show_request: Option<instance::ShowRequest>,
         gpu: Option<gpu::Probe>,
         autostart: bool,
         open: Vec<(FileAction, PathBuf)>,
     ) -> Self {
-        // macOS sent the placeholders of a double-click before the window
-        // opened: as for a start at login, the window stays hidden.
-        #[cfg(target_os = "macos")]
-        let autostart = autostart || open_documents::pending();
-        theme::install(&cc.egui_ctx);
-        let appearance = cc
-            .storage
-            .and_then(|s| s.get_string("appearance"))
-            .map(|k| Appearance::from_key(&k))
+        let stored = stored_values();
+        let appearance = stored
+            .get("appearance")
+            .map(|k| Appearance::from_key(k))
             .unwrap_or(Appearance::System);
-        cc.egui_ctx.set_theme(appearance.preference());
         // Before the engine starts: it makes its messages in this language.
-        if let Some(code) = cc.storage.and_then(|s| s.get_string("language")) {
-            i18n::set_language(&code);
+        if let Some(code) = stored.get("language") {
+            i18n::set_language(code);
         }
 
-        let ctx = cc.egui_ctx.clone();
         let build_rclone = PathBuf::from(env!("DRIVECRAFT_BUILD_RCLONE"));
-        let engine =
-            drivecraft_core::spawn(Arc::new(move || ctx.request_repaint()), Some(build_rclone));
+        let engine = drivecraft_core::spawn(wake.callback(), Some(build_rclone));
         send_files(&engine, open);
 
         let (tray_tx, tray_rx) = channel();
-        let tray = match tray::create(cc.egui_ctx.clone(), tray_tx) {
-            Ok(t) => Some(t),
-            Err(e) => {
-                eprintln!("No tray icon: {e}");
-                None
-            }
+        let mut app = App::from_parts(engine, None, tray_rx, appearance);
+        app.tray_tx = Some(tray_tx);
+        app.autostart = autostart;
+        app.show_request = show_request;
+        app.gpu = gpu;
+        app.manage_autostart = true;
+        let dialogs_wake = wake.callback();
+        app.dialogs = craft_dialogs::Dialogs::new(craft_dialogs::Wake::new(move || dialogs_wake()));
+        app.wake = wake;
+        app
+    }
+
+    /// Makes the tray icon, once. macOS and Windows need the event loop of
+    /// the window for it; ksni on Linux runs on its own thread.
+    fn create_tray(&mut self) {
+        let Some(tx) = self.tray_tx.take() else {
+            return;
         };
+        match tray::create(self.wake.callback(), tx) {
+            Ok(t) => self.tray = Some(t),
+            Err(e) => eprintln!("No tray icon: {e}"),
+        }
+    }
+
+    /// Sets up a new window: its egui context is new.
+    fn attach(&mut self, cc: &eframe::CreationContext<'_>) {
+        theme::install(&cc.egui_ctx);
+        cc.egui_ctx.set_theme(self.appearance.preference());
+        self.wake.set_window(Some(cc.egui_ctx.clone()));
+        self.app_icon = None;
+        self.create_tray();
+        let first = self.windows == 0;
+        self.windows += 1;
+        self.closed_to_tray = false;
+        // macOS sent the placeholders of a double-click before the window
+        // opened: as for a start at login, the window stays hidden.
+        #[cfg(target_os = "macos")]
+        let autostart = self.autostart || open_documents::pending();
+        #[cfg(not(target_os = "macos"))]
+        let autostart = self.autostart;
         // Without a tray icon, a hidden window cannot open again.
-        let hidden = autostart && tray::hides_window() && tray.is_some();
+        let hidden = first && autostart && tray::hides_window() && self.tray.is_some();
         if !hidden {
             cc.egui_ctx
                 .send_viewport_cmd(ViewportCommand::Visible(true));
         }
-        if autostart && tray.is_some() && !tray::hides_window() {
-            cc.egui_ctx
-                .send_viewport_cmd(ViewportCommand::Minimized(true));
+        self.window_visible = !hidden;
+        self.window_focused = false;
+        self.focus_lost = None;
+        // A driver can crash when a new window draws (Wayland, after a
+        // close), so the backend counts as confirmed again only after some
+        // frames.
+        if !first && let Some(gpu) = &mut self.gpu {
+            gpu.unconfirm();
         }
-        let mut app = App::from_parts(engine, tray, tray_rx, appearance);
-        app.window_visible = !hidden;
-        app.show_request = show_request;
-        app.gpu = gpu;
-        app.gpu_name = cc
+        self.gpu_frames = 0;
+        self.gpu_name = cc
             .wgpu_render_state
             .as_ref()
             .map(|s| gpu::display_name(s.adapter.get_info().backend));
-        app.manage_autostart = true;
-        let ctx = cc.egui_ctx.clone();
-        app.dialogs =
-            craft_dialogs::Dialogs::new(craft_dialogs::Wake::new(move || ctx.request_repaint()));
-        app
     }
 
     fn from_parts(
@@ -468,6 +538,11 @@ impl App {
             finder_progress: Default::default(),
             tray,
             tray_rx,
+            tray_tx: None,
+            wake: wake::Wake::new(),
+            autostart: false,
+            windows: 0,
+            closed_to_tray: false,
             quitting: false,
             window_visible: true,
             window_focused: false,
@@ -907,13 +982,15 @@ impl App {
     }
 
     /// Hides the window. DriveCraft continues in the tray. On Wayland, winit
-    /// cannot hide a window, so there the window is minimized.
+    /// cannot hide a window, so there the window closes, and DriveCraft
+    /// continues without it (`run_without_window`).
     fn hide_window(&mut self, ctx: &egui::Context) {
         if tray::hides_window() {
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
             self.window_visible = false;
         } else {
-            ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
+            self.closed_to_tray = true;
+            ctx.send_viewport_cmd(ViewportCommand::Close);
         }
     }
 
@@ -939,31 +1016,48 @@ impl App {
             match action {
                 TrayAction::Toggle if self.window_in_front(ctx) => self.hide_window(ctx),
                 TrayAction::Toggle | TrayAction::Open => self.show_window(ctx),
-                TrayAction::SyncNow => self.engine.send(Command::SyncNow),
-                TrayAction::OpenDrive => {
-                    if let Some(dir) = self.drive_folder() {
-                        let _ = std::fs::create_dir_all(&dir);
-                        open_in_file_manager(&dir);
-                    }
-                }
                 TrayAction::Quit => {
                     self.quitting = true;
                     ctx.send_viewport_cmd(ViewportCommand::Close);
                 }
+                other => self.tray_command(other),
             }
         }
 
-        // Closing the window hides it (on Wayland, minimizes it). DriveCraft
-        // continues in the tray. Without a tray, closing it stops DriveCraft.
+        // Closing the window hides it. DriveCraft continues in the tray. On
+        // Wayland, the window closes, and DriveCraft continues without it
+        // (`run_without_window`). Without a tray, closing it stops DriveCraft.
         if ctx.input(|i| i.viewport().close_requested()) && self.tray.is_some() && !self.quitting {
-            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
-            self.hide_window(ctx);
+            if tray::hides_window() {
+                ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+                self.hide_window(ctx);
+            } else {
+                self.closed_to_tray = true;
+            }
         }
         if self.dock_icon != Some(self.window_visible) {
             set_dock_icon(self.window_visible);
             self.dock_icon = Some(self.window_visible);
         }
+        self.update_tray();
+    }
 
+    /// The tray actions that need no window.
+    fn tray_command(&mut self, action: TrayAction) {
+        match action {
+            TrayAction::SyncNow => self.engine.send(Command::SyncNow),
+            TrayAction::OpenDrive => {
+                if let Some(dir) = self.drive_folder() {
+                    let _ = std::fs::create_dir_all(&dir);
+                    open_in_file_manager(&dir);
+                }
+            }
+            TrayAction::Toggle | TrayAction::Open | TrayAction::Quit => {}
+        }
+    }
+
+    /// Shows the state of the sync on the tray icon.
+    fn update_tray(&mut self) {
         let (state, text) = match self.status() {
             Status::Starting => (TrayState::Idle, t("Starting…")),
             Status::Syncing { .. } => (TrayState::Syncing, t("Syncing…")),
@@ -1012,6 +1106,69 @@ impl App {
         self.appearance = a;
         ctx.set_theme(a.preference());
     }
+
+    /// Runs DriveCraft without a window, after a close on Wayland: the
+    /// engine and the tray continue. Returns true when the window must open
+    /// again (the tray, or a second start), false at Quit.
+    fn run_without_window(&mut self) -> bool {
+        self.window_visible = false;
+        loop {
+            // The show requests of a second start come without a wake.
+            self.wake.wait(std::time::Duration::from_secs(1));
+            self.handle_events();
+            self.handle_dialogs();
+            let mut open = false;
+            while let Ok(action) = self.tray_rx.try_recv() {
+                match action {
+                    TrayAction::Toggle | TrayAction::Open => open = true,
+                    TrayAction::Quit => {
+                        self.quitting = true;
+                        return false;
+                    }
+                    other => self.tray_command(other),
+                }
+            }
+            open |= self.take_show_request();
+            self.confirm_hidden_gpu();
+            self.update_tray();
+            if open {
+                return true;
+            }
+        }
+    }
+
+    /// The requests of a later start: its files go to the engine. True when
+    /// it asks to show the window.
+    fn take_show_request(&mut self) -> bool {
+        let Some(request) = &mut self.show_request else {
+            return false;
+        };
+        let show = request.take();
+        send_files(&self.engine, request.take_open());
+        show
+    }
+
+    /// A hidden window draws nothing. The GPU device works if the app runs
+    /// for some seconds.
+    fn confirm_hidden_gpu(&mut self) {
+        if !self.window_visible
+            && self.started.elapsed() > std::time::Duration::from_secs(5)
+            && let Some(gpu) = &mut self.gpu
+        {
+            gpu.confirm();
+        }
+    }
+}
+
+/// The values that `App::save` keeps in the eframe storage. DriveCraft reads
+/// them before the first window: the engine makes its messages in the
+/// language, and on Wayland a start at login opens no window. eframe writes
+/// the file with `ron`, as a map of strings.
+fn stored_values() -> HashMap<String, String> {
+    eframe::storage_dir(APP_ID)
+        .and_then(|dir| std::fs::read_to_string(dir.join("app.ron")).ok())
+        .and_then(|text| ron::from_str(&text).ok())
+        .unwrap_or_default()
 }
 
 fn dirs_home() -> Option<PathBuf> {
@@ -1024,10 +1181,8 @@ impl eframe::App for App {
         self.handle_dialogs();
         self.handle_tray(ctx);
         // A second start of DriveCraft asks this one to show its window.
-        if let Some(request) = &mut self.show_request {
-            let show = request.take();
-            send_files(&self.engine, request.take_open());
-            if show {
+        if self.show_request.is_some() {
+            if self.take_show_request() {
                 self.show_window(ctx);
             }
             ctx.request_repaint_after(std::time::Duration::from_secs(1));
@@ -1044,14 +1199,7 @@ impl eframe::App for App {
             send_files(&self.engine, opened);
             ctx.request_repaint_after(std::time::Duration::from_secs(1));
         }
-        // A hidden window draws nothing. The GPU device works if the app
-        // runs for some seconds.
-        if !self.window_visible
-            && self.started.elapsed() > std::time::Duration::from_secs(5)
-            && let Some(gpu) = &mut self.gpu
-        {
-            gpu.confirm();
-        }
+        self.confirm_hidden_gpu();
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
@@ -1087,7 +1235,33 @@ impl eframe::App for App {
         if let Some(gpu) = &mut self.gpu {
             gpu.confirm();
         }
-        self.engine.shutdown();
+        // On Wayland, a close ends only the window. On macOS, eframe does
+        // not return after Command-Q, so the engine stops here.
+        if !self.closed_to_tray {
+            self.engine.shutdown();
+        }
+    }
+}
+
+/// The eframe app of one window. The `App` lives longer: on Wayland, the
+/// tray opens a new window after a close.
+struct Window<'a>(&'a mut App);
+
+impl eframe::App for Window<'_> {
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        eframe::App::logic(self.0, ctx, frame);
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        eframe::App::ui(self.0, ui, frame);
+    }
+
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        eframe::App::save(self.0, storage);
+    }
+
+    fn on_exit(&mut self) {
+        eframe::App::on_exit(self.0);
     }
 }
 

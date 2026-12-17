@@ -123,8 +123,35 @@ def start(*args):
     name = "drivecraft" + "".join(args).replace("-", "_")
     logf = open(os.path.join(OUT, f"{MODE}-{name}.log"), "w")
     proc = subprocess.Popen([BINARY, *args], env=env, stdout=logf, stderr=subprocess.STDOUT)
+    proc.env = env
     items = wait(registered, 60)
     return proc, items
+
+
+def start_again(proc):
+    """A second start with the same home folder: it asks the first one to show its window, and exits."""
+    try:
+        r = subprocess.run([BINARY], env=proc.env, capture_output=True, timeout=30)
+        return r.returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def gone():
+    """Wayland: the window does not exist (sway has no minimized state)."""
+    return sway_window() is None
+
+
+def focused():
+    w = sway_window()
+    return bool(w and w.get("focused"))
+
+
+def keyboard(seconds):
+    """Wayland: winit sees the focus only through a keyboard, and the sway of
+    the test has no input devices. wtype makes a virtual keyboard while it
+    holds Shift."""
+    return subprocess.Popen(["wtype", "-M", "shift", "-s", str(seconds * 1000), "-m", "shift"])
 
 
 def stop(proc):
@@ -192,16 +219,33 @@ def main():
         click(svc, menu, ids["Open DriveCraft"])
         check(wait(visible, 10), "the menu item Open DriveCraft shows the window")
     else:
-        # winit cannot hide a window on Wayland: closing minimizes it. sway
-        # has no minimized state, so only the process is checked.
+        # winit cannot hide a window on Wayland: closing destroys it, and
+        # DriveCraft continues without a window. The tray opens a new one.
         subprocess.run(["swaymsg", f'[app_id="{APP_ID}"] kill'], check=False, capture_output=True)
-        time.sleep(3)
+        check(wait(gone, 10), "closing the window destroys it")
+        time.sleep(2)
         check(proc.poll() is None, "DriveCraft continues after closing the window")
-        activate(svc, path)
-        click(svc, menu, ids["Open DriveCraft"])
+        screenshot("closed")
+        click(svc, menu, ids["Sync now"])
         time.sleep(1)
-        check(proc.poll() is None and sway_window() is not None,
-              "after a left click and Open DriveCraft, DriveCraft runs and the window exists")
+        check(proc.poll() is None, "DriveCraft runs after Sync now without a window")
+        activate(svc, path)
+        check(wait(visible, 15), "a left click opens a new window")
+        check(wait(focused, 10), "the new window has the focus")
+        time.sleep(1)
+        screenshot("reopened")
+        kb = keyboard(6)
+        time.sleep(1)
+        activate(svc, path)
+        check(wait(gone, 10), "a left click on the window in front closes it")
+        kb.wait(10)
+        click(svc, menu, ids["Open DriveCraft"])
+        check(wait(visible, 15), "the menu item Open DriveCraft opens a new window")
+        subprocess.run(["swaymsg", f'[app_id="{APP_ID}"] kill'], check=False, capture_output=True)
+        check(wait(gone, 10), "closing the new window destroys it")
+        check(start_again(proc), "a second start of DriveCraft exits")
+        check(wait(visible, 15), "a second start opens a new window")
+        check(proc.poll() is None, "DriveCraft runs after three windows")
 
     click(svc, menu, ids["Sync now"])
     time.sleep(1)
@@ -227,6 +271,20 @@ def main():
         activate(*address(items[0]))
         check(wait(visible, 10), "after --autostart, a left click shows the window")
     screenshot("autostart")
+    if MODE == "wayland" and items:
+        svc, path = address(items[0])
+        check(gone(), "after --autostart, no window exists")
+        activate(svc, path)
+        check(wait(visible, 15), "after --autostart, a left click opens the window")
+        subprocess.run(["swaymsg", f'[app_id="{APP_ID}"] kill'], check=False, capture_output=True)
+        check(wait(gone, 10), "after --autostart, closing the window destroys it")
+        ids = {label: cid for cid, label, _ in menu_items(svc, props(svc, path)["Menu"])}
+        click(svc, props(svc, path)["Menu"], ids["Quit DriveCraft"])
+        try:
+            proc.wait(15)
+            check(True, "the menu item Quit DriveCraft stops DriveCraft without a window")
+        except subprocess.TimeoutExpired:
+            check(False, "the menu item Quit DriveCraft stops DriveCraft without a window")
     stop(proc)
 
 

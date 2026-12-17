@@ -158,7 +158,7 @@ Download a package for your computer (x64 or Arm) from the
 - On macOS, DriveCraft has a Dock icon only while its window is open. Then the window is in Command-Tab and has a menu bar. When you close the window, the Dock icon goes away.
 - Click the tray icon to open the window. Click it again to hide the window. Right-click it for a menu: status, **Sync now**, **Open DriveCraft folder**, and **Quit DriveCraft**.
 - When you close the window, DriveCraft continues to run in the tray. Use **Quit DriveCraft** to stop it.
-- DriveCraft starts when you sign in to the computer, after you add the first account. Then it starts in the tray, without its window. On Linux with Wayland, the window starts minimized. To stop this, turn off **Settings > Sync > Start at login**.
+- DriveCraft starts when you sign in to the computer, after you add the first account. Then it starts in the tray, without its window. To stop this, turn off **Settings > Sync > Start at login**.
 - When you installed DriveCraft from a download (a zip, an installer, a `tar.gz`, or an AppImage), it asks GitHub once a day for a new version. Then **Overview** shows **Download**, which opens the release page. DriveCraft sends no data about you, and it has no server, so only GitHub sees the request. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves, so these installs do not check. To stop the check, turn off **Settings > Sync > Check for updates**.
   - macOS: a login item in `~/Library/LaunchAgents`. System Settings shows it in **General > Login Items**.
   - Windows: the `Run` key of your user in the registry.
@@ -170,7 +170,7 @@ Download a package for your computer (x64 or Arm) from the
 - DriveCraft shows its text in the language of the system. To use a different language, select it in **Settings > Language**. See [Languages](#languages).
 
 On Linux, the tray icon shows on KDE Plasma, Cinnamon, XFCE, MATE, Budgie, LXQt, and Ubuntu. Plain GNOME shows it only with the "AppIndicator and KStatusNotifierItem Support" extension.
-On Wayland, an app cannot hide its window. There, closing the window minimizes it, and DriveCraft continues to sync. A click on the tray icon asks the desktop to show the window: the desktop shows it, or marks it in the taskbar. On X11, the tray works as on macOS and Windows.
+On Wayland, an app cannot hide its window. There, closing the window removes it, and DriveCraft continues to sync in the tray, with no icon in the dock or the taskbar. A click on the tray icon opens the window again. On X11, the tray works as on macOS and Windows.
 
 To render each page with demo data to `target/screenshots/`, run:
 

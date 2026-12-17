@@ -364,7 +364,7 @@ jobs:
           path: dist
       - name: Install the sessions
         run: |
-          scripts/ci-apt.sh sway grim dbus libglib2.0-bin libxkbcommon-x11-0 \
+          scripts/ci-apt.sh sway grim wtype dbus libglib2.0-bin libxkbcommon-x11-0 \
             mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libegl1 \
             xvfb openbox wmctrl xdotool x11-utils imagemagick python3-gi gir1.2-glib-2.0
       - name: Test

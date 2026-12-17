@@ -4,7 +4,7 @@
 #
 #   scripts/tray-test/run.sh <drivecraft binary> <output folder> [wayland|x11]
 #
-# It needs sway, grim, Xvfb, openbox, wmctrl, xdotool, ImageMagick, and
+# It needs sway, grim, wtype, Xvfb, openbox, wmctrl, xdotool, ImageMagick, and
 # python3-gi (see the Dockerfile). On macOS, use scripts/tray-test.sh.
 set -uo pipefail
 bin=$(realpath "$1")
