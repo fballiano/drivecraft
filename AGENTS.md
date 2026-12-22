@@ -130,6 +130,7 @@ scripts/sync-test-linux.sh                               # the same on Linux (Do
 ```
 
 - **Each change of sync code needs a case that fails without it.** For a defect, write the case first, then repair the code. Never change the code only to make a case pass: first decide which side is wrong.
+- **A new sync feature waits** while an open issue describes a loss of data (the user decided). Repair that issue first.
 - Each case is a usual test, with its own account and its own engine process (`host.rs`): the test binary starts itself again, because the engine reads its folders from the environment and one process has one environment. So a case can also stop its engine in the middle of a sync.
 - The online side (`support.rs`, `Online`) is a `union` remote for OneDrive (times, hashes, an online trash), `rclone serve webdav` for MEGA (no times, no hashes, `computer_wins`), or `rclone serve sftp` (whole seconds, no hashes, no online trash).
 - `generated.rs` makes random changes on both sides and checks rules that are always true (no content disappears, both sides are the same, one more sync changes nothing, no sync fails). A failure prints the seed and a short list of steps: repair the defect, and add the steps as a named case. Other seeds: `DRIVECRAFT_SYNC_SEEDS=1000..2000 cargo test -p drivecraft-core --test sync generated::`. The top of the file lists the limits of the generator. Do not add a limit to hide a failure: ask the user.
