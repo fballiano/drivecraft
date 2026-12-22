@@ -671,7 +671,9 @@ pub fn plan_folder(
         .collect();
     gone.sort();
     gone.dedup();
-    out.extend(gone.into_iter().map(|p| Change::Gone(p.clone())));
+    // First: after a new letter case of a name, the old and the new placeholder
+    // are one file on macOS and Windows.
+    out.splice(0..0, gone.into_iter().map(|p| Change::Gone(p.clone())));
     out
 }
 
@@ -1612,8 +1614,8 @@ mod tests {
         assert_eq!(
             plan,
             vec![
-                Change::AddFile("new.zip".into()),
-                Change::Gone("old.txt".into())
+                Change::Gone("old.txt".into()),
+                Change::AddFile("new.zip".into())
             ]
         );
     }

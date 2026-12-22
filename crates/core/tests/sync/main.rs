@@ -14,5 +14,6 @@ mod folders;
 mod generated;
 mod interrupted;
 mod known;
+mod letter_case;
 mod placeholders;
 mod resync;

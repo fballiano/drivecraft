@@ -50,8 +50,11 @@ const SHORTEN_TIME: Duration = Duration::from_secs(15);
 // - #47: `P/a.conflict1.txt` is only online, and `P/a.txt` gets a conflict
 //   copy (`NAMES` has no such name).
 // - #48, and an older file that is new online: `State::resync_loses`.
-// - A new letter case of a name, when the file system or the provider does
-//   not see the letter case (`steps`).
+//
+// These defects show in about 2 of 100 seeds, until DriveCraft syncs the On
+// demand folders without bisync: bisync stops when all or most of the
+// few real files changed, and a deleted placeholder deletes a file that
+// changed online at the same time.
 
 /// The generator of the steps (SplitMix64).
 struct Rng(u64);
@@ -167,7 +170,10 @@ fn steps(seed: u64) -> (Online, Vec<Step>) {
             n: rng.next(),
         });
     }
-    if !cfg!(target_os = "linux") {
+    // The test servers for MEGA and SFTP are on the disk of this computer.
+    // The real MEGA and most SFTP servers see the letter case; the disks of
+    // macOS and Windows do not, and rclone does not know it.
+    if kind != Online::OneDrive && !cfg!(target_os = "linux") {
         out.retain(|s| !matches!(s.what, LetterCase(_)));
     }
     (kind, out)
@@ -448,22 +454,33 @@ impl State {
             let moved = texts.iter().filter(|t| !known(t) && is_online(t));
             out.extend(moved.cloned());
         }
+        // This computer did not change the files that are only online.
+        let mut here = here;
+        for (path, text) in &self.last {
+            if self.keep(path) == Keep::Off || self.placeholders.contains_key(path) || closed(path)
+            {
+                here.insert(path.clone(), text.clone());
+            }
+        }
+        // Without the letter case, `a.txt` and `A.txt` are one file.
+        let fold = |files: &Files| -> Files {
+            let sees_case = cfg!(target_os = "linux");
+            files
+                .iter()
+                .map(|(p, t)| match sees_case {
+                    true => (p.clone(), t.clone()),
+                    false => (p.to_lowercase(), t.clone()),
+                })
+                .collect()
+        };
+        let (here, online, last) = (fold(&here), fold(&online), fold(&self.last));
         let paths: BTreeSet<&String> = here
             .keys()
             .chain(online.keys())
-            .chain(self.last.keys())
+            .chain(last.keys())
             .collect();
         for path in paths {
-            let last = self.last.get(path);
-            let here = if self.keep(path) == Keep::Off
-                || self.placeholders.contains_key(path)
-                || closed(path)
-            {
-                last // Only online: this computer did not change it.
-            } else {
-                here.get(path)
-            };
-            let online = online.get(path);
+            let (here, online, last) = (here.get(path), online.get(path), last.get(path));
             for now in [here, online] {
                 if now != last {
                     out.extend(now.cloned()); // New on this side.

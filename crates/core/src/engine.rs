@@ -5564,6 +5564,10 @@ impl Engine {
             // good file lists, without a resync.
             "maxLock": "2m",
             "recover": true,
+            // A new letter case (`a.txt` to `A.txt`): without it, bisync stops
+            // with "path1 and path2 are out of sync" when the disk or the
+            // provider does not see the letter case (tested with v1.76.0).
+            "_config": { "FixCase": true },
         });
         // Without modification times on the provider, bisync cannot find the
         // newer version: this computer is the master (`computer_wins`).
@@ -5580,7 +5584,7 @@ impl Engine {
             // Without times, both versions get a conflict name.
             params["conflictResolve"] = json!(if computer_wins { "none" } else { "newer" });
             params["conflictLoser"] = json!("num");
-            params["_config"] = json!({ "SuffixKeepExtension": true });
+            params["_config"]["SuffixKeepExtension"] = json!(true);
         }
         if computer_wins && (all_changed || !resync) {
             // This provider has no times and no hashes, so rclone skips a
