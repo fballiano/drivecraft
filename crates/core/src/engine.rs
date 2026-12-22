@@ -4050,8 +4050,15 @@ impl Engine {
                 .rc
                 .call("operations/fsinfo", json!({ "fs": a.remote_fs() }));
             let two = info.is_ok_and(|v| v["Features"]["CaseInsensitive"].as_bool() == Some(false));
-            if open && (!two || self.exists_online(a, to)) {
-                if let Err(e) = ondemand::rename_here(&a.local_dir, to, from) {
+            if !open && !two {
+                // The placeholder: a move of the folder to itself is not safe.
+                state.rename(from, to);
+                return;
+            }
+            if !two || self.exists_online(a, to) {
+                let suffix = if open { "" } else { ondemand::SUFFIX };
+                let (to, from) = (format!("{to}{suffix}"), format!("{from}{suffix}"));
+                if let Err(e) = ondemand::rename_here(&a.local_dir, &to, &from) {
                     self.error(Some(&a.id), format!("{to}: {e}"));
                 }
                 return;
@@ -4080,15 +4087,23 @@ impl Engine {
                 }),
             )
         } else {
-            self.rc.call(
-                "operations/movefile",
-                json!({
-                    "srcFs": a.remote_fs(),
-                    "srcRemote": from,
-                    "dstFs": a.remote_fs(),
-                    "dstRemote": to,
-                }),
-            )
+            let mut last = from.to_string();
+            let steps = ondemand::rename_steps(from, to).into_iter();
+            steps
+                .map(|step| {
+                    let source = std::mem::replace(&mut last, step.clone());
+                    self.rc.call(
+                        "operations/movefile",
+                        json!({
+                            "srcFs": a.remote_fs(),
+                            "srcRemote": source,
+                            "dstFs": a.remote_fs(),
+                            "dstRemote": step,
+                        }),
+                    )
+                })
+                .collect::<Result<Vec<_>>>()
+                .map(|_| Value::Null)
         };
         if let Err(e) = moved {
             self.error(
@@ -4417,7 +4432,7 @@ impl Engine {
                 if d.open {
                     self.emit.send(Event::PlaceholderOpened {
                         account: a.id.clone(),
-                        path: a.local_dir.join(&d.path),
+                        path: ondemand::disk_path(&a.local_dir, &d.path),
                     });
                 }
             }
@@ -4590,7 +4605,7 @@ impl Engine {
                 // A crash before this line leaves the placeholder of an open
                 // folder, which the next sync removes.
                 ondemand::remove_placeholder(&a.local_dir, &online)?;
-                Ok(Some((id, a.local_dir.join(&online))))
+                Ok(Some((id, ondemand::disk_path(&a.local_dir, &online))))
             }
             None => bail!(t(
                 "DriveCraft does not know this placeholder. The next sync updates the placeholders."

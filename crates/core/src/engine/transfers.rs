@@ -297,15 +297,19 @@ impl Worker {
     }
 
     fn move_online(&self, from: &str, to: &str) -> Result<()> {
-        self.client.call(
-            "operations/movefile",
-            json!({
-                "srcFs": self.remote_fs,
-                "srcRemote": from,
-                "dstFs": self.remote_fs,
-                "dstRemote": to,
-            }),
-        )?;
+        let mut from = from.to_string();
+        for step in ondemand::rename_steps(&from, to) {
+            self.client.call(
+                "operations/movefile",
+                json!({
+                    "srcFs": self.remote_fs,
+                    "srcRemote": from,
+                    "dstFs": self.remote_fs,
+                    "dstRemote": step,
+                }),
+            )?;
+            from = step;
+        }
         Ok(())
     }
 

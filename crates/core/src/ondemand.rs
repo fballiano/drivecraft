@@ -603,7 +603,7 @@ impl<'a> Lookup<'a> {
 
 /// The name of an entry of the disk in the form of rclone. False with a name
 /// that cannot sync: it is not Unicode, or `rclone_name` does not accept it.
-fn synced_name(name: &std::ffi::OsStr) -> (String, bool) {
+pub(crate) fn synced_name(name: &std::ffi::OsStr) -> (String, bool) {
     let known = name.to_str().and_then(|n| rclone_name(n, cfg!(windows)));
     match known {
         Some(name) => (name, true),
@@ -746,6 +746,30 @@ fn rclone_name(name: &str, windows: bool) -> Option<String> {
         .map(|c| other_character(c, false).unwrap_or(c))
         .collect();
     Some(out + suffix)
+}
+
+/// The names for a rename online from `from` to `to`, one after the other.
+/// When the letter case and the Unicode form change in one step, rclone takes
+/// the new name for an equal second file, and deletes the only file (tested
+/// with v1.76.0 on macOS). So each step changes one of them.
+pub(crate) fn rename_steps(from: &str, to: &str) -> Vec<String> {
+    let mut steps = Vec::new();
+    if fold(from) == fold(to) {
+        steps.extend([nfc(from), nfc(to)]);
+    }
+    steps.push(to.to_string());
+    let mut last = from.to_string();
+    steps.retain(|step| std::mem::replace(&mut last, step.clone()) != *step);
+    steps
+}
+
+/// A path of the disk in the form of rclone. A name that cannot change stays.
+pub(crate) fn rclone_path(path: &str) -> String {
+    let names = path.split('/');
+    let names: Vec<String> = names
+        .map(|n| rclone_name(n, cfg!(windows)).unwrap_or_else(|| n.to_string()))
+        .collect();
+    names.join("/")
 }
 
 /// The forms of `path` that can be on the disk: NFC and NFD.
@@ -1824,6 +1848,16 @@ mod tests {
         );
         assert_eq!(relative(base, Path::new("/home/me/Other/a.jpg")), None);
         assert_eq!(relative(base, base), None);
+    }
+
+    #[test]
+    fn a_rename_changes_the_letter_case_and_the_form_in_two_steps() {
+        let steps = |from, to| rename_steps(from, to);
+        assert_eq!(steps("a.txt", "A.txt"), ["A.txt"]);
+        assert_eq!(steps("a.txt", "b.txt"), ["b.txt"]);
+        assert_eq!(steps("e\u{301}", "\u{c9}"), ["\u{e9}", "\u{c9}"]);
+        assert_eq!(steps("\u{e9}", "E\u{301}"), ["\u{c9}", "E\u{301}"]);
+        assert!(steps("a.txt", "a.txt").is_empty());
     }
 
     #[test]

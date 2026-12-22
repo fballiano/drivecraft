@@ -210,3 +210,77 @@ fn a_new_letter_case_of_an_open_folder() {
         d.check_settled();
     }
 }
+
+/// The names have different Unicode forms, and the user changes the letter
+/// case here: of a file on demand, of a placeholder, and of a file in a folder
+/// that is on. rclone deletes a file when both change in one step.
+#[test]
+fn a_new_letter_case_of_a_name_with_an_accent() {
+    std::thread::scope(|scope| {
+        for (old, new) in [
+            ("Cafe\u{301}.txt", "caf\u{e9}.txt"),
+            ("Caf\u{e9}.txt", "cafe\u{301}.txt"),
+        ] {
+            for (folder, placeholder) in [("P", false), ("P", true), ("Docs", false)] {
+                scope.spawn(move || {
+                    let mut d = Drive::new(Online::OneDrive, |_| {});
+                    d.put_online(&format!("{folder}/{old}"), "text", 10_000);
+                    d.put_online("Docs/keep.txt", "keep", 10_000);
+                    d.first_sync();
+                    if folder == "P" && !placeholder {
+                        d.download(&[&format!("P/{old}")]);
+                        d.sync().ok();
+                    }
+                    let end = if placeholder { ".drivecraft" } else { "" };
+                    let path = |name: &str| d.here_path(&format!("{folder}/{name}{end}"));
+                    // The name on the disk can have the other form.
+                    let from = [old, "Cafe\u{301}.txt", "Caf\u{e9}.txt"];
+                    let from = from.iter().find(|n| path(n).exists()).unwrap();
+                    fs::rename(path(from), path(new)).unwrap();
+                    d.sync().ok();
+                    d.sync().ok();
+                    let online = d.online();
+                    assert_eq!(online.len(), 2, "{folder} {placeholder}: {online:?}");
+                    let new = online.get(&format!("{folder}/caf\u{e9}.txt"));
+                    // Without the letter case on the disk, the placeholder gets
+                    // the name online back.
+                    let old = online.get(&format!("{folder}/Caf\u{e9}.txt"));
+                    let found = if placeholder { new.or(old) } else { new };
+                    assert_eq!(found.map(String::as_str), Some("text"), "{online:?}");
+                    d.check_settled();
+                });
+            }
+        }
+    });
+}
+
+/// The placeholder of a folder gets a new letter case. Also with a name that
+/// has another Unicode form, and with a second folder of that name.
+#[test]
+fn a_new_letter_case_of_the_placeholder_of_a_folder() {
+    std::thread::scope(|scope| {
+        for kind in [Online::OneDrive, Online::Mega, Online::Sftp] {
+            for (old, new) in [("Sub", "sub"), ("Cafe\u{301}", "caf\u{e9}")] {
+                scope.spawn(move || {
+                    let mut d = Drive::new(kind, |_| {});
+                    for file in ["a.txt", "Deep/b.txt"] {
+                        d.put_online(&format!("P/{old}/{file}"), file, 10_000);
+                    }
+                    d.first_sync();
+                    let path = |name: &str| d.here_path(&format!("P/{name}.drivecraft"));
+                    let from = [old, "Caf\u{e9}"];
+                    let from = from.iter().find(|n| path(n).exists()).unwrap();
+                    fs::rename(path(from), path(new)).unwrap();
+                    d.sync().ok();
+                    d.sync().ok();
+                    let mut online: Vec<String> = d.online().into_values().collect();
+                    online.sort();
+                    assert_eq!(online, ["Deep/b.txt", "a.txt"], "{kind:?} {old}");
+                    assert_eq!(d.placeholders().len(), 1, "{:?}", d.placeholders());
+                    assert!(d.here().is_empty() && d.trash().is_empty());
+                    d.check_settled();
+                });
+            }
+        }
+    });
+}

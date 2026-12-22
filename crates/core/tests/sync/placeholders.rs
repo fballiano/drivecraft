@@ -394,6 +394,22 @@ fn names_that_rclone_writes_differently() {
     d.check_settled();
 }
 
+/// The same in a folder that bisync syncs, before a full resync: the older
+/// version online would go.
+#[cfg(unix)]
+#[test]
+fn a_full_resync_with_a_name_that_rclone_writes_differently() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("Docs/a\tb.txt", "old", 10_000);
+    d.put_online("Docs/c.txt", "c", 10_000);
+    d.first_sync();
+    d.put_online("Docs/a\tb.txt", "older file", 90_000);
+    let id = d.id();
+    d.sync_after(Cmd::Resync(id)).ok();
+    assert!(d.online().values().any(|t| t == "older file"));
+    d.check_settled();
+}
+
 /// The name looks like an upload of rclone that did not end.
 #[test]
 fn a_file_with_the_name_of_an_unfinished_upload() {

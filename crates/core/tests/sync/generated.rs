@@ -304,7 +304,18 @@ impl State {
         if folders.is_empty() {
             return; // All folders are off.
         }
-        let new_path = |rng: &mut Rng| format!("{}/{}", rng.pick(&folders), rng.pick(&NAMES));
+        let kind = self.kind;
+        let new_path = |rng: &mut Rng| {
+            let folder = rng.pick(&folders);
+            let mut name = rng.pick(&NAMES);
+            // The test server for SFTP loses a file with a tab in its name:
+            // `rclone serve sftp --dir-cache-time 0s` looks for the other form
+            // of the name. OpenSSH does not (tested with rclone alone).
+            if kind == Online::Sftp && name.contains('\t') {
+                name = "tab.txt";
+            }
+            format!("{folder}/{name}")
+        };
         // Nothing is at the path, on this side.
         let free = |s: &State, path: &str| {
             !s.on_disk(side, path).exists()
@@ -479,6 +490,23 @@ impl State {
             }
             if here == last && online == last {
                 out.extend(last.cloned());
+            }
+        }
+        // Linux: one side only got a new letter case, and the other side has a
+        // new content, or deleted the file. It is one file with one history,
+        // as on macOS and Windows, so the change of the content wins.
+        for (renamed, edited) in [(&online, &here), (&here, &online)] {
+            for (path, text) in renamed {
+                let replaced = |old: &String| {
+                    old != path
+                        && old.to_lowercase() == path.to_lowercase()
+                        && last.get(old) == Some(text)
+                        && !edited.contains_key(path)
+                        && edited.get(old) != Some(text)
+                };
+                if last.keys().any(replaced) {
+                    out.remove(text);
+                }
             }
         }
         out

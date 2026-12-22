@@ -81,7 +81,13 @@ impl Snapshot {
     }
 
     pub fn load(path: &Path) -> Option<Snapshot> {
-        serde_json::from_slice(&fs::read(path).ok()?).ok()
+        let mut list: Snapshot = serde_json::from_slice(&fs::read(path).ok()?).ok()?;
+        // Older versions wrote the names of the disk.
+        let files = std::mem::take(&mut list.files).into_iter();
+        list.files = files
+            .map(|(path, stamp)| (crate::ondemand::rclone_path(&path), stamp))
+            .collect();
+        Some(list)
     }
 
     pub fn save(&self, path: &Path) -> Result<()> {
@@ -105,7 +111,7 @@ fn walk(
         return;
     };
     for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
+        let name = crate::ondemand::synced_name(&entry.file_name()).0;
         if is_junk(&name) {
             continue;
         }
