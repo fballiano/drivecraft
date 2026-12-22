@@ -11,6 +11,7 @@ mod support;
 
 mod all_changed;
 mod folders;
+mod generated;
 mod interrupted;
 mod known;
 mod placeholders;

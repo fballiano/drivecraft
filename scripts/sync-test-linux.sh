@@ -9,7 +9,7 @@
 # of this computer does not change.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-docker run --rm --init \
+docker run --rm --init -e DRIVECRAFT_SYNC_SEEDS \
     -v "$root":/src:ro \
     -v drivecraft-sync-target:/target \
     -v drivecraft-cargo:/usr/local/cargo/registry \
