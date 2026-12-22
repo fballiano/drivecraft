@@ -8,6 +8,7 @@ pub mod google;
 pub mod i18n;
 pub mod icloud;
 pub mod kdrive;
+pub mod koofr;
 pub mod listings;
 pub mod nextcloud;
 pub mod ondemand;

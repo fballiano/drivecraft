@@ -11,7 +11,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The base name of the bisync files of one account, as rclone makes it
 /// (`bilib.SessionName`): the canonical local path, "..", and the canonical
@@ -140,8 +140,7 @@ pub fn add_lines(file: &Path, lines: &[String]) -> std::io::Result<usize> {
 
 /// The size and modification time of `path` in the bisync file list `file`
 /// (a name in either Unicode form). None when the list or the line does not
-/// exist, or when DriveCraft cannot read the line: a name with a Go escape
-/// other than `\"` and `\\` is skipped.
+/// exist, or when DriveCraft cannot read the line.
 pub fn entry(file: &Path, path: &str) -> Option<(u64, jiff::Timestamp)> {
     entries(file).remove(&crate::settings::nfc(path))
 }
@@ -185,41 +184,120 @@ fn line_values(line: &str) -> Option<(u64, jiff::Timestamp)> {
     Some((size.parse().ok()?, time.parse().ok()?))
 }
 
-/// Removes the lines of `paths` (NFC) from the bisync file list `file`. A
-/// file that leaves the sync through `_filter` then does not count as a
-/// delete, so bisync does not stop at its limit (`--max-delete`). Remove the
-/// lines from both lists. Writes nothing when the list does not exist or has
-/// no such line.
-pub fn remove_lines(file: &Path, paths: &HashSet<String>) -> std::io::Result<()> {
-    let text = match fs::read_to_string(file) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        text => text?,
-    };
-    let kept: String = text
-        .split_inclusive('\n')
-        .filter(|line| line_path(line.trim_end()).is_none_or(|p| !paths.contains(&p)))
+/// A path for a comparison without the letter case, in the NFC form. For a
+/// remote where `a.html` and `A.html` are the same file (Koofr).
+pub fn fold(path: &str) -> String {
+    crate::settings::nfc(path).to_lowercase()
+}
+
+/// The two file lists (path1, path2) that the next normal bisync of `session`
+/// reads: the `.lst` files, or, when one is missing after a critical error,
+/// their backups (`.lst-old`, `recover`).
+pub fn prior(dir: &Path, session: &str) -> [PathBuf; 2] {
+    let lists = |ext: &str| ["path1", "path2"].map(|p| dir.join(format!("{session}.{p}.{ext}")));
+    let (lists, backups) = (lists("lst"), lists("lst-old"));
+    if !lists.iter().all(|f| f.exists()) && backups.iter().all(|f| f.exists()) {
+        backups
+    } else {
+        lists
+    }
+}
+
+/// True when the two lists of `prior` exist and have no files. A normal
+/// bisync refuses them ("empty prior Path1 listing").
+pub fn empty(dir: &Path, session: &str) -> bool {
+    prior(dir, session).iter().all(|file| {
+        fs::read_to_string(file)
+            .is_ok_and(|text| text.lines().all(|l| l.is_empty() || l.starts_with('#')))
+    })
+}
+
+/// Removes the lines of `paths` (from `fold`) from the two bisync file lists
+/// of `session`. A file that leaves the sync through `_filter` then does not
+/// count as a delete, so bisync does not stop at its limit (`--max-delete`).
+/// Does nothing when the lists do not exist or have no such line.
+///
+/// When only the backups exist (`prior`), the result goes in the `.lst`
+/// files, as `recover` does, and the backups do not change.
+///
+/// After an error, do not start a bisync: a file with a line in the path2
+/// list only counts as deleted online, and bisync then deletes or overwrites
+/// the local file. So the path2 list changes first.
+pub fn remove_lines(dir: &Path, session: &str, paths: &HashSet<String>) -> std::io::Result<()> {
+    let from = prior(dir, session);
+    let mut texts = Vec::new();
+    for file in &from {
+        match fs::read_to_string(file) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            text => texts.push(text?),
+        }
+    }
+    let kept: Vec<String> = texts
+        .iter()
+        .map(|text| {
+            text.split_inclusive('\n')
+                .filter(|line| {
+                    line_path(line.trim_end()).is_none_or(|p| !paths.contains(&fold(&p)))
+                })
+                .collect()
+        })
         .collect();
-    if kept.len() != text.len() {
-        craft_atomic::atomic_write(file, kept.as_bytes())?;
+    if kept == texts {
+        return Ok(());
+    }
+    for (side, text) in ["path1", "path2"].iter().zip(&kept).rev() {
+        craft_atomic::atomic_write(&dir.join(format!("{session}.{side}.lst")), text.as_bytes())?;
     }
     Ok(())
 }
 
-/// The name of a Go-quoted name without its quotes: only `\"` and `\\`.
+/// The name of a Go-quoted name (`strconv.Quote`) without its quotes. None
+/// for a name that is not UTF-8, or for an escape that Go does not write.
 fn unquote(quoted: &str) -> Option<String> {
-    let mut out = String::new();
-    let mut chars = quoted.chars();
-    while let Some(c) = chars.next() {
-        match c {
-            '\\' => match chars.next()? {
-                c @ ('"' | '\\') => out.push(c),
-                _ => return None,
-            },
-            '"' => return None,
-            c => out.push(c),
+    let mut out = Vec::new();
+    let mut rest = quoted;
+    while let Some(c) = rest.chars().next() {
+        rest = &rest[c.len_utf8()..];
+        if c == '"' {
+            return None;
+        }
+        if c != '\\' {
+            out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+            continue;
+        }
+        let escape = rest.chars().next()?;
+        rest = &rest[escape.len_utf8()..];
+        let digits = match escape {
+            'x' => 2,
+            'u' => 4,
+            'U' => 8,
+            _ => {
+                out.push(match escape {
+                    '"' | '\\' => escape as u8,
+                    'a' => 7,
+                    'b' => 8,
+                    't' => b'\t',
+                    'n' => b'\n',
+                    'v' => 11,
+                    'f' => 12,
+                    'r' => b'\r',
+                    _ => return None,
+                });
+                continue;
+            }
+        };
+        let (hex, after) = rest.split_at_checked(digits)?;
+        rest = after;
+        let value = u32::from_str_radix(hex, 16).ok()?;
+        if escape == 'x' {
+            // One byte, not one character.
+            out.push(value as u8);
+        } else {
+            let c = char::from_u32(value)?;
+            out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
         }
     }
-    Some(out)
+    String::from_utf8(out).ok()
 }
 
 /// True if `file` is a file of the session `session`.
@@ -286,28 +364,84 @@ mod tests {
     use super::*;
 
     #[test]
-    fn lines_leave_a_list() {
+    fn lines_leave_both_lists() {
         let dir = std::env::temp_dir().join("drivecraft-remove-lines-test");
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("a.path1.lst");
-        let paths: HashSet<String> = ["Docs/Caf\u{e9}.html".to_string()].into();
-        remove_lines(&file, &paths).unwrap();
-        assert!(!file.exists(), "no list, no new file");
+        let file = |name: &str| dir.join(format!("a.{name}"));
+        let read = |name: &str| fs::read_to_string(file(name)).unwrap();
+        let paths: HashSet<String> =
+            [fold("Docs/Caf\u{e9}.html"), fold("My\u{a0}page.html")].into();
+        remove_lines(&dir, "a", &paths).unwrap();
+        assert!(names(&dir).is_empty(), "no list, no new file");
+        assert!(!empty(&dir, "a"), "a missing list is not an empty list");
 
         let line = |path: &str| listing_line(5, jiff::Timestamp::UNIX_EPOCH, path).unwrap();
         let header = "# bisync listing v1 from 2026-12-21T00:00:00.000000000+0000";
         let keep = line("Docs/a.txt");
-        // The list has the NFD form of the name.
-        let gone = line("Docs/Cafe\u{301}.html");
-        fs::write(&file, format!("{header}\n{keep}\n{gone}\n")).unwrap();
-        assert_eq!(entries(&file).len(), 2);
-        remove_lines(&file, &paths).unwrap();
+        // The NFD form of the name, a different letter case, and an escape.
+        let gone = line("Docs/cafe\u{301}.HTML");
+        let escaped = line("X").replace('X', "My\\u00a0page.html");
+        let full = format!("{header}\n{keep}\n{gone}\n{escaped}\n");
+        let kept = format!("{header}\n{keep}\n");
+        for side in ["path1.lst", "path2.lst"] {
+            fs::write(file(side), &full).unwrap();
+        }
+        assert_eq!(entries(&file("path1.lst")).len(), 3);
+        remove_lines(&dir, "a", &paths).unwrap();
         assert_eq!(
-            fs::read_to_string(&file).unwrap(),
-            format!("{header}\n{keep}\n")
+            (read("path1.lst"), read("path2.lst")),
+            (kept.clone(), kept.clone())
         );
+        assert!(!empty(&dir, "a"));
+
+        // After a critical error, `recover` reads the backups.
+        for side in ["path1", "path2"] {
+            let list = file(&format!("{side}.lst"));
+            fs::rename(&list, file(&format!("{side}.lst-err"))).unwrap();
+            fs::write(file(&format!("{side}.lst-old")), &full).unwrap();
+        }
+        assert_eq!(
+            prior(&dir, "a"),
+            [file("path1.lst-old"), file("path2.lst-old")]
+        );
+        remove_lines(&dir, "a", &paths).unwrap();
+        assert_eq!((read("path1.lst"), read("path2.lst")), (kept.clone(), kept));
+        assert_eq!(read("path1.lst-old"), full, "the backups stay");
+        assert_eq!(prior(&dir, "a"), [file("path1.lst"), file("path2.lst")]);
+
+        remove_lines(&dir, "a", &[fold("docs/A.txt")].into()).unwrap();
+        assert!(empty(&dir, "a"));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_path2_list_changes_first() {
+        // A line in the path2 list only makes bisync delete the local file.
+        let dir = std::env::temp_dir().join("drivecraft-remove-lines-error-test");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let line = listing_line(5, jiff::Timestamp::UNIX_EPOCH, "a.html").unwrap();
+        fs::write(dir.join("a.path1.lst-old"), &line).unwrap();
+        fs::write(dir.join("a.path2.lst-old"), &line).unwrap();
+        // A folder at the place of the path2 list: the write fails.
+        fs::create_dir_all(dir.join("a.path2.lst/x")).unwrap();
+        assert!(remove_lines(&dir, "a", &[fold("a.html")].into()).is_err());
+        assert!(!dir.join("a.path1.lst").exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn go_names_are_read() {
+        let read = |s: &str| unquote(s);
+        assert_eq!(
+            read(r"a\tb\u00a0\U0001f600\x7f").as_deref(),
+            Some("a\tb\u{a0}\u{1f600}\u{7f}")
+        );
+        assert_eq!(read("\\\"\\\\é").as_deref(), Some("\"\\é"));
+        for wrong in [r"\xff", r"\u00", r"\q", "\\", "a\"b", r"\ud800", "\\u00é"] {
+            assert_eq!(read(wrong), None, "{wrong}");
+        }
     }
 
     #[test]
@@ -391,9 +525,9 @@ mod tests {
             "NFD in the list"
         );
         assert_eq!(
-            entry(&file, "tab\there"),
-            None,
-            "an escape that DriveCraft skips"
+            entry(&file, "tab\there").map(|e| e.0),
+            Some(1),
+            "a Go escape"
         );
         assert_eq!(entry(&file, "missing.zip"), None);
         assert_eq!(entry(&dir.join("none.lst"), "a"), None);

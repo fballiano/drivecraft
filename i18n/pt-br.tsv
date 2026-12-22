@@ -461,3 +461,20 @@ unit	{n} TB	{n} TB
 	New accounts get a folder in {folder}.	Novas contas recebem uma pasta em {folder}.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	Uma conta sincroniza {folder}. Selecione uma pasta que não esteja na pasta de uma conta.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} não existe. Conecte o disco dela, ou selecione outra pasta para novas contas em Configurações.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	O DriveCraft precisa de uma senha separada, não da senha da sua conta do Koofr. Crie-a no site do Koofr e cole-a aqui.
+	Make an app password	Criar uma senha de app
+	App password (not your account password)	Senha de app (não a senha da sua conta)
+	Type a new app password for {user}.	Digite uma nova senha de app para {user}.
+	DriveCraft keeps the app password on this computer	O DriveCraft guarda a senha de app neste computador
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	{provider} não tem sessão de login, então o rclone precisa da senha de app em cada sincronização. Ela fica no arquivo do rclone do DriveCraft, e só a sua conta de usuário pode lê-lo. Você pode revogá-la no site de {provider} a qualquer momento.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	A senha de app não funciona. A sincronização desta conta aguarda até você iniciar sessão novamente com uma nova senha de app.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	A senha de app de "{name}" não funciona. Inicie sessão novamente com uma nova senha de app para continuar a sincronização.
+	{provider} does not use an app password.	{provider} não usa senha de app.
+	Type the email and the app password.	Digite o e-mail e a senha de app.
+	Koofr does not accept this email or app password	o Koofr não aceita este e-mail ou esta senha de app
+	no connection to Koofr	sem conexão com o Koofr
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	O Koofr não permite que apps baixem "{file}", porque o tipo de arquivo pode ser perigoso. O DriveCraft ignora o arquivo. Ele fica no Koofr.
+	"{file}" is not the same on this computer and in Koofr, and Koofr does not let apps download it. DriveCraft does not sync it. To sync it, rename the file on this computer, or delete it in Koofr.	"{file}" não é igual neste computador e no Koofr, e o Koofr não permite que apps baixem o arquivo. O DriveCraft não o sincroniza. Para sincronizá-lo, renomeie o arquivo neste computador ou exclua-o no Koofr.
+	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" fica neste computador, porque "{file}" não é sincronizado e não é igual ao arquivo online. Mova este arquivo para outra pasta e depois desative a pasta novamente.
+	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	O DriveCraft não terminou a sessão de "{name}", porque "{file}" não é sincronizado e não é igual ao arquivo online. Mova este arquivo para outra pasta e depois saia de novo.
+@plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} arquivo fica neste computador, porque o Koofr não permite que apps baixem este tipo de arquivo.|{n} arquivos ficam neste computador, porque o Koofr não permite que apps baixem este tipo de arquivo.

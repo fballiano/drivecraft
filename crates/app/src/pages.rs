@@ -366,25 +366,10 @@ fn status_card(app: &mut App, ui: &mut Ui, status: &Status) {
                     ),
                     match about_account
                         .as_ref()
-                        .and_then(|a| provider(&a.provider))
-                        .map(|p| &p.sign_in)
+                        .and_then(|a| key_does_not_work(&a.provider))
                     {
-                        Some(SignIn::Keys) => t(
-                            "The access key does not work. The sync of this account waits until \
-                             you sign in again with a new key.",
-                        )
-                        .into(),
-                        Some(SignIn::SshKey { .. }) => t(
-                            "The server does not accept the key of this computer. The sync of \
-                             this account waits until you sign in again.",
-                        )
-                        .into(),
-                        Some(SignIn::ApiKey { .. }) => t(
-                            "The API key does not work. The sync of this account waits until \
-                             you sign in again with a new key.",
-                        )
-                        .into(),
-                        _ => tf(
+                        Some(text) => text.into(),
+                        None => tf(
                             "{provider} ended the sign-in. The sync of this account waits until \
                              you sign in again.",
                             &[(
@@ -2541,7 +2526,10 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
                 app.keys_form = None;
                 if matches!(
                     p.sign_in,
-                    SignIn::Keys | SignIn::ApiKey { .. } | SignIn::OwnClient { .. }
+                    SignIn::Keys
+                        | SignIn::ApiKey { .. }
+                        | SignIn::AppPassword { .. }
+                        | SignIn::OwnClient { .. }
                 ) {
                     app.keys_form = Some(KeysForm::new(p.id, None));
                 } else if matches!(p.sign_in, SignIn::Password { .. } | SignIn::SshKey { .. }) {
@@ -2608,7 +2596,12 @@ fn start_sign_in_again(app: &mut App, account: &Account) {
     app.password_form = None;
     app.keys_form = None;
     match provider(&account.provider).map(|p| &p.sign_in) {
-        Some(SignIn::Keys | SignIn::ApiKey { .. } | SignIn::OwnClient { .. }) => {
+        Some(
+            SignIn::Keys
+            | SignIn::ApiKey { .. }
+            | SignIn::AppPassword { .. }
+            | SignIn::OwnClient { .. },
+        ) => {
             app.keys_form = Some(KeysForm::new(&account.provider, Some(account.id.clone())));
         }
         Some(SignIn::Password { .. } | SignIn::SshKey { .. }) => {
@@ -2624,6 +2617,31 @@ fn start_sign_in_again(app: &mut App, account: &Account) {
         }
         _ => app.engine.send(Command::SignInAgain(account.id.clone())),
     }
+}
+
+/// Why an account must sign in again, for a provider that signs in with a
+/// key or an app password. None for the other providers: they end the
+/// sign-in themselves.
+fn key_does_not_work(provider_id: &str) -> Option<&'static str> {
+    Some(match provider(provider_id).map(|p| &p.sign_in) {
+        Some(SignIn::Keys) => t(
+            "The access key does not work. The sync of this account waits until \
+             you sign in again with a new key.",
+        ),
+        Some(SignIn::SshKey { .. }) => t(
+            "The server does not accept the key of this computer. The sync of \
+             this account waits until you sign in again.",
+        ),
+        Some(SignIn::ApiKey { .. }) => t(
+            "The API key does not work. The sync of this account waits until \
+             you sign in again with a new key.",
+        ),
+        Some(SignIn::AppPassword { .. }) => t(
+            "The app password does not work. The sync of this account waits \
+             until you sign in again with a new app password.",
+        ),
+        _ => return None,
+    })
 }
 
 /// On the account page: the request to sign in again, and its progress.
@@ -2644,11 +2662,14 @@ fn sign_in_again_card(app: &mut App, ui: &mut Ui, account: &Account) {
     }
     let label = provider_label(&account.provider);
     let subtitle = if account.needs_sign_in {
-        tf(
-            "{provider} ended the sign-in. DriveCraft does not sync this account until you \
-             sign in again.",
-            &[("provider", label)],
-        )
+        match key_does_not_work(&account.provider) {
+            Some(text) => text.to_string(),
+            None => tf(
+                "{provider} ended the sign-in. DriveCraft does not sync this account until you \
+                 sign in again.",
+                &[("provider", label)],
+            ),
+        }
     } else {
         tf("Sign in to {provider} again.", &[("provider", label)])
     };
@@ -2974,14 +2995,18 @@ fn keys_field(
 /// The server, the bucket, and the access key of S3 storage
 /// (`SignIn::Keys`). An account that signs in again changes only the keys:
 /// a different server or bucket would make bisync delete the local copies.
-/// A provider with `SignIn::ApiKey` gets `api_key_form`, and a provider
-/// with `SignIn::OwnClient` gets `client_form`.
+/// A provider with `SignIn::ApiKey` gets `api_key_form`, a provider with
+/// `SignIn::AppPassword` gets `app_password_form`, and a provider with
+/// `SignIn::OwnClient` gets `client_form`.
 fn keys_form(app: &mut App, ui: &mut Ui) {
     let Some(form) = app.keys_form.as_ref() else {
         return;
     };
     match provider(&form.provider).map(|p| &p.sign_in) {
         Some(SignIn::ApiKey { hint, page, .. }) => return api_key_form(app, ui, hint, page),
+        Some(SignIn::AppPassword { hint, page, .. }) => {
+            return app_password_form(app, ui, hint, page);
+        }
         Some(SignIn::OwnClient { hint, steps }) => return client_form(app, ui, hint, steps),
         _ => {}
     }
@@ -3137,6 +3162,91 @@ fn api_key_form(app: &mut App, ui: &mut Ui, hint: &str, page: &str) {
             provider: form.provider,
             account: form.account,
             key: form.secret,
+        });
+    } else if cancel {
+        app.keys_form = None;
+    }
+}
+
+/// The email and the app password of a provider with
+/// `SignIn::AppPassword` (Koofr), in `KeysForm::key_id` and
+/// `KeysForm::secret`. An account that signs in again keeps its email.
+fn app_password_form(app: &mut App, ui: &mut Ui, hint: &str, page: &str) {
+    let Some(form) = app.keys_form.as_ref() else {
+        return;
+    };
+    let label = provider_label(&form.provider).to_string();
+    let again = form.account.is_some();
+    // The email of the account that signs in again.
+    let user = form
+        .account
+        .as_ref()
+        .and_then(|id| app.accounts().iter().find(|a| &a.id == id))
+        .map(|a| a.remote_user.clone())
+        .unwrap_or_default();
+    let tk = Tokens::of(ui);
+    let mut send = false;
+    let mut cancel = false;
+    form_frame(ui, |ui| {
+        let Some(form) = app.keys_form.as_mut() else {
+            return;
+        };
+        ui.label(
+            RichText::new(tf("Sign in to {provider}", &[("provider", &label)]))
+                .font(semibold(15.0))
+                .color(tk.text),
+        );
+        let hint = if again {
+            tf("Type a new app password for {user}.", &[("user", &user)])
+        } else {
+            t(hint).to_string()
+        };
+        ui.add(egui::Label::new(RichText::new(hint).font(regular(13.0)).color(tk.text_dim)).wrap());
+        if widgets::link(ui, t("Make an app password")).clicked() {
+            crate::open_url(page);
+        }
+        form_note(
+            ui,
+            icons::LOCK,
+            t("DriveCraft keeps the app password on this computer"),
+            &tf(
+                "{provider} has no sign-in session, so rclone needs the app password for each \
+                 sync. It stays in the rclone file of DriveCraft, and only your user account can read \
+                 it. You can revoke it on the website of {provider} at any time.",
+                &[("provider", &label)],
+            ),
+        );
+        ui.add_space(2.0);
+        let mut enter = false;
+        let mut user_ok = true;
+        if !again {
+            user_ok = drivecraft_core::koofr::email(&form.key_id);
+            enter |= keys_field(ui, t("Email"), &mut form.key_id, "", false, user_ok);
+        }
+        enter |= keys_field(
+            ui,
+            t("App password (not your account password)"),
+            &mut form.secret,
+            "",
+            true,
+            true,
+        );
+        let ready = user_ok && drivecraft_core::koofr::app_password(&form.secret);
+        ui.add_space(2.0);
+        ui.horizontal(|ui| {
+            send = primary(ui, ready, t("Sign in")).clicked() || (enter && ready);
+            cancel = secondary(ui, true, t("Cancel")).clicked();
+        });
+    });
+    if send && let Some(form) = app.keys_form.take() {
+        if form.account.is_none() {
+            start_adding(app);
+        }
+        app.engine.send(Command::SignInWithAppPassword {
+            provider: form.provider,
+            account: form.account,
+            user: form.key_id,
+            password: form.secret,
         });
     } else if cancel {
         app.keys_form = None;

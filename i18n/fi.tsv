@@ -461,3 +461,20 @@ unit	{n} TB	{n} Tt
 	New accounts get a folder in {folder}.	Uudet tilit saavat kansion kansioon {folder}.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	Tili synkronoi kansiota {folder}. Valitse kansio, joka ei ole tilin kansion sisällä.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	Kansiota {folder} ei ole. Liitä sen levy, tai valitse uusille tileille toinen kansio asetuksissa.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	DriveCraft tarvitsee erillisen salasanan, ei Koofr-tilisi salasanaa. Luo se Koofrin verkkosivustolla ja liitä se tähän.
+	Make an app password	Luo sovellussalasana
+	App password (not your account password)	Sovellussalasana (ei tilisi salasana)
+	Type a new app password for {user}.	Kirjoita uusi sovellussalasana käyttäjälle {user}.
+	DriveCraft keeps the app password on this computer	DriveCraft säilyttää sovellussalasanan tällä tietokoneella
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	Palvelussa {provider} ei ole kirjautumisistuntoa, joten rclone tarvitsee sovellussalasanan jokaisessa synkronoinnissa. Se pysyy DriveCraftin rclone-tiedostossa, ja vain käyttäjätilisi voi lukea sen. Voit kumota sen milloin tahansa palvelun {provider} verkkosivustolla.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	Sovellussalasana ei toimi. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen uudella sovellussalasanalla.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	Tilin "{name}" sovellussalasana ei toimi. Jatka synkronointia kirjautumalla uudelleen uudella sovellussalasanalla.
+	{provider} does not use an app password.	{provider} ei käytä sovellussalasanaa.
+	Type the email and the app password.	Kirjoita sähköpostiosoite ja sovellussalasana.
+	Koofr does not accept this email or app password	Koofr ei hyväksy tätä sähköpostiosoitetta tai sovellussalasanaa
+	no connection to Koofr	ei yhteyttä Koofriin
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	Koofr ei anna sovellusten ladata tiedostoa "{file}", koska tiedostotyyppi voi olla vaarallinen. DriveCraft ohittaa sen. Se pysyy Koofrissa.
+	"{file}" is not the same on this computer and in Koofr, and Koofr does not let apps download it. DriveCraft does not sync it. To sync it, rename the file on this computer, or delete it in Koofr.	"{file}" ei ole sama tällä tietokoneella ja Koofrissa, eikä Koofr anna sovellusten ladata sitä. DriveCraft ei synkronoi sitä. Jos haluat synkronoida sen, nimeä tiedosto uudelleen tällä tietokoneella tai poista se Koofrista.
+	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" jää tälle tietokoneelle, koska "{file}" ei synkronoidu eikä ole sama kuin verkossa oleva tiedosto. Siirrä tämä tiedosto toiseen kansioon ja poista kansio sitten uudelleen käytöstä.
+	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft ei kirjautunut ulos tililtä "{name}", koska "{file}" ei synkronoidu eikä ole sama kuin verkossa oleva tiedosto. Siirrä tämä tiedosto toiseen kansioon ja kirjaudu sitten uudelleen ulos.
+@plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} tiedosto jää tälle tietokoneelle, koska Koofr ei anna sovellusten ladata tätä tiedostotyyppiä.|{n} tiedostoa jää tälle tietokoneelle, koska Koofr ei anna sovellusten ladata tätä tiedostotyyppiä.

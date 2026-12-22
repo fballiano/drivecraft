@@ -461,3 +461,20 @@ unit	{n} TB	{n} TB
 	New accounts get a folder in {folder}.	Nya konton får en mapp i {folder}.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	Ett konto synkroniserar {folder}. Välj en mapp som inte ligger i mappen för ett konto.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} finns inte. Anslut dess disk, eller välj en annan mapp för nya konton i Inställningar.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	DriveCraft behöver ett separat lösenord, inte lösenordet för ditt Koofr-konto. Skapa det på Koofrs webbplats och klistra in det här.
+	Make an app password	Skapa ett applösenord
+	App password (not your account password)	Applösenord (inte ditt kontolösenord)
+	Type a new app password for {user}.	Skriv ett nytt applösenord för {user}.
+	DriveCraft keeps the app password on this computer	DriveCraft sparar applösenordet på den här datorn
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	{provider} har ingen inloggningssession, så rclone behöver applösenordet vid varje synkronisering. Det stannar i DriveCrafts rclone-fil, och bara ditt användarkonto kan läsa den. Du kan när som helst återkalla det på webbplatsen för {provider}.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	Applösenordet fungerar inte. Synkroniseringen av det här kontot väntar tills du loggar in igen med ett nytt applösenord.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	Applösenordet för "{name}" fungerar inte. Logga in igen med ett nytt applösenord för att fortsätta synkroniseringen.
+	{provider} does not use an app password.	{provider} använder inget applösenord.
+	Type the email and the app password.	Skriv e-postadressen och applösenordet.
+	Koofr does not accept this email or app password	Koofr godkänner inte den här e-postadressen eller applösenordet
+	no connection to Koofr	ingen anslutning till Koofr
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	Koofr låter inte appar ladda ner "{file}", eftersom filtypen kan vara farlig. DriveCraft hoppar över den. Den stannar i Koofr.
+	"{file}" is not the same on this computer and in Koofr, and Koofr does not let apps download it. DriveCraft does not sync it. To sync it, rename the file on this computer, or delete it in Koofr.	"{file}" är inte samma på den här datorn och i Koofr, och Koofr låter inte appar ladda ner den. DriveCraft synkroniserar den inte. Byt namn på filen på den här datorn, eller ta bort den i Koofr, för att synkronisera den.
+	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" stannar på den här datorn, eftersom "{file}" inte synkroniseras och inte är samma som filen online. Flytta den här filen till en annan mapp och stäng sedan av mappen igen.
+	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft loggade inte ut från "{name}", eftersom "{file}" inte synkroniseras och inte är samma som filen online. Flytta den här filen till en annan mapp och logga sedan ut igen.
+@plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} fil stannar på den här datorn, eftersom Koofr inte låter appar ladda ner den här filtypen.|{n} filer stannar på den här datorn, eftersom Koofr inte låter appar ladda ner den här filtypen.

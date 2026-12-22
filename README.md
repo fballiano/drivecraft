@@ -29,7 +29,8 @@ DriveCraft keeps real copies of your cloud files in a folder on your computer,
 and syncs them in both directions. You select the folders that sync; the
 other folders stay only online. It works with OneDrive, Google Drive, Dropbox,
 Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP
-servers, S3 storage, and pixeldrain, and with more than one account at a time.
+servers, S3 storage, pixeldrain, and Koofr, and with more than one account at a
+time.
 
 DriveCraft runs on macOS, Windows, and Linux. For the sync, it uses
 [rclone](https://rclone.org), a tool that people trust with their files for
@@ -270,6 +271,7 @@ DriveCraft refuses a folder that a different cloud app syncs, because two apps t
 - macOS and Windows: `~/Box` (Box Drive) and `~/Google Drive` (the old Google app).
 - All systems: `~/pCloud Drive`, `~/kDrive`, and `~/Yandex.Disk`, the default folders of these apps.
 - iCloud Drive: `~/Library/Mobile Documents` on macOS, and `~/iCloudDrive` of the iCloud app for Windows.
+- All systems: the folder `Koofr` on the desktop, if it exists. The Koofr app makes it.
 - All systems: `~/MEGA` and `~/MEGAsync`, the folders of the MEGA app.
 - All systems: the folders of the Nextcloud desktop app (from its `nextcloud.cfg`), and `~/Nextcloud`.
 
@@ -291,7 +293,7 @@ A folder can be **On demand**. Its files stay online, and the folder on this com
 - When you delete a downloaded file, the next sync deletes it online too. When you delete half or more of the downloaded files, the same rules as for placeholders apply. When the folder itself is missing, DriveCraft deletes nothing online: the files get their placeholders back.
 - **To free the space of files**, select **Keep only online**: under the name of the folder in **Folders**, or in the right-click menu of files and folders (**DriveCraft: Keep Only Online** on macOS, **Keep only online** on Windows). The sync starts at once: it uploads your changes first, then each file that is the same as online becomes a placeholder. **Overview** shows the progress. DriveCraft compares each file with the online file by its hash. A provider without hashes (MEGA, iCloud Drive, SFTP without hashes) has no hash to compare, so DriveCraft uses the file lists of the last sync: the file must have the same size and modification time on both sides. A file with changes that did not sync stays on this computer.
 - When you rename or move a placeholder, the next sync renames or moves the file online.
-- When you delete a placeholder, the next sync deletes the file online. DriveCraft asks first, in **Overview**, when you delete a folder placeholder or more than 20 placeholders at once. It always asks for SFTP, S3, HiDrive, iCloud Drive, Nextcloud, and pixeldrain: these providers have no online trash, or DriveCraft does not know if they have one. Select **Keep online** to get the placeholders back.
+- When you delete a placeholder, the next sync deletes the file online. DriveCraft asks first, in **Overview**, when you delete a folder placeholder or more than 20 placeholders at once. It always asks for SFTP, S3, HiDrive, iCloud Drive, Nextcloud, pixeldrain, and Koofr: these providers have no online trash, or DriveCraft does not know if they have one. Select **Keep online** to get the placeholders back.
 - If you save a file with the name of a file that is only online, DriveCraft gives your file a conflict name, for example `report.conflict1.pdf`, and syncs it. The online file stays.
 - Programs see the name of the placeholder, not the name of the file: an open dialog or a search shows `report.pdf.drivecraft`. Open the placeholder in the file manager first.
 - On macOS, Finder always shows `.drivecraft`. macOS never hides an extension when the rest of the name ends with another extension (`report.pdf`), to stop fake names such as `invoice.pdf.app`. Windows hides `.drivecraft` when "File name extensions" is off in File Explorer.
@@ -305,12 +307,12 @@ When a sync finds a file with different content on the two sides, and there is n
 DriveCraft has no server. Your files and your sign-in go only between your computer and your cloud.
 
 - **rclone does the sync.** DriveCraft has no sync engine of its own. It uses rclone, a tool that many people trust with their files.
-- **Your password stays with your provider.** For most providers, you sign in on the web page of the provider. iCloud Drive and MEGA need your password in DriveCraft. DriveCraft uses it for the sign-in only and does not keep it. Nextcloud gives DriveCraft an app password for this device, which you can revoke in Nextcloud. pixeldrain uses an API key that you make on its website and can delete there. Google Drive uses a Google app that you make, and only you use it.
+- **Your password stays with your provider.** For most providers, you sign in on the web page of the provider. iCloud Drive and MEGA need your password in DriveCraft. DriveCraft uses it for the sign-in only and does not keep it. Nextcloud gives DriveCraft an app password for this device, which you can revoke in Nextcloud. Koofr uses an app password that you make on its website and can revoke there. pixeldrain uses an API key that you make on its website and can delete there. Google Drive uses a Google app that you make, and only you use it.
 - **No data about you.** DriveCraft sends no telemetry. It only checks for updates one time each day, and you can turn this off.
 - **Open source.** Anyone can examine the code. GitHub builds the packages in public, and Apple notarizes the macOS app.
 - **Private settings.** On macOS and Linux, other users of this computer cannot open the settings folder.
 
-**One limit:** rclone keeps the sign-in token in a file in the settings folder. Other programs that you run can read this file. If you lose your computer, remove the access of "rclone" in the security settings of your cloud provider. For Nextcloud, remove the device "DriveCraft" in **Settings > Security > Devices & sessions**. For iCloud Drive and MEGA, change your password. For S3 storage and pixeldrain, delete the key on the website of your provider. For Google Drive, delete the client of your Google app in Google Cloud.
+**One limit:** rclone keeps the sign-in token in a file in the settings folder. Other programs that you run can read this file. If you lose your computer, remove the access of "rclone" in the security settings of your cloud provider. For Nextcloud, remove the device "DriveCraft" in **Settings > Security > Devices & sessions**. For Koofr, revoke the app password on its website. For iCloud Drive and MEGA, change your password. For S3 storage and pixeldrain, delete the key on the website of your provider. For Google Drive, delete the client of your Google app in Google Cloud.
 
 <details>
 <summary>Technical details</summary>
@@ -321,6 +323,7 @@ DriveCraft has no server. Your files and your sign-in go only between your compu
 - An SFTP account signs in with an SSH key of this computer. The private key is in the settings folder, with mode 600 and no passphrase: the same limit as the sign-in tokens applies. rclone keeps the host key of the server in the rclone file and refuses a different key.
 - S3 storage is also different: rclone signs each request with the keys. DriveCraft keeps the access key and the secret key in the rclone file. rclone keeps the secret key in plain text, not obscured.
 - pixeldrain is the same: rclone sends the API key with each request. DriveCraft keeps it in the rclone file, in plain text.
+- Koofr has no session too: rclone sends your email and the app password with each request. DriveCraft keeps the app password (not the password of your Koofr account) in the rclone file, in the obscured form of rclone, as for Nextcloud.
 - Google Drive: rclone needs the client ID and the client secret of your Google app each time it renews the sign-in. DriveCraft gives them to rclone through the rclone API, and keeps them in the rclone file, in plain text. Without your sign-in token, they give no access to your files.
 - The settings folder has mode 700. `rclone.conf` and `rclone-session.json` have mode 600. At each start, DriveCraft sets mode 600 on `rclone.conf` again, if other users can read it.
 - DriveCraft has its own `rclone.conf`. It does not read or change the accounts of your own rclone.
@@ -590,6 +593,16 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 - When the key stops working, DriveCraft shows "The API key does not work" and asks you to sign in again with a new key. The new key must be of the same pixeldrain user: DriveCraft refuses a key of a different user. To sync a different user, add a new account.
 - rclone sets the modification times on pixeldrain, so the newer version wins, as for the other providers.
 - pixeldrain is new in DriveCraft, and nobody has tested it with a real account yet. Tell us in an [issue](https://github.com/fballiano/drivecraft/issues) if something does not work.
+
+**Koofr:** you type the email of your Koofr account and an app password.
+
+- Make an app password on [app.koofr.net](https://app.koofr.net/app/admin/preferences/password), and paste it in DriveCraft. **Make an app password** in the form opens that page. Do not use the password of your Koofr account.
+- Koofr has no sign-in session, so rclone needs the app password for each sync. DriveCraft keeps it in the rclone file. To stop the access of DriveCraft, revoke the app password on the website.
+- When the app password stops working, DriveCraft shows "The app password does not work" and asks you to sign in again with a new one. The email stays the same. To sync a different user, add a new account.
+- Koofr does not let apps download some file types that can be dangerous, for example `.exe`, `.bat`, `.jar`, `.apk`, `.html`, and `.bin`. It looks only at the name of the file. DriveCraft skips such an online file, shows a message in Activity, and syncs the other files. A file of these types on this computer still uploads, and a delete still goes online, but another computer cannot download the file. To sync it, put it in a zip file.
+- When such a file is on this computer and changes online, DriveCraft cannot get the new version. It then skips the file, keeps both versions, and shows a message. To sync the file again, rename it on this computer, or delete it in Koofr. DriveCraft does the same when the two names have a different letter case, for example `Page.html` and `page.html`. A folder with such a file stays on this computer when you switch it off, until you move the file. A sign-out that moves the folder to the Trash also stops until you move the file.
+- **Keep only online** keeps files of these types on this computer, because DriveCraft could not download them again.
+- DriveCraft syncs the storage of Koofr, not the other clouds that you connected to Koofr.
 
 ## Google Drive
 

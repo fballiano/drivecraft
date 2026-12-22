@@ -117,6 +117,12 @@ pub struct Account {
     /// Logic projects). iCloud lists a package as one file, but gives only
     /// an archive of another size, so each sync would stop at it.
     pub skipped_files: BTreeSet<String>,
+    /// The online files that Koofr does not let apps download
+    /// (`koofr::is_blocked`), and that the last sync skipped because it
+    /// needed that download. Uploads and deletes work, so the engine makes
+    /// this list again before each sync (`plan_no_download`). Its rules go in
+    /// `_filter`, not in the filter file: a change needs no resync.
+    pub no_download: BTreeSet<String>,
     /// The top-level folders that the provider does not let rclone read,
     /// for example the Personal Vault of OneDrive (issue #26). Each sync
     /// stopped at them. DriveCraft switched them off; the folder list shows
@@ -133,7 +139,8 @@ pub struct Account {
     /// with a key of a different user is possible (pixeldrain). A sign-in
     /// again must give the same user: a different user has different files,
     /// and bisync would delete the local copies or upload them to the wrong
-    /// account. Empty for the other providers.
+    /// account. For Koofr, it is the email: a sign-in again changes only the
+    /// app password. Empty for the other providers.
     pub remote_user: String,
     /// The files that changed on this computer and online, whose versions
     /// all stay until the user chooses one (`Command::ResolveConflict`).
@@ -163,6 +170,7 @@ impl Default for Account {
             awaiting_selection: false,
             blocked_files: BTreeSet::new(),
             skipped_files: BTreeSet::new(),
+            no_download: BTreeSet::new(),
             unreadable: BTreeSet::new(),
             needs_sign_in: false,
             remote_user: String::new(),
@@ -274,6 +282,17 @@ fn check_accounts_folder_with(
 /// Refuses local folders that must not hold a synced copy. `other_accounts`
 /// are the folders of the other DriveCraft accounts.
 pub fn check_local_dir(dir: &Path, home: &Path, other_accounts: &[PathBuf]) -> Result<()> {
+    // `folders` has the folder of the Koofr app only when it exists.
+    let real = resolve(dir);
+    for other in crate::other_clients::koofr_folders(home) {
+        if real.starts_with(resolve(&other)) {
+            bail!(tf(
+                "A different cloud app syncs {folder}. Two apps must not sync the same folder. \
+                 Select a different folder, or sign out of the other app first.",
+                &[("folder", &other.display().to_string())]
+            ));
+        }
+    }
     check_local_dir_with(
         dir,
         home,
@@ -837,6 +856,38 @@ impl Account {
         self.pending_unpin.retain(|p| !inside(p));
         self.needs_resync = true;
         true
+    }
+
+    /// The files under `folder` that are on this computer but do not sync,
+    /// because a rule excludes them: the online version cannot download.
+    /// Their local changes are perhaps only here. An empty `folder` gives the
+    /// files of all the folders that sync.
+    pub fn local_files_not_in_sync(
+        &self,
+        folder: &str,
+        download_blocked_files: bool,
+    ) -> Vec<String> {
+        use crate::ondemand::{Local, local_kind};
+        let folder = nfc(folder);
+        let inside = |p: &str| {
+            if folder.is_empty() {
+                self.is_synced_path(p)
+            } else {
+                is_strictly_under(&nfc(p), &folder)
+            }
+        };
+        let blocked = self
+            .blocked_files
+            .iter()
+            .filter(|_| !download_blocked_files);
+        self.no_download
+            .iter()
+            .chain(&self.skipped_files)
+            .chain(blocked)
+            .filter(|p| inside(p))
+            .filter(|p| matches!(local_kind(&self.local_dir, p), Local::File | Local::Other))
+            .cloned()
+            .collect()
     }
 
     /// True when the top-level or nested `folder` holds a file on this
@@ -1838,6 +1889,37 @@ mod tests {
             before,
             "no change without skipped files"
         );
+    }
+
+    #[test]
+    fn local_files_that_do_not_sync_are_found() {
+        let dir = std::env::temp_dir().join("drivecraft-not-in-sync-test");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("Docs")).unwrap();
+        fs::write(dir.join("Docs/page.html"), "edit").unwrap();
+        fs::write(dir.join("Docs/virus.zip"), "x").unwrap();
+        let mut s = settings(&["Docs"]);
+        s.local_dir = dir.clone();
+        s.no_download = ["Docs/page.html", "Docs/only-online.exe", "Docs2/a.html"]
+            .map(String::from)
+            .into();
+        s.blocked_files = ["Docs/virus.zip".to_string()].into();
+        assert_eq!(
+            s.local_files_not_in_sync("Docs", false),
+            ["Docs/page.html", "Docs/virus.zip"]
+        );
+        assert_eq!(s.local_files_not_in_sync("Docs", true), ["Docs/page.html"]);
+        assert!(s.local_files_not_in_sync("Docs2", false).is_empty());
+        // All the folders that sync, for the sign-out.
+        assert_eq!(
+            s.local_files_not_in_sync("", false),
+            ["Docs/page.html", "Docs/virus.zip"]
+        );
+        assert!(
+            !s.filter_rules(false).contains("page.html"),
+            "its rule goes in `_filter`"
+        );
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

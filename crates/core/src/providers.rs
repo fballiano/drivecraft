@@ -8,13 +8,16 @@
 //! SFTP servers sign in with a key of this computer (`SignIn::SshKey`).
 //! S3 storage signs in with an access key (`SignIn::Keys`).
 //! pixeldrain signs in with an API key from its website (`SignIn::ApiKey`).
+//! Koofr signs in with an app password from its website
+//! (`SignIn::AppPassword`).
 //! Google Drive signs in in the browser with a Google app of the user
 //! (`SignIn::OwnClient`).
 //! bisync needs modification times that rclone can set, or hashes (see
 //! https://rclone.org/overview/). A provider without them (Mega) has
 //! `computer_wins`: this computer is the master of the account.
 //! Not added: Filen (rclone keeps the password, and the API key comes from
-//! the Filen CLI) and FileLu (no modification times and no hashes).
+//! the Filen CLI), OpenDrive (rclone keeps the password of the account), and
+//! FileLu and Internxt (no modification times and no hashes).
 //! The labels and hints are English: the UI translates them (`i18n::t`).
 
 use crate::i18n::later;
@@ -101,6 +104,20 @@ pub enum SignIn {
         /// What the user must know before the sign-in.
         hint: &'static str,
         /// The page where the user makes a key.
+        page: &'static str,
+    },
+    /// The email of the account, and an app password that the user makes on
+    /// the website of the provider (Koofr, `koofr.rs`). The provider has no
+    /// session, so the app password stays in the rclone file, obscured. A
+    /// sign-in again changes only the app password: a different user has
+    /// different files.
+    AppPassword {
+        /// The rclone options for the email and the app password.
+        user_key: &'static str,
+        password_key: &'static str,
+        /// What the user must know before the sign-in.
+        hint: &'static str,
+        /// The page where the user makes an app password.
         page: &'static str,
     },
     /// A sign-in in the browser with an OAuth app that the user makes
@@ -371,6 +388,26 @@ pub const PROVIDERS: &[Provider] = &[
         },
         computer_wins: false,
     },
+    Provider {
+        id: "koofr",
+        // rclone sets modification times (1 millisecond) and reads MD5
+        // hashes.
+        backend: "koofr",
+        label: "Koofr",
+        options: &[("provider", "koofr")],
+        available: true,
+        field: None,
+        sign_in: SignIn::AppPassword {
+            user_key: "user",
+            password_key: "password",
+            hint: later(
+                "DriveCraft needs a separate password, not the password of your Koofr account. \
+                 Make it on the website of Koofr, then paste it here.",
+            ),
+            page: crate::koofr::APP_PASSWORDS_PAGE,
+        },
+        computer_wins: false,
+    },
 ];
 
 /// The providers that the user can add now.
@@ -437,6 +474,7 @@ mod tests {
         assert_eq!(id("sftp", None), Some("sftp"));
         assert_eq!(id("sftp", Some("other")), None);
         assert_eq!(id("pixeldrain", None), Some("pixeldrain"));
+        assert_eq!(id("koofr", None), Some("koofr"));
     }
 
     #[test]
