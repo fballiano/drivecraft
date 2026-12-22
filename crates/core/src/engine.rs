@@ -22,7 +22,7 @@ use crate::i18n::{later, t, tf, tn, tnf};
 use crate::koofr::{self, Here};
 use crate::listings::{fold, move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
-use crate::ondemand::{self, Change, Found, Listed, Local, OnDemand, Placeholder};
+use crate::ondemand::{self, Change, Found, Listed, Local, OnDemand, Placeholder, Version};
 use crate::providers::{Provider, SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
     Rclone, command as rclone_command, config_section, default_config_file, find_binary,
@@ -3708,8 +3708,11 @@ impl Engine {
             state.keep_online(&missing, last);
             state.save(&file)?;
         }
-        // The files that Koofr refuses have no line in the lists of bisync.
-        let skipped: HashSet<String> = a.no_download.iter().map(|p| nfc(p)).collect();
+        // These files do not sync, so they have no line in the lists of bisync.
+        let mut skipped: HashSet<String> = a.no_download.iter().map(|p| nfc(p)).collect();
+        if !self.settings.download_blocked_files {
+            skipped.extend(a.blocked_files.iter().map(|p| nfc(p)));
+        }
         let last: HashSet<String> = if resync {
             HashSet::new()
         } else {
@@ -3883,7 +3886,7 @@ impl Engine {
     /// name, so both versions stay.
     fn keep_both_versions(&self, a: &Account, files: &Snapshot) -> Result<()> {
         let state = OnDemand::load(&OnDemand::file(&a.id))?;
-        let downloaded: HashMap<String, &(u64, String)> = state
+        let downloaded: HashMap<String, &Version> = state
             .online_versions
             .iter()
             .map(|(p, v)| (nfc(p), v))
@@ -3898,7 +3901,7 @@ impl Engine {
             crate::providers::provider(&a.provider).is_some_and(|p| p.computer_wins);
         for path in paths {
             let key = nfc(path);
-            if let Some(online) = online.get(&key)
+            if let Some((_, online)) = online.get(&key)
                 && let Some(local) = ondemand::stamp(&a.local_dir, path)
                 && !resync_keeps_edits(local, online, downloaded.get(&key).copied(), computer_wins)
             {
@@ -3908,14 +3911,14 @@ impl Engine {
         Ok(())
     }
 
-    /// The size and modification time (RFC 3339) online of each of `paths`,
-    /// by the NFC form, with one request. A file that is not online is not in
-    /// the result.
+    /// The name, and the size and modification time (RFC 3339) online of each
+    /// of `paths`, by the NFC form, with one request. The name has the form of
+    /// the provider. A file that is not online is not in the result.
     fn stat_online<'a>(
         &self,
         a: &Account,
         paths: impl Iterator<Item = &'a String>,
-    ) -> Result<HashMap<String, (u64, String)>> {
+    ) -> Result<HashMap<String, (String, Version)>> {
         let rules: Vec<String> = paths.flat_map(|p| ondemand::file_rules(p)).collect();
         if rules.is_empty() {
             return Ok(HashMap::new()); // Without rules, rclone lists all files.
@@ -3934,8 +3937,9 @@ impl Engine {
             .into_iter()
             .flatten()
             .filter_map(|e| {
-                let time = e["ModTime"].as_str()?.to_string();
-                Some((nfc(e["Path"].as_str()?), (e["Size"].as_u64()?, time)))
+                let path = e["Path"].as_str()?;
+                let version = (e["Size"].as_u64()?, e["ModTime"].as_str()?.to_string());
+                Some((nfc(path), (path.to_string(), version)))
             })
             .collect())
     }
@@ -3982,24 +3986,24 @@ impl Engine {
         let online = self.stat_online(a, candidates.iter().copied())?;
         let computer_wins =
             crate::providers::provider(&a.provider).is_some_and(|p| p.computer_wins);
-        let mut deleted: Vec<String> = candidates
+        // By the name of the provider: a delete needs that Unicode form.
+        let deleted: BTreeMap<String, Version> = candidates
             .into_iter()
-            .filter(|p| unchanged_online(listed.get(*p), online.get(*p), computer_wins))
-            .cloned()
+            .filter_map(|p| {
+                let (name, version) = online.get(p)?;
+                unchanged_online(listed.get(p), version, computer_wins)
+                    .then(|| (name.clone(), version.clone()))
+            })
             .collect();
-        deleted.sort();
         // With an entry, "Keep online" gives the placeholder back. It is
         // saved before the lines go: after a crash, the file stays online.
-        state.online_files.extend(deleted.iter().cloned());
-        let versions = deleted
-            .iter()
-            .filter_map(|p| Some((p.clone(), online.get(p)?.clone())));
-        state.online_versions.extend(versions);
+        state.online_files.extend(deleted.keys().cloned());
+        state.online_versions.extend(deleted.clone());
         state.save(&OnDemand::file(&a.id))?;
         // An error stops this sync (`remove_lines`).
         remove_from_listings(a, &gone)?;
         let found = deleted
-            .into_iter()
+            .into_keys()
             .map(|path| Found::Deleted {
                 path,
                 folder: false,
@@ -4308,21 +4312,24 @@ impl Engine {
                 return;
             }
         };
+        if !delete {
+            // The real files of a deleted folder stay online too.
+            let missing = paths
+                .iter()
+                .filter(|p| ondemand::local_kind(&a.local_dir, p) == Local::Missing)
+                .map(|p| p.to_string())
+                .collect();
+            state.keep_online(&missing, &self.files_of_last_sync(&a));
+            if let Err(e) = state.save(&file) {
+                self.error(Some(id), format!("{e:#}"));
+                return; // The question stays.
+            }
+        }
         if let Some(account) = self.settings.account_mut(id) {
             account.pending_deletes.retain(|p| !paths.contains(&p));
         }
         self.save();
         if !delete {
-            // The real files of a deleted folder stay online too.
-            let missing = paths
-                .into_iter()
-                .filter(|p| ondemand::local_kind(&a.local_dir, p) == Local::Missing)
-                .cloned()
-                .collect();
-            state.keep_online(&missing, &self.files_of_last_sync(&a));
-            if let Err(e) = state.save(&file) {
-                self.error(Some(id), format!("{e:#}"));
-            }
             self.log(
                 Some(id),
                 t("The files stay online. Their placeholders come back at the next sync.").into(),
@@ -4331,8 +4338,11 @@ impl Engine {
             return;
         }
         for path in paths {
-            let version = state.online_versions.get(path);
-            if version.is_some() && version != online.get(&nfc(path)) {
+            if let Some(version) = state.online_versions.get(path)
+                && !online
+                    .get(&nfc(path))
+                    .is_some_and(|(_, now)| same_version(version, now))
+            {
                 continue; // It changed online: its placeholder comes back.
             }
             let open = state.is_open(path);
@@ -6050,13 +6060,15 @@ impl Engine {
             ChangeKind::Downloaded,
             ChangeKind::DeletedHere,
         ));
-        // A file with a placeholder, or whose delete waits for an answer, is
-        // still online.
+        // A file with a placeholder, a file whose delete waits for an answer,
+        // and a file that this sync downloaded again are still online.
         if let Ok(state) = OnDemand::load(&OnDemand::file(&id)) {
             let only_online = state.only_online();
+            let here: HashSet<String> = after.files.keys().map(|p| nfc(p)).collect();
             changes.retain(|c| {
                 c.kind != ChangeKind::DeletedOnline
                     || !(only_online(&c.path)
+                        || here.contains(&nfc(&c.path))
                         || account
                             .pending_deletes
                             .iter()
@@ -6344,15 +6356,23 @@ fn same_second(a: jiff::Timestamp, b: jiff::Timestamp) -> bool {
     a.as_nanosecond().abs_diff(b.as_nanosecond()) <= 1_000_000_000
 }
 
+/// True when two versions of an online file (size, modification time) are the
+/// same. The text of one time can differ: for SFTP, rclone writes it in the
+/// time zone of the computer.
+fn same_version(a: &Version, b: &Version) -> bool {
+    let time = |text: &str| text.parse::<jiff::Timestamp>().ok();
+    a.0 == b.0 && time(&a.1).is_some() && time(&a.1) == time(&b.1)
+}
+
 /// True when the online file (size, modification time) is the same as its
 /// line in the list of the last bisync. Without modification times
 /// (`computer_wins`), the time of an upload is not in the list.
 fn unchanged_online(
     listed: Option<&(u64, jiff::Timestamp)>,
-    online: Option<&(u64, String)>,
+    (online_size, online_time): &Version,
     computer_wins: bool,
 ) -> bool {
-    let (Some((size, time)), Some((online_size, online_time))) = (listed, online) else {
+    let Some((size, time)) = listed else {
         return false;
     };
     online_size == size
@@ -6364,8 +6384,8 @@ fn unchanged_online(
 /// (`OnDemand::online_versions`) and the resync keeps the local file.
 fn resync_keeps_edits(
     local: ondemand::Stamp,
-    online: &(u64, String),
-    downloaded: Option<&(u64, String)>,
+    online: &Version,
+    downloaded: Option<&Version>,
     computer_wins: bool,
 ) -> bool {
     let here = local
@@ -6375,7 +6395,7 @@ fn resync_keeps_edits(
         return false;
     };
     (local.len == online.0 && same_second(here, time))
-        || (downloaded == Some(online) && (computer_wins || here > time))
+        || (downloaded.is_some_and(|d| same_version(d, online)) && (computer_wins || here > time))
 }
 
 /// A link in place of a folder on demand, or of a folder that had files of
@@ -7360,15 +7380,33 @@ mod tests {
         let later = online(5, "2026-12-01T10:00:01.9Z");
         let larger = online(6, "2026-12-01T10:00:00Z");
         let listed = Some(&(5, time));
-        assert!(unchanged_online(listed, Some(&same), false));
-        assert!(!unchanged_online(listed, Some(&later), false));
-        assert!(!unchanged_online(listed, Some(&larger), false));
-        assert!(!unchanged_online(listed, Some(&online(5, "")), false));
-        assert!(!unchanged_online(None, Some(&same), true), "no line");
-        assert!(!unchanged_online(listed, None, true), "not online");
+        assert!(unchanged_online(listed, &same, false));
+        assert!(!unchanged_online(listed, &later, false));
+        assert!(!unchanged_online(listed, &larger, false));
+        assert!(!unchanged_online(listed, &online(5, ""), false));
+        assert!(!unchanged_online(None, &same, true), "no line");
         // Without modification times, only the size counts.
-        assert!(unchanged_online(listed, Some(&later), true));
-        assert!(!unchanged_online(listed, Some(&larger), true));
+        assert!(unchanged_online(listed, &later, true));
+        assert!(!unchanged_online(listed, &larger, true));
+    }
+
+    #[test]
+    fn a_version_is_the_same_in_another_time_zone() {
+        let version = |size, time: &str| (size, time.to_string());
+        let rome = version(3, "2026-12-22T11:44:02+01:00");
+        assert!(same_version(
+            &rome,
+            &version(3, "2026-12-22T05:44:02-05:00")
+        ));
+        assert!(!same_version(
+            &rome,
+            &version(3, "2026-12-22T11:44:02-05:00")
+        ));
+        assert!(!same_version(
+            &rome,
+            &version(4, "2026-12-22T11:44:02+01:00")
+        ));
+        assert!(!same_version(&version(3, ""), &version(3, "")), "no time");
     }
 
     #[test]
@@ -7388,6 +7426,8 @@ mod tests {
         let edited = local(6, "2026-12-01T10:05:00Z");
         assert!(resync_keeps_edits(same, &old, None, false));
         assert!(resync_keeps_edits(edited, &old, Some(&old), false));
+        let zone = (5, "2026-12-01T11:00:00+01:00".to_string());
+        assert!(resync_keeps_edits(edited, &old, Some(&zone), false));
         // The online file changed too, or nobody knows.
         assert!(!resync_keeps_edits(edited, &new, Some(&old), false));
         assert!(!resync_keeps_edits(edited, &new, Some(&old), true));

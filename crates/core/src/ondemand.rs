@@ -46,6 +46,9 @@ pub const SUFFIX: &str = ".drivecraft";
 /// the dot at the start hides it: `.report.pdf.partial.drivecraft`.
 const PARTIAL: &str = ".partial";
 
+/// The size and the modification time (RFC 3339) of an online file.
+pub type Version = (u64, String);
+
 /// The placeholders of one account. DriveCraft writes it with
 /// `craft-atomic`, so a crash never leaves an empty file: without it, the
 /// rules are lost, and bisync downloads all files.
@@ -68,10 +71,10 @@ pub struct OnDemand {
     pub ids: BTreeMap<String, FileId>,
     /// The ID of the account folder (`is_other_folder`).
     pub root_id: Option<FileId>,
-    /// The size and modification time (RFC 3339) online of each file that
+    /// The online version of each file that
     /// downloaded and is not in the lists of bisync yet, and of each deleted
     /// real file that waits for the answer. They show a later change online.
-    pub online_versions: BTreeMap<String, (u64, String)>,
+    pub online_versions: BTreeMap<String, Version>,
 }
 
 /// The ID of a file or folder on its disk: the device and the inode (the
@@ -223,21 +226,22 @@ impl OnDemand {
 
     /// True when another folder is at the path of the account folder, for
     /// example the folder of a disk that is not mounted: it has another ID,
-    /// and no known file, folder, or placeholder. `last` are the files of
+    /// and none of the known files and placeholders. `last` are the files of
     /// the last sync. The device number can change after a restart.
     pub fn is_other_folder(&self, local_dir: &Path, last: &HashSet<String>) -> bool {
-        let same = |a: FileId, b: FileId| (a.ino, a.created) == (b.ino, b.created);
-        let here = |path: &str| local_kind(local_dir, path) != Local::Missing;
         let (Some(old), Some(new)) = (self.root_id, id_of(local_dir)) else {
             return false;
         };
-        !same(old, new)
-            && !last.iter().chain(&self.open_folders).any(|p| here(p))
-            && !self
-                .online_files
-                .iter()
-                .chain(&self.closed_folders)
-                .any(|p| here(&format!("{p}{SUFFIX}")))
+        if (old.ino, old.created) == (new.ino, new.created) {
+            return false;
+        }
+        let placeholders = self.online_files.iter().chain(&self.closed_folders);
+        let mut known = last
+            .iter()
+            .cloned()
+            .chain(placeholders.map(|p| format!("{p}{SUFFIX}")))
+            .peekable();
+        known.peek().is_some() && known.all(|p| local_kind(local_dir, &p) == Local::Missing)
     }
 
     /// Keeps the content of the missing `roots` online: their files of the
@@ -294,6 +298,11 @@ impl OnDemand {
         self.ids = ids
             .into_iter()
             .map(|(p, id)| (moved(&p).unwrap_or(p), id))
+            .collect();
+        let versions = std::mem::take(&mut self.online_versions);
+        self.online_versions = versions
+            .into_iter()
+            .map(|(p, version)| (moved(&p).unwrap_or(p), version))
             .collect();
     }
 
@@ -481,7 +490,16 @@ impl OnDemand {
                 make_placeholder(local_dir, path)?;
                 self.closed_folders.insert(path.clone());
             }
-            Change::Restore(path) => make_placeholder(local_dir, path)?,
+            Change::Restore(path) => {
+                make_placeholder(local_dir, path)?;
+                // A download needs the Unicode form of the provider.
+                let key = nfc(path);
+                let known = self.online_files.len();
+                self.online_files.retain(|p| nfc(p) != key);
+                if self.online_files.len() < known {
+                    self.online_files.insert(path.clone());
+                }
+            }
             Change::Open(path) => {
                 self.open_folders.insert(path.clone());
             }
@@ -1176,6 +1194,18 @@ mod tests {
     }
 
     #[test]
+    fn a_restored_placeholder_has_the_name_of_the_provider() {
+        let dir = temp("restore-nfd");
+        let mut s = state(&[], &["Caf\u{e9}.txt"], &["Work"]);
+        for path in ["Cafe\u{301}.txt", "Work"] {
+            s.apply(&dir, &Change::Restore(path.into())).unwrap();
+        }
+        let files: Vec<&String> = s.online_files.iter().collect();
+        assert_eq!(files, ["Cafe\u{301}.txt"], "no folder in the files");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn only_online_finds_files_in_closed_folders() {
         let s = OnDemand {
             online_files: ["Work/Caf\u{e9}.txt".to_string()].into(),
@@ -1208,6 +1238,13 @@ mod tests {
         assert!(!s.is_other_folder(&account, &last), "a new device number");
         fs::rename(&account, &old).unwrap();
         fs::create_dir(&account).unwrap();
+        // The mount point can have an empty folder with a known name.
+        s.open_folders.insert("Photos".into());
+        fs::create_dir(account.join("Photos")).unwrap();
+        assert!(
+            !s.is_other_folder(&account, &HashSet::new()),
+            "no known file"
+        );
         assert!(
             s.is_other_folder(&account, &last),
             "a disk that is not mounted"
@@ -1334,7 +1371,12 @@ mod tests {
                 folder: true
             }]
         );
+        let version = (5, "2026-12-01T10:00:00Z".to_string());
+        s.online_versions
+            .insert("Photos/2019/y.jpg".into(), version.clone());
         s.rename("Photos/2019", "Photos/Summer");
+        let versions = std::mem::take(&mut s.online_versions);
+        assert_eq!(versions, [("Photos/Summer/y.jpg".into(), version)].into());
         assert_eq!(s, {
             let mut expected = state(&["Photos", "Photos/Summer"], &["Photos/Summer/x.jpg"], &[]);
             expected.ids = s.ids.clone();
