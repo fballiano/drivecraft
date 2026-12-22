@@ -3964,9 +3964,8 @@ impl Engine {
                 ondemand::BeforeResync::Nothing => {}
                 ondemand::BeforeResync::KeepBoth => conflicts.push(name),
                 ondemand::BeforeResync::CompareContent => {
-                    if self.remote_has_hashes(a)
-                        && !self.same_online(a, &name, stamp).unwrap_or(false)
-                    {
+                    // Without a hash, an extra copy is better than a lost edit.
+                    if !matches!(self.same_hash(a, &name, stamp), Ok((Some(true), ..))) {
                         conflicts.push(name);
                     }
                 }
@@ -4788,42 +4787,15 @@ impl Engine {
     /// one, else the same modification time. An error tells why DriveCraft
     /// cannot compare them. A file that is not online is not the same.
     fn same_online(&self, a: &Account, path: &str, local: ondemand::Stamp) -> Result<bool> {
-        let info = self
-            .rc
-            .call("operations/fsinfo", json!({ "fs": a.remote_fs() }))?;
-        let stat = self.rc.call(
-            "operations/stat",
-            json!({ "fs": a.remote_fs(), "remote": path, "opt": { "showHash": true } }),
-        )?;
-        let item = &stat["item"];
-        if item.is_null() || item["IsDir"].as_bool() == Some(true) {
-            return Ok(false);
-        }
-        if item["Size"].as_u64() != Some(local.len) {
-            return Ok(false);
-        }
-        let online_hash = info["Hashes"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find_map(|h| {
-                let kind = h.as_str()?;
-                let value = item["Hashes"][kind].as_str().filter(|v| !v.is_empty())?;
-                Some((kind.to_string(), value.to_string()))
-            });
-        if let Some((kind, online)) = online_hash {
-            let here = self.rc.call(
-                "operations/hashsumfile",
-                json!({ "fs": a.local_dir, "remote": path, "hashType": kind }),
-            )?;
-            let here = here["hash"].as_str().unwrap_or_default();
-            return Ok(!here.is_empty() && here.eq_ignore_ascii_case(&online));
+        let (same, info, item) = self.same_hash(a, path, local)?;
+        if let Some(same) = same {
+            return Ok(same);
         }
         // Without a hash: the file lists of the last sync, which just ended
         // with success. bisync made the two copies the same, or compared
         // them byte by byte ("check --download"), so a file that has its
         // listed size and time on both sides is the same on both sides.
-        if let Some(same) = self.same_as_last_sync(a, path, local, item) {
+        if let Some(same) = self.same_as_last_sync(a, path, local, &item) {
             return Ok(same);
         }
         // Else the modification time, when the provider keeps it. rclone
@@ -4848,6 +4820,50 @@ impl Engine {
         };
         let difference = online.as_nanosecond().abs_diff(here.as_nanosecond());
         Ok(difference <= u128::from(precision_ns.max(1_000_000_000)))
+    }
+
+    /// The part of `same_online` that compares the size and the hash. None
+    /// when the online file has no hash. Also gives the answers of
+    /// `operations/fsinfo` and `operations/stat` (its item).
+    fn same_hash(
+        &self,
+        a: &Account,
+        path: &str,
+        local: ondemand::Stamp,
+    ) -> Result<(Option<bool>, Value, Value)> {
+        let info = self
+            .rc
+            .call("operations/fsinfo", json!({ "fs": a.remote_fs() }))?;
+        let mut stat = self.rc.call(
+            "operations/stat",
+            json!({ "fs": a.remote_fs(), "remote": path, "opt": { "showHash": true } }),
+        )?;
+        let item = stat["item"].take();
+        if item.is_null()
+            || item["IsDir"].as_bool() == Some(true)
+            || item["Size"].as_u64() != Some(local.len)
+        {
+            return Ok((Some(false), info, item));
+        }
+        let online_hash = info["Hashes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find_map(|h| {
+                let kind = h.as_str()?;
+                let value = item["Hashes"][kind].as_str().filter(|v| !v.is_empty())?;
+                Some((kind.to_string(), value.to_string()))
+            });
+        if let Some((kind, online)) = online_hash {
+            let here = self.rc.call(
+                "operations/hashsumfile",
+                json!({ "fs": a.local_dir, "remote": path, "hashType": kind }),
+            )?;
+            let here = here["hash"].as_str().unwrap_or_default();
+            let same = !here.is_empty() && here.eq_ignore_ascii_case(&online);
+            return Ok((Some(same), info, item));
+        }
+        Ok((None, info, item))
     }
 
     /// True when the local file (`local`) and the online file (`online`, an
