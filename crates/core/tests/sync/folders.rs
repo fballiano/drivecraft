@@ -217,3 +217,82 @@ fn a_sign_out_moves_the_folder_to_the_trash() {
     assert_eq!(d.trash()["0-Acc/P/a.txt"], "edited here");
     assert_eq!(d.trash()["0-Acc/Docs/d.txt"], "edited here");
 }
+
+/// The user deletes a file, and the question about it waits. Then the folder
+/// goes on. The user did not answer, so the file stays and downloads again.
+#[test]
+fn on_demand_to_on_while_a_delete_waits() {
+    for folder in [false, true] {
+        let mut d = Drive::new(Online::Sftp, |_| {});
+        for file in ["P/a.txt", "P/b.txt", "Docs/d.txt"] {
+            d.put_online(file, "old", 10_000);
+        }
+        d.ready(&["P/a.txt", "P/b.txt"]);
+        if folder {
+            std::fs::remove_dir_all(d.here_path("P")).unwrap();
+        } else {
+            d.delete_here("P/a.txt");
+            d.sync().ok();
+            assert_eq!(d.pending_deletes(), ["P/a.txt".to_string()].into());
+        }
+        let id = d.id();
+        d.send(Cmd::SetKeep(id, "P".into(), true));
+        d.sync().ok();
+        d.check(
+            &[
+                ("P/a.txt", "old"),
+                ("P/b.txt", "old"),
+                ("Docs/d.txt", "old"),
+            ],
+            &[],
+        );
+        assert!(d.pending_deletes().is_empty());
+        d.check_settled();
+    }
+}
+
+/// After a critical error, bisync has only the backups of its lists.
+#[test]
+fn on_demand_to_on_after_a_critical_error() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    for file in ["P/a.txt", "P/b.txt", "Docs/d.txt"] {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&["P/a.txt"]);
+    for side in ["path1", "path2"] {
+        std::fs::copy(d.list_path(side, "lst"), d.list_path(side, "lst-old")).unwrap();
+        std::fs::rename(d.list_path(side, "lst"), d.list_path(side, "lst-err")).unwrap();
+    }
+    let id = d.id();
+    d.send(Cmd::SetKeep(id, "P".into(), true));
+    d.sync().ok();
+    d.check(
+        &[
+            ("P/a.txt", "old"),
+            ("P/b.txt", "old"),
+            ("Docs/d.txt", "old"),
+        ],
+        &[],
+    );
+    d.check_settled();
+}
+
+/// The account had only files on demand, so bisync has no lists. The name has
+/// two Unicode forms, so the file gets no line in them.
+#[test]
+fn the_first_bisync_keeps_both_versions() {
+    let mut d = Drive::new(Online::OneDrive, |a| {
+        a.pinned.clear();
+        a.root_on_demand = true;
+        a.online_only = ["Caf\u{e9}".to_string()].into();
+    });
+    d.put_online("Caf\u{e9}/a.txt", "old", 10_000);
+    d.ready(&["Caf\u{e9}/a.txt"]);
+    d.put_here("Caf\u{e9}/a.txt", "edited here", 500);
+    d.put_online("Caf\u{e9}/a.txt", "edited online", 100);
+    let id = d.id();
+    d.send(Cmd::SetKeep(id, "Caf\u{e9}".into(), true));
+    d.sync().ok();
+    d.check_versions("Caf\u{e9}/a.txt", &["edited here", "edited online"]);
+    d.check_settled();
+}

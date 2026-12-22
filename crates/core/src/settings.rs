@@ -670,6 +670,7 @@ impl Account {
         self.local_only.remove(path);
         // An Online only folder in it is part of this one now.
         self.online_only.retain(|p| !is_strictly_under(p, path));
+        self.pending_unpin.retain(|p| !is_strictly_under(p, path));
         self.online_only.insert(path.to_string());
         if state == KeepState::Kept {
             self.pinned.remove(path);
@@ -770,15 +771,15 @@ impl Account {
         if keep && self.online_only.contains(path) && !self.pending_unpin.contains(path) {
             self.online_only.remove(path);
             self.pinned.insert(path.to_string());
-            // Nothing is freed or deleted in a folder that syncs. The file of
-            // a deleted placeholder downloads again.
+            // Nothing is freed in a folder that syncs. A question about a
+            // delete in it ends without a delete at the next sync
+            // (`Engine::hand_over`): the file downloads again.
             let key = nfc(path);
             let inside = |p: &String| {
                 let p = nfc(p);
                 p == key || is_strictly_under(&p, &key)
             };
             self.pending_free.retain(|p| !inside(p));
-            self.pending_deletes.retain(|p| !inside(p));
             return;
         }
         if !keep && self.online_only.contains(path) {
@@ -1541,6 +1542,12 @@ mod tests {
         assert!(!s.is_bisync_file("Off/a.txt", false));
         assert!(!s.is_synced_path("Music/b.mp3.drivecraft"));
         assert!(!s.is_synced_path("root.txt.drivecraft"));
+        // A parent on demand takes a folder in it that waits to go off.
+        s.online_only.insert("Old/2018".into());
+        s.set_keep("Old/2018", false);
+        assert!(s.set_online_only("Old"));
+        assert!(s.pending_unpin.is_empty() && s.is_online_only("Old/2018/a"));
+        s.online_only.remove("Old");
         // A parent that goes on takes the folder on demand in it.
         s.online_only.insert("Work/2019".into());
         s.set_keep("Work", true);

@@ -505,6 +505,9 @@ struct RunningSync {
     /// True when a folder goes on, and the user deleted files in it while it
     /// was on demand (`Engine::hand_over`).
     joined_deletes: bool,
+    /// True when a folder that was on demand goes on, so this is no first
+    /// sync, also without lists of bisync.
+    joined: bool,
     /// The bisync job.
     job: i64,
     phase: Phase,
@@ -537,6 +540,7 @@ impl RunningSync {
             on_demand_error: None,
             taken: HashSet::new(),
             joined_deletes: false,
+            joined: false,
             job: 0,
             phase: Phase::Main { resync: false },
             resync: false,
@@ -3796,19 +3800,44 @@ impl Engine {
         let provider = abilities(a);
         let dir = Settings::bisync_dir();
         let session = session_name(&a.local_dir, &a.remote_fs());
-        let first =
-            !crate::listings::exist(&dir, &session) && !crate::listings::aborted(&dir, &session);
+        let first = !self.sync.as_ref().is_some_and(|s| s.joined)
+            && !crate::listings::exist(&dir, &session)
+            && !crate::listings::aborted(&dir, &session);
         if provider.computer_wins || first {
             return Ok(Default::default());
         }
         let rules = a.filter_rules(self.settings.download_blocked_files);
         let rules: Vec<&str> = rules.lines().filter(|l| !l.starts_with('#')).collect();
         let online = self.list_online(a, json!({ "FilterRule": rules }))?;
+        // The name can have a new letter case on one side. Then most disks and
+        // providers have one file, and the resync overwrites one version.
+        let here: HashSet<String> = files.files.keys().map(|p| nfc(p)).collect();
+        let folded = |list: &HashMap<String, SizeTime>| -> HashMap<String, String> {
+            list.keys().map(|p| (fold(p), p.clone())).collect()
+        };
+        let (names_online, names_here, names_listed) = (
+            folded(&online),
+            folded(&listed_here),
+            folded(&listed_online),
+        );
+        let find =
+            |list: &HashMap<String, SizeTime>, names: &HashMap<String, String>, key: &str| {
+                let other = || list.get(names.get(&fold(key))?);
+                list.get(key).or_else(other).copied()
+            };
         let mut out = Vec::new();
         for name in files.files.keys() {
             let key = nfc(name);
-            let Some(online) = online.get(&key) else {
+            let exact = online.contains_key(&key);
+            if !exact
+                && names_online
+                    .get(&fold(&key))
+                    .is_none_or(|other| here.contains(other))
+            {
                 continue; // Only here: the resync uploads it.
+            }
+            let Some(online) = &find(&online, &names_online, &key) else {
+                continue;
             };
             let Some((stamp, here)) = ondemand::stamp(&a.local_dir, name)
                 .and_then(|stamp| Some((stamp, stamp.version()?)))
@@ -3819,10 +3848,13 @@ impl Engine {
                 ));
             };
             // Without a line in both lists, nobody knows the last version.
-            let last = match (listed_here.get(&key), listed_online.get(&key)) {
+            let last = match (
+                find(&listed_here, &names_here, &key),
+                find(&listed_online, &names_listed, &key),
+            ) {
                 (Some(here), Some(online)) => Last {
-                    here: Some(LastHere::File(*here)),
-                    online: Some(*online),
+                    here: Some(LastHere::File(here)),
+                    online: Some(online),
                 },
                 _ => Last::default(),
             };
@@ -4003,13 +4035,27 @@ impl Engine {
         if !is_safe_relative(to) || nfc(to) == nfc(from) {
             return;
         }
-        // A new letter case: many providers find the old name too. For a
-        // folder, both names fit together (`on_demand`), so only the state
-        // changes.
+        // A new letter case: many providers find the old name too.
         let same = fold(to) == fold(from);
         if same && folder {
-            state.rename(from, to);
-            return;
+            if ondemand::local_kind(&a.local_dir, from) == Local::Folder {
+                // The disk finds both names, so they fit together
+                // (`on_demand`), and only the state changes.
+                state.rename(from, to);
+                return;
+            }
+            // Linux sees another folder, but the provider perhaps does not.
+            // Then the folder gets its old name back: nothing can go wrong.
+            let info = self
+                .rc
+                .call("operations/fsinfo", json!({ "fs": a.remote_fs() }));
+            let two = info.is_ok_and(|v| v["Features"]["CaseInsensitive"].as_bool() == Some(false));
+            if open && (!two || self.exists_online(a, to)) {
+                if let Err(e) = ondemand::rename_here(&a.local_dir, to, from) {
+                    self.error(Some(&a.id), format!("{to}: {e}"));
+                }
+                return;
+            }
         }
         if !same && self.exists_online(a, to) {
             self.error(
@@ -4054,6 +4100,8 @@ impl Engine {
             );
             if !open {
                 let _ = ondemand::remove_placeholder(&a.local_dir, to);
+            } else if same {
+                let _ = ondemand::rename_here(&a.local_dir, to, from);
             }
             return;
         }
@@ -5024,8 +5072,47 @@ impl Engine {
         }
         // The files that were on demand, and that bisync syncs from now on.
         let joins = |p: &str| !a.is_on_demand_file(p) && a.is_bisync_file(p, blocked);
+        // Without an answer, nothing is deleted online: the files download
+        // again. This is for the questions that wait, for a missing folder,
+        // and for a provider that always needs an answer.
+        let mut keep: BTreeSet<String> = a
+            .pending_deletes
+            .iter()
+            .filter(|p| joins(p) || joins(&format!("{p}/a")))
+            .cloned()
+            .collect();
+        if !keep.is_empty()
+            && let Some(account) = self.settings.account_mut(&a.id)
+        {
+            account.pending_deletes.retain(|p| !keep.contains(p));
+            self.save();
+        }
+        let missing = |p: &str| ondemand::local_kind(&a.local_dir, p) == Local::Missing;
+        let folders = state.open_folders.iter();
+        keep.extend(
+            folders
+                .filter(|p| joins(&format!("{p}/a")) && missing(p))
+                .cloned(),
+        );
+        let backend = crate::providers::provider(&a.provider).map_or("", |p| p.backend);
+        if !ondemand::has_online_trash(backend) {
+            keep.extend(
+                state
+                    .real_files()
+                    .filter(|p| joins(p) && missing(p))
+                    .cloned(),
+            );
+        }
+        if !keep.is_empty() {
+            state.keep_online(&keep);
+        }
         let joining: Vec<(&String, &LastFile)> =
             state.files.iter().filter(|(p, _)| joins(p)).collect();
+        if !joining.is_empty()
+            && let Some(sync) = self.sync.as_mut()
+        {
+            sync.joined = true;
+        }
         let mut lines = Vec::new();
         if joining.iter().any(|(_, last)| last.here.is_some()) {
             let info = self

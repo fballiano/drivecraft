@@ -482,3 +482,4 @@ unit	{n} TB	{n} ت.ب
 @plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	لم يتغيّر أي ملف ({n}) في الوقت نفسه في {name}|تغيّر ملف واحد ({n}) في الوقت نفسه في {name}|تغيّر ملفان ({n}) في الوقت نفسه في {name}|تغيّرت {n} ملفات في الوقت نفسه في {name}|تغيّر {n} ملفاً في الوقت نفسه في {name}|تغيّر {n} ملف في الوقت نفسه في {name}
 	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	لم يزامن DriveCraft هذه الملفات. هل تعرف هذه التغييرات؟ إذن زامنها. وإلا فانظر أولاً إلى الملفات على هذا الكمبيوتر وعلى الإنترنت.
 	Sync these changes	مزامنة هذه التغييرات
+	rename it: the name has a character that cannot sync	أعد تسميته: في الاسم حرف لا يمكن مزامنته

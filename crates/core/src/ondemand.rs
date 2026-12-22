@@ -121,13 +121,16 @@ pub struct Listed {
     pub version: Option<SizeTime>,
 }
 
-/// One entry of a local folder (`local_entries`), with the name on the disk.
+/// One entry of a local folder (`local_entries`), with its name in the
+/// form of rclone.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LocalEntry {
     pub name: String,
     pub kind: Local,
     /// The stamp of a `Local::File`.
     pub stamp: Option<Stamp>,
+    /// False for a name that cannot sync (`synced_name`).
+    pub can_sync: bool,
 }
 
 /// What is at a local path.
@@ -194,9 +197,9 @@ impl OnDemand {
         let key = nfc(path);
         self.online_files.remove(path);
         self.ids.remove(path);
-        if !path.is_ascii() {
-            self.online_files.retain(|p| nfc(p) != key);
-            self.ids.retain(|p, _| nfc(p) != key);
+        for form in [&key, &nfd(path)] {
+            self.online_files.remove(form);
+            self.ids.remove(form);
         }
         self.files.remove(&key);
     }
@@ -339,6 +342,13 @@ impl OnDemand {
         // The entries with another real file or folder at their path: they can
         // only count as moved.
         let mut replaced: HashSet<String> = HashSet::new();
+        let keys =
+            |set: &BTreeSet<String>| -> HashSet<String> { set.iter().map(|p| nfc(p)).collect() };
+        let (open_keys, files, closed) = (
+            keys(&self.open_folders),
+            keys(&self.online_files),
+            keys(&self.closed_folders),
+        );
         for (path, id) in &self.ids {
             let Some(root) = root_of(path) else { continue };
             let root_here = if root.is_empty() {
@@ -349,11 +359,12 @@ impl OnDemand {
             if !root_here {
                 continue;
             }
-            let open = self.is_open(path);
-            let placeholder = self.placeholder(path);
+            let key = nfc(path);
+            let open = open_keys.contains(&key);
+            let closed = !files.contains(&key) && closed.contains(&key);
             // Only an entry that is still a placeholder or an open folder
             // counts: an old ID (a file that downloaded) is never a delete.
-            if !open && placeholder.is_none() {
+            if !open && !closed && !files.contains(&key) {
                 continue;
             }
             // Another real file at the path: the user has the file, not a
@@ -368,14 +379,15 @@ impl OnDemand {
             let other = match local_kind(local_dir, path) {
                 Local::Folder => true,
                 Local::File => {
-                    file_id(local_dir, path) != Some(*id) || has_content(&local_dir.join(path))
+                    file_id(local_dir, path) != Some(*id)
+                        || has_content(&disk_path(local_dir, path))
                 }
                 _ => false,
             };
             if !open && other {
                 replaced.insert(path.clone());
             }
-            let folder = open || matches!(placeholder, Some(Placeholder::Folder(_)));
+            let folder = open || closed;
             let here = if open {
                 file_id(local_dir, path)
             } else {
@@ -555,17 +567,22 @@ impl<'a> Lookup<'a> {
         }
     }
 
-    /// The known path (NFC) of the file `path`.
-    pub fn known(&self, path: &str) -> Option<&'a String> {
+    /// The known path (NFC) of the file `path`. `renamed` tells if a known
+    /// path that differs only in the letter case can be the old name: another
+    /// file must not have that name now.
+    pub fn known(&self, path: &str, renamed: impl Fn(&str) -> bool) -> Option<&'a String> {
         let exact = self.state.files.get_key_value(&nfc(path)).map(|(p, _)| p);
-        exact.or_else(|| self.folded.get(&fold(path)).copied().flatten())
+        exact.or_else(|| {
+            let old = self.folded.get(&fold(path)).copied().flatten()?;
+            renamed(old).then_some(old)
+        })
     }
 
-    /// The last versions of the file `path`, for `reconcile::decide`.
+    /// The last versions of the known file `path`, for `reconcile::decide`.
     /// `deleted` is true for a placeholder that the user deleted
     /// (`OnDemand::detect`). Else a missing placeholder is not a delete.
     pub fn last(&self, path: &str, placeholder_here: bool, deleted: bool, real: bool) -> Last {
-        let Some(known) = self.known(path) else {
+        let Some(known) = self.known(path, |_| false) else {
             let only_online = self.placeholders.contains(&nfc(path));
             return Last {
                 here: (only_online && (placeholder_here || real)).then_some(LastHere::Placeholder),
@@ -584,9 +601,18 @@ impl<'a> Lookup<'a> {
     }
 }
 
+/// The name of an entry of the disk in the form of rclone. False with a name
+/// that cannot sync: it is not Unicode, or `rclone_name` does not accept it.
+fn synced_name(name: &std::ffi::OsStr) -> (String, bool) {
+    let known = name.to_str().and_then(|n| rclone_name(n, cfg!(windows)));
+    match known {
+        Some(name) => (name, true),
+        None => (name.to_string_lossy().into_owned(), false),
+    }
+}
+
 /// The entries of the local folder `path`, without system files. None when
-/// the folder is missing. An error, or a name that is not Unicode, gives an
-/// error: then DriveCraft does not know what is in the folder.
+/// the folder is missing.
 pub fn local_entries(local_dir: &Path, path: &str) -> Result<Option<Vec<LocalEntry>>> {
     let dir = if path.is_empty() {
         Dir::open_ambient_dir(local_dir, ambient_authority())
@@ -603,12 +629,12 @@ pub fn local_entries(local_dir: &Path, path: &str) -> Result<Option<Vec<LocalEnt
     };
     let mut out = Vec::new();
     for entry in dir.entries()? {
-        let name = entry?.file_name();
-        let name = name.into_string().map_err(|_| ErrorKind::InvalidData)?;
+        let on_disk = entry?.file_name();
+        let (name, can_sync) = synced_name(&on_disk);
         if crate::snapshot::is_junk(&name) {
             continue;
         }
-        let meta = match dir.symlink_metadata(&name) {
+        let meta = match dir.symlink_metadata(&on_disk) {
             Ok(meta) => meta,
             Err(e) if e.kind() == ErrorKind::NotFound => continue, // Just deleted.
             Err(e) => return Err(e),
@@ -626,10 +652,124 @@ pub fn local_entries(local_dir: &Path, path: &str) -> Result<Option<Vec<LocalEnt
             len: meta.len(),
             modified: meta.modified().ok().map(|t| t.into_std()),
         });
-        out.push(LocalEntry { name, kind, stamp });
+        out.push(LocalEntry {
+            name,
+            kind,
+            stamp,
+            can_sync,
+        });
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(Some(out))
+}
+
+/// The characters that rclone writes differently in the names on the disk of
+/// this computer: (on the disk, in rclone). rclone gives and takes only the
+/// second form, for example "Icon\u{240d}" for "Icon\r" (tested with v1.76.0,
+/// `lib/encoder`). DriveCraft uses the form of rclone in each path, and
+/// changes it only to open a file.
+fn other_character(c: char, windows: bool) -> Option<char> {
+    if windows {
+        let at = "<>:\"|?*\\".chars().position(|x| x == c)?;
+        return "＜＞：＂｜？＊＼".chars().nth(at);
+    }
+    match c {
+        '\u{7f}' => Some('\u{2421}'),
+        c if (c as u32) < 0x20 => char::from_u32(0x2400 + c as u32),
+        _ => None,
+    }
+}
+
+/// The name on the disk for a name of rclone. A name of the disk stays.
+fn disk_name(name: &str, windows: bool) -> String {
+    let (base, suffix) = match name.strip_suffix(SUFFIX) {
+        Some(base) => (base, SUFFIX),
+        None => (name, ""),
+    };
+    let mut out: String = base
+        .chars()
+        .map(|c| match c {
+            _ if windows => other_character(c, true).unwrap_or(c),
+            '\u{2421}' => '\u{7f}',
+            '\u{2400}'..='\u{241f}' => char::from_u32(c as u32 - 0x2400).unwrap_or(c),
+            c => c,
+        })
+        .collect();
+    // Windows removes a space or a point at the end of a name.
+    if windows && suffix.is_empty() {
+        let end = match out.chars().last() {
+            Some(' ') => Some('␠'),
+            Some('.') => Some('．'),
+            _ => None,
+        };
+        if let Some(end) = end {
+            out.pop();
+            out.push(end);
+        }
+    }
+    out + suffix
+}
+
+/// The name in rclone for a name on the disk. None for a name that has the
+/// second form of a character already: rclone writes it with a quote, and
+/// DriveCraft does not sync it.
+fn rclone_name(name: &str, windows: bool) -> Option<String> {
+    let (base, suffix) = match name.strip_suffix(SUFFIX) {
+        Some(base) => (base, SUFFIX),
+        None => (name, ""),
+    };
+    if windows {
+        let special = "＜＞：＂｜？＊＼";
+        let mut out: String = base
+            .chars()
+            .map(|c| match special.chars().position(|x| x == c) {
+                Some(at) => "<>:\"|?*\\".chars().nth(at).unwrap_or(c),
+                None => c,
+            })
+            .collect();
+        for (disk, rclone) in [('␠', ' '), ('．', '.')] {
+            if suffix.is_empty() && out.ends_with(disk) {
+                out.pop();
+                out.push(rclone);
+            }
+        }
+        return Some(out + suffix);
+    }
+    if base
+        .chars()
+        .any(|c| matches!(c, '\u{2400}'..='\u{241f}' | '\u{2421}' | '\u{ff0f}'))
+    {
+        return None;
+    }
+    let out: String = base
+        .chars()
+        .map(|c| other_character(c, false).unwrap_or(c))
+        .collect();
+    Some(out + suffix)
+}
+
+/// The forms of `path` that can be on the disk: NFC and NFD.
+pub(crate) fn disk_forms(path: &str) -> Vec<String> {
+    let disk = |path: String| -> String {
+        let names: Vec<String> = path
+            .split('/')
+            .map(|n| disk_name(n, cfg!(windows)))
+            .collect();
+        names.join("/")
+    };
+    let mut forms = vec![disk(nfc(path)), disk(nfd(path))];
+    forms.dedup();
+    forms
+}
+
+/// The path of an existing entry on the disk.
+pub fn disk_path(local_dir: &Path, path: &str) -> PathBuf {
+    let forms = disk_forms(path);
+    let found = forms
+        .iter()
+        .map(|form| local_dir.join(form))
+        .find(|p| fs::symlink_metadata(p).is_ok());
+    found.unwrap_or_else(|| local_dir.join(path))
 }
 
 /// What is at `path` in `local_dir`, in the NFC or the NFD form of its name.
@@ -638,9 +778,7 @@ pub fn local_kind(local_dir: &Path, path: &str) -> Local {
     if !is_safe_relative(path) {
         return Local::Other;
     }
-    let mut forms = vec![nfc(path), nfd(path)];
-    forms.dedup();
-    for form in forms {
+    for form in disk_forms(path) {
         if link_on_path(local_dir, &form) {
             return Local::Other;
         }
@@ -667,7 +805,7 @@ pub fn local_root_files(local_dir: &Path) -> Vec<String> {
     let mut out: Vec<String> = entries
         .flatten()
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
-        .filter_map(|e| e.file_name().into_string().ok())
+        .map(|e| synced_name(&e.file_name()).0)
         .filter(|name| !name.ends_with(SUFFIX) && !crate::snapshot::is_junk(name))
         .collect();
     out.sort();
@@ -698,12 +836,10 @@ pub fn has_real_files(local_dir: &Path, path: &str) -> bool {
             }
         })
     }
-    if !is_safe_relative(path) || link_on_path(local_dir, path) {
-        return false;
-    }
-    [nfc(path), nfd(path)]
-        .iter()
-        .any(|form| walk(&local_dir.join(form)))
+    is_safe_relative(path)
+        && disk_forms(path)
+            .iter()
+            .any(|form| !link_on_path(local_dir, form) && walk(&local_dir.join(form)))
 }
 
 /// True when the entry at `path` is not an empty file. An entry that
@@ -717,9 +853,7 @@ pub fn file_id(local_dir: &Path, path: &str) -> Option<FileId> {
     if !is_safe_relative(path) {
         return None;
     }
-    let mut forms = vec![nfc(path), nfd(path)];
-    forms.dedup();
-    forms.into_iter().find_map(|form| {
+    disk_forms(path).into_iter().find_map(|form| {
         if link_on_path(local_dir, &form) {
             return None;
         }
@@ -779,7 +913,7 @@ fn index_ids(local_dir: &Path) -> HashMap<FileId, (String, bool)> {
             let Ok(kind) = entry.file_type() else {
                 continue;
             };
-            let Ok(name) = entry.file_name().into_string() else {
+            let (name, true) = synced_name(&entry.file_name()) else {
                 continue;
             };
             let rel = if prefix.is_empty() {
@@ -839,18 +973,16 @@ fn open_parent(local_dir: &Path, path: &str) -> Result<(Dir, String)> {
     let parts: Vec<&str> = path.split('/').collect();
     let (name, parents) = parts.split_last().ok_or(ErrorKind::InvalidInput)?;
     for part in parents {
-        let part = existing_name(&dir, part).unwrap_or_else(|| part.to_string());
+        let part = existing_name(&dir, part).unwrap_or_else(|| disk_name(part, cfg!(windows)));
         dir = open_dir_nofollow(&dir, part.as_ref())?;
     }
-    Ok((dir, name.to_string()))
+    Ok((dir, disk_name(name, cfg!(windows))))
 }
 
 /// The name of an existing local entry in `dir`: `name` in the NFC or the
 /// NFD form.
 fn existing_name(dir: &Dir, name: &str) -> Option<String> {
-    let mut forms = vec![nfc(name), nfd(name)];
-    forms.dedup();
-    forms
+    disk_forms(name)
         .into_iter()
         .find(|form| dir.symlink_metadata(form).is_ok())
 }
@@ -1019,11 +1151,14 @@ pub fn finish_update(local_dir: &Path, path: &str, expected: Option<Stamp>) -> R
 pub fn rename_here(local_dir: &Path, from: &str, to: &str) -> Result<()> {
     let (dir, old) = open_parent(local_dir, from)?;
     let old = existing_name(&dir, &old).ok_or(ErrorKind::NotFound)?;
-    let new = to.rsplit_once('/').map_or(to, |(_, name)| name);
-    if fold(&old) != fold(new) && existing_name(&dir, new).is_some() {
+    let new = disk_name(
+        to.rsplit_once('/').map_or(to, |(_, name)| name),
+        cfg!(windows),
+    );
+    if fold(&old) != fold(&new) && existing_name(&dir, &new).is_some() {
         return Err(ErrorKind::AlreadyExists.into());
     }
-    dir.rename(&old, &dir, new)
+    dir.rename(&old, &dir, &new)
 }
 
 /// True for the hidden file of a download that is not complete.
@@ -1135,7 +1270,7 @@ pub fn local_files_under(local_dir: &Path, path: &str) -> Vec<String> {
                     .flatten()
                     .filter_map(|entry| {
                         let kind = entry.file_type().ok()?;
-                        let child = entry.file_name().into_string().ok()?;
+                        let child = synced_name(&entry.file_name()).0;
                         if kind.is_symlink() || crate::snapshot::is_junk(&child) {
                             return None;
                         }
@@ -1200,7 +1335,9 @@ pub fn relative(local_dir: &Path, file: &Path) -> Option<String> {
     {
         return None;
     }
-    let rel = parts[base.len()..].join("/");
+    let names = parts[base.len()..].iter();
+    let names: Option<Vec<String>> = names.map(|n| rclone_name(n, cfg!(windows))).collect();
+    let rel = names?.join("/");
     is_safe_relative(&rel).then_some(rel)
 }
 
@@ -1301,12 +1438,17 @@ mod tests {
         assert_eq!(here(nfd, true, false, false), placeholder);
         assert_eq!(here(nfd, false, false, true), placeholder, "a real file");
         assert!(matches!(
-            here("P/B.txt", false, false, false),
+            here("P/b.txt", false, false, false),
             Some(LastHere::File((2, _)))
         ));
-        assert_eq!(look.known("P/B.txt").unwrap(), "P/b.txt");
+        assert_eq!(look.known("P/B.txt", |_| true).unwrap(), "P/b.txt");
+        assert_eq!(look.known("P/B.txt", |_| false), None, "another file");
         s.record("P/B.TXT", real(3));
-        assert_eq!(Lookup::new(&s).known("P/B.txt"), None, "two names fit");
+        assert_eq!(
+            Lookup::new(&s).known("P/B.txt", |_| true),
+            None,
+            "two names fit"
+        );
     }
 
     #[test]
@@ -1682,6 +1824,24 @@ mod tests {
         );
         assert_eq!(relative(base, Path::new("/home/me/Other/a.jpg")), None);
         assert_eq!(relative(base, base), None);
+    }
+
+    #[test]
+    fn names_change_to_the_form_of_rclone_and_back() {
+        for (disk, rclone, windows) in [
+            ("Icon\r", "Icon\u{240d}", false),
+            ("a\tb.txt.drivecraft", "a\u{2409}b.txt.drivecraft", false),
+            ("a:b?.txt", "a:b?.txt", false),
+            ("a：b？.txt", "a:b?.txt", true),
+            ("notes．", "notes.", true),
+            ("notes..drivecraft", "notes..drivecraft", true),
+            ("Caf\u{e9} (1).txt", "Caf\u{e9} (1).txt", true),
+        ] {
+            assert_eq!(rclone_name(disk, windows).as_deref(), Some(rclone));
+            assert_eq!(disk_name(rclone, windows), disk);
+            assert_eq!(disk_name(disk, windows), disk, "a name of the disk stays");
+        }
+        assert_eq!(rclone_name("a\u{2409}b", false), None);
     }
 
     #[test]

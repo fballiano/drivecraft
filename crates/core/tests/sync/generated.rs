@@ -180,7 +180,7 @@ enum Keep {
     On,
 }
 
-const NAMES: [&str; 7] = [
+const NAMES: [&str; 8] = [
     "a.txt",
     "b.txt",
     "c.txt",
@@ -188,6 +188,8 @@ const NAMES: [&str; 7] = [
     // A file with the name of a conflict copy.
     "a.conflict1.txt",
     "no extension",
+    // rclone writes the tab differently. Windows has no such names.
+    if cfg!(windows) { "tab.txt" } else { "a\tb.txt" },
     "sub/s.txt",
 ];
 
@@ -299,6 +301,9 @@ impl State {
             .filter(|(_, keep)| side == Side::There || **keep != Keep::Off)
             .map(|(f, _)| *f)
             .collect();
+        if folders.is_empty() {
+            return; // All folders are off.
+        }
         let new_path = |rng: &mut Rng| format!("{}/{}", rng.pick(&folders), rng.pick(&NAMES));
         // Nothing is at the path, on this side.
         let free = |s: &State, path: &str| {
@@ -322,7 +327,12 @@ impl State {
             New(_) => {
                 let path = new_path(&mut rng);
                 if free(self, &path) {
-                    self.write(side, &path, 0, false);
+                    // For MEGA, a new file online with the size of the last
+                    // one is a change that keeps the size (see above).
+                    let last = self.last.get(&nfc(&path));
+                    let last = last.map_or(0, |t| t.matches('+').count() + 1);
+                    let mega = self.kind == Online::Mega && side == Side::There;
+                    self.write(side, &path, if mega { last } else { 0 }, false);
                 }
             }
             MovePlaceholder | DeletePlaceholder => {

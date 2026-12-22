@@ -482,3 +482,4 @@ unit	{n} TB	{n} TB
 @plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{name} hesabında {n} dosya aynı anda değişti|{name} hesabında {n} dosya aynı anda değişti
 	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft bu dosyaları eşitlemedi. Bu değişiklikleri biliyor musunuz? Öyleyse eşitleyin. Bilmiyorsanız önce bu bilgisayardaki ve çevrimiçi dosyalara bakın.
 	Sync these changes	Bu değişiklikleri eşitle
+	rename it: the name has a character that cannot sync	yeniden adlandırın: adda eşitlenemeyen bir karakter var

@@ -482,3 +482,4 @@ unit	{n} TB	{n} ТБ
 @plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} файл змінено одночасно в {name}|{n} файли змінено одночасно в {name}|{n} файлів змінено одночасно в {name}
 	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft не синхронізував ці файли. Ви знаєте про ці зміни? Тоді синхронізуйте їх. Якщо ні, спершу перегляньте файли на цьому комп’ютері та в хмарі.
 	Sync these changes	Синхронізувати ці зміни
+	rename it: the name has a character that cannot sync	перейменуйте його: назва має символ, який не можна синхронізувати

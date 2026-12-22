@@ -482,3 +482,4 @@ unit	{n} TB	{n} TB
 @plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} tệp đã thay đổi cùng lúc trong {name}
 	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft chưa đồng bộ các tệp này. Bạn có biết các thay đổi này không? Nếu có, hãy đồng bộ chúng. Nếu không, trước tiên hãy xem các tệp trên máy tính này và trên mạng.
 	Sync these changes	Đồng bộ các thay đổi này
+	rename it: the name has a character that cannot sync	hãy đổi tên: tên có ký tự không thể đồng bộ

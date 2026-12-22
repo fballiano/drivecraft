@@ -51,6 +51,16 @@ pub fn prepare(
     let list = |side: &str| files.dir.join(format!("{}.{side}.lst", files.session));
     let known = listings::exist(files.dir, files.session);
     if !joining.is_empty() {
+        // After a critical error, only the backups exist (`prior`).
+        for (side, prior) in ["path1", "path2"]
+            .iter()
+            .zip(listings::prior(files.dir, files.session))
+            .rev()
+        {
+            if known && prior != list(side) {
+                craft_atomic::atomic_write(&list(side), &fs::read(prior)?)?;
+            }
+        }
         let (here, online): (Vec<String>, Vec<String>) = joining.into_iter().unzip();
         for (side, lines) in [("path2", online), ("path1", here)] {
             if !known {

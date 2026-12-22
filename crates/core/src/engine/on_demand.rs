@@ -218,6 +218,20 @@ impl Engine {
                     Vec::new()
                 }
             };
+            let (local, bad): (Vec<LocalEntry>, Vec<LocalEntry>) =
+                local.into_iter().partition(|e| e.can_sync);
+            for e in bad {
+                self.on_demand_error(tf(
+                    "Cannot sync \"{file}\": {error}",
+                    &[
+                        ("file", &format!("{folder}/{}", e.name)),
+                        (
+                            "error",
+                            t("rename it: the name has a character that cannot sync"),
+                        ),
+                    ],
+                ));
+            }
             let path = |name: &str| match folder.as_str() {
                 "" => name.to_string(),
                 folder => format!("{folder}/{name}"),
@@ -236,7 +250,9 @@ impl Engine {
                 .filter(|e| {
                     !e.name.contains('/')
                         && !e.name.ends_with(SUFFIX)
-                        && !ondemand::is_unfinished_upload(&e.name)
+                        && !(ondemand::is_unfinished_upload(&e.name)
+                            && !state.files.contains_key(&nfc(&path(&e.name)))
+                            && !local.iter().any(|l| nfc(&l.name) == nfc(&e.name)))
                         && !crate::snapshot::is_junk(&e.name)
                         && is_safe_relative(&path(&e.name))
                 })
@@ -364,15 +380,24 @@ impl Engine {
                 all.entry(keys.of(name)).or_default()[2] = Some(i);
             }
             // The known files that are on no side any more.
-            let present: HashSet<&String> = here_names
-                .iter()
-                .chain(&online_names)
-                .filter_map(|n| look.known(&path(n)))
-                .collect();
             let names: HashSet<String> = here_names
                 .iter()
                 .chain(&online_names)
                 .map(|n| nfc(&path(n)))
+                .collect();
+            // A new letter case: nothing has the old name now, and the old
+            // folder is this one.
+            let renamed = |old: &str| {
+                let parent = ondemand::parent(old);
+                !names.contains(old)
+                    && (nfc(parent) == nfc(&folder)
+                        || ondemand::file_id(&a.local_dir, parent)
+                            .is_some_and(|id| ondemand::file_id(&a.local_dir, &folder) == Some(id)))
+            };
+            let present: HashSet<&String> = here_names
+                .iter()
+                .chain(&online_names)
+                .filter_map(|n| look.known(&path(n), renamed))
                 .collect();
             for known in known_files {
                 let key = nfc(known);
@@ -413,10 +438,12 @@ impl Engine {
                 if downloading.contains(&nfc(&main)) {
                     continue;
                 }
-                let known = look
-                    .known(&main)
-                    .cloned()
-                    .or_else(|| here_path.as_ref().and_then(|p| look.known(p).cloned()));
+                let known = here_path
+                    .iter()
+                    .chain(&online_path)
+                    .find_map(|p| look.known(p, |_| false))
+                    .or_else(|| look.known(&main, renamed))
+                    .cloned();
                 let key = known.clone().unwrap_or_else(|| nfc(&main));
                 let last = look.last(
                     &key,
@@ -833,7 +860,7 @@ impl Engine {
             if ondemand::stamp(&a.local_dir, &path) != Some(stamp) {
                 continue; // It changed just now: the next sync uploads it.
             }
-            match move_to_trash(&a.local_dir.join(&path)) {
+            match move_to_trash(&ondemand::disk_path(&a.local_dir, &path)) {
                 Ok(()) => {
                     state.remove_file(&path);
                     changes.push(FileChange {

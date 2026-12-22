@@ -361,3 +361,47 @@ fn a_link_in_a_folder_on_demand_does_not_sync() {
     d.sync().ok();
     assert_eq!(d.online().len(), 2);
 }
+
+/// rclone writes some characters of a name differently ("Icon\r" is
+/// "Icon\u{240d}"). macOS makes such a file for a folder with an icon.
+#[cfg(unix)]
+#[test]
+fn names_that_rclone_writes_differently() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    for name in ["Docs/Icon\r", "Docs/a\tb.txt", "P/c\td.txt", "P/e.txt"] {
+        d.put_online(name, "old", 10_000);
+    }
+    d.first_sync();
+    let id = d.id();
+    d.sync_after(Cmd::SetOnlineOnly(id, "Docs".into())).ok();
+    let names = ["Docs/Icon\r", "Docs/a\tb.txt", "P/c\td.txt"];
+    assert!(names.iter().all(|n| d.placeholders().contains(*n)));
+    d.check_settled();
+    d.download(&names);
+    d.put_here("P/n\tn.txt", "new here", 100);
+    d.sync().ok();
+    d.put_here("Docs/Icon\r", "edited here", 100);
+    d.delete_online("P/c\td.txt");
+    d.sync().ok();
+    d.check(
+        &[
+            ("Docs/Icon\r", "edited here"),
+            ("Docs/a\tb.txt", "old"),
+            ("P/n\tn.txt", "new here"),
+        ],
+        &[("P/e.txt", "old")],
+    );
+    d.check_settled();
+}
+
+/// The name looks like an upload of rclone that did not end.
+#[test]
+fn a_file_with_the_name_of_an_unfinished_upload() {
+    let mut d = drive(Online::OneDrive);
+    d.put_here("P/x.a474d44a.partial", "mine", 100);
+    d.sync().ok();
+    d.sync().ok();
+    assert_eq!(d.here()["P/x.a474d44a.partial"], "mine");
+    assert_eq!(d.online()["P/x.a474d44a.partial"], "mine");
+    d.check_settled();
+}

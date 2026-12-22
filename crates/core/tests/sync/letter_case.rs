@@ -127,3 +127,86 @@ fn a_new_letter_case_and_two_edits() {
         }
     });
 }
+
+/// An older file and a new letter case on one side, then a full resync, which
+/// would keep only the newer version.
+#[test]
+fn a_full_resync_after_a_new_letter_case_and_an_older_file() {
+    std::thread::scope(|scope| {
+        for here in [true, false] {
+            scope.spawn(move || {
+                let mut d = drive();
+                let path = |p: &str| {
+                    if here {
+                        d.here_path(p)
+                    } else {
+                        d.online_path(p)
+                    }
+                };
+                fs::rename(path("Docs/a.txt"), path("Docs/A.txt")).unwrap();
+                if here {
+                    d.put_here("Docs/A.txt", "older file", 90_000);
+                } else {
+                    d.put_online("Docs/A.txt", "older file", 90_000);
+                }
+                let id = d.id();
+                d.sync_after(crate::host::Cmd::Resync(id)).ok();
+                assert!(
+                    d.online().values().any(|t| t == "older file"),
+                    "changed here: {here}: the older file is gone"
+                );
+                d.check_settled();
+            });
+        }
+    });
+}
+
+/// Linux and MEGA see two files.
+#[cfg(target_os = "linux")]
+#[test]
+fn two_files_that_differ_only_in_the_letter_case() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("P/a.txt", "aaaa", 10_000);
+    d.put_online("P/b.txt", "bbbb", 10_000);
+    d.ready(&["P/a.txt", "P/b.txt"]);
+    d.put_online("P/A.txt", "AAAA", 100);
+    // The same size and time as the file next to it.
+    d.put_here("P/B.txt", "bbbb", 10_000);
+    d.sync().ok();
+    d.check(
+        &[
+            ("P/a.txt", "aaaa"),
+            ("P/b.txt", "bbbb"),
+            ("P/B.txt", "bbbb"),
+        ],
+        &[("P/A.txt", "AAAA")],
+    );
+    d.check_settled();
+}
+
+/// The user changes the letter case of an open folder: nothing goes to the
+/// Trash, and nothing is deleted online.
+#[test]
+fn a_new_letter_case_of_an_open_folder() {
+    for kind in [Online::OneDrive, Online::Mega] {
+        let mut d = Drive::new(kind, |_| {});
+        for file in ["P/Sub/a.txt", "P/Sub/b.txt"] {
+            d.put_online(file, "old", 10_000);
+        }
+        d.first_sync();
+        d.send(crate::host::Cmd::Open(d.here_path("P/Sub.drivecraft")));
+        d.wait("open folder", |ev| {
+            matches!(ev, crate::host::Ev::Opened(_)).then_some(())
+        });
+        d.download(&["P/Sub/a.txt"]);
+        d.sync().ok();
+        fs::rename(d.here_path("P/Sub"), d.here_path("P/sub")).unwrap();
+        d.sync().ok();
+        d.sync().ok();
+        assert_eq!(d.here().into_values().collect::<Vec<_>>(), ["old"]);
+        assert_eq!(d.placeholders().len(), 1);
+        assert_eq!(d.online().len(), 2, "{:?}", d.online());
+        assert!(d.trash().is_empty());
+        d.check_settled();
+    }
+}

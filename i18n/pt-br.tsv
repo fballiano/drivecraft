@@ -482,3 +482,4 @@ unit	{n} TB	{n} TB
 @plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} arquivo alterado ao mesmo tempo em {name}|{n} arquivos alterados ao mesmo tempo em {name}
 	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	O DriveCraft não sincronizou estes arquivos. Você conhece estas alterações? Então sincronize-as. Se não, veja primeiro os arquivos neste computador e online.
 	Sync these changes	Sincronizar estas alterações
+	rename it: the name has a character that cannot sync	mude o nome: ele tem um caractere que não pode ser sincronizado

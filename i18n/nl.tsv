@@ -482,3 +482,4 @@ unit	{n} TB	{n} TB
 @plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} bestand tegelijk gewijzigd in {name}|{n} bestanden tegelijk gewijzigd in {name}
 	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft heeft deze bestanden niet gesynchroniseerd. Ken je deze wijzigingen? Synchroniseer ze dan. Zo niet, bekijk dan eerst de bestanden op deze computer en online.
 	Sync these changes	Deze wijzigingen synchroniseren
+	rename it: the name has a character that cannot sync	geef het een andere naam: de naam heeft een teken dat niet kan synchroniseren
