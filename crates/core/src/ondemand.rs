@@ -69,9 +69,9 @@ pub struct OnDemand {
     /// The ID of the account folder (`is_other_folder`).
     pub root_id: Option<FileId>,
     /// The size and modification time (RFC 3339) online of each file that
-    /// downloaded and that is not in the lists of bisync yet. They show if
-    /// the online file changed after the download.
-    pub downloaded: BTreeMap<String, (u64, String)>,
+    /// downloaded and is not in the lists of bisync yet, and of each deleted
+    /// real file that waits for the answer. They show a later change online.
+    pub online_versions: BTreeMap<String, (u64, String)>,
 }
 
 /// The ID of a file or folder on its disk: the device and the inode (the
@@ -441,7 +441,7 @@ impl OnDemand {
         self.online_files.retain(|p| !inside(p));
         self.closed_folders.retain(|p| !inside(p));
         self.ids.retain(|p, _| !inside(p));
-        self.downloaded.retain(|p, _| !inside(p));
+        self.online_versions.retain(|p, _| !inside(p));
     }
 
     /// Keeps only the state under the `roots` (the Online only folders of the
@@ -1204,6 +1204,8 @@ mod tests {
             !s.is_other_folder(&account, &last),
             "the user deleted the file"
         );
+        s.root_id.as_mut().unwrap().dev ^= 1;
+        assert!(!s.is_other_folder(&account, &last), "a new device number");
         fs::rename(&account, &old).unwrap();
         fs::create_dir(&account).unwrap();
         assert!(
@@ -1212,6 +1214,11 @@ mod tests {
         );
         fs::write(account.join("a.txt"), "x").unwrap();
         assert!(!s.is_other_folder(&account, &last), "a copy of the folder");
+        fs::remove_file(account.join("a.txt")).unwrap();
+        s.online_files.insert("b.txt".into());
+        assert!(s.is_other_folder(&account, &last), "empty again");
+        make_placeholder(&account, "b.txt").unwrap();
+        assert!(!s.is_other_folder(&account, &last), "only placeholders");
         let _ = fs::remove_dir_all(&dir);
     }
 

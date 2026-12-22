@@ -743,6 +743,7 @@ fn deletes_card(app: &mut App, ui: &mut Ui, account: &Account) {
     if let Some(delete) = answer {
         app.engine.send(Command::ConfirmDeletes {
             account: account.id.clone(),
+            paths: account.pending_deletes.clone(),
             delete,
         });
     }
