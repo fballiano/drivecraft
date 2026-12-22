@@ -8,7 +8,7 @@ use drivecraft_core::listings::{add_lines, listing_line};
 use drivecraft_core::ondemand::OnDemand;
 use drivecraft_core::settings::rules_md5;
 
-use crate::host::Cmd;
+use crate::host::{Cmd, OLD_ENGINE};
 use crate::support::{Drive, Online};
 
 /// The account as the older version left it: the real files of `P` are in the
@@ -255,5 +255,61 @@ fn an_account_without_bisync() {
         &[("r.txt", "edited again"), ("s.txt", "old")],
         &[("P/b.txt", "edited online"), ("Docs/d.txt", "old")],
     );
+    d.check_settled();
+}
+
+/// The real older version makes the account and syncs it, then this version
+/// starts, then the older one again, and this one. Only with `OLD_ENGINE`.
+#[test]
+fn two_versions_take_turns() {
+    let Ok(old) = std::env::var(OLD_ENGINE) else {
+        return;
+    };
+    let old: &[(&str, &str)] = &[(OLD_ENGINE, &old)];
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    for folder in ["P", "Docs"] {
+        for name in ["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"] {
+            d.put_online(&format!("{folder}/{name}"), "old", 10_000);
+        }
+    }
+    d.start_engine(old);
+    d.send(Cmd::Confirm("onedrive".into()));
+    d.wait_sync().ok();
+    d.download(&["P/a.txt", "P/b.txt", "P/c.txt", "P/d.txt"]);
+    d.sync().ok();
+    d.take_host().quit();
+    change(&d);
+    start(&mut d);
+    assert!(
+        !d.online().contains_key("P/b.txt"),
+        "the delete goes online"
+    );
+    d.check_versions("P/a.txt", &["edited here", "edited online"]);
+    d.check_settled();
+    d.take_host().quit();
+
+    // The older version: nothing is deleted online, and no version goes.
+    d.put_here("P/c.txt", "c here", 50);
+    d.put_online("P/d.txt", "d online", 50);
+    d.delete_here("P/n.txt");
+    d.delete_here("Docs/d.txt");
+    d.start_engine(old);
+    d.wait_sync().ok();
+    // It does not know the last versions of `P`, so a file can get a conflict
+    // copy, and a deleted file comes back.
+    for file in ["P/c.txt", "P/d.txt", "P/n.txt", "Docs/d.txt"] {
+        assert!(d.online().contains_key(file), "{file} is deleted online");
+    }
+    for text in ["c here", "c online", "d online", "new here"] {
+        assert!(d.online().values().any(|t| t == text), "{text} is gone");
+    }
+    assert!(d.placeholders().contains("P/e.txt"), "no download");
+    d.take_host().quit();
+
+    d.put_here("P/c.txt", "c again", 20);
+    d.delete_here("Docs/c.txt");
+    start(&mut d);
+    assert_eq!(d.online()["P/c.txt"], "c again");
+    assert!(!d.online().contains_key("Docs/c.txt"));
     d.check_settled();
 }

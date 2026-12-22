@@ -24,6 +24,9 @@ use serde::{Deserialize, Serialize};
 /// The file that makes a folder a test folder. The host refuses any other.
 pub const MARKER: &str = ".drivecraft-test-home";
 const MARK: &str = "@event ";
+/// The path of this test program from an older version, for the tests of
+/// `update.rs` that start two versions. Without it, they do nothing.
+pub const OLD_ENGINE: &str = "DRIVECRAFT_OLD_ENGINE";
 /// No step of a test takes so long, also not on a slow CI computer.
 const TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -175,8 +178,12 @@ pub struct Host {
 impl Host {
     /// Starts the engine in the test folder `home`. `env` are more variables,
     /// for example an option of rclone.
+    ///
+    /// With `OLD_ENGINE` in `env`, its value is the program to start.
     pub fn start(home: &Path, env: &[(&str, &str)]) -> Host {
-        let mut command = Process::new(std::env::current_exe().unwrap());
+        let old = env.iter().find(|(name, _)| *name == OLD_ENGINE);
+        let program = old.map_or(std::env::current_exe().unwrap(), |(_, path)| path.into());
+        let mut command = Process::new(program);
         command
             .args(["--exact", "host::engine_host", "--nocapture"])
             .env("HOME", home)
