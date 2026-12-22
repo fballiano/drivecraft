@@ -410,7 +410,18 @@ impl State {
                             format!("{dir}/{}", swap_case(file))
                         };
                         let same_file = nfc(&to).to_lowercase() == path.to_lowercase();
+                        // For MEGA, another file with the size of the last one at
+                        // this path is a change that keeps the size (see above).
+                        let last = self
+                            .last
+                            .iter()
+                            .find(|(p, _)| p.to_lowercase() == nfc(&to).to_lowercase());
+                        let unseen = self.kind == Online::Mega
+                            && side == Side::There
+                            && !same_file
+                            && last.is_some_and(|(_, last)| last.len() == text.len());
                         if to != path
+                            && !unseen
                             && (free(self, &to) || same_file && !cfg!(target_os = "linux"))
                         {
                             self.log
