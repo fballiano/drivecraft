@@ -3917,12 +3917,13 @@ impl Engine {
             return None;
         }
         // The names on the disk: a folder name can have the NFD form.
-        let mut names: HashMap<String, String> = take_files(a)
-            .files
-            .into_keys()
-            .map(|p| (nfc(&p), p))
-            .collect();
-        names.retain(|p, _| listed_here.contains_key(p));
+        let mut names: HashMap<String, String> = HashMap::new();
+        for name in take_files(a).files.into_keys() {
+            let path = nfc(&name);
+            if listed_here.contains_key(&path) && names.insert(path, name).is_some() {
+                return None; // Two files whose names differ only in the form.
+            }
+        }
         if names.is_empty() {
             return None; // Only deletes: `bisync_refuses_deletes`.
         }
