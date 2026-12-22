@@ -666,21 +666,32 @@ pub enum BeforeResync {
     Stop,
 }
 
-/// True when two versions are the same for bisync: the same size, and the
-/// same time within 1 second, the largest precision of the providers that
-/// keep modification times.
-pub fn same_size_time(a: SizeTime, b: SizeTime) -> bool {
-    a.0 == b.0 && (a.1.as_nanosecond() - b.1.as_nanosecond()).abs() <= 1_000_000_000
+/// True when two times differ by at most one second, the largest precision of
+/// the providers that keep modification times.
+pub fn same_second(a: jiff::Timestamp, b: jiff::Timestamp) -> bool {
+    a.as_nanosecond().abs_diff(b.as_nanosecond()) <= 1_000_000_000
 }
 
-/// bisync stops when all listed files changed on one side. Then a resync does
-/// the work: the newer version wins (`resyncMode`). It does not know the last
-/// sync, so this finds the files whose newer version is not the changed one,
-/// or that changed on both sides. `here` and `online` are the versions now,
+/// True when two versions are the same for bisync.
+pub fn same_size_time(a: SizeTime, b: SizeTime) -> bool {
+    a.0 == b.0 && same_second(a.1, b.1)
+}
+
+/// True when a local file changed since its line in the list of bisync. Some
+/// disks cut the time down, so only a later time is always a change.
+pub fn changed_here(here: SizeTime, last: SizeTime) -> bool {
+    here.1 > last.1 || !same_size_time(here, last)
+}
+
+/// What one file needs before a resync that replaces a refused bisync. The
+/// newer version wins in a resync (`resyncMode`). When the changed version is
+/// not the newer one, or when both versions changed and are not the same, the
+/// file needs a conflict name. `here` and `online` are the versions now,
 /// `last_here` and `last_online` are the versions in the lists of bisync.
 ///
 /// With `computer_wins`, the local version always wins in a resync, and the
-/// provider has no modification times: an online change is never safe.
+/// provider has no modification times: a new size online is never safe, and
+/// an online change that keeps the size does not show.
 pub fn before_resync(
     here: SizeTime,
     last_here: SizeTime,
@@ -695,9 +706,8 @@ pub fn before_resync(
             BeforeResync::Stop
         };
     }
-    let newer =
-        |a: SizeTime, b: SizeTime| a.1.as_nanosecond() - b.1.as_nanosecond() > 1_000_000_000;
-    let changed_here = !same_size_time(here, last_here);
+    let newer = |a: SizeTime, b: SizeTime| a.1 > b.1 && !same_second(a.1, b.1);
+    let changed_here = changed_here(here, last_here);
     let changed_online = !same_size_time(online, last_online);
     let safe = match (changed_here, changed_online) {
         (false, false) => true,
@@ -1223,10 +1233,27 @@ mod tests {
         assert_eq!(check(v(9, 200), v(8, 300)), KeepBoth, "both changed");
         assert_eq!(check(v(9, 200), v(9, 200)), Nothing, "the same change");
         assert_eq!(check(v(9, 100), last), KeepBoth, "the times are too close");
+        assert_eq!(
+            check(v(4, 99), v(9, 300)),
+            Nothing,
+            "a disk that cuts the time down"
+        );
+        assert_eq!(
+            check(v(4, 98), v(9, 300)),
+            KeepBoth,
+            "2 seconds is a change"
+        );
+        let soon = (4, jiff::Timestamp::from_millisecond(100_500).unwrap());
+        assert_eq!(
+            check(soon, v(9, 300)),
+            KeepBoth,
+            "an edit in the same second"
+        );
 
         let mega = |here, online| before_resync(here, last, online, last, true);
         assert_eq!(mega(v(9, 200), v(4, 900)), Nothing, "no usable online time");
         assert_eq!(mega(last, v(9, 200)), Stop, "the old local file would win");
+        assert_eq!(mega(v(9, 200), v(8, 300)), Stop, "both changed");
     }
 
     #[test]
