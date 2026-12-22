@@ -143,8 +143,8 @@ pub enum Change {
     /// The placeholder of a known file or folder is missing: make it again.
     /// DriveCraft does not delete the online file.
     Restore(String),
-    /// A real local folder that DriveCraft did not know: its content is
-    /// listed too.
+    /// A real local folder that DriveCraft did not know, or that has the name
+    /// of a closed folder: its content is listed too.
     Open(String),
     /// The user removed a folder that was open: it becomes a placeholder
     /// again. DriveCraft does not delete the online folder.
@@ -325,6 +325,9 @@ impl OnDemand {
                 .cloned()
         };
         let mut missing: Vec<(String, bool, FileId)> = Vec::new();
+        // The entries with another real file or folder at their path: they can
+        // only count as moved.
+        let mut replaced: HashSet<String> = HashSet::new();
         for (path, id) in &self.ids {
             let Some(root) = root_of(path) else { continue };
             let root_here = if root.is_empty() {
@@ -348,11 +351,18 @@ impl OnDemand {
             // with content is never a placeholder, also with the same ID:
             // Linux file systems give a new file the inode number of a file
             // that was just deleted.
-            if !open
-                && local_kind(local_dir, path) == Local::File
-                && (file_id(local_dir, path) != Some(*id) || has_content(&local_dir.join(path)))
-            {
-                continue;
+            // But the placeholder can be at a new path, and the user then
+            // put a new file at the old one. A real folder there is not a
+            // delete either: the folder opens (`plan_folder`).
+            let other = match local_kind(local_dir, path) {
+                Local::Folder => true,
+                Local::File => {
+                    file_id(local_dir, path) != Some(*id) || has_content(&local_dir.join(path))
+                }
+                _ => false,
+            };
+            if !open && other {
+                replaced.insert(path.clone());
             }
             let folder = open || matches!(placeholder, Some(Placeholder::Folder(_)));
             let here = if open {
@@ -378,6 +388,21 @@ impl OnDemand {
             }
             let open = self.is_open(&path);
             let found = index.get(&id).filter(|(_, is_dir)| *is_dir == open);
+            if replaced.contains(&path) {
+                // A known placeholder at the new path has its own entry: a
+                // file system can use an inode number again.
+                if let Some(to) = found.and_then(|(rel, _)| rel.strip_suffix(SUFFIX))
+                    && !to.is_empty()
+                    && self.placeholder(to).is_none()
+                {
+                    out.push(Found::Moved {
+                        from: path.clone(),
+                        to: to.to_string(),
+                        folder,
+                    });
+                }
+                continue;
+            }
             match found {
                 Some((rel, _)) if open => out.push(Found::Moved {
                     from: path.clone(),
@@ -501,6 +526,9 @@ impl OnDemand {
                 }
             }
             Change::Open(path) => {
+                remove_placeholder(local_dir, path)?;
+                let key = nfc(path);
+                self.closed_folders.retain(|p| nfc(p) != key);
                 self.open_folders.insert(path.clone());
             }
             Change::Close(path) => {
@@ -600,8 +628,13 @@ pub fn plan_folder(
         let placeholder = format!("{path}{SUFFIX}");
         if entry.is_dir {
             if closed.contains(&key) {
-                if local(&placeholder) == Local::Missing && local(&path) == Local::Missing {
-                    out.push(Change::Restore(path));
+                match local(&path) {
+                    // Its files must sync, so its exclude rule goes.
+                    Local::Folder => out.push(Change::Open(path)),
+                    Local::Missing if local(&placeholder) == Local::Missing => {
+                        out.push(Change::Restore(path))
+                    }
+                    _ => {}
                 }
             } else if open.contains(&key) {
                 if local(&path) == Local::Missing {

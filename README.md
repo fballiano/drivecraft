@@ -301,7 +301,7 @@ A folder can be **On demand**. Its files stay online, and the folder on this com
 - DriveCraft registers the file type `.drivecraft` on macOS, Windows, and Linux. The Flatpak and the Linux packages register it at the install; the Windows installer, the zip, the tar.gz, and the AppImage register it when DriveCraft starts. Linux has no right-click items: each file manager has its own format. Use **Keep only online** in the app.
 - The right-click items are menu items only. They add no process in the background and no login item. On macOS, if they do not show, turn them on in **System Settings > Keyboard > Keyboard Shortcuts > Services > Files and Folders**.
 
-When a sync finds a file with different content on the two sides, and there is no earlier sync to compare with, DriveCraft keeps the newer version. This occurs at the first sync, after a change of folders, and after **Full resync**.
+When a sync finds a file with different content on the two sides, and there is no earlier sync to compare with, DriveCraft keeps the newer version. This occurs at the first sync. After a change of folders and after **Full resync**, DriveCraft compares the files that you changed on this computer with the last sync. If both versions changed, both stay (not on MEGA, where this computer has priority).
 
 ## Security
 

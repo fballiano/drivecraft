@@ -79,6 +79,43 @@ fn a_renamed_and_a_moved_placeholder() {
     d.check_settled();
 }
 
+/// The placeholder moved, so its file moves online. The new file uploads.
+#[test]
+fn a_new_file_takes_the_name_of_a_moved_placeholder() {
+    let mut d = drive(Online::OneDrive);
+    rename(&d, "P/a.txt.drivecraft", "P/moved.txt.drivecraft");
+    d.put_here("P/a.txt", "new", 100);
+    d.sync().ok();
+    assert_eq!(d.online()["P/moved.txt"], "a");
+    assert_eq!(d.online()["P/a.txt"], "new");
+    assert_eq!(
+        d.placeholders(),
+        ["P/moved.txt".to_string(), "P/sub".to_string()].into()
+    );
+    assert_eq!(d.here()["P/a.txt"], "new");
+    d.check_settled();
+}
+
+/// The user makes a real folder with the name of a folder that is only
+/// online, next to its placeholder or in its place. Then the folder is open:
+/// its files sync, and nothing is deleted.
+#[test]
+fn a_real_folder_takes_the_name_of_a_folder_placeholder() {
+    for delete in [false, true] {
+        let mut d = drive(Online::OneDrive);
+        if delete {
+            d.delete_here("P/sub.drivecraft");
+        }
+        d.put_here("P/sub/new.txt", "new", 100);
+        d.sync().ok();
+        d.check(
+            &[("P/sub/new.txt", "new")],
+            &[("P/a.txt", "a"), ("P/sub/s.txt", "s")],
+        );
+        d.check_settled();
+    }
+}
+
 /// Out of the folders on demand: the file downloads there.
 #[test]
 fn a_placeholder_moves_to_a_folder_that_is_on() {
@@ -123,7 +160,7 @@ fn a_deleted_folder_placeholder_asks_first() {
         d.sync().ok();
         assert_eq!(d.online()["P/sub/s.txt"], "s");
         assert!(!d.placeholders().contains("P/sub"));
-        answer(&mut d, "P/sub", delete);
+        d.answer(["P/sub".to_string()].into(), delete);
         assert_eq!(d.online().contains_key("P/sub/s.txt"), !delete);
         assert_eq!(d.placeholders().contains("P/sub"), !delete);
         d.check_settled();
@@ -149,7 +186,7 @@ fn a_delete_without_an_online_trash_asks_first() {
                     d.sync().ok();
                     assert_eq!(d.online()["P/a.txt"], "a");
                     assert!(!d.placeholders().contains("P/a.txt"));
-                    answer(&mut d, "P/a.txt", delete);
+                    d.answer(["P/a.txt".to_string()].into(), delete);
                     assert_eq!(d.online().contains_key("P/a.txt"), !delete);
                     assert_eq!(d.placeholders().contains("P/a.txt"), !delete);
                     assert_eq!(d.here().len(), 0);
@@ -158,22 +195,6 @@ fn a_delete_without_an_online_trash_asks_first() {
             }
         }
     });
-}
-
-/// Answers the question of the card, and syncs.
-fn answer(d: &mut Drive, path: &str, delete: bool) {
-    let id = d.id();
-    let paths = [path.to_string()].into();
-    if delete {
-        d.send(Cmd::ConfirmDeletes(id, paths, true));
-        d.wait("delete online", |ev| match ev {
-            Ev::Log(text) => text.contains("is deleted online too").then_some(()),
-            _ => None,
-        });
-        d.sync().ok();
-    } else {
-        d.sync_after(Cmd::ConfirmDeletes(id, paths, false)).ok();
-    }
 }
 
 #[test]

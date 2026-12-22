@@ -45,6 +45,25 @@ fn mega_a_full_resync_keeps_a_change_with_the_same_size() {
     );
 }
 
+/// An older file replaces the file online, and the folders change before the
+/// next sync. The resync takes the local file as the newer one. DriveCraft
+/// compares only the files that changed here (`lost_in_resync`).
+#[test]
+#[should_panic(expected = "the older file is gone")]
+fn a_resync_keeps_an_older_file_that_is_new_online() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("Docs/a.txt", "old", 10_000);
+    d.put_online("Off/o.txt", "old", 10_000);
+    d.first_sync();
+    d.put_online("Docs/a.txt", "older file", 90_000);
+    let id = d.id();
+    d.sync_after(Cmd::SetOnlineOnly(id, "Off".into())).ok();
+    assert!(
+        d.online().values().any(|t| t == "older file"),
+        "the older file is gone"
+    );
+}
+
 /// After an upload to a provider without times, bisync writes the local time
 /// in its online list. So `same_as_last_sync` does not take the two copies as
 /// the same, and only a second **Keep only online** frees the file. Nothing

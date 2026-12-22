@@ -14,3 +14,4 @@ mod folders;
 mod interrupted;
 mod known;
 mod placeholders;
+mod resync;

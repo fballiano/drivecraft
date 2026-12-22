@@ -50,6 +50,8 @@ pub struct Drive {
     /// The time of the start: the ages of all files count from here.
     now: SystemTime,
     events: Vec<Ev>,
+    /// No output of the events: for a test with many syncs.
+    pub quiet: bool,
 }
 
 /// The result of one sync, with the events since the last one.
@@ -64,6 +66,17 @@ impl Synced {
     pub fn ok(self) -> Synced {
         assert!(self.ok, "the sync failed: {self:#?}");
         self
+    }
+
+    /// The errors and the last message.
+    pub fn errors(&self) -> Vec<String> {
+        self.events
+            .iter()
+            .filter_map(|e| match e {
+                Ev::Error(text) | Ev::Finished { message: text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .collect()
     }
 
     /// The paths that this sync reported for a kind of change.
@@ -134,6 +147,7 @@ impl Drive {
             server,
             now: SystemTime::now(),
             events: Vec::new(),
+            quiet: false,
         }
     }
 
@@ -295,7 +309,9 @@ impl Drive {
             _ => None,
         });
         let events = std::mem::take(&mut self.events);
-        println!("sync: ok={ok} {message}\n{events:#?}");
+        if !self.quiet {
+            println!("sync: ok={ok} {message}\n{events:#?}");
+        }
         Synced { ok, events }
     }
 
@@ -343,6 +359,25 @@ impl Drive {
         if !paths.is_empty() {
             self.download(paths);
             self.sync().ok();
+        }
+    }
+
+    /// The deleted files that wait for the answer of the user.
+    pub fn pending_deletes(&self) -> BTreeSet<String> {
+        let text = fs::read_to_string(self.root.join("config/drivecraft/settings.toml")).unwrap();
+        let settings: Settings = toml::from_str(&text).unwrap();
+        settings.accounts[0].pending_deletes.clone()
+    }
+
+    /// Answers the question about deleted files, and syncs.
+    pub fn answer(&mut self, paths: BTreeSet<String>, delete: bool) {
+        let id = self.id();
+        if delete {
+            self.send(Cmd::ConfirmDeletes(id, paths, true));
+            // The next command waits for the end of this one.
+            self.sync().ok();
+        } else {
+            self.sync_after(Cmd::ConfirmDeletes(id, paths, false)).ok();
         }
     }
 

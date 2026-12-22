@@ -119,6 +119,26 @@ fn off_to_on_demand() {
     check(&mut d, &[&p, &DOCS], &[P_ONLINE[1], OFF], &[]);
 }
 
+/// All folders are off, and the root has no files: nothing syncs, and that
+/// is no error. A folder can go on again.
+#[test]
+fn all_folders_off() {
+    let mut d = Drive::new(Online::OneDrive, |a| a.online_only.clear());
+    d.put_online("Docs/d.txt", "old", 10_000);
+    d.first_sync();
+    let id = d.id();
+    d.sync_after(Cmd::SetKeep(id.clone(), "Docs".into(), false))
+        .ok();
+    d.sync().ok();
+    d.sync().ok();
+    d.put_online("r.txt", "new in the root", 100);
+    d.sync().ok();
+    assert_eq!(d.here()["r.txt"], "new in the root");
+    d.sync_after(Cmd::SetKeep(id, "Docs".into(), true)).ok();
+    d.check(&[("Docs/d.txt", "old"), ("r.txt", "new in the root")], &[]);
+    d.check_settled();
+}
+
 /// The files in the root of the account: On, On demand, and On again.
 #[test]
 fn the_files_in_the_root() {

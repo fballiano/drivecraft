@@ -4040,6 +4040,68 @@ impl Engine {
         Ok(())
     }
 
+    /// The local files (names on the disk) that need a conflict name before a
+    /// resync, for example after a change of the folders: they changed since
+    /// the last sync, and the resync would overwrite one of the two versions,
+    /// because it has no history. Empty when no list of the last sync exists
+    /// (the first sync), and for a provider where this computer always wins.
+    ///
+    /// Only the files that changed here cost a request.
+    fn lost_in_resync(&self, a: &Account, files: &Snapshot) -> Result<Vec<String>> {
+        let [listed_here, listed_online] = listed_files(a);
+        let computer_wins =
+            crate::providers::provider(&a.provider).is_some_and(|p| p.computer_wins);
+        if computer_wins || (listed_here.is_empty() && listed_online.is_empty()) {
+            return Ok(Vec::new());
+        }
+        // These files stay out of the sync, so no version overwrites the other.
+        let skipped: HashSet<String> = a
+            .local_files_not_in_sync("", self.settings.download_blocked_files)
+            .iter()
+            .map(|p| nfc(p))
+            .collect();
+        let version = |name: &str| {
+            let stamp = ondemand::stamp(&a.local_dir, name)?;
+            let time = jiff::Timestamp::try_from(stamp.modified?).ok()?;
+            Some((stamp, (stamp.len, time)))
+        };
+        let changed: Vec<&String> = files
+            .files
+            .keys()
+            .filter(|name| {
+                let key = nfc(name);
+                !skipped.contains(&key)
+                    && listed_here.get(&key).is_none_or(|last| {
+                        version(name).is_none_or(|(_, now)| ondemand::changed_here(now, *last))
+                    })
+            })
+            .collect();
+        let online = self.stat_online(a, changed.iter().copied())?;
+        let mut out = Vec::new();
+        for name in changed {
+            let key = nfc(name);
+            let Some((_, online)) = online.get(&key) else {
+                continue; // Only here: the resync uploads it.
+            };
+            let (Some((stamp, here)), Ok(time)) = (version(name), online.1.parse()) else {
+                bail!(tf(
+                    "cannot read {file}",
+                    &[("file", &a.local_dir.join(name).display().to_string())],
+                ));
+            };
+            let last = listed_here.get(&key).zip(listed_online.get(&key));
+            let safe = last.is_some_and(|(last_here, last_online)| {
+                ondemand::before_resync(here, *last_here, (online.0, time), *last_online, false)
+                    == ondemand::BeforeResync::Nothing
+            });
+            if !safe && !matches!(self.same_hash(a, name, stamp)?, (Some(true), ..)) {
+                out.push(name.clone());
+            }
+        }
+        out.sort();
+        Ok(out)
+    }
+
     /// The name, and the size and modification time (RFC 3339) online of each
     /// of `paths`, by the NFC form, with one request. The name has the form of
     /// the provider. A file that is not online is not in the result.
@@ -5430,13 +5492,13 @@ impl Engine {
             resync
         };
         // Lists without files have no history, so no delete is lost. bisync
-        // refuses them, so this sync must be a resync.
+        // refuses them, so this sync must be a resync: for example, all
+        // folders are off, and the root has no files.
         let no_history = || {
-            only_on_demand
-                && crate::listings::empty(
-                    &Settings::bisync_dir(),
-                    &session_name(&a.local_dir, &a.remote_fs()),
-                )
+            crate::listings::empty(
+                &Settings::bisync_dir(),
+                &session_name(&a.local_dir, &a.remote_fs()),
+            )
         };
         let mut without_history = !resync && no_history();
         let mut resync = resync || without_history;
@@ -5470,6 +5532,12 @@ impl Engine {
         if (without_history || all_changed) && !files_before.files.is_empty() {
             self.keep_both_versions(&a, &files_before)?;
             files_before = take_files(&a);
+        } else if resync && !new_folder {
+            let conflicts = self.lost_in_resync(&a, &files_before)?;
+            if !conflicts.is_empty() {
+                self.give_conflict_names(&a, &conflicts)?;
+                files_before = take_files(&a);
+            }
         }
         let no_download = self.plan_no_download(&a, resync, &ondemand_rules)?;
         // Without the files that Koofr refuses, the lists can be empty. Bisync
