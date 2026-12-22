@@ -3839,7 +3839,15 @@ impl Engine {
         }
         state.record_ids(&a.local_dir, &a.ondemand_roots());
         state.save(&file)?;
-        Ok(state.exclude_rules())
+        let mut rules = state.exclude_rules();
+        // The real files of a deleted folder stay online until the answer.
+        for folder in &waiting {
+            if state.is_open(folder) && ondemand::local_kind(&a.local_dir, folder) == Local::Missing
+            {
+                rules.extend(ondemand::folder_rules(folder));
+            }
+        }
+        Ok(rules)
     }
 
     /// The files (NFC) that were on this computer after the last successful
