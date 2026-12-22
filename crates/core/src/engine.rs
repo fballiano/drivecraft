@@ -3898,7 +3898,7 @@ impl Engine {
     /// were changed"), and so does each later sync. With files on demand, one
     /// opened file that the user changes is enough. Returns None when that is
     /// not the case. Else this sync must be a resync, and the files in the
-    /// result (NFC) need a conflict name first (`ondemand::before_resync`).
+    /// result (names on the disk) need a conflict name first (`ondemand::before_resync`).
     ///
     /// Only for at most `DELETE_LIMIT` listed files, all in the folders on demand:
     /// when more files change at once, the stop of bisync protects them. Any
@@ -3916,17 +3916,14 @@ impl Engine {
         {
             return None;
         }
-        let mut same_here = false;
-        let mut here = Vec::new();
-        for (path, last) in &listed_here {
-            let Some(stamp) = ondemand::stamp(&a.local_dir, path) else {
-                continue;
-            };
-            let time = jiff::Timestamp::try_from(stamp.modified?).ok()?;
-            same_here |= !ondemand::changed_here((stamp.len, time), *last);
-            here.push((path, (stamp.len, time), *last));
-        }
-        if here.is_empty() {
+        // The names on the disk: a folder name can have the NFD form.
+        let mut names: HashMap<String, String> = take_files(a)
+            .files
+            .into_keys()
+            .map(|p| (nfc(&p), p))
+            .collect();
+        names.retain(|p, _| listed_here.contains_key(p));
+        if names.is_empty() {
             return None; // Only deletes: `bisync_refuses_deletes`.
         }
         let computer_wins =
@@ -3938,23 +3935,33 @@ impl Engine {
             same_online |= unchanged_online(Some(&last), &version, computer_wins);
             online.insert(path, ((version.0, version.1.parse().ok()?), last));
         }
-        if same_here && same_online {
-            return None;
-        }
         if online.is_empty() {
             return None; // All files are deleted online: bisync stops.
         }
+        // After the online request: a file can change while it runs.
+        let mut same_here = false;
+        let mut here = Vec::new();
+        for (path, name) in names {
+            let last = listed_here[&path];
+            let stamp = ondemand::stamp(&a.local_dir, &name)?;
+            let time = jiff::Timestamp::try_from(stamp.modified?).ok()?;
+            same_here |= !ondemand::changed_here((stamp.len, time), last);
+            here.push((path, name, (stamp.len, time), last));
+        }
+        if same_here && same_online {
+            return None;
+        }
         let mut conflicts = Vec::new();
-        for (path, version, last) in here {
-            let Some((online, last_online)) = online.get(path) else {
-                if self.exists_online(a, path) {
+        for (path, name, version, last) in here {
+            let Some((online, last_online)) = online.get(&path) else {
+                if self.exists_online(a, &path) {
                     return None; // For example, a new letter case of the name.
                 }
                 continue; // Deleted online: the resync uploads the file again.
             };
             match ondemand::before_resync(version, last, *online, *last_online, computer_wins) {
                 ondemand::BeforeResync::Nothing => {}
-                ondemand::BeforeResync::KeepBoth => conflicts.push(path.clone()),
+                ondemand::BeforeResync::KeepBoth => conflicts.push(name),
                 ondemand::BeforeResync::Stop => return None,
             }
         }
@@ -3970,7 +3977,7 @@ impl Engine {
         if paths.is_empty() {
             return Ok(());
         }
-        let keys: HashSet<String> = paths.iter().cloned().collect();
+        let keys: HashSet<String> = paths.iter().map(|p| nfc(p)).collect();
         if let Some(files) = self
             .runtimes
             .get_mut(&a.id)
