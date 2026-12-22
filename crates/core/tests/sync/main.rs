@@ -8,12 +8,13 @@
 
 mod host;
 mod support;
+mod update;
 
 mod all_changed;
 mod folders;
 mod generated;
 mod interrupted;
-mod known;
+mod issues;
 mod letter_case;
 mod placeholders;
 mod resync;

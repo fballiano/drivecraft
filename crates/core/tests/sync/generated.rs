@@ -42,19 +42,10 @@ const SHORTEN_TIME: Duration = Duration::from_secs(15);
 // - A change that keeps the size and the time. No sync program finds it
 //   without reading all files. Each write here has its own second.
 // - A change of most files of the folders that are on: the stop of bisync
-//   protects them on purpose. The files `Docs/keep*.txt` never change.
-
-// Open defects that the generator does not start, until their repair. They
-// are not limits: remove each one with its repair (`known.rs`).
-//
-// - #47: `P/a.conflict1.txt` is only online, and `P/a.txt` gets a conflict
-//   copy (`NAMES` has no such name).
-// - #48, and an older file that is new online: `State::resync_loses`.
-//
-// These defects show in about 2 of 100 seeds, until DriveCraft syncs the On
-// demand folders without bisync: bisync stops when all or most of the
-// few real files changed, and a deleted placeholder deletes a file that
-// changed online at the same time.
+//   protects them on purpose. The files `keep*.txt` in each folder never
+//   change, because each folder can go on.
+// - MEGA: a full resync after an online change. The README says that the
+//   version on this computer wins then.
 
 /// The generator of the steps (SplitMix64).
 struct Rng(u64);
@@ -98,6 +89,7 @@ enum What {
     DeletePlaceholder,
     /// The ends of a round: each one makes a sync.
     Sync,
+    FullResync,
     FreeUp,
     FolderOn,
     FolderOnDemand,
@@ -146,6 +138,7 @@ fn steps(seed: u64) -> (Online, Vec<Step>) {
         Sync,
         Sync,
         Sync,
+        FullResync,
         FreeUp,
         FolderOn,
         FolderOnDemand,
@@ -187,11 +180,13 @@ enum Keep {
     On,
 }
 
-const NAMES: [&str; 6] = [
+const NAMES: [&str; 7] = [
     "a.txt",
     "b.txt",
     "c.txt",
     "Cafe\u{301}.txt",
+    // A file with the name of a conflict copy.
+    "a.conflict1.txt",
     "no extension",
     "sub/s.txt",
 ];
@@ -207,8 +202,6 @@ struct State {
     placeholders: BTreeMap<String, Vec<String>>,
     /// The number of the last text and time.
     count: u32,
-    /// The changes since the last sync.
-    round: Vec<What>,
     log: Vec<String>,
 }
 
@@ -227,14 +220,13 @@ impl State {
             last: Files::new(),
             placeholders: BTreeMap::new(),
             count: 0,
-            round: Vec::new(),
             log: Vec::new(),
             d,
         };
-        for i in 0..8 {
-            state.write(Side::There, &format!("Docs/keep{i}.txt"), 0, false);
-        }
         for folder in ["P", "Docs", "Off"] {
+            for i in 0..8 {
+                state.write(Side::There, &format!("{folder}/keep{i}.txt"), 0, false);
+            }
             for name in &NAMES[..2] {
                 state.write(Side::There, &format!("{folder}/{name}"), 0, false);
             }
@@ -272,7 +264,7 @@ impl State {
             Side::Here => self.d.here(),
             Side::There => self.d.online(),
         };
-        files.retain(|p, _| !p.starts_with("Docs/keep"));
+        files.retain(|p, _| !p.contains("/keep"));
         files
     }
 
@@ -286,23 +278,12 @@ impl State {
         if nfd.exists() { nfd } else { full(path) }
     }
 
-    /// True when a resync now loses a change: an open defect, or the
-    /// documented rule for MEGA (README: a full sync keeps the copy on this
-    /// computer).
+    /// A full resync after an online change, for MEGA (see above).
     fn resync_loses(&self) -> bool {
-        self.round.iter().any(|what| match what {
-            What::Older(Side::There) => true,
-            What::SameSize(_)
-            | What::New(_)
-            | What::Change(_)
-            | What::Older(_)
-            | What::Rename(_) => self.kind == Online::Mega,
-            _ => false,
-        })
+        self.kind == Online::Mega && self.files(Side::There) != self.last
     }
 
     fn change(&mut self, step: Step) {
-        self.round.push(step.what);
         let mut rng = Rng(step.n);
         use What::*;
         let side = match step.what {
@@ -516,9 +497,11 @@ impl State {
                     self.d.send(cmd);
                 }
             }
-            What::FolderOnDemand
-                if state == Keep::On || state == Keep::Off && !self.resync_loses() =>
-            {
+            What::FullResync if !self.resync_loses() => {
+                self.log.push("full resync".into());
+                synced = Some(self.d.sync_after(Cmd::Resync(id)));
+            }
+            What::FolderOnDemand if state != Keep::OnDemand => {
                 self.log.push(format!("{folder:?}: {state:?} to On demand"));
                 self.folders.insert(folder, Keep::OnDemand);
                 synced = Some(self.d.sync_after(Cmd::SetOnlineOnly(id, folder.into())));
@@ -603,12 +586,12 @@ impl State {
 
     /// Records both sides after a sync, for the next round.
     fn record(&mut self) {
-        self.round.clear();
         self.last = self.files(Side::There);
         self.placeholders = self
             .d
             .placeholders()
             .into_iter()
+            .filter(|p| !p.contains("/keep"))
             .map(|p| {
                 let inside = format!("{p}/");
                 let texts = self
@@ -645,7 +628,9 @@ fn run(kind: Online, steps: &[Step]) -> Result<(), (String, Vec<String>)> {
         for step in steps {
             use What::*;
             match step.what {
-                Sync | FreeUp | FolderOn | FolderOnDemand | FolderOff => state.sync(*step),
+                Sync | FullResync | FreeUp | FolderOn | FolderOnDemand | FolderOff => {
+                    state.sync(*step)
+                }
                 _ => state.change(*step),
             }
         }

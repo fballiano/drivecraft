@@ -1758,6 +1758,20 @@ mod preview {
         app
     }
 
+    /// Many files on demand changed at the same time (the question card).
+    fn demo_many_changes(page: Page) -> App {
+        let mut app = demo_synced(page);
+        app.new_folders.clear();
+        if let Some(s) = &mut app.settings {
+            for a in s.accounts.iter_mut().filter(|a| a.id == "onedrive") {
+                a.pending_changes = (1..=24)
+                    .map(|n| format!("Photos/Summer/IMG_{n:04}.jpg"))
+                    .collect();
+            }
+        }
+        app
+    }
+
     /// Files that changed on this computer and online. The versions are
     /// real files in a temporary folder, because the window reads their
     /// sizes and times.
@@ -2047,6 +2061,11 @@ mod preview {
             shoot("overview-sync-waiting", waiting, dark);
             shoot("account-folders", demo_app(personal()), dark);
             shoot("overview-on-demand", demo_on_demand(Page::Overview), dark);
+            shoot(
+                "overview-many-changes",
+                demo_many_changes(Page::Overview),
+                dark,
+            );
             shoot("overview-conflicts", demo_conflicts(false), dark);
             shoot("overview-conflict-window", demo_conflicts(true), dark);
             shoot(
@@ -2301,6 +2320,11 @@ mod preview {
                 shoot("account-settings", account, width);
                 shoot("account-folders", demo_app(personal()), width);
                 shoot("overview-on-demand", demo_on_demand(Page::Overview), width);
+                shoot(
+                    "overview-many-changes",
+                    demo_many_changes(Page::Overview),
+                    width,
+                );
                 shoot(
                     "account-folders-on-demand",
                     demo_on_demand(personal()),

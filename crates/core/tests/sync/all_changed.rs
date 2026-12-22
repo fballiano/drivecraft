@@ -2,6 +2,7 @@
 //! stops when all of its files changed, or when half of them are deleted.
 //! These are the cases of the review of pull request #46.
 
+use crate::host::Cmd;
 use crate::support::{Drive, Online};
 
 const Z: (&str, &str) = ("P/z.txt", "placeholder");
@@ -79,9 +80,9 @@ fn an_older_file_replaces_the_only_file() {
             d.put_online("P/a.txt", "older file", 90_000);
         }
         d.sync().ok();
-        // The older file replaced the other version. DriveCraft cannot know
-        // that this was on purpose, so both versions stay.
-        d.check_versions("P/a.txt", &["older file", "old"]);
+        // Only this side changed since the last sync, so its version goes to
+        // the other side, as bisync does.
+        d.check(&[("P/a.txt", "older file")], &[Z]);
         d.check_settled();
     });
 }
@@ -129,24 +130,50 @@ fn one_file_is_deleted_and_the_other_changes_online() {
     d.check_settled();
 }
 
-/// More than `DELETE_LIMIT` files, and all of them changed: the sync stops,
-/// and nothing changes on the two sides.
+/// More than `DELETE_LIMIT` files, and most of them changed: DriveCraft asks
+/// first, and they stay as they are on both sides. The other files sync.
 #[test]
-fn many_files_all_change() {
+fn many_changes_wait_for_an_answer() {
     let files: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
     let files: Vec<&str> = files.iter().map(String::as_str).collect();
-    let mut d = drive(Online::OneDrive, &files);
-    for file in &files {
-        d.put_here(file, "edited here", 0);
-    }
-    let before = (d.here(), d.online());
-    let synced = d.sync();
-    assert!(!synced.ok, "{synced:?}");
-    assert_eq!((d.here(), d.online()), before);
+    let many: std::collections::BTreeSet<String> = files.iter().map(|f| f.to_string()).collect();
+    for_each(&["here", "online", "deleted"], |what| {
+        let mut d = drive(Online::OneDrive, &files);
+        for file in &files {
+            match what {
+                "here" => d.put_here(file, "edited here", 0),
+                "online" => d.put_online(file, "edited online", 0),
+                _ => d.delete_online(file),
+            }
+        }
+        d.put_here("P/new.txt", "new", 0);
+        let (here, online) = (d.here(), d.online());
+        for _ in 0..2 {
+            d.sync().ok();
+            assert_eq!(d.saved_account().pending_changes, many);
+            assert_eq!(d.here(), here);
+            let mut now = d.online();
+            assert_eq!(now.remove("P/new.txt").as_deref(), Some("new"));
+            assert_eq!(now, online);
+        }
+        let id = d.id();
+        d.sync_after(Cmd::ConfirmChanges(id, many.clone())).ok();
+        let changed: Vec<(&str, &str)> = match what {
+            "here" => files.iter().map(|f| (*f, "edited here")).collect(),
+            "online" => files.iter().map(|f| (*f, "edited online")).collect(),
+            _ => vec![],
+        };
+        d.check(&[&changed[..], &[("P/new.txt", "new")]].concat(), &[Z]);
+        if what == "deleted" {
+            assert_eq!(d.trash().len(), 25, "the local files are in the Trash");
+        }
+        assert!(d.saved_account().pending_changes.is_empty());
+        d.check_settled();
+    });
 }
 
-/// The file on demand makes this sync a resync. A resync does not know that
-/// the file in the folder `Docs` is new on both sides.
+/// The folder `Docs` had no files, so its sync is a resync, which does not
+/// know that the file is new on both sides.
 #[test]
 fn a_new_file_on_both_sides_in_a_folder_that_is_on() {
     let mut d = drive(Online::OneDrive, &["P/a.txt"]);
@@ -216,16 +243,15 @@ fn mega_a_change_with_the_same_size_next_to_other_files() {
     d.check_settled();
 }
 
-/// Without times, a resync lets the old local file win. So the sync stops,
-/// and both versions stay where they are.
+/// The size online is not the one of the last sync, and the local file did
+/// not change: the new version comes here.
 #[test]
 fn mega_a_change_online() {
     let mut d = drive(Online::Mega, &["P/a.txt"]);
     d.put_online("P/a.txt", "edited online", 0);
-    let synced = d.sync();
-    assert!(!synced.ok, "{synced:?}");
-    assert_eq!(d.here()["P/a.txt"], "old");
-    assert_eq!(d.online()["P/a.txt"], "edited online");
+    d.sync().ok();
+    d.check(&[("P/a.txt", "edited online")], &[Z]);
+    d.check_settled();
 }
 
 const NFD_FILE: &str = "P/Cafe\u{301}.txt";

@@ -72,6 +72,14 @@ pub fn aborted(dir: &Path, session: &str) -> bool {
     err && !(usable("path1") && usable("path2"))
 }
 
+/// The first line of a bisync file list. rclone writes a time after it.
+pub const HEADER: &str = "# bisync listing v1 from DriveCraft";
+
+/// True when both file lists of `session` are usable (`prior`).
+pub fn exist(dir: &Path, session: &str) -> bool {
+    prior(dir, session).iter().all(|f| f.exists())
+}
+
 /// True when the bisync of `session` has a lock file: a job runs, or a
 /// job stopped without its end (`Engine::release_stale_lock`). A lock file
 /// that DriveCraft cannot check counts as a lock.
@@ -236,16 +244,48 @@ pub fn remove_lines(
         crate::settings::nfc
     };
     let paths: HashSet<String> = paths.iter().map(|p| key(p)).collect();
-    remove_lines_where(dir, session, |p| paths.contains(&key(p)))
+    remove_from(prior(dir, session), dir, session, |p: &str| {
+        paths.contains(&key(p))
+    })
 }
 
-/// `remove_lines` for each path (NFC) for which `leaves` is true.
+/// `remove_lines` for each path (NFC) for which `leaves` is true. Unlike it,
+/// the backups lose the lines too: bisync can read them after an error.
 pub fn remove_lines_where(
     dir: &Path,
     session: &str,
     leaves: impl Fn(&str) -> bool,
 ) -> std::io::Result<()> {
-    let from = prior(dir, session);
+    remove_from(prior(dir, session), dir, session, &leaves)?;
+    // The path2 list first here too.
+    for side in ["path2", "path1"] {
+        let file = dir.join(format!("{session}.{side}.lst-old"));
+        match fs::read_to_string(&file) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            text => {
+                let text = text?;
+                let kept = without_lines(&text, &leaves);
+                if kept != text {
+                    craft_atomic::atomic_write(&file, kept.as_bytes())?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn without_lines(text: &str, leaves: impl Fn(&str) -> bool) -> String {
+    text.split_inclusive('\n')
+        .filter(|line| line_path(line.trim_end()).is_none_or(|p| !leaves(&p)))
+        .collect()
+}
+
+fn remove_from(
+    from: [PathBuf; 2],
+    dir: &Path,
+    session: &str,
+    leaves: impl Fn(&str) -> bool,
+) -> std::io::Result<()> {
     let mut texts = Vec::new();
     for file in &from {
         match fs::read_to_string(file) {
@@ -253,14 +293,7 @@ pub fn remove_lines_where(
             text => texts.push(text?),
         }
     }
-    let kept: Vec<String> = texts
-        .iter()
-        .map(|text| {
-            text.split_inclusive('\n')
-                .filter(|line| line_path(line.trim_end()).is_none_or(|p| !leaves(&p)))
-                .collect()
-        })
-        .collect();
+    let kept: Vec<String> = texts.iter().map(|t| without_lines(t, &leaves)).collect();
     if kept == texts {
         return Ok(());
     }

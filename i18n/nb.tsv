@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	påloggingen tok for lang tid. Prøv igjen.
 	The sync failed: {error}	Synkroniseringen mislyktes: {error}
 	The sync is complete. Nothing changed.	Synkroniseringen er ferdig. Ingenting ble endret.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Synkroniseringsreglene er endret, så denne synkroniseringen sammenligner alle filer på nytt. Den sletter ingenting.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synkroniseringen stoppet ved filer som DriveCraft ikke kan synkronisere. DriveCraft starter den på nytt og hopper over disse filene.
 	The sync stopped: {reason}	Synkroniseringen stoppet: {reason}
 	Theme	Tema
@@ -382,11 +381,7 @@ unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	"{file}" er nå på denne datamaskinen.
-	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" er bare på nett, men en fil med dette navnet er på denne datamaskinen. DriveCraft gir den lokale filen et konfliktnavn og synkroniserer den.
-	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Kan ikke vise innholdet i "{folder}" på nett, så plassholderne forblir uendret: {error}
 	Cannot open {file}: {error}	Kan ikke åpne {file}: {error}
-	Cannot remove the placeholders of {folder}: {error}	Kan ikke fjerne plassholderne i {folder}: {error}
-	Cannot update the placeholder of {path}: {error}	Kan ikke oppdatere plassholderen for {path}: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft kjenner ikke denne plassholderen. Den neste synkroniseringen oppdaterer plassholderne.
 	cannot read the list of the files that are only online	kan ikke lese listen over filene som bare er på nett
 	this file is not in the folder of an account	denne filen er ikke i mappen til en konto
@@ -479,3 +474,11 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" blir på denne datamaskinen, fordi "{file}" ikke synkroniseres og ikke er lik filen på nett. Flytt denne filen til en annen mappe, og slå deretter av mappen igjen.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft logget ikke av "{name}", fordi "{file}" ikke synkroniseres og ikke er lik filen på nett. Flytt denne filen til en annen mappe, og logg deretter av igjen.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} fil blir på denne datamaskinen, fordi Koofr ikke lar apper laste ned denne filtypen.|{n} filer blir på denne datamaskinen, fordi Koofr ikke lar apper laste ned denne filtypen.
+	Cannot move "{file}" to the Trash: {error}	Kan ikke flytte "{file}" til papirkurven: {error}
+	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	Kan ikke lese mappen "{folder}", så DriveCraft endrer ingenting i den: {error}
+	online it is a folder, but here it is a file	på nett er det en mappe, men her er det en fil
+	the file changed during the transfer	filen ble endret under overføringen
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} fil ble endret samtidig. DriveCraft spør før den synkroniseres.|{n} filer ble endret samtidig. DriveCraft spør før de synkroniseres.
+@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} fil endret samtidig i {name}|{n} filer endret samtidig i {name}
+	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft synkroniserte ikke disse filene. Kjenner du til disse endringene? Da kan du synkronisere dem. Hvis ikke, se først på filene på denne datamaskinen og på nett.
+	Sync these changes	Synkroniser disse endringene

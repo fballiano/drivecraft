@@ -65,9 +65,9 @@ more than ten years. DriveCraft includes rclone, so you install nothing else.
 
 ## Built on rclone
 
-DriveCraft does not write a new sync engine. It puts a simple app on top of rclone, a tool that people trust with their files.
+DriveCraft puts a simple app on top of rclone, a tool that people trust with their files. rclone does all transfers and talks to your cloud.
 
-- **Tested for more than ten years.** [rclone](https://rclone.org) is an open source tool for more than 70 cloud storage services. Many people and companies use it every day to move, sync, and back up their files. DriveCraft uses its two-way sync and its sign-in for each cloud.
+- **Tested for more than ten years.** [rclone](https://rclone.org) is an open source tool for more than 70 cloud storage services. Many people and companies use it every day to move, sync, and back up their files. DriveCraft uses its transfers, its two-way sync, and its sign-in for each cloud.
 - **rclone is included.** Each package contains a tested version of rclone. DriveCraft uses its own rclone configuration, so it never changes your own rclone accounts.
 - **One Rust code base.** The same code makes the app for macOS, Windows, and Linux, on x64 and Arm processors. The window uses [egui](https://github.com/emilk/egui), a fast user interface library for Rust.
 
@@ -290,24 +290,25 @@ A folder can be **On demand**. Its files stay online, and the folder on this com
 - **To open a file**, double-click its placeholder. DriveCraft downloads the file in the background, then opens it with its default app. **Overview** shows the progress, and Finder shows it on the icon of the placeholder (macOS). A folder placeholder becomes a real folder with placeholders, and opens in the file manager. You can also remove `.drivecraft` from the name of a file placeholder: the file downloads.
 - **To download without opening**, right-click placeholders and select **DriveCraft: Download** (macOS, in **Quick Actions** or **Services**) or **Download** (Windows).
 - A downloaded file syncs like any other file. A new file that you save in the folder syncs too. For example, if you open a zip file and your system unzips it next to the zip file, the new folder syncs.
-- When you delete a downloaded file that synced at least once, the next sync deletes it online too. If the file did not sync yet, or if the next sync compares all files again (full resync), it gets a placeholder and stays online. When you delete half or more of the files of the account on this computer, the same rules as for placeholders apply. A file that changed online is then not deleted: it gets a placeholder. When the **On demand** folder itself is missing, DriveCraft deletes nothing online: the files get placeholders.
-- When all the synced files of an account are **On demand**, also the files in the root, each downloaded file can change on the same side between two syncs. When one of them also changed on the other side, the version on this computer gets the conflict name, also when it is the newer one. This applies to at most 20 downloaded files, and not to MEGA.
-- **To free the space of files**, select **Keep only online**: under the name of the folder in **Folders**, or in the right-click menu of files and folders (**DriveCraft: Keep Only Online** on macOS, **Keep only online** on Windows). The sync starts at once: it uploads your changes first, then each file that is the same as online becomes a placeholder. **Overview** shows the progress. DriveCraft compares each file with the online file by its hash. A provider without hashes (MEGA, iCloud Drive, SFTP without hashes) has no hash to compare, so DriveCraft uses the file lists of the last sync: the file must have the same size and modification time on both sides. A file with changes that did not sync stays on this computer.
+- When you delete a downloaded file that synced at least once, the next sync deletes it online too, with the same rules as for placeholders (below). If the file did not sync yet, if it changed online, or after **Full resync**, it gets a placeholder and stays online. When the **On demand** folder itself is missing, DriveCraft deletes nothing online: the files get placeholders.
+- When a downloaded file is deleted online and did not change on this computer, the next sync moves it to the Trash of this computer. If it changed on this computer, it uploads again.
+- When more than 20 files, and more than half of the downloaded files, changed or were deleted at the same time, DriveCraft does not sync these changes. It asks in **Overview** first. The other files sync. This protects your files, for example from a program that changes all files.
+- **To free the space of files**, select **Keep only online**: under the name of the folder in **Folders**, or in the right-click menu of files and folders (**DriveCraft: Keep Only Online** on macOS, **Keep only online** on Windows). The sync starts at once: it uploads your changes first, then each file that is the same as online becomes a placeholder. **Overview** shows the progress. DriveCraft frees a file only when both versions are the ones of the last sync, and when the hash is the same if the provider has hashes. A file with changes that did not sync stays on this computer.
 - When you rename or move a placeholder, the next sync renames or moves the file online.
 - When you delete a placeholder, the next sync deletes the file online. DriveCraft asks first, in **Overview**, when you delete a folder placeholder or more than 20 placeholders at once. It always asks for SFTP, S3, HiDrive, iCloud Drive, Nextcloud, pixeldrain, and Koofr: these providers have no online trash, or DriveCraft does not know if they have one. Select **Keep online** to get the placeholders back.
-- If you save a file with the name of a file that is only online, DriveCraft gives your file a conflict name, for example `report.conflict1.pdf`, and syncs it. The online file stays.
+- If you save a file with the name of a file that is only online, both files stay: the newer one keeps the name, and the other one gets a conflict name, for example `report.conflict1.pdf`.
 - Programs see the name of the placeholder, not the name of the file: an open dialog or a search shows `report.pdf.drivecraft`. Open the placeholder in the file manager first.
 - On macOS, Finder always shows `.drivecraft`. macOS never hides an extension when the rest of the name ends with another extension (`report.pdf`), to stop fake names such as `invoice.pdf.app`. Windows hides `.drivecraft` when "File name extensions" is off in File Explorer.
 - DriveCraft registers the file type `.drivecraft` on macOS, Windows, and Linux. The Flatpak and the Linux packages register it at the install; the Windows installer, the zip, the tar.gz, and the AppImage register it when DriveCraft starts. Linux has no right-click items: each file manager has its own format. Use **Keep only online** in the app.
 - The right-click items are menu items only. They add no process in the background and no login item. On macOS, if they do not show, turn them on in **System Settings > Keyboard > Keyboard Shortcuts > Services > Files and Folders**.
 
-When a sync finds a file with different content on the two sides, and there is no earlier sync to compare with, DriveCraft keeps the newer version. This occurs at the first sync. After a change of folders and after **Full resync**, DriveCraft compares the files that you changed on this computer with the last sync. If both versions changed, both stay (not on MEGA, where this computer has priority).
+When a sync finds a file with different content on the two sides, and there is no earlier sync to compare with, DriveCraft keeps the newer version. This occurs at the first sync. After **Full resync**, DriveCraft compares the files with the last sync. If both versions changed, both stay (not on MEGA, where this computer has priority).
 
 ## Security
 
 DriveCraft has no server. Your files and your sign-in go only between your computer and your cloud.
 
-- **rclone does the sync.** DriveCraft has no sync engine of its own. It uses rclone, a tool that many people trust with their files.
+- **rclone does the transfers.** rclone, a tool that many people trust with their files, talks to your cloud and copies each file. For folders that are **On**, it also decides what to sync. For folders that are **On demand**, DriveCraft decides this itself, with the same rules for conflicts.
 - **Your password stays with your provider.** For most providers, you sign in on the web page of the provider. iCloud Drive and MEGA need your password in DriveCraft. DriveCraft uses it for the sign-in only and does not keep it. Nextcloud gives DriveCraft an app password for this device, which you can revoke in Nextcloud. Koofr uses an app password that you make on its website and can revoke there. pixeldrain uses an API key that you make on its website and can delete there. Google Drive uses a Google app that you make, and only you use it.
 - **No data about you.** DriveCraft sends no telemetry. It only checks for updates one time each day, and you can turn this off.
 - **Open source.** Anyone can examine the code. GitHub builds the packages in public, and Apple notarizes the macOS app.
@@ -339,14 +340,15 @@ DriveCraft has no server. Your files and your sign-in go only between your compu
 ### Is DriveCraft an app for rclone?
 
 Yes. DriveCraft is an easy app for the two-way sync of rclone, the same on macOS, Windows, and Linux. You do not use the command line, and you do not install rclone: DriveCraft includes it.
-DriveCraft does not write a new sync engine. rclone does the sign-in and the sync; DriveCraft adds the window, the tray icon, the folder selection, and the safety checks.
+rclone does the sign-in, the transfers, and the sync of the folders that are **On**. DriveCraft adds the window, the tray icon, the folder selection, the files on demand, and the safety checks.
 
 ### Why not use rclone bisync directly?
 
 You can. DriveCraft uses the same rclone. It adds these parts:
 
 - A sign-in for each provider, and three choices for each folder.
-- Checks before each sync. For example, a missing local folder stops the sync, and a change of folders starts a full resync.
+- Checks before each sync. For example, a missing local folder stops the sync.
+- Files on demand: placeholders for the files that are only online.
 - Safe settings for bisync. A full resync keeps the newer version, and a file that changed on both sides keeps both versions.
 - A tray icon, a sync at an interval, and a list of each file that a sync changed.
 - More accounts, each in a folder of its own. DriveCraft uses its own rclone configuration, so it does not change your rclone accounts.
@@ -424,7 +426,8 @@ The core starts `rclone rcd` and uses the rclone remote control API:
 
 - The API listens on 127.0.0.1 only.
 - The API needs a random password. The password goes through environment variables.
-- The sync uses `sync/bisync` with a generated filter file.
+- The sync of the folders that are **On** uses `sync/bisync` with a generated filter file.
+- DriveCraft syncs the folders that are **On demand** itself: it lists each open folder, compares it with the last sync, and copies single files with `operations/copyfile`.
 
 ## Bundled rclone
 
@@ -550,9 +553,9 @@ With Advanced Data Protection, your iPhone asks one time for access to your iClo
 **MEGA:** you type your email, your password, and the two-factor code if your account uses one. DriveCraft gives them to rclone for the sign-in only, and then removes them.
 rclone cannot set the modification time of a file on MEGA, so the two-way sync cannot find the newer version. For MEGA, this computer has priority:
 
-- A full sync (the first sync, a change of folders, **Full resync**) keeps the copy on this computer when a file is different on the two sides.
-- When a file changed on the two sides between two syncs, DriveCraft keeps both versions as conflict copies. **Overview** asks you to choose the version to keep.
-- DriveCraft finds new, deleted, and changed files on MEGA, but not an online change that keeps the same file size. A full sync also does not upload a change on this computer that keeps the same file size.
+- A full sync (the first sync, **Full resync**) keeps the copy on this computer when a file is different on the two sides.
+- When a file changed on the two sides between two syncs, DriveCraft keeps both versions. In a folder that is **On**, both get a conflict name. In a folder that is **On demand**, the version on this computer keeps the name. **Overview** asks you to choose the version to keep.
+- DriveCraft finds new, deleted, and changed files on MEGA, but not an online change that keeps the same file size.
 - A free MEGA account can transfer only a limited amount in some hours. When the limit is used up, the sync stops with a message, and continues at a later sync.
 
 **Nextcloud:** you type the address of your server, for example `cloud.example.com`. DriveCraft opens the login page of your server in your browser. Sign in there (with two-factor authentication or single sign-on, if your server uses them), and approve DriveCraft. Your server then gives DriveCraft an app password for this device. DriveCraft never sees your Nextcloud password.

@@ -1,12 +1,11 @@
-//! Defects that are known and not repaired yet. Each test is the correct
-//! behavior, and `should_panic` says that it fails today: when the repair
-//! comes, the test fails until its mark goes.
+//! Defects that lost data, or that a user reported. Each case failed before
+//! DriveCraft synced the folders on demand itself.
 
 use crate::host::Cmd;
 use crate::support::{Drive, Online};
 
+/// Issue #47.
 #[test]
-#[should_panic(expected = "the earlier conflict copy")] // Issue #47
 fn a_conflict_copy_keeps_a_file_that_is_only_online() {
     let mut d = Drive::new(Online::OneDrive, |_| {});
     d.put_online("P/a.txt", "old", 10_000);
@@ -27,8 +26,8 @@ fn a_conflict_copy_keeps_a_file_that_is_only_online() {
     d.check_settled();
 }
 
+/// Issue #48.
 #[test]
-#[should_panic(expected = "the change is gone")] // Issue #48
 fn mega_a_full_resync_keeps_a_change_with_the_same_size() {
     let mut d = Drive::new(Online::Mega, |_| {});
     d.put_online("P/a.txt", "aaaa", 10_000);
@@ -46,30 +45,44 @@ fn mega_a_full_resync_keeps_a_change_with_the_same_size() {
 }
 
 /// An older file replaces the file online, and the folders change before the
-/// next sync. The resync takes the local file as the newer one. DriveCraft
-/// compares only the files that changed here (`lost_in_resync`).
+/// next sync, or a full resync runs. A resync alone takes the local file as
+/// the newer one.
 #[test]
-#[should_panic(expected = "the older file is gone")]
 fn a_resync_keeps_an_older_file_that_is_new_online() {
-    let mut d = Drive::new(Online::OneDrive, |_| {});
-    d.put_online("Docs/a.txt", "old", 10_000);
-    d.put_online("Off/o.txt", "old", 10_000);
+    let changes: [fn(String) -> Cmd; 2] = [|id| Cmd::SetOnlineOnly(id, "Off".into()), Cmd::Resync];
+    for cmd in changes {
+        let mut d = Drive::new(Online::OneDrive, |_| {});
+        d.put_online("Docs/a.txt", "old", 10_000);
+        d.put_online("Off/o.txt", "old", 10_000);
+        d.first_sync();
+        d.put_online("Docs/a.txt", "older file", 90_000);
+        let id = d.id();
+        d.sync_after(cmd(id)).ok();
+        assert!(
+            d.online().values().any(|t| t == "older file"),
+            "the older file is gone"
+        );
+    }
+}
+
+/// Issue #48, for a folder that is on: bisync syncs it.
+#[test]
+fn mega_a_full_resync_uploads_a_change_with_the_same_size() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("Docs/a.txt", "aaaa", 10_000);
+    d.put_online("Docs/b.txt", "bbbb", 10_000);
     d.first_sync();
-    d.put_online("Docs/a.txt", "older file", 90_000);
+    d.put_here("Docs/a.txt", "AAAA", 0);
     let id = d.id();
-    d.sync_after(Cmd::SetOnlineOnly(id, "Off".into())).ok();
-    assert!(
-        d.online().values().any(|t| t == "older file"),
-        "the older file is gone"
-    );
+    d.sync_after(Cmd::Resync(id)).ok();
+    d.check(&[("Docs/a.txt", "AAAA"), ("Docs/b.txt", "bbbb")], &[]);
+    d.check_settled();
 }
 
 /// The user deletes a placeholder, and the file changes online before the
-/// next sync. The user did not see the new version, so it must stay. The
-/// state has no version of a file that is only online. Found by the generated
-/// cases.
+/// next sync. The user did not see the new version, so it must stay. Found
+/// by the generated cases.
 #[test]
-#[should_panic(expected = "the new version is gone")]
 fn a_deleted_placeholder_keeps_a_file_that_changed_online() {
     let mut d = Drive::new(Online::OneDrive, |_| {});
     d.put_online("P/a.txt", "old", 10_000);
@@ -85,11 +98,8 @@ fn a_deleted_placeholder_keeps_a_file_that_changed_online() {
 }
 
 /// After an upload to a provider without times, bisync writes the local time
-/// in its online list. So `same_as_last_sync` does not take the two copies as
-/// the same, and only a second **Keep only online** frees the file. Nothing
-/// is lost.
+/// in its online list. So only a second **Keep only online** freed the file.
 #[test]
-#[should_panic(expected = "the file is still here")]
 fn mega_keep_only_online_frees_a_file_that_just_uploaded() {
     let mut d = Drive::new(Online::Mega, |_| {});
     d.put_online("P/a.txt", "old", 10_000);
@@ -104,7 +114,6 @@ fn mega_keep_only_online_frees_a_file_that_just_uploaded() {
 /// macOS finds a name in each Unicode form, so this fails only on Linux.
 #[cfg(target_os = "linux")]
 #[test]
-#[should_panic(expected = "on this computer")] // Issue #49
 fn a_folder_on_demand_with_a_name_in_the_nfd_form() {
     let mut d = Drive::new(Online::OneDrive, |a| {
         a.online_only = ["Cafe\u{301}".to_string()].into();

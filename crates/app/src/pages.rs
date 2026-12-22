@@ -201,6 +201,10 @@ fn overview(app: &mut App, ui: &mut Ui) {
                 deletes_card(app, ui, a);
                 ui.add_space(14.0);
             }
+            if !a.pending_changes.is_empty() {
+                changes_card(app, ui, a);
+                ui.add_space(14.0);
+            }
             if !a.conflicts.is_empty() {
                 conflicts_card(app, ui, a);
                 ui.add_space(14.0);
@@ -630,8 +634,6 @@ fn new_folders_card(app: &mut App, ui: &mut Ui, account: &Account, names: &[Stri
     }
 }
 
-/// The placeholders that the user deleted, whose online delete waits for an
-/// answer (`Account::pending_deletes`).
 /// The placeholders that download now. When a download ends, the file
 /// opens with its default program.
 fn downloads_card(app: &App, ui: &mut Ui) {
@@ -683,13 +685,60 @@ fn downloads_card(app: &App, ui: &mut Ui) {
     });
 }
 
-fn deletes_card(app: &mut App, ui: &mut Ui, account: &Account) {
+/// The first paths of a question, and the number of the other ones.
+fn path_list(ui: &mut Ui, paths: &std::collections::BTreeSet<String>) {
     let tk = Tokens::of(ui);
-    let mut answer = None;
-    let paths: Vec<&String> = account.pending_deletes.iter().collect();
+    for path in paths.iter().take(5) {
+        let text = RichText::new(path.as_str())
+            .font(regular(13.0))
+            .color(tk.text);
+        ui.add(egui::Label::new(text).truncate());
+    }
+    if paths.len() > 5 {
+        ui.label(
+            RichText::new(tn(paths.len() - 5, "and {n} more", "and {n} more"))
+                .font(regular(13.0))
+                .color(tk.text_dim),
+        );
+    }
+}
+
+/// Many files on demand that changed at the same time
+/// (`Account::pending_changes`).
+fn changes_card(app: &mut App, ui: &mut Ui, account: &Account) {
+    let mut sync = false;
     card(ui, |ui| {
         let title = tnf(
-            paths.len(),
+            account.pending_changes.len(),
+            "{n} file changed at the same time in {name}",
+            "{n} files changed at the same time in {name}",
+            &[("name", &account.name)],
+        );
+        let text = t(
+            "DriveCraft did not sync these files. Do you know these changes? Then sync them. \
+             If not, look at the files on this computer and online first.",
+        );
+        card_title(ui, icons::TRIANGLE_ALERT, &title, Some(text));
+        ui.add_space(6.0);
+        path_list(ui, &account.pending_changes);
+        ui.add_space(8.0);
+        sync = widgets::danger(ui, true, t("Sync these changes")).clicked();
+    });
+    if sync {
+        app.engine.send(Command::ConfirmChanges {
+            account: account.id.clone(),
+            paths: account.pending_changes.clone(),
+        });
+    }
+}
+
+/// The files that the user deleted, whose online delete waits for an answer
+/// (`Account::pending_deletes`).
+fn deletes_card(app: &mut App, ui: &mut Ui, account: &Account) {
+    let mut answer = None;
+    card(ui, |ui| {
+        let title = tnf(
+            account.pending_deletes.len(),
             "{n} item deleted in {name}",
             "{n} items deleted in {name}",
             &[("name", &account.name)],
@@ -710,23 +759,7 @@ fn deletes_card(app: &mut App, ui: &mut Ui, account: &Account) {
         };
         card_title(ui, icons::TRASH, &title, Some(&text));
         ui.add_space(6.0);
-        for path in paths.iter().take(5) {
-            ui.add(
-                egui::Label::new(
-                    RichText::new(path.as_str())
-                        .font(regular(13.0))
-                        .color(tk.text),
-                )
-                .truncate(),
-            );
-        }
-        if paths.len() > 5 {
-            ui.label(
-                RichText::new(tn(paths.len() - 5, "and {n} more", "and {n} more"))
-                    .font(regular(13.0))
-                    .color(tk.text_dim),
-            );
-        }
+        path_list(ui, &account.pending_deletes);
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             if widgets::danger(ui, true, t("Delete online")).clicked() {

@@ -259,6 +259,19 @@ impl Drive {
         assert_eq!(found, wanted, "the versions of {path}: {here:?}");
     }
 
+    /// The files of DriveCraft in the test folder.
+    pub fn config_path(&self, name: &str) -> PathBuf {
+        self.root.join("config/drivecraft").join(name)
+    }
+
+    /// The bisync list of a side ("path1" is this computer).
+    pub fn list_path(&self, side: &str, ext: &str) -> PathBuf {
+        let fs = self.account.remote_fs();
+        let session = drivecraft_core::listings::session_name(&self.account.local_dir, &fs);
+        let name = format!("{session}.{side}.{ext}");
+        self.root.join("data/drivecraft/rclone/bisync").join(name)
+    }
+
     // ----- engine -----
 
     pub fn start_engine(&mut self, env: &[(&str, &str)]) {
@@ -268,6 +281,10 @@ impl Drive {
 
     pub fn host(&mut self) -> &mut Host {
         self.host.as_mut().expect("the engine runs")
+    }
+
+    pub fn stop_server(&mut self) {
+        self.server.as_mut().expect("a server").stop();
     }
 
     pub fn take_host(&mut self) -> Host {
@@ -364,9 +381,14 @@ impl Drive {
 
     /// The deleted files that wait for the answer of the user.
     pub fn pending_deletes(&self) -> BTreeSet<String> {
+        self.saved_account().pending_deletes
+    }
+
+    /// The account in the settings file.
+    pub fn saved_account(&self) -> Account {
         let text = fs::read_to_string(self.root.join("config/drivecraft/settings.toml")).unwrap();
         let settings: Settings = toml::from_str(&text).unwrap();
-        settings.accounts[0].pending_deletes.clone()
+        settings.accounts[0].clone()
     }
 
     /// Answers the question about deleted files, and syncs.

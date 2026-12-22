@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	kirjautuminen kesti liian kauan. Yritä uudelleen.
 	The sync failed: {error}	Synkronointi epäonnistui: {error}
 	The sync is complete. Nothing changed.	Synkronointi on valmis. Mikään ei muuttunut.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Synkronoinnin säännöt muuttuivat, joten tämä synkronointi vertaa kaikkia tiedostoja uudelleen. Se ei poista mitään.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synkronointi pysähtyi tiedostoihin, joita DriveCraft ei voi synkronoida. DriveCraft käynnistää sen uudelleen ja ohittaa nämä tiedostot.
 	The sync stopped: {reason}	Synkronointi pysähtyi: {reason}
 	Theme	Teema
@@ -382,11 +381,7 @@ unit	{n} KB	{n} kt
 unit	{n} MB	{n} Mt
 unit	{n} TB	{n} Tt
 	"{file}" is now on this computer.	"{file}" on nyt tällä tietokoneella.
-	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" on vain verkossa, mutta tällä tietokoneella on samanniminen tiedosto. DriveCraft antaa paikalliselle tiedostolle ristiriitanimen ja synkronoi sen.
-	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Kansion "{folder}" sisältöä ei voi luetella verkossa, joten sen paikkamerkit pysyvät ennallaan: {error}
 	Cannot open {file}: {error}	Tiedostoa {file} ei voi avata: {error}
-	Cannot remove the placeholders of {folder}: {error}	Kansion {folder} paikkamerkkejä ei voi poistaa: {error}
-	Cannot update the placeholder of {path}: {error}	Kohteen {path} paikkamerkkiä ei voi päivittää: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft ei tunne tätä paikkamerkkiä. Seuraava synkronointi päivittää paikkamerkit.
 	cannot read the list of the files that are only online	vain verkossa olevien tiedostojen luetteloa ei voi lukea
 	this file is not in the folder of an account	tämä tiedosto ei ole minkään tilin kansiossa
@@ -479,3 +474,11 @@ unit	{n} TB	{n} Tt
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" jää tälle tietokoneelle, koska "{file}" ei synkronoidu eikä ole sama kuin verkossa oleva tiedosto. Siirrä tämä tiedosto toiseen kansioon ja poista kansio sitten uudelleen käytöstä.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft ei kirjautunut ulos tililtä "{name}", koska "{file}" ei synkronoidu eikä ole sama kuin verkossa oleva tiedosto. Siirrä tämä tiedosto toiseen kansioon ja kirjaudu sitten uudelleen ulos.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} tiedosto jää tälle tietokoneelle, koska Koofr ei anna sovellusten ladata tätä tiedostotyyppiä.|{n} tiedostoa jää tälle tietokoneelle, koska Koofr ei anna sovellusten ladata tätä tiedostotyyppiä.
+	Cannot move "{file}" to the Trash: {error}	Tiedostoa "{file}" ei voi siirtää roskakoriin: {error}
+	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	Kansiota "{folder}" ei voi lukea, joten DriveCraft ei muuta siinä mitään: {error}
+	online it is a folder, but here it is a file	verkossa se on kansio, mutta täällä se on tiedosto
+	the file changed during the transfer	tiedosto muuttui siirron aikana
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} tiedosto muuttui samaan aikaan. DriveCraft kysyy ennen sen synkronointia.|{n} tiedostoa muuttui samaan aikaan. DriveCraft kysyy ennen niiden synkronointia.
+@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} tiedosto muuttui samaan aikaan tilillä {name}|{n} tiedostoa muuttui samaan aikaan tilillä {name}
+	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft ei synkronoinut näitä tiedostoja. Tunnetko nämä muutokset? Synkronoi ne sitten. Jos et, katso ensin tiedostot tällä tietokoneella ja verkossa.
+	Sync these changes	Synkronoi nämä muutokset

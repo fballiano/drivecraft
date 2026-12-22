@@ -63,6 +63,43 @@ fn on_demand_to_on() {
     check(&mut d, &[&P_ONLINE, &DOCS], &[], &[OFF]);
 }
 
+/// Only two files were downloaded, and the user deleted or renamed one of
+/// them. For bisync, this is half of its files or more.
+#[test]
+fn on_demand_to_on_after_a_delete() {
+    for rename in [false, true] {
+        if rename && cfg!(target_os = "linux") {
+            continue; // Two files there: the old one comes back.
+        }
+        let mut d = Drive::new(Online::OneDrive, |a| a.pinned.clear());
+        for file in ["P/a.txt", "P/b.txt", "P/c.txt"] {
+            d.put_online(file, "old", 10_000);
+        }
+        let files: &[&str] = if rename {
+            &["P/a.txt"]
+        } else {
+            &["P/a.txt", "P/b.txt"]
+        };
+        d.ready(files);
+        if rename {
+            std::fs::rename(d.here_path("P/a.txt"), d.here_path("P/A.txt")).unwrap();
+        } else {
+            d.delete_here("P/a.txt");
+        }
+        let id = d.id();
+        d.send(Cmd::SetKeep(id, "P".into(), true));
+        d.sync().ok();
+        if rename {
+            // The sync is a resync, so the old letter case can come back.
+            assert_eq!(d.here(), d.online());
+            assert_eq!(d.here().len(), 3, "{:?}", d.here());
+        } else {
+            d.check(&[("P/b.txt", "old"), ("P/c.txt", "old")], &[]);
+        }
+        d.check_settled();
+    }
+}
+
 #[test]
 fn on_demand_to_off() {
     let mut d = drive();

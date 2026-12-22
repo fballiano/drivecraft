@@ -96,6 +96,11 @@ pub struct Account {
     /// once, a folder, or a provider without an online trash. Until then,
     /// they stay online, and their rules stay.
     pub pending_deletes: BTreeSet<String>,
+    /// Files on demand that wait for the answer of the user
+    /// (`Command::ConfirmChanges`): more than half of the files on this
+    /// computer, and more than 20, were changed or deleted at the same time.
+    /// Until then, neither version changes. The other files sync.
+    pub pending_changes: BTreeSet<String>,
     /// Changes that the next sync applies.
     pub pending_pin: BTreeSet<String>,
     pub pending_unpin: BTreeSet<String>,
@@ -163,6 +168,7 @@ impl Default for Account {
             root_on_demand: false,
             pending_free: BTreeSet::new(),
             pending_deletes: BTreeSet::new(),
+            pending_changes: BTreeSet::new(),
             pending_pin: BTreeSet::new(),
             pending_unpin: BTreeSet::new(),
             local_only: BTreeSet::new(),
@@ -648,11 +654,10 @@ impl Account {
 
     /// Makes a folder Online only.
     ///
-    /// - A folder that is off: its files stay online, so no sync is necessary
-    ///   before. The new filter rule makes the next sync a resync, which
-    ///   deletes nothing.
-    /// - A folder that syncs (pinned): the filter rules stay the same, and
-    ///   the next sync frees the space of its files (`pending_free`).
+    /// - A folder that is off: its files stay online, and the next sync makes
+    ///   their placeholders.
+    /// - A folder that syncs (pinned): the next sync frees the space of its
+    ///   files (`pending_free`).
     ///
     /// Returns false for another state, or when a folder in it syncs (its new
     /// files would get placeholders): then nothing changes.
@@ -669,8 +674,6 @@ impl Account {
         if state == KeepState::Kept {
             self.pinned.remove(path);
             self.pending_free.insert(path.to_string());
-        } else {
-            self.needs_resync = true;
         }
         true
     }
@@ -734,7 +737,7 @@ impl Account {
     }
 
     /// Makes the files in the root of the account on demand, or makes them
-    /// sync again. No resync: the filter rules stay the same. On demand
+    /// sync again. On demand
     /// frees the space of the files in the root after the next sync. Returns
     /// true when the state changed.
     pub fn set_root_on_demand(&mut self, on: bool) -> bool {
@@ -761,15 +764,14 @@ impl Account {
     }
 
     /// Records a switch change. The next sync applies it. An Online only
-    /// folder that the user switches on becomes a pinned folder at once:
-    /// the filter rules stay the same, and the next sync downloads its files
-    /// when DriveCraft removes their exclude rules.
+    /// folder that the user switches on becomes a pinned folder at once, and
+    /// bisync downloads its files at the next sync (`handover`).
     pub fn set_keep(&mut self, path: &str, keep: bool) {
         if keep && self.online_only.contains(path) && !self.pending_unpin.contains(path) {
             self.online_only.remove(path);
             self.pinned.insert(path.to_string());
-            // Nothing is freed or deleted in a folder that syncs. A deleted
-            // placeholder loses its rule, so its file downloads again.
+            // Nothing is freed or deleted in a folder that syncs. The file of
+            // a deleted placeholder downloads again.
             let key = nfc(path);
             let inside = |p: &String| {
                 let p = nfc(p);
@@ -828,7 +830,9 @@ impl Account {
         let all = self.pinned.clone();
         self.pinned
             .retain(|p| !all.iter().any(|a| is_strictly_under(p, a)));
-        self.needs_resync = true;
+        // The same for a folder on demand in it: all of its files sync now.
+        self.online_only
+            .retain(|p| !all.iter().any(|a| p == a || is_strictly_under(p, a)));
         removed
     }
 
@@ -991,7 +995,7 @@ impl Account {
             if removed.is_ok() {
                 self.pending_unpin.remove(folder);
                 self.pinned.remove(folder);
-                self.needs_resync = true;
+                self.online_only.remove(folder);
             }
             results.push((folder.clone(), removed));
         }
@@ -1160,9 +1164,44 @@ impl Account {
             .any(|p| is_strictly_under(&rel, &nfc(p)))
     }
 
+    /// True for a file of `is_synced_path` that DriveCraft syncs itself
+    /// (`engine::on_demand`), not with bisync.
+    pub fn is_on_demand_file(&self, rel: &str) -> bool {
+        if !rel.contains('/') {
+            return self.root_on_demand;
+        }
+        let rel = nfc(rel);
+        self.online_only
+            .iter()
+            .any(|p| is_strictly_under(&rel, &nfc(p)))
+    }
+
+    /// True for a file that bisync syncs: `filter_rules` includes it.
+    pub fn is_bisync_file(&self, rel: &str, download_blocked_files: bool) -> bool {
+        let key = nfc(rel);
+        let blocked = self
+            .blocked_files
+            .iter()
+            .filter(|_| !download_blocked_files);
+        self.is_synced_path(rel)
+            && !self.is_on_demand_file(rel)
+            && !rel.split('/').any(crate::snapshot::is_junk)
+            && !self
+                .skipped_files
+                .iter()
+                .chain(blocked)
+                .any(|p| nfc(p) == key)
+    }
+
+    /// True when bisync has files to sync. Else all folders are on demand or
+    /// off, and the files in the root are on demand.
+    pub fn uses_bisync(&self) -> bool {
+        !self.pinned.is_empty() || !self.root_on_demand
+    }
+
     /// The rclone filter rules: no system files, no files that cannot sync,
     /// no blocked files (unless `download_blocked_files`), then the files in
-    /// the root and the synced folders.
+    /// the root and the synced folders, without the files on demand.
     pub fn filter_rules(&self, download_blocked_files: bool) -> String {
         let mut out = String::from("# Generated by DriveCraft. Do not edit.\n");
         for junk in crate::snapshot::JUNK {
@@ -1183,15 +1222,13 @@ impl Account {
                 out.push_str(&format!("- /{}\n", escape_glob(&form)));
             }
         }
-        out.push_str("+ /*\n");
+        if !self.root_on_demand {
+            out.push_str("+ /*\n");
+        }
         // A name can be NFC on one side and NFD on the other, so a name
-        // that has two forms gets a rule for each form. An Online only
-        // folder is in the sync too; the exclude rules of its placeholders
-        // go to bisync separately (`OnDemand::exclude_rules`). One sorted
-        // list: an Online only folder that becomes pinned keeps the same
-        // rules, so it needs no resync.
-        let included: BTreeSet<&String> = self.pinned.iter().chain(&self.online_only).collect();
-        for p in included {
+        // that has two forms gets a rule for each form.
+        let on_demand = |p: &str| self.online_only.iter().any(|o| is_strictly_under(p, o));
+        for p in self.pinned.iter().filter(|p| !on_demand(p)) {
             let mut forms = vec![nfc(p), nfd(p)];
             forms.dedup();
             for form in forms {
@@ -1403,7 +1440,7 @@ mod tests {
         assert!(!s.set_online_only("../x"));
         s.needs_resync = false;
         assert!(s.set_online_only("Music"));
-        assert!(s.needs_resync, "the filter rules change");
+        assert!(!s.needs_resync, "`handover` changes the lists of bisync");
         assert_eq!(
             s.keep_state("Music"),
             KeepState::OnlineOnly { inherited: false }
@@ -1426,7 +1463,7 @@ mod tests {
         let mut s = settings(&["Music"]);
         s.needs_resync = false;
         assert!(s.set_online_only("Music"));
-        assert!(!s.needs_resync, "the filter rules stay the same");
+        assert!(!s.needs_resync);
         assert!(s.pinned.is_empty());
         assert_eq!(s.pending_free, ["Music".to_string()].into());
         assert!(s.free_up("Music/Live/a.mp3"));
@@ -1440,7 +1477,7 @@ mod tests {
     fn the_files_in_the_root_go_on_demand_without_a_resync() {
         let mut s = settings(&["Music"]);
         s.needs_resync = false;
-        let rules = s.filter_rules(false);
+        assert!(s.uses_bisync() && s.is_bisync_file("a.zip", false));
         assert!(!s.is_online_only(""));
         assert!(!s.free_up(""));
         assert!(s.set_root_on_demand(true));
@@ -1449,7 +1486,10 @@ mod tests {
         assert!(!s.is_online_only("Music"), "a folder keeps its own state");
         assert_eq!(s.pending_free, ["".to_string()].into());
         assert_eq!(s.ondemand_roots(), ["".to_string()].into());
-        assert_eq!(s.filter_rules(false), rules);
+        let rules = s.filter_rules(false);
+        assert!(!rules.contains("+ /*\n") && rules.contains("+ /Music/**"));
+        assert!(!s.is_bisync_file("a.zip", false) && s.is_on_demand_file("a.zip"));
+        assert!(s.uses_bisync(), "the folder Music is on");
         assert!(!s.needs_resync);
         assert!(s.free_up("a.zip"), "a file in the root");
         s.apply_pending();
@@ -1484,20 +1524,28 @@ mod tests {
     }
 
     #[test]
-    fn online_only_folders_are_in_the_filter_rules_and_placeholders_never_sync() {
+    fn bisync_does_not_see_the_folders_on_demand() {
         let mut s = settings(&["Docs"]);
         let before = s.filter_rules(false);
         s.online_only.insert("Music".into());
-        let rules = s.filter_rules(false);
-        assert!(rules.contains("+ /Docs/**\n+ /Music/**\n- **\n"), "{rules}");
-        // Switching an Online only folder on keeps the same rules: no resync.
-        s.set_keep("Music", true);
-        assert_eq!(s.filter_rules(false), rules);
-        assert_ne!(before, rules);
-        s.online_only.insert("Video".into());
-        assert!(s.is_synced_path("Video/a.jpg"));
-        assert!(!s.is_synced_path("Video/b.jpg.drivecraft"));
+        assert_eq!(s.filter_rules(false), before);
+        assert!(s.is_synced_path("Music/a.mp3") && s.is_on_demand_file("Music/a.mp3"));
+        assert!(!s.is_bisync_file("Music/a.mp3", false));
+        s.skipped_files.insert("Docs/p.band".into());
+        s.blocked_files.insert("Docs/tool.exe".into());
+        assert!(s.is_bisync_file("Docs/a.txt", false));
+        assert!(!s.is_bisync_file("Docs/p.band", true));
+        assert!(!s.is_bisync_file("Docs/tool.exe", false));
+        assert!(s.is_bisync_file("Docs/tool.exe", true));
+        assert!(!s.is_bisync_file("Docs/.DS_Store", false));
+        assert!(!s.is_bisync_file("Off/a.txt", false));
+        assert!(!s.is_synced_path("Music/b.mp3.drivecraft"));
         assert!(!s.is_synced_path("root.txt.drivecraft"));
+        // A parent that goes on takes the folder on demand in it.
+        s.online_only.insert("Work/2019".into());
+        s.set_keep("Work", true);
+        s.apply_pending();
+        assert_eq!(s.online_only, ["Music".to_string()].into());
     }
 
     #[test]
@@ -1543,7 +1591,6 @@ mod tests {
         assert!(!s.mark_unreadable("Personal Vault"));
         assert!(!s.has_pending());
         assert_eq!(s.pinned.iter().collect::<Vec<_>>(), vec!["Docs"]);
-        assert!(s.needs_resync);
         // The user can switch it on again to try once more. If it still
         // gives the error, DriveCraft switches it off again.
         s.set_keep("Personal Vault", true);
@@ -1699,7 +1746,6 @@ mod tests {
             s.pinned.iter().collect::<Vec<_>>(),
             vec!["Caf\u{e9}", "Docs", "Full"]
         );
-        assert!(s.needs_resync);
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1711,7 +1757,6 @@ mod tests {
         let removed = s.apply_pending();
         assert_eq!(removed, vec!["Music".to_string()]);
         assert_eq!(s.pinned.iter().collect::<Vec<_>>(), vec!["Docs"]);
-        assert!(s.needs_resync);
     }
 
     #[test]

@@ -59,15 +59,7 @@ fn a_new_letter_case_online() {
                 let (from, to) = (format!("{folder}/a.txt"), format!("{folder}/A.txt"));
                 fs::rename(d.online_path(&from), d.online_path(&to)).unwrap();
                 d.sync().ok();
-                if folder == "P" && cfg!(target_os = "linux") {
-                    // Linux sees another file. It is new online, so it gets a
-                    // placeholder, and the old one goes.
-                    assert!(d.placeholders().contains("P/A.txt"));
-                    assert!(!d.here().contains_key("P/a.txt"));
-                    d.check_settled();
-                } else {
-                    check(d, folder, "old");
-                }
+                check(d, folder, "old");
             });
         }
     });
@@ -99,4 +91,39 @@ fn a_new_letter_case_of_a_file_that_is_only_online() {
     d.sync().ok();
     assert_eq!(d.placeholders(), ["P/E.txt".to_string()].into());
     d.check_settled();
+}
+
+/// Two edits, and a new letter case on one side: both versions stay.
+#[test]
+fn a_new_letter_case_and_two_edits() {
+    std::thread::scope(|scope| {
+        for folder in ["Docs", "P"] {
+            for (here, resync) in [(true, false), (false, false), (true, true)] {
+                scope.spawn(move || {
+                    let mut d = drive();
+                    let (from, to) = (format!("{folder}/a.txt"), format!("{folder}/A.txt"));
+                    let (new_here, new_online) = if here { (&to, &from) } else { (&from, &to) };
+                    if here {
+                        fs::rename(d.here_path(&from), d.here_path(&to)).unwrap();
+                    } else {
+                        fs::rename(d.online_path(&from), d.online_path(&to)).unwrap();
+                    }
+                    d.put_here(new_here, "edited here", 100);
+                    d.put_online(new_online, "edited online", 500);
+                    if resync {
+                        let id = d.id();
+                        d.sync_after(crate::host::Cmd::Resync(id)).ok();
+                    }
+                    d.sync().ok();
+                    for text in ["edited here", "edited online"] {
+                        assert!(
+                            d.online().values().any(|t| t == text),
+                            "{folder}, renamed here: {here}, resync: {resync}: {text} is gone"
+                        );
+                    }
+                    d.check_settled();
+                });
+            }
+        }
+    });
 }

@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	o início de sessão demorou demais. Tente novamente.
 	The sync failed: {error}	A sincronização falhou: {error}
 	The sync is complete. Nothing changed.	A sincronização está concluída. Nada mudou.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	As regras de sincronização mudaram, então esta sincronização compara todos os arquivos de novo. Ela não exclui nada.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	A sincronização parou em arquivos que o DriveCraft não pode sincronizar. O DriveCraft reinicia a sincronização e ignora esses arquivos.
 	The sync stopped: {reason}	A sincronização parou: {reason}
 	Theme	Tema
@@ -382,11 +381,7 @@ unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	"{file}" agora está neste computador.
-	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" está só online, mas há um arquivo com este nome neste computador. O DriveCraft dá ao arquivo local um nome de conflito e o sincroniza.
-	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Não é possível listar "{folder}" online, por isso os espaços reservados continuam como estão: {error}
 	Cannot open {file}: {error}	Não é possível abrir {file}: {error}
-	Cannot remove the placeholders of {folder}: {error}	Não é possível remover os espaços reservados de {folder}: {error}
-	Cannot update the placeholder of {path}: {error}	Não é possível atualizar o espaço reservado de {path}: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	O DriveCraft não conhece este espaço reservado. A próxima sincronização atualiza os espaços reservados.
 	cannot read the list of the files that are only online	não é possível ler a lista dos arquivos que estão só online
 	this file is not in the folder of an account	este arquivo não está na pasta de uma conta
@@ -479,3 +474,11 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" fica neste computador, porque "{file}" não é sincronizado e não é igual ao arquivo online. Mova este arquivo para outra pasta e depois desative a pasta novamente.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	O DriveCraft não terminou a sessão de "{name}", porque "{file}" não é sincronizado e não é igual ao arquivo online. Mova este arquivo para outra pasta e depois saia de novo.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} arquivo fica neste computador, porque o Koofr não permite que apps baixem este tipo de arquivo.|{n} arquivos ficam neste computador, porque o Koofr não permite que apps baixem este tipo de arquivo.
+	Cannot move "{file}" to the Trash: {error}	Não é possível mover "{file}" para a Lixeira: {error}
+	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	Não é possível ler a pasta "{folder}", por isso o DriveCraft não altera nada nela: {error}
+	online it is a folder, but here it is a file	online é uma pasta, mas aqui é um arquivo
+	the file changed during the transfer	o arquivo mudou durante a transferência
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} arquivo mudou ao mesmo tempo. O DriveCraft pergunta antes de sincronizá-lo.|{n} arquivos mudaram ao mesmo tempo. O DriveCraft pergunta antes de sincronizá-los.
+@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} arquivo alterado ao mesmo tempo em {name}|{n} arquivos alterados ao mesmo tempo em {name}
+	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	O DriveCraft não sincronizou estes arquivos. Você conhece estas alterações? Então sincronize-as. Se não, veja primeiro os arquivos neste computador e online.
+	Sync these changes	Sincronizar estas alterações

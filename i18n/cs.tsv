@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	přihlášení trvalo příliš dlouho. Zkuste to znovu.
 	The sync failed: {error}	Synchronizace selhala: {error}
 	The sync is complete. Nothing changed.	Synchronizace je dokončena. Nic se nezměnilo.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Pravidla synchronizace se změnila, proto tato synchronizace znovu porovná všechny soubory. Nic nesmaže.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synchronizace se zastavila u souborů, které DriveCraft nemůže synchronizovat. DriveCraft ji spustí znovu a tyto soubory přeskočí.
 	The sync stopped: {reason}	Synchronizace se zastavila: {reason}
 	Theme	Motiv
@@ -382,11 +381,7 @@ unit	{n} KB	{n} kB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	„{file}“ je nyní v tomto počítači.
-	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	„{file}“ je jen online, ale v tomto počítači je soubor se stejným názvem. DriveCraft dá místnímu souboru název konfliktu a synchronizuje ho.
-	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Složku „{folder}“ nelze vypsat online, a proto její zástupné soubory zůstávají beze změny: {error}
 	Cannot open {file}: {error}	Nelze otevřít {file}: {error}
-	Cannot remove the placeholders of {folder}: {error}	Nelze odstranit zástupné soubory složky {folder}: {error}
-	Cannot update the placeholder of {path}: {error}	Nelze aktualizovat zástupný soubor {path}: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft tento zástupný soubor nezná. Příští synchronizace zástupné soubory aktualizuje.
 	cannot read the list of the files that are only online	nelze přečíst seznam souborů, které jsou jen online
 	this file is not in the folder of an account	tento soubor není ve složce žádného účtu
@@ -479,3 +474,11 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	Složka „{folder}“ zůstává v tomto počítači, protože soubor „{file}“ se nesynchronizuje a není stejný jako soubor online. Přesuňte tento soubor do jiné složky a potom složku znovu vypněte.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft se z účtu „{name}“ neodhlásil, protože soubor „{file}“ se nesynchronizuje a není stejný jako soubor online. Přesuňte tento soubor do jiné složky a potom se znovu odhlaste.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} soubor zůstává v tomto počítači, protože Koofr nedovoluje aplikacím stáhnout tento typ souboru.|{n} soubory zůstávají v tomto počítači, protože Koofr nedovoluje aplikacím stáhnout tento typ souboru.|{n} souborů zůstává v tomto počítači, protože Koofr nedovoluje aplikacím stáhnout tento typ souboru.
+	Cannot move "{file}" to the Trash: {error}	Soubor „{file}“ nelze přesunout do Koše: {error}
+	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	Složku „{folder}“ nelze přečíst, proto v ní DriveCraft nic nemění: {error}
+	online it is a folder, but here it is a file	online je to složka, ale tady je to soubor
+	the file changed during the transfer	soubor se během přenosu změnil
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} soubor se změnil ve stejnou dobu. DriveCraft se před synchronizací zeptá.|{n} soubory se změnily ve stejnou dobu. DriveCraft se před synchronizací zeptá.|{n} souborů se změnilo ve stejnou dobu. DriveCraft se před synchronizací zeptá.
+@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} soubor změněný ve stejnou dobu v účtu {name}|{n} soubory změněné ve stejnou dobu v účtu {name}|{n} souborů změněných ve stejnou dobu v účtu {name}
+	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft tyto soubory nesynchronizoval. Znáte tyto změny? Pak je synchronizujte. Pokud ne, podívejte se nejprve na soubory v tomto počítači a online.
+	Sync these changes	Synchronizovat tyto změny

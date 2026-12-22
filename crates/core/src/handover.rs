@@ -1,24 +1,25 @@
-//! Moves folders between bisync and the sync of DriveCraft (files on
-//! demand), without a resync of the other folders.
+//! Changes the files that bisync syncs, without a resync.
 //!
 //! bisync stops when the MD5 of its filter file is not the one of the last
 //! resync, and a resync brings deleted files back. So DriveCraft changes the
 //! file lists of bisync itself, then writes the new MD5, then the filter file
 //! (tested with rclone v1.76.0):
 //!
-//! 1. The lines of the folders that leave go from the path2 list, then from
-//!    the path1 list.
-//! 2. The lines of the folders that join go into the path2 list, then into
-//!    the path1 list.
+//! 1. The lines of the files that leave go from the path2 list, then from
+//!    the path1 list. A folder leaves when it goes off or on demand.
+//! 2. The lines of the files that join go into the path2 list, then into the
+//!    path1 list: the files of a folder that was on demand and is on now.
 //! 3. The MD5 of the new rules.
-//! 4. The filter file. DriveCraft writes it before each bisync.
+//! 4. The filter file.
+//!
+//! A file that joins without a line is new for bisync: it copies a file that
+//! is on one side, and compares a file that is on both.
 //!
 //! **A crash after the first list is dangerous:** bisync then takes the lines
 //! in the path1 list as local deletes, also for files that the filter
 //! excludes, and deletes the files online (tested). So `prepare` runs before
 //! each bisync, and an error stops the sync.
 
-use std::collections::BTreeSet;
 use std::fs;
 use std::io::Result;
 use std::path::Path;
@@ -35,69 +36,41 @@ pub struct Files<'a> {
     pub filters: &'a Path,
 }
 
-/// What changes between the two engines.
-#[derive(Default)]
-pub struct Moves {
-    /// The include rules ("+ /Photos/**") of the folders that DriveCraft
-    /// syncs itself.
-    pub on_demand: BTreeSet<String>,
-    /// The include rules of the folders that were on demand and that bisync
-    /// syncs from now on. All their files are the same on both sides.
-    pub joining: BTreeSet<String>,
-    /// The lines of their files for the lists (path1, path2).
-    pub lines: Vec<(String, String)>,
-}
-
-/// Makes the lists, the MD5, and the filter file fit `rules`. `leaves` is
-/// true for a path (NFC) that bisync must not see. Returns true when the next
-/// bisync must be a resync, because other rules changed too.
+/// Makes the lists, the MD5, and the filter file fit `rules`. `syncs` is true
+/// for a path (NFC) that bisync syncs with these rules. `joining` are the
+/// lines (path1, path2) of files that were the same on both sides after their
+/// last sync. Without lists, `joining` makes them. Do not call it while a
+/// bisync of the account runs.
 pub fn prepare(
     files: &Files,
     rules: &str,
-    moves: &Moves,
-    leaves: impl Fn(&str) -> bool,
-) -> Result<bool> {
-    if listings::locked(files.dir, files.session) {
-        return Ok(false); // bisync stops at the lock, and reads no list.
+    syncs: impl Fn(&str) -> bool,
+    joining: Vec<(String, String)>,
+) -> Result<()> {
+    listings::remove_lines_where(files.dir, files.session, |p| !syncs(p))?;
+    let list = |side: &str| files.dir.join(format!("{}.{side}.lst", files.session));
+    let known = listings::exist(files.dir, files.session);
+    if !joining.is_empty() {
+        let (here, online): (Vec<String>, Vec<String>) = joining.into_iter().unzip();
+        for (side, lines) in [("path2", online), ("path1", here)] {
+            if !known {
+                // Not an empty list: bisync refuses it, and so does DriveCraft.
+                let text = format!("{}\n{}\n", listings::HEADER, lines.join("\n"));
+                craft_atomic::atomic_write(&list(side), text.as_bytes())?;
+            }
+            listings::add_lines(&list(side), &lines)?;
+        }
     }
-    listings::remove_lines_where(files.dir, files.session, leaves)?;
     let mut md5_file = files.filters.as_os_str().to_owned();
     md5_file.push(".md5");
     let stored = fs::read_to_string(&md5_file).ok();
-    let same = |rules: &str| filters_match_last_resync(rules, stored.as_deref());
-    let mut resync = false;
-    if !same(rules) {
-        let old = fs::read_to_string(files.filters).unwrap_or_default();
-        if same(&old) && only_moves(&old, rules, moves) {
-            let (here, online): (Vec<String>, Vec<String>) = moves.lines.iter().cloned().unzip();
-            let list = |side: &str| files.dir.join(format!("{}.{side}.lst", files.session));
-            listings::add_lines(&list("path2"), &online)?;
-            listings::add_lines(&list("path1"), &here)?;
-            craft_atomic::atomic_write(Path::new(&md5_file), rules_md5(rules).as_bytes())?;
-        } else {
-            resync = true;
-        }
+    if listings::exist(files.dir, files.session)
+        && !filters_match_last_resync(rules, stored.as_deref())
+    {
+        craft_atomic::atomic_write(Path::new(&md5_file), rules_md5(rules).as_bytes())?;
     }
     craft_atomic::atomic_write(files.filters, rules.as_bytes())?;
-    Ok(resync)
-}
-
-/// True when the two rule sets differ only by the folders of `moves`.
-fn only_moves(old: &str, new: &str, moves: &Moves) -> bool {
-    let includes = |text: &str| -> BTreeSet<String> {
-        let lines = text.lines().filter(|l| l.starts_with("+ "));
-        lines.map(String::from).collect()
-    };
-    let others = |text: &str| -> Vec<String> {
-        let lines = text.lines().filter(|l| !l.starts_with("+ "));
-        lines.map(String::from).collect()
-    };
-    let (before, after) = (includes(old), includes(new));
-    others(old) == others(new)
-        && before
-            .difference(&after)
-            .all(|r| moves.on_demand.contains(r))
-        && after.difference(&before).all(|r| moves.joining.contains(r))
+    Ok(())
 }
 
 #[cfg(test)]
@@ -123,7 +96,7 @@ mod tests {
                 filters: dir.join("filters.txt"),
                 dir,
             };
-            let list = "# bisync listing v1\n".to_string() + &line("Docs/a") + &line("P/b");
+            let list = format!("{}\n{}{}", listings::HEADER, line("Docs/a"), line("P/b"));
             for side in ["path1", "path2"] {
                 fs::write(t.list(side), &list).unwrap();
             }
@@ -146,14 +119,14 @@ mod tests {
                 .contains(&format!("\"{path}\""))
         }
 
-        fn prepare(&self, rules: &str, moves: &Moves) -> bool {
+        fn prepare(&self, rules: &str, joining: Vec<(String, String)>) {
             let files = Files {
                 dir: &self.dir,
                 session: "s",
                 filters: &self.filters,
             };
-            let leaves = |p: &str| p.starts_with("P/") && !moves.on_demand.is_empty();
-            prepare(&files, rules, moves, leaves).unwrap()
+            let syncs = |p: &str| !p.starts_with("P/") || rules.contains("/P/");
+            prepare(&files, rules, syncs, joining).unwrap();
         }
 
         /// bisync would run without a resync, and it does not see `P`.
@@ -171,20 +144,13 @@ mod tests {
         listings::listing_line(4, time, path).unwrap() + "\n"
     }
 
-    fn leaving() -> Moves {
-        Moves {
-            on_demand: ["+ /P/**".to_string()].into(),
-            ..Default::default()
-        }
-    }
-
     #[test]
     fn a_folder_leaves_bisync_without_a_resync() {
         let t = Test::new("leave");
-        assert!(!t.prepare(NEW, &leaving()));
-        t.check_left();
-        assert!(!t.prepare(NEW, &leaving()), "a second time");
-        t.check_left();
+        for _ in 0..2 {
+            t.prepare(NEW, vec![]);
+            t.check_left();
+        }
     }
 
     /// The state after a crash behind each step. The next start repairs it
@@ -193,7 +159,7 @@ mod tests {
     fn a_crash_after_each_step_is_repaired() {
         for step in 1..=3 {
             let t = Test::new(&format!("crash{step}"));
-            let without = "# bisync listing v1\n".to_string() + &line("Docs/a");
+            let without = format!("{}\n{}", listings::HEADER, line("Docs/a"));
             fs::write(t.list("path2"), &without).unwrap();
             if step >= 2 {
                 fs::write(t.list("path1"), &without).unwrap();
@@ -201,50 +167,38 @@ mod tests {
             if step >= 3 {
                 fs::write(t.md5(), rules_md5(NEW)).unwrap();
             }
-            assert!(!t.prepare(NEW, &leaving()), "step {step}");
+            t.prepare(NEW, vec![]);
             t.check_left();
         }
     }
 
     #[test]
     fn a_folder_joins_bisync_with_its_lines() {
-        let t = Test::new("join");
-        assert!(!t.prepare(NEW, &leaving()));
-        let joining = Moves {
-            joining: ["+ /P/**".to_string()].into(),
-            lines: vec![(line("P/b").trim().into(), line("P/b").trim().into())],
-            ..Default::default()
-        };
-        assert!(!t.prepare(OLD, &joining));
-        for side in ["path1", "path2"] {
-            assert!(t.has(side, "Docs/a") && t.has(side, "P/b"), "{side}");
-        }
-        assert_eq!(fs::read_to_string(t.md5()).unwrap(), rules_md5(OLD));
-    }
-
-    /// Only bisync itself may accept other new rules, at a resync.
-    #[test]
-    fn other_changes_need_a_resync() {
-        let blocked = NEW.replace("+ /*", "- /tool.exe\n+ /*");
-        let more = NEW.replace("- **", "+ /Music/**\n- **");
-        for (name, rules) in [("blocked", blocked), ("more", more)] {
-            let t = Test::new(name);
-            assert!(t.prepare(&rules, &leaving()), "{name}");
+        for lists in [true, false] {
+            let t = Test::new(&format!("join-{lists}"));
+            t.prepare(NEW, vec![]);
+            if !lists {
+                fs::remove_file(t.list("path1")).unwrap();
+                fs::remove_file(t.list("path2")).unwrap();
+            }
+            let b = line("P/b").trim_end().to_string();
+            t.prepare(OLD, vec![(b.clone(), b)]);
+            for side in ["path1", "path2"] {
+                assert_eq!(t.has(side, "Docs/a"), lists, "{side}");
+                assert!(t.has(side, "P/b"), "{side}");
+            }
             assert_eq!(fs::read_to_string(t.md5()).unwrap(), rules_md5(OLD));
-            assert!(!t.has("path1", "P/b"), "the lines go anyway");
         }
-        // The filter file is not the one of the last resync.
-        let t = Test::new("unknown");
-        fs::write(&t.filters, "+ /P/**\n").unwrap();
-        assert!(t.prepare(NEW, &leaving()));
     }
 
+    /// The first sync makes the lists and the MD5 itself.
     #[test]
-    fn a_lock_file_changes_nothing() {
-        let t = Test::new("lock");
-        fs::write(t.dir.join("s.lck"), "").unwrap();
-        assert!(!t.prepare(NEW, &leaving()));
-        assert!(t.has("path1", "P/b") && t.has("path2", "P/b"));
-        assert_eq!(fs::read_to_string(&t.filters).unwrap(), OLD);
+    fn without_lists_only_the_filter_file_changes() {
+        let t = Test::new("first");
+        fs::remove_file(t.list("path1")).unwrap();
+        t.prepare(NEW, vec![]);
+        assert_eq!(fs::read_to_string(&t.filters).unwrap(), NEW);
+        assert_eq!(fs::read_to_string(t.md5()).unwrap(), rules_md5(OLD));
+        assert!(!t.list("path1").exists());
     }
 }

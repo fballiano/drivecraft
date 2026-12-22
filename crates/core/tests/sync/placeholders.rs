@@ -277,3 +277,87 @@ fn a_link_in_place_of_a_folder_stops_the_sync() {
     assert!(!d.sync().ok);
     assert_eq!(d.online(), online);
 }
+
+/// Folders that are deleted online: an open folder in a folder on demand,
+/// and the folder on demand itself. The local files go to the Trash, and a
+/// file that changed here uploads again.
+#[test]
+fn a_folder_is_deleted_online() {
+    for path in ["P/sub", "P"] {
+        let mut d = Drive::new(Online::OneDrive, |_| {});
+        for file in ["P/a.txt", "P/sub/s.txt", "P/sub/t.txt", "P/sub/u.txt"] {
+            d.put_online(file, "old", 10_000);
+        }
+        d.first_sync();
+        d.send(Cmd::Open(d.here_path("P/sub.drivecraft")));
+        d.wait("open folder", |ev| {
+            matches!(ev, Ev::Opened(_)).then_some(())
+        });
+        d.download(&["P/sub/s.txt", "P/sub/t.txt"]);
+        d.sync().ok();
+        d.put_here("P/sub/t.txt", "edited here", 100);
+        fs::remove_dir_all(d.online_path(path)).unwrap();
+        d.sync().ok();
+        let left: &[(&str, &str)] = if path == "P" {
+            &[]
+        } else {
+            &[("P/a.txt", "old")]
+        };
+        d.check(&[("P/sub/t.txt", "edited here")], left);
+        assert_eq!(d.trash().into_values().collect::<Vec<_>>(), ["old"]);
+        d.check_settled();
+    }
+}
+
+/// A folder on demand goes off while a file did not upload: the folder and
+/// the file stay.
+#[test]
+fn a_folder_with_a_change_that_waits_does_not_go_off() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    let files: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
+    let files: Vec<&str> = files.iter().map(String::as_str).collect();
+    for file in &files {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&files);
+    for file in &files {
+        d.put_here(file, "edited here", 100);
+    }
+    let id = d.id();
+    d.sync_after(Cmd::SetKeep(id, "P".into(), false));
+    assert_eq!(d.here().len(), 25, "the changes are only here");
+    assert!(d.here().values().all(|t| t == "edited here"));
+}
+
+/// The server does not answer: nothing changes here, and the sync says so.
+#[test]
+fn a_failed_listing_changes_nothing() {
+    let mut d = drive(Online::Sftp);
+    d.download(&["P/a.txt"]);
+    d.sync().ok();
+    // Without them, rclone tries again for 40 seconds.
+    d.take_host().quit();
+    d.start_engine(&[("RCLONE_LOW_LEVEL_RETRIES", "1")]);
+    d.wait_sync().ok();
+    d.put_here("P/n.txt", "new here", 100);
+    d.stop_server();
+    let (here, placeholders, online) = (d.here(), d.placeholders(), d.online());
+    let synced = d.sync();
+    assert!(!synced.ok, "{synced:?}");
+    assert_eq!(
+        (d.here(), d.placeholders(), d.online()),
+        (here, placeholders, online)
+    );
+}
+
+/// A link to a file does not sync, and is no error.
+#[cfg(unix)]
+#[test]
+fn a_link_in_a_folder_on_demand_does_not_sync() {
+    let mut d = drive(Online::OneDrive);
+    fs::write(d.here_path("../target.txt"), "outside").unwrap();
+    std::os::unix::fs::symlink(d.here_path("../target.txt"), d.here_path("P/link.txt")).unwrap();
+    d.sync().ok();
+    d.sync().ok();
+    assert_eq!(d.online().len(), 2);
+}

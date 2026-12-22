@@ -37,6 +37,7 @@ pub enum Cmd {
     Open(PathBuf),
     FreeUp(String, String),
     ConfirmDeletes(String, BTreeSet<String>, bool),
+    ConfirmChanges(String, BTreeSet<String>),
     SetKeep(String, String, bool),
     SetOnlineOnly(String, String),
     SetRootOnDemand(String, bool),
@@ -58,6 +59,7 @@ impl From<Cmd> for Command {
                 paths,
                 delete,
             },
+            Cmd::ConfirmChanges(account, paths) => Command::ConfirmChanges { account, paths },
             Cmd::SetKeep(account, path, keep) => Command::SetKeep {
                 account,
                 path,

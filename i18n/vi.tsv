@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	việc đăng nhập mất quá lâu. Thử lại.
 	The sync failed: {error}	Đồng bộ không thành công: {error}
 	The sync is complete. Nothing changed.	Đồng bộ đã hoàn tất. Không có gì thay đổi.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Quy tắc đồng bộ đã thay đổi, nên lần đồng bộ này so sánh lại mọi tệp. Lần đồng bộ này không xóa gì.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Quá trình đồng bộ dừng ở các tệp mà DriveCraft không thể đồng bộ. DriveCraft khởi động lại quá trình và bỏ qua các tệp này.
 	The sync stopped: {reason}	Quá trình đồng bộ đã dừng: {reason}
 	Theme	Chủ đề
@@ -382,11 +381,7 @@ unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	"{file}" giờ đã có trên máy tính này.
-	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" chỉ có trực tuyến, nhưng trên máy tính này có một tệp cùng tên. DriveCraft đặt cho tệp cục bộ một tên xung đột và đồng bộ tệp đó.
-	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Không thể liệt kê "{folder}" trực tuyến, nên các tệp giữ chỗ của thư mục vẫn giữ nguyên: {error}
 	Cannot open {file}: {error}	Không thể mở {file}: {error}
-	Cannot remove the placeholders of {folder}: {error}	Không thể xóa các tệp giữ chỗ của {folder}: {error}
-	Cannot update the placeholder of {path}: {error}	Không thể cập nhật tệp giữ chỗ của {path}: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft không biết tệp giữ chỗ này. Lần đồng bộ tiếp theo sẽ cập nhật các tệp giữ chỗ.
 	cannot read the list of the files that are only online	không thể đọc danh sách các tệp chỉ có trực tuyến
 	this file is not in the folder of an account	tệp này không nằm trong thư mục của tài khoản nào
@@ -479,3 +474,11 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" vẫn ở trên máy tính này, vì "{file}" không được đồng bộ và không giống với tệp trực tuyến. Hãy chuyển tệp này sang một thư mục khác, rồi tắt lại thư mục.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft chưa đăng xuất khỏi "{name}", vì "{file}" không được đồng bộ và không giống với tệp trực tuyến. Hãy chuyển tệp này sang một thư mục khác, rồi đăng xuất lại.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} tệp vẫn ở trên máy tính này, vì Koofr không cho phép ứng dụng tải xuống loại tệp này.
+	Cannot move "{file}" to the Trash: {error}	Không thể chuyển "{file}" vào Thùng rác: {error}
+	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	Không thể đọc thư mục "{folder}", nên DriveCraft không thay đổi gì trong đó: {error}
+	online it is a folder, but here it is a file	trên mạng đó là thư mục, nhưng ở đây là tệp
+	the file changed during the transfer	tệp đã thay đổi trong khi truyền
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} tệp đã thay đổi cùng lúc. DriveCraft hỏi trước khi đồng bộ.
+@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} tệp đã thay đổi cùng lúc trong {name}
+	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft chưa đồng bộ các tệp này. Bạn có biết các thay đổi này không? Nếu có, hãy đồng bộ chúng. Nếu không, trước tiên hãy xem các tệp trên máy tính này và trên mạng.
+	Sync these changes	Đồng bộ các thay đổi này

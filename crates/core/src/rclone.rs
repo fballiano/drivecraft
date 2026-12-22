@@ -175,7 +175,8 @@ fn no_proxy(bypass: &str) -> String {
 }
 
 /// A client for the rclone remote control API.
-struct Client {
+#[derive(Clone)]
+pub struct Client {
     url: String,
     auth: String,
     agent: ureq::Agent,
@@ -195,7 +196,7 @@ impl Client {
         }
     }
 
-    fn call(&self, method: &str, params: Value) -> Result<Value> {
+    pub fn call(&self, method: &str, params: Value) -> Result<Value> {
         let mut resp = self
             .agent
             .post(&format!("{}/{method}", self.url))
@@ -251,6 +252,28 @@ impl Rclone {
         session_file: &Path,
         env: &[(&str, &str)],
     ) -> Result<Self> {
+        // Another program can take the free port before rclone does. Then
+        // rclone stops at once, and another port works.
+        for _ in 0..2 {
+            if let Ok(rc) = Self::try_start(binary, config, cache_dir, log_file, session_file, env)?
+            {
+                return Ok(rc);
+            }
+        }
+        Self::try_start(binary, config, cache_dir, log_file, session_file, env)?
+            .map_err(|stopped| anyhow::anyhow!(stopped))
+    }
+
+    /// One try of `start`. The inner error is the message of an rclone that
+    /// stopped at once.
+    fn try_start(
+        binary: &Path,
+        config: &Path,
+        cache_dir: &Path,
+        log_file: &Path,
+        session_file: &Path,
+        env: &[(&str, &str)],
+    ) -> Result<Result<Self, String>> {
         stop_previous(session_file);
 
         let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
@@ -288,13 +311,13 @@ impl Rclone {
         let deadline = Instant::now() + Duration::from_secs(15);
         loop {
             if let Some(status) = rc.child.try_wait()? {
-                bail!(tf(
+                return Ok(Err(tf(
                     "rclone stopped at start ({status}). See {file}",
                     &[
                         ("status", &status.to_string()),
-                        ("file", &log_file.display().to_string())
-                    ]
-                ));
+                        ("file", &log_file.display().to_string()),
+                    ],
+                )));
             }
             if rc.call("rc/noop", json!({})).is_ok() {
                 break;
@@ -308,12 +331,17 @@ impl Rclone {
             sleep(Duration::from_millis(100));
         }
         write_private(session_file, &serde_json::to_vec(&Session { port, pass })?)?;
-        Ok(rc)
+        Ok(Ok(rc))
     }
 
     /// Sends one request to the rclone API and returns the JSON response.
     pub fn call(&self, method: &str, params: Value) -> Result<Value> {
         self.client.call(method, params)
+    }
+
+    /// The client, for a thread that sends its own requests.
+    pub fn client(&self) -> Client {
+        self.client.clone()
     }
 
     /// The process ID of rclone.
@@ -380,6 +408,13 @@ fn stop_previous(session_file: &Path) {
         if client.call("rc/noop", json!({})).is_ok() {
             let _ = client.call("mount/unmountall", json!({}));
             let _ = client.call("core/quit", json!({}));
+            // rclone answers, and stops 1.5 seconds later. Until then, its
+            // copies go on, and they use the same temporary files as the
+            // copies of the new rclone: the two would write to one file.
+            let deadline = Instant::now() + Duration::from_secs(10);
+            while client.call("rc/noop", json!({})).is_ok() && Instant::now() < deadline {
+                sleep(Duration::from_millis(100));
+            }
         }
     }
     let _ = fs::remove_file(session_file);
@@ -450,7 +485,7 @@ pub fn make_private(path: &Path) -> Result<()> {
 }
 
 /// 256 random bits from the OS random source, as 64 hex digits.
-fn random_token() -> String {
+pub fn random_token() -> String {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).expect("the OS random source does not work");
     bytes.iter().map(|b| format!("{b:02x}")).collect()

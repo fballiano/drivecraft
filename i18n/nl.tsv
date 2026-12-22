@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	het aanmelden duurde te lang. Probeer het opnieuw.
 	The sync failed: {error}	De synchronisatie is mislukt: {error}
 	The sync is complete. Nothing changed.	De synchronisatie is voltooid. Er is niets gewijzigd.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	De synchronisatieregels zijn gewijzigd, dus deze synchronisatie vergelijkt alle bestanden opnieuw. Er wordt niets verwijderd.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	De synchronisatie stopte bij bestanden die DriveCraft niet kan synchroniseren. DriveCraft start de synchronisatie opnieuw en slaat deze bestanden over.
 	The sync stopped: {reason}	De synchronisatie is gestopt: {reason}
 	Theme	Thema
@@ -382,11 +381,7 @@ unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	"{file}" staat nu op deze computer.
-	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" staat alleen online, maar op deze computer staat een bestand met deze naam. DriveCraft geeft het lokale bestand een conflictnaam en synchroniseert het.
-	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Kan "{folder}" online niet weergeven, dus de tijdelijke aanduidingen blijven zoals ze zijn: {error}
 	Cannot open {file}: {error}	Kan {file} niet openen: {error}
-	Cannot remove the placeholders of {folder}: {error}	Kan de tijdelijke aanduidingen van {folder} niet verwijderen: {error}
-	Cannot update the placeholder of {path}: {error}	Kan de tijdelijke aanduiding van {path} niet bijwerken: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft kent deze tijdelijke aanduiding niet. De volgende synchronisatie werkt de tijdelijke aanduidingen bij.
 	cannot read the list of the files that are only online	kan de lijst van de bestanden die alleen online staan niet lezen
 	this file is not in the folder of an account	dit bestand staat niet in de map van een account
@@ -479,3 +474,11 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" blijft op deze computer, omdat "{file}" niet synchroniseert en niet gelijk is aan het onlinebestand. Verplaats dit bestand naar een andere map en schakel de map daarna opnieuw uit.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft heeft zich niet afgemeld bij "{name}", omdat "{file}" niet synchroniseert en niet gelijk is aan het onlinebestand. Verplaats dit bestand naar een andere map en meld je daarna opnieuw af.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} bestand blijft op deze computer, omdat Koofr apps dit bestandstype niet laat downloaden.|{n} bestanden blijven op deze computer, omdat Koofr apps dit bestandstype niet laat downloaden.
+	Cannot move "{file}" to the Trash: {error}	Kan "{file}" niet naar de prullenbak verplaatsen: {error}
+	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	Kan de map "{folder}" niet lezen, dus DriveCraft verandert er niets in: {error}
+	online it is a folder, but here it is a file	online is het een map, maar hier is het een bestand
+	the file changed during the transfer	het bestand is tijdens de overdracht gewijzigd
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} bestand is tegelijk gewijzigd. DriveCraft vraagt het je voordat het dit bestand synchroniseert.|{n} bestanden zijn tegelijk gewijzigd. DriveCraft vraagt het je voordat het deze bestanden synchroniseert.
+@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} bestand tegelijk gewijzigd in {name}|{n} bestanden tegelijk gewijzigd in {name}
+	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft heeft deze bestanden niet gesynchroniseerd. Ken je deze wijzigingen? Synchroniseer ze dan. Zo niet, bekijk dan eerst de bestanden op deze computer en online.
+	Sync these changes	Deze wijzigingen synchroniseren
