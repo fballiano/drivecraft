@@ -54,7 +54,13 @@ if [ "$provider" = onedrive ]; then
   echo "test account. A usual window can take your own account."
   echo
   # The new remote with its token goes to the standard output: not shown.
-  "$rclone" config create onedrive onedrive --auth-no-open-browser >"$work/out" ||
+  # rclone opens the usual browser with these programs.
+  mkdir "$work/bin"
+  for name in open xdg-open; do
+    printf '#!/bin/sh\nexit 0\n' >"$work/bin/$name"
+    chmod +x "$work/bin/$name"
+  done
+  PATH="$work/bin:$PATH" "$rclone" config create onedrive onedrive >"$work/out" ||
     fail "The sign-in failed."
 else
   read -rp "Email of the test account: " user
