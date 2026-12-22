@@ -34,7 +34,7 @@ bin="target/$target/release/drivecraft$exe"
 
 # build.rs downloads rclone into its OUT_DIR, in a folder named after the
 # rclone version.
-rclone_version=$(sed -n 's/^const RCLONE_VERSION: &str = "\(.*\)";/\1/p' crates/app/build.rs)
+rclone_version=$(sed -n 's/^const RCLONE_VERSION: &str = "\(.*\)";/\1/p' crates/rclone-bundle/build.rs)
 rclone=$(find "target/$target/release/build" -type f -path "*/out/$rclone_version/rclone$exe" | head -n 1)
 if [ -z "$rclone" ]; then
     echo "The rclone binary from build.rs is missing." >&2

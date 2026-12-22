@@ -493,7 +493,7 @@ impl App {
             i18n::set_language(code);
         }
 
-        let build_rclone = PathBuf::from(env!("DRIVECRAFT_BUILD_RCLONE"));
+        let build_rclone = drivecraft_rclone_bundle::path();
         let engine = drivecraft_core::spawn(wake.callback(), Some(build_rclone));
         send_files(&engine, open);
 

@@ -431,7 +431,7 @@ The core starts `rclone rcd` and uses the rclone remote control API:
 DriveCraft includes rclone. You do not install rclone yourself.
 DriveCraft never uses an rclone from the `PATH`. It always uses the bundled version, because that is the version that we test.
 
-At build time, `crates/app/build.rs` does these steps:
+At build time, `crates/rclone-bundle/build.rs` does these steps:
 
 1. It reads the target platform from Cargo, for example `osx-arm64` or `windows-amd64`.
    A cross build gets the rclone for the target, not for the build computer.
@@ -447,7 +447,7 @@ At run time, DriveCraft looks for rclone in this order:
 
 For an offline build, set `DRIVECRAFT_RCLONE_BIN` to a local rclone binary.
 
-To update rclone, change `RCLONE_VERSION` in `crates/app/build.rs`.
+To update rclone, change `RCLONE_VERSION` in `crates/rclone-bundle/build.rs`.
 
 DriveCraft uses its own rclone configuration file, `rclone.conf` in the settings folder. It does not see or change the accounts of your own rclone.
 An earlier version of DriveCraft used the default rclone file. At the first start with the new file, DriveCraft copies its accounts from the default file. The default file does not change.

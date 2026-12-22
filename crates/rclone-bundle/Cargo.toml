@@ -1,0 +1,11 @@
+[package]
+name = "drivecraft-rclone-bundle"
+description = "Downloads and verifies the rclone binary that DriveCraft bundles."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]
+sha2 = "0.11"
+ureq = "3"
+zip = { version = "9", default-features = false, features = ["deflate"] }
