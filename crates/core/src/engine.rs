@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 
 use crate::conflicts::{self, Conflict};
 use crate::i18n::{later, t, tf, tn, tnf};
-use crate::koofr::{self, Here};
+use crate::koofr;
 use crate::listings::{fold, move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
 use crate::ondemand::{self, Change, Found, Listed, Local, OnDemand, Placeholder, Version};
@@ -28,6 +28,7 @@ use crate::rclone::{
     Rclone, command as rclone_command, config_section, default_config_file, find_binary,
     make_private, write_private,
 };
+use crate::reconcile::{self, Abilities, Action, BeforeResync, Here, Last, LastHere, SizeTime};
 use crate::settings;
 use crate::settings::{
     Account, Settings, check_accounts_folder, check_local_dir, filters_match_last_resync,
@@ -3898,7 +3899,7 @@ impl Engine {
     /// were changed"), and so does each later sync. With files on demand, one
     /// opened file that the user changes is enough. Returns None when that is
     /// not the case. Else this sync must be a resync, and the files in the
-    /// result (names on the disk) need a conflict name first (`ondemand::before_resync`).
+    /// result (names on the disk) need a conflict name first (`reconcile::before_resync`).
     ///
     /// Only for at most `DELETE_LIMIT` listed files, all in the folders on demand:
     /// when more files change at once, the stop of bisync protects them. Any
@@ -3927,14 +3928,14 @@ impl Engine {
         if names.is_empty() {
             return None; // Only deletes: `bisync_refuses_deletes`.
         }
-        let computer_wins =
-            crate::providers::provider(&a.provider).is_some_and(|p| p.computer_wins);
+        let provider = abilities(a);
         let mut same_online = false;
         let mut online = HashMap::new();
         for (path, (_, version)) in self.stat_online(a, listed_online.keys()).ok()? {
             let last = *listed_online.get(&path)?;
-            same_online |= unchanged_online(Some(&last), &version, computer_wins);
-            online.insert(path, ((version.0, version.1.parse().ok()?), last));
+            let version = size_time(&version)?;
+            same_online |= !reconcile::changed_online(version, last, provider);
+            online.insert(path, (version, last));
         }
         if online.is_empty() {
             return None; // All files are deleted online: bisync stops.
@@ -3945,9 +3946,9 @@ impl Engine {
         for (path, name) in names {
             let last = listed_here[&path];
             let stamp = ondemand::stamp(&a.local_dir, &name)?;
-            let time = jiff::Timestamp::try_from(stamp.modified?).ok()?;
-            same_here |= !ondemand::changed_here((stamp.len, time), last);
-            here.push((path, name, stamp, (stamp.len, time), last));
+            let version = stamp.version()?;
+            same_here |= !reconcile::changed_here(version, last);
+            here.push((path, name, stamp, version, last));
         }
         if same_here && same_online {
             return None;
@@ -3960,16 +3961,17 @@ impl Engine {
                 }
                 continue; // Deleted online: the resync uploads the file again.
             };
-            match ondemand::before_resync(version, last, *online, *last_online, computer_wins) {
-                ondemand::BeforeResync::Nothing => {}
-                ondemand::BeforeResync::KeepBoth => conflicts.push(name),
-                ondemand::BeforeResync::CompareContent => {
+            let last = last_versions(Some(last), Some(*last_online));
+            match reconcile::before_resync(version, *online, last, provider) {
+                BeforeResync::Nothing => {}
+                BeforeResync::KeepBoth => conflicts.push(name),
+                BeforeResync::CompareContent => {
                     // Without a hash, an extra copy is better than a lost edit.
                     if !matches!(self.same_hash(a, &name, stamp), Ok((Some(true), ..))) {
                         conflicts.push(name);
                     }
                 }
-                ondemand::BeforeResync::Stop => return None,
+                BeforeResync::Stop => return None,
             }
         }
         conflicts.sort();
@@ -4025,13 +4027,21 @@ impl Engine {
             .filter(|p| !listed(&nfc(p)) && !skipped.contains(&nfc(p)))
             .collect();
         let online = self.stat_online(a, paths.iter().copied())?;
-        let computer_wins =
-            crate::providers::provider(&a.provider).is_some_and(|p| p.computer_wins);
         for path in paths {
             let key = nfc(path);
+            let last = last_versions(None, downloaded.get(&key).and_then(|v| size_time(v)));
+            let safe = |local: ondemand::Stamp, online: &Version| {
+                local
+                    .version()
+                    .zip(size_time(online))
+                    .is_some_and(|(here, online)| {
+                        reconcile::before_resync(here, online, last, abilities(a))
+                            == BeforeResync::Nothing
+                    })
+            };
             if let Some((_, online)) = online.get(&key)
                 && let Some(local) = ondemand::stamp(&a.local_dir, path)
-                && !resync_keeps_edits(local, online, downloaded.get(&key).copied(), computer_wins)
+                && !safe(local, online)
                 && !self.same_online(a, path, local).unwrap_or(false)
             {
                 ondemand::conflict_rename(&a.local_dir, path)?;
@@ -4049,9 +4059,8 @@ impl Engine {
     /// Only the files that changed here cost a request.
     fn lost_in_resync(&self, a: &Account, files: &Snapshot) -> Result<Vec<String>> {
         let [listed_here, listed_online] = listed_files(a);
-        let computer_wins =
-            crate::providers::provider(&a.provider).is_some_and(|p| p.computer_wins);
-        if computer_wins || (listed_here.is_empty() && listed_online.is_empty()) {
+        let provider = abilities(a);
+        if provider.computer_wins || (listed_here.is_empty() && listed_online.is_empty()) {
             return Ok(Vec::new());
         }
         // These files stay out of the sync, so no version overwrites the other.
@@ -4062,8 +4071,7 @@ impl Engine {
             .collect();
         let version = |name: &str| {
             let stamp = ondemand::stamp(&a.local_dir, name)?;
-            let time = jiff::Timestamp::try_from(stamp.modified?).ok()?;
-            Some((stamp, (stamp.len, time)))
+            Some((stamp, stamp.version()?))
         };
         let changed: Vec<&String> = files
             .files
@@ -4072,7 +4080,7 @@ impl Engine {
                 let key = nfc(name);
                 !skipped.contains(&key)
                     && listed_here.get(&key).is_none_or(|last| {
-                        version(name).is_none_or(|(_, now)| ondemand::changed_here(now, *last))
+                        version(name).is_none_or(|(_, now)| reconcile::changed_here(now, *last))
                     })
             })
             .collect();
@@ -4083,17 +4091,19 @@ impl Engine {
             let Some((_, online)) = online.get(&key) else {
                 continue; // Only here: the resync uploads it.
             };
-            let (Some((stamp, here)), Ok(time)) = (version(name), online.1.parse()) else {
+            let (Some((stamp, here)), Some(online)) = (version(name), size_time(online)) else {
                 bail!(tf(
                     "cannot read {file}",
                     &[("file", &a.local_dir.join(name).display().to_string())],
                 ));
             };
-            let last = listed_here.get(&key).zip(listed_online.get(&key));
-            let safe = last.is_some_and(|(last_here, last_online)| {
-                ondemand::before_resync(here, *last_here, (online.0, time), *last_online, false)
-                    == ondemand::BeforeResync::Nothing
-            });
+            // Without a line in both lists, nobody knows the last version.
+            let last = match (listed_here.get(&key), listed_online.get(&key)) {
+                (Some(here), Some(online)) => last_versions(Some(*here), Some(*online)),
+                _ => Last::default(),
+            };
+            let safe =
+                reconcile::before_resync(here, online, last, provider) == BeforeResync::Nothing;
             if !safe && !matches!(self.same_hash(a, name, stamp)?, (Some(true), ..)) {
                 out.push(name.clone());
             }
@@ -4175,14 +4185,17 @@ impl Engine {
         let candidates: Vec<&String> = gone.iter().filter(|p| !only_online(p)).collect();
         // An error stops this sync: the next one tries again.
         let online = self.stat_online(a, candidates.iter().copied())?;
-        let computer_wins =
-            crate::providers::provider(&a.provider).is_some_and(|p| p.computer_wins);
         // By the name of the provider: a delete needs that Unicode form.
         let deleted: BTreeMap<String, Version> = candidates
             .into_iter()
             .filter_map(|p| {
                 let (name, version) = online.get(p)?;
-                unchanged_online(listed.get(p), version, computer_wins)
+                // It was here after the last sync (`last`).
+                let known = *listed.get(p)?;
+                let last = last_versions(Some(known), Some(known));
+                let now = size_time(version)?;
+                (reconcile::decide(Here::Missing, Some(now), last, abilities(a))
+                    == Action::DeleteOnline)
                     .then(|| (name.clone(), version.clone()))
             })
             .collect();
@@ -5718,15 +5731,15 @@ impl Engine {
                 .map(jiff::Timestamp::as_nanosecond);
             let online_unchanged = unchanged(listed_online.get(&key), size, online_time);
             let here = match ondemand::stamp(&a.local_dir, path) {
-                None => Here::Missing,
+                None => koofr::Here::Missing,
                 Some(stamp) => {
                     let here_time = time(stamp.modified);
                     let synced = online_unchanged == Some(true)
                         && unchanged(listed_here.get(&key), stamp.len, here_time) == Some(true);
                     if synced || (stamp.len == size && self.same_md5(a, path, item)) {
-                        Here::Same
+                        koofr::Here::Same
                     } else {
-                        Here::Different {
+                        koofr::Here::Different {
                             newer: here_time
                                 .zip(online_time)
                                 .is_some_and(|(here, online)| here > online + PRECISION_NS),
@@ -5763,7 +5776,7 @@ impl Engine {
             }
             // One message for each file, and one more when a local version
             // comes later: it does not upload.
-            let on_disk = here != Here::Missing || !other_case.is_empty();
+            let on_disk = here != koofr::Here::Missing || !other_case.is_empty();
             if !is_known || (on_disk && !last_here.contains(&folded)) {
                 self.log(Some(&a.id), no_download_message(path, on_disk));
             }
@@ -6590,7 +6603,7 @@ fn take_files(a: &Account) -> Snapshot {
 
 /// The files of this computer (path1) and of the online side (path2) in the
 /// lists of the last bisync, by the NFC form of the path (`listings::entries`).
-fn listed_files(a: &Account) -> [HashMap<String, ondemand::SizeTime>; 2] {
+fn listed_files(a: &Account) -> [HashMap<String, SizeTime>; 2] {
     let session = session_name(&a.local_dir, &a.remote_fs());
     crate::listings::prior(&Settings::bisync_dir(), &session)
         .map(|list| crate::listings::entries(&list))
@@ -6604,41 +6617,24 @@ fn same_version(a: &Version, b: &Version) -> bool {
     a.0 == b.0 && time(&a.1).is_some() && time(&a.1) == time(&b.1)
 }
 
-/// True when the online file (size, modification time) is the same as its
-/// line in the list of the last bisync. Without modification times
-/// (`computer_wins`), the time of an upload is not in the list.
-fn unchanged_online(
-    listed: Option<&(u64, jiff::Timestamp)>,
-    (online_size, online_time): &Version,
-    computer_wins: bool,
-) -> bool {
-    let Some((size, time)) = listed else {
-        return false;
-    };
-    online_size == size
-        && (computer_wins
-            || online_time
-                .parse()
-                .is_ok_and(|t| ondemand::same_second(t, *time)))
+/// The version of an online file for `reconcile`. None without a time.
+fn size_time(version: &Version) -> Option<SizeTime> {
+    Some((version.0, version.1.parse().ok()?))
 }
 
-/// True when a resync loses no version of a file that is on both sides: the
-/// two are the same, or only the local file changed since its download
-/// (`OnDemand::online_versions`) and the resync keeps the local file.
-fn resync_keeps_edits(
-    local: ondemand::Stamp,
-    online: &Version,
-    downloaded: Option<&Version>,
-    computer_wins: bool,
-) -> bool {
-    let here = local
-        .modified
-        .and_then(|t| jiff::Timestamp::try_from(t).ok());
-    let (Some(here), Ok(time)) = (here, online.1.parse::<jiff::Timestamp>()) else {
-        return false;
-    };
-    (local.len == online.0 && ondemand::same_second(here, time))
-        || (downloaded.is_some_and(|d| same_version(d, online)) && (computer_wins || here > time))
+/// What the provider of an account can do, for `reconcile`.
+fn abilities(a: &Account) -> Abilities {
+    Abilities {
+        computer_wins: crate::providers::provider(&a.provider).is_some_and(|p| p.computer_wins),
+    }
+}
+
+/// The last versions of a file that was real on this computer.
+fn last_versions(here: Option<SizeTime>, online: Option<SizeTime>) -> Last {
+    Last {
+        here: here.map(LastHere::File),
+        online,
+    }
 }
 
 /// A link in place of a folder on demand, or of a folder that had files of
@@ -7616,24 +7612,6 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_changed_online_is_not_deleted() {
-        let time: jiff::Timestamp = "2026-12-01T10:00:00Z".parse().unwrap();
-        let online = |size, time: &str| (size, time.to_string());
-        let same = online(5, "2026-12-01T10:00:00.4Z");
-        let later = online(5, "2026-12-01T10:00:01.9Z");
-        let larger = online(6, "2026-12-01T10:00:00Z");
-        let listed = Some(&(5, time));
-        assert!(unchanged_online(listed, &same, false));
-        assert!(!unchanged_online(listed, &later, false));
-        assert!(!unchanged_online(listed, &larger, false));
-        assert!(!unchanged_online(listed, &online(5, ""), false));
-        assert!(!unchanged_online(None, &same, true), "no line");
-        // Without modification times, only the size counts.
-        assert!(unchanged_online(listed, &later, true));
-        assert!(!unchanged_online(listed, &larger, true));
-    }
-
-    #[test]
     fn a_version_is_the_same_in_another_time_zone() {
         let version = |size, time: &str| (size, time.to_string());
         let rome = version(3, "2026-12-22T11:44:02+01:00");
@@ -7650,35 +7628,6 @@ mod tests {
             &version(4, "2026-12-22T11:44:02+01:00")
         ));
         assert!(!same_version(&version(3, ""), &version(3, "")), "no time");
-    }
-
-    #[test]
-    fn a_resync_without_lists_loses_no_edit() {
-        let local = |len, time: &str| ondemand::Stamp {
-            len,
-            modified: Some(
-                std::time::UNIX_EPOCH
-                    + Duration::from_secs(
-                        time.parse::<jiff::Timestamp>().unwrap().as_second() as u64
-                    ),
-            ),
-        };
-        let old = (5, "2026-12-01T10:00:00Z".to_string());
-        let new = (7, "2026-12-01T10:10:00Z".to_string());
-        let same = local(5, "2026-12-01T10:00:00Z");
-        let edited = local(6, "2026-12-01T10:05:00Z");
-        assert!(resync_keeps_edits(same, &old, None, false));
-        assert!(resync_keeps_edits(edited, &old, Some(&old), false));
-        let zone = (5, "2026-12-01T11:00:00+01:00".to_string());
-        assert!(resync_keeps_edits(edited, &old, Some(&zone), false));
-        // The online file changed too, or nobody knows.
-        assert!(!resync_keeps_edits(edited, &new, Some(&old), false));
-        assert!(!resync_keeps_edits(edited, &new, Some(&old), true));
-        assert!(!resync_keeps_edits(edited, &old, None, false));
-        // The local file is older: only `computer_wins` keeps it.
-        let older = local(6, "2026-11-01T10:00:00Z");
-        assert!(!resync_keeps_edits(older, &old, Some(&old), false));
-        assert!(resync_keeps_edits(older, &old, Some(&old), true));
     }
 
     #[cfg(unix)]

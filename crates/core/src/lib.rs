@@ -18,6 +18,7 @@ pub mod other_clients;
 pub mod pixeldrain;
 pub mod providers;
 pub mod rclone;
+pub mod reconcile;
 pub mod s3;
 pub mod settings;
 pub mod sftp;
