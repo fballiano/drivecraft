@@ -1232,7 +1232,8 @@ mod tests {
         assert_eq!(check(last, v(9, 50)), KeepBoth, "an older online file");
         assert_eq!(check(v(9, 200), v(8, 300)), KeepBoth, "both changed");
         assert_eq!(check(v(9, 200), v(9, 200)), Nothing, "the same change");
-        assert_eq!(check(v(9, 100), last), KeepBoth, "the times are too close");
+        assert_eq!(check(v(9, 100), last), KeepBoth, "the same time");
+        assert_eq!(check(last, v(9, 101)), KeepBoth, "the times are too close");
         assert_eq!(
             check(v(4, 99), v(9, 300)),
             Nothing,

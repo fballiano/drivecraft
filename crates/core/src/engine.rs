@@ -3762,7 +3762,7 @@ impl Engine {
         // The user deleted a file that is missing now and that has a line in
         // the list of bisync: bisync deletes it online, so it gets no
         // placeholder. Without a line, bisync would download it again.
-        let listed = listed_online(&a);
+        let [_, listed] = listed_files(&a);
         // When all files changed, this sync is a resync: it sends no delete.
         let was_local: HashSet<String> = last
             .into_iter()
@@ -3909,8 +3909,7 @@ impl Engine {
         if crate::listings::locked(&dir, &session) {
             return None;
         }
-        let [listed_here, listed_online] =
-            crate::listings::prior(&dir, &session).map(|list| crate::listings::entries(&list));
+        let [listed_here, listed_online] = listed_files(a);
         if listed_here.is_empty()
             || listed_here.len() > DELETE_LIMIT
             || !listed_here.keys().all(|p| a.in_ondemand_area(p))
@@ -3998,10 +3997,7 @@ impl Engine {
             .iter()
             .map(|(p, v)| (nfc(p), v))
             .collect();
-        let session = session_name(&a.local_dir, &a.remote_fs());
-        let [listed_here, listed_online] =
-            crate::listings::prior(&Settings::bisync_dir(), &session)
-                .map(|list| crate::listings::entries(&list));
+        let [listed_here, listed_online] = listed_files(a);
         let listed = |p: &String| listed_here.contains_key(p) && listed_online.contains_key(p);
         // These files stay out of the sync, so no version overwrites the other.
         let skipped: HashSet<String> = a
@@ -4022,6 +4018,7 @@ impl Engine {
             if let Some((_, online)) = online.get(&key)
                 && let Some(local) = ondemand::stamp(&a.local_dir, path)
                 && !resync_keeps_edits(local, online, downloaded.get(&key).copied(), computer_wins)
+                && !self.same_online(a, path, local).unwrap_or(false)
             {
                 ondemand::conflict_rename(&a.local_dir, path)?;
             }
@@ -4085,7 +4082,7 @@ impl Engine {
         ) {
             return Ok(());
         }
-        let listed = listed_online(a);
+        let [_, listed] = listed_files(a);
         // A new letter case is a rename: for some providers, the old name is
         // the same file, so a delete would remove the renamed file.
         let new_names: HashSet<String> = here.difference(last).map(|p| fold(p)).collect();
@@ -5578,8 +5575,7 @@ impl Engine {
         )?;
         let dir = Settings::bisync_dir();
         let session = session_name(&a.local_dir, &a.remote_fs());
-        let [listed_here, listed_online] =
-            crate::listings::prior(&dir, &session).map(|list| crate::listings::entries(&list));
+        let [listed_here, listed_online] = listed_files(a);
         let known: HashSet<String> = a.no_download.iter().map(|p| fold(p)).collect();
         // Koofr does not see the letter case of a name, but bisync does.
         let mut names_here: HashMap<String, Vec<String>> = HashMap::new();
@@ -6478,12 +6474,12 @@ fn take_files(a: &Account) -> Snapshot {
     Snapshot::take(&a.id, &a.local_dir, |rel| a.is_synced_path(rel))
 }
 
-/// The files of the online side (path2) in the lists of the last bisync, by
-/// the NFC form of the path (`listings::entries`).
-fn listed_online(a: &Account) -> HashMap<String, (u64, jiff::Timestamp)> {
+/// The files of this computer (path1) and of the online side (path2) in the
+/// lists of the last bisync, by the NFC form of the path (`listings::entries`).
+fn listed_files(a: &Account) -> [HashMap<String, ondemand::SizeTime>; 2] {
     let session = session_name(&a.local_dir, &a.remote_fs());
-    let [_, list] = crate::listings::prior(&Settings::bisync_dir(), &session);
-    crate::listings::entries(&list)
+    crate::listings::prior(&Settings::bisync_dir(), &session)
+        .map(|list| crate::listings::entries(&list))
 }
 
 /// True when two versions of an online file (size, modification time) are the
