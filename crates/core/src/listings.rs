@@ -212,8 +212,9 @@ pub fn empty(dir: &Path, session: &str) -> bool {
     })
 }
 
-/// Removes the lines of `paths` (from `fold`) from the two bisync file lists
-/// of `session`. A file that leaves the sync through `_filter` then does not
+/// Removes the lines of `paths` from the two bisync file lists of `session`.
+/// `ignore_case` is for a remote that does not see the letter case (`fold`).
+/// A file that leaves the sync through `_filter` then does not
 /// count as a delete, so bisync does not stop at its limit (`--max-delete`).
 /// Does nothing when the lists do not exist or have no such line.
 ///
@@ -223,7 +224,18 @@ pub fn empty(dir: &Path, session: &str) -> bool {
 /// After an error, do not start a bisync: a file with a line in the path2
 /// list only counts as deleted online, and bisync then deletes or overwrites
 /// the local file. So the path2 list changes first.
-pub fn remove_lines(dir: &Path, session: &str, paths: &HashSet<String>) -> std::io::Result<()> {
+pub fn remove_lines(
+    dir: &Path,
+    session: &str,
+    paths: &HashSet<String>,
+    ignore_case: bool,
+) -> std::io::Result<()> {
+    let key = if ignore_case {
+        fold
+    } else {
+        crate::settings::nfc
+    };
+    let paths: HashSet<String> = paths.iter().map(|p| key(p)).collect();
     let from = prior(dir, session);
     let mut texts = Vec::new();
     for file in &from {
@@ -236,9 +248,7 @@ pub fn remove_lines(dir: &Path, session: &str, paths: &HashSet<String>) -> std::
         .iter()
         .map(|text| {
             text.split_inclusive('\n')
-                .filter(|line| {
-                    line_path(line.trim_end()).is_none_or(|p| !paths.contains(&fold(&p)))
-                })
+                .filter(|line| line_path(line.trim_end()).is_none_or(|p| !paths.contains(&key(&p))))
                 .collect()
         })
         .collect();
@@ -370,9 +380,10 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let file = |name: &str| dir.join(format!("a.{name}"));
         let read = |name: &str| fs::read_to_string(file(name)).unwrap();
-        let paths: HashSet<String> =
-            [fold("Docs/Caf\u{e9}.html"), fold("My\u{a0}page.html")].into();
-        remove_lines(&dir, "a", &paths).unwrap();
+        let paths: HashSet<String> = ["Docs/Caf\u{e9}.html", "My\u{a0}page.html"]
+            .map(String::from)
+            .into();
+        remove_lines(&dir, "a", &paths, true).unwrap();
         assert!(names(&dir).is_empty(), "no list, no new file");
         assert!(!empty(&dir, "a"), "a missing list is not an empty list");
 
@@ -388,7 +399,7 @@ mod tests {
             fs::write(file(side), &full).unwrap();
         }
         assert_eq!(entries(&file("path1.lst")).len(), 3);
-        remove_lines(&dir, "a", &paths).unwrap();
+        remove_lines(&dir, "a", &paths, true).unwrap();
         assert_eq!(
             (read("path1.lst"), read("path2.lst")),
             (kept.clone(), kept.clone())
@@ -405,12 +416,18 @@ mod tests {
             prior(&dir, "a"),
             [file("path1.lst-old"), file("path2.lst-old")]
         );
-        remove_lines(&dir, "a", &paths).unwrap();
+        remove_lines(&dir, "a", &paths, true).unwrap();
         assert_eq!((read("path1.lst"), read("path2.lst")), (kept.clone(), kept));
         assert_eq!(read("path1.lst-old"), full, "the backups stay");
         assert_eq!(prior(&dir, "a"), [file("path1.lst"), file("path2.lst")]);
 
-        remove_lines(&dir, "a", &[fold("docs/A.txt")].into()).unwrap();
+        let other_case = ["docs/A.txt".to_string()].into();
+        remove_lines(&dir, "a", &other_case, false).unwrap();
+        assert!(
+            !empty(&dir, "a"),
+            "another file on a remote with letter case"
+        );
+        remove_lines(&dir, "a", &other_case, true).unwrap();
         assert!(empty(&dir, "a"));
         let _ = fs::remove_dir_all(&dir);
     }
@@ -426,7 +443,7 @@ mod tests {
         fs::write(dir.join("a.path2.lst-old"), &line).unwrap();
         // A folder at the place of the path2 list: the write fails.
         fs::create_dir_all(dir.join("a.path2.lst/x")).unwrap();
-        assert!(remove_lines(&dir, "a", &[fold("a.html")].into()).is_err());
+        assert!(remove_lines(&dir, "a", &["a.html".to_string()].into(), true).is_err());
         assert!(!dir.join("a.path1.lst").exists());
         let _ = fs::remove_dir_all(&dir);
     }

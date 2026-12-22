@@ -286,6 +286,7 @@
 	the DriveCraft binary has no folder	DriveCraftin ohjelmatiedostolla ei ole kansiota
 	The folder of this account is now {folder}.	Tämän tilin kansio on nyt {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Kansio {folder} puuttuu. Jos siirsit tai nimesit sen uudelleen, valitse se uudelleen tämän tilin asetuksista. Siihen asti DriveCraft ei synkronoi sitä.
+	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} on linkki. DriveCraft ei synkronoi tätä tiliä, ennen kuin paikalla on taas oikea kansio.
 	The installation is not complete. Install DriveCraft again.	Asennus on puutteellinen. Asenna DriveCraft uudelleen.
 	the kDrive token is not valid	kDrive-tunnus ei ole kelvollinen
 	The name in DriveCraft. It does not change the folder.	Nimi DriveCraftissa. Se ei muuta kansiota.
@@ -416,10 +417,10 @@ unit	{n} TB	{n} Tt
 	the provider gave no modification time	palvelu ei antanut muokkausaikaa
 	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	palvelulla ei ole tälle tiedostolle tiivistettä eikä muokkausaikaa, joten DriveCraft ei voi verrata sitä
 @plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	{n} tiedoston tila on vapautettu. Tiedosto on nyt vain verkossa.|{n} tiedoston tila on vapautettu. Tiedostot ovat nyt vain verkossa.
-@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Poistit {n} paikkamerkin. DriveCraft kysyy ennen kuin se poistaa tiedoston verkosta.|Poistit {n} paikkamerkkiä. DriveCraft kysyy ennen kuin se poistaa tiedostot verkosta.
+@plural	You deleted {n} item. DriveCraft asks before it deletes it online.|You deleted {n} items. DriveCraft asks before it deletes them online.	Poistit {n} kohteen. DriveCraft kysyy ennen kuin se poistaa sen verkosta.|Poistit {n} kohdetta. DriveCraft kysyy ennen kuin se poistaa ne verkosta.
 @plural	and {n} more|and {n} more	ja {n} muu|ja {n} muuta
 @plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} tiedosto jää tälle tietokoneelle, koska se ei ole sama kuin verkossa oleva tiedosto.|{n} tiedostoa jää tälle tietokoneelle, koska ne eivät ole samat kuin verkossa olevat tiedostot.
-@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} paikkamerkki poistettu kohteessa {name}|{n} paikkamerkkiä poistettu kohteessa {name}
+@plural	{n} item deleted in {name}|{n} items deleted in {name}	{n} kohde poistettu tilillä {name}|{n} kohdetta poistettu tilillä {name}
 	A folder in this folder syncs. Set that folder to Off first.	Tämän kansion sisällä oleva kansio synkronoidaan. Aseta se kansio ensin tilaan Pois.
 	Frees space at next sync	Vapautetaan seuraavaksi
 	Off	Pois

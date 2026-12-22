@@ -690,8 +690,8 @@ fn deletes_card(app: &mut App, ui: &mut Ui, account: &Account) {
     card(ui, |ui| {
         let title = tnf(
             paths.len(),
-            "{n} placeholder deleted in {name}",
-            "{n} placeholders deleted in {name}",
+            "{n} item deleted in {name}",
+            "{n} items deleted in {name}",
             &[("name", &account.name)],
         );
         let backend = drivecraft_core::provider(&account.provider).map_or("", |p| p.backend);

@@ -286,6 +286,7 @@
 	the DriveCraft binary has no folder	programfilen för DriveCraft har ingen mapp
 	The folder of this account is now {folder}.	Mappen för det här kontot är nu {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Mappen {folder} saknas. Om du har flyttat eller bytt namn på den väljer du den igen i inställningarna för det här kontot. DriveCraft synkroniserar den inte förrän dess.
+	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} är en länk. DriveCraft synkroniserar inte det här kontot förrän det finns en riktig mapp där igen.
 	The installation is not complete. Install DriveCraft again.	Installationen är inte fullständig. Installera DriveCraft igen.
 	the kDrive token is not valid	kDrive-token är inte giltig
 	The name in DriveCraft. It does not change the folder.	Namnet i DriveCraft. Det ändrar inte mappen.
@@ -416,10 +417,10 @@ unit	{n} TB	{n} TB
 	the provider gave no modification time	leverantören gav ingen ändringstid
 	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	leverantören har ingen hash och ingen ändringstid för den här filen, så DriveCraft kan inte jämföra den
 @plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Utrymmet för {n} fil är frigjort. Filen finns nu bara online.|Utrymmet för {n} filer är frigjort. Filerna finns nu bara online.
-@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Du tog bort {n} platshållare. DriveCraft frågar innan det tar bort filen online.|Du tog bort {n} platshållare. DriveCraft frågar innan det tar bort filerna online.
+@plural	You deleted {n} item. DriveCraft asks before it deletes it online.|You deleted {n} items. DriveCraft asks before it deletes them online.	Du tog bort {n} objekt. DriveCraft frågar innan det tas bort online.|Du tog bort {n} objekt. DriveCraft frågar innan de tas bort online.
 @plural	and {n} more|and {n} more	och {n} till|och {n} till
 @plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} fil stannar på den här datorn, eftersom den inte är samma som filen online.|{n} filer stannar på den här datorn, eftersom de inte är samma som filerna online.
-@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} platshållare borttagen i {name}|{n} platshållare borttagna i {name}
+@plural	{n} item deleted in {name}|{n} items deleted in {name}	{n} objekt borttaget i {name}|{n} objekt borttagna i {name}
 	A folder in this folder syncs. Set that folder to Off first.	En mapp i den här mappen synkroniseras. Ställ först in den mappen på Av.
 	Frees space at next sync	Frigörs vid nästa synk
 	Off	Av

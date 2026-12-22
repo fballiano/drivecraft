@@ -286,6 +286,7 @@
 	the DriveCraft binary has no folder	le programme DriveCraft n'a pas de dossier
 	The folder of this account is now {folder}.	Le dossier de ce compte est maintenant {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Le dossier {folder} est introuvable. Si vous l'avez déplacé ou renommé, sélectionnez-le de nouveau dans les paramètres de ce compte. D'ici là, DriveCraft ne le synchronise pas.
+	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} est un lien. DriveCraft ne synchronise pas ce compte tant qu'un vrai dossier n'est pas de nouveau à cet endroit.
 	The installation is not complete. Install DriveCraft again.	L'installation n'est pas complète. Installez de nouveau DriveCraft.
 	the kDrive token is not valid	le jeton kDrive n'est pas valide
 	The name in DriveCraft. It does not change the folder.	Le nom dans DriveCraft. Il ne modifie pas le dossier.
@@ -416,10 +417,10 @@ unit	{n} TB	{n} To
 	the provider gave no modification time	le fournisseur n’a donné aucune date de modification
 	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	le fournisseur n’a ni hash ni date de modification pour ce fichier, DriveCraft ne peut donc pas le comparer
 @plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	L’espace de {n} fichier est libéré. Le fichier est maintenant uniquement en ligne.|L’espace de {n} fichiers est libéré. Les fichiers sont maintenant uniquement en ligne.
-@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Vous avez supprimé {n} espace réservé. DriveCraft demande avant de supprimer le fichier en ligne.|Vous avez supprimé {n} espaces réservés. DriveCraft demande avant de supprimer les fichiers en ligne.
+@plural	You deleted {n} item. DriveCraft asks before it deletes it online.|You deleted {n} items. DriveCraft asks before it deletes them online.	Vous avez supprimé {n} élément. DriveCraft demande avant de le supprimer en ligne.|Vous avez supprimé {n} éléments. DriveCraft demande avant de les supprimer en ligne.
 @plural	and {n} more|and {n} more	et {n} autre|et {n} autres
 @plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} fichier reste sur cet ordinateur, car il n’est pas identique au fichier en ligne.|{n} fichiers restent sur cet ordinateur, car ils ne sont pas identiques aux fichiers en ligne.
-@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} espace réservé supprimé dans {name}|{n} espaces réservés supprimés dans {name}
+@plural	{n} item deleted in {name}|{n} items deleted in {name}	{n} élément supprimé dans {name}|{n} éléments supprimés dans {name}
 	A folder in this folder syncs. Set that folder to Off first.	Un dossier de ce dossier est synchronisé. Réglez d’abord ce dossier sur « Désactivé ».
 	Frees space at next sync	Libération prévue
 	Off	Désactivé

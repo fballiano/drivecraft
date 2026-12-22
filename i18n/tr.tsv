@@ -286,6 +286,7 @@
 	the DriveCraft binary has no folder	DriveCraft program dosyasının klasörü yok
 	The folder of this account is now {folder}.	Bu hesabın klasörü artık {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	{folder} klasörü yok. Taşıdıysanız veya yeniden adlandırdıysanız bu hesabın ayarlarında yeniden seçin. O zamana kadar DriveCraft onu eşitlemez.
+	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} bir bağlantı. Orada yeniden gerçek bir klasör olana kadar DriveCraft bu hesabı eşitlemez.
 	The installation is not complete. Install DriveCraft again.	Kurulum tamamlanmamış. DriveCraft'ı yeniden kurun.
 	the kDrive token is not valid	kDrive belirteci geçerli değil
 	The name in DriveCraft. It does not change the folder.	DriveCraft'taki ad. Klasörü değiştirmez.
@@ -416,10 +417,10 @@ unit	{n} TB	{n} TB
 	the provider gave no modification time	sağlayıcı bir değiştirme zamanı vermedi
 	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	sağlayıcının bu dosya için hash değeri ve değiştirme zamanı yok, bu yüzden DriveCraft onu karşılaştıramıyor
 @plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	{n} dosyanın alanı boş. Dosya artık yalnızca çevrimiçi.|{n} dosyanın alanı boş. Dosyalar artık yalnızca çevrimiçi.
-@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	{n} yer tutucu sildiniz. DriveCraft dosyayı çevrimiçi silmeden önce sorar.|{n} yer tutucu sildiniz. DriveCraft dosyaları çevrimiçi silmeden önce sorar.
+@plural	You deleted {n} item. DriveCraft asks before it deletes it online.|You deleted {n} items. DriveCraft asks before it deletes them online.	{n} öğe sildiniz. DriveCraft onu çevrimiçi silmeden önce sorar.|{n} öğe sildiniz. DriveCraft onları çevrimiçi silmeden önce sorar.
 @plural	and {n} more|and {n} more	ve {n} tane daha|ve {n} tane daha
 @plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} dosya bu bilgisayarda kalıyor, çünkü çevrimiçi dosyayla aynı değil.|{n} dosya bu bilgisayarda kalıyor, çünkü çevrimiçi dosyalarla aynı değiller.
-@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{name} içinde {n} yer tutucu silindi|{name} içinde {n} yer tutucu silindi
+@plural	{n} item deleted in {name}|{n} items deleted in {name}	{name} içinde {n} öğe silindi|{name} içinde {n} öğe silindi
 	A folder in this folder syncs. Set that folder to Off first.	Bu klasördeki bir klasör eşitleniyor. Önce o klasörü Kapalı olarak ayarlayın.
 	Frees space at next sync	Boşaltılacak
 	Off	Kapalı

@@ -286,6 +286,7 @@
 	the DriveCraft binary has no folder	tệp nhị phân DriveCraft không có thư mục
 	The folder of this account is now {folder}.	Thư mục của tài khoản này giờ là {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Thư mục {folder} bị thiếu. Nếu bạn đã di chuyển hoặc đổi tên thư mục, hãy chọn lại thư mục trong cài đặt của tài khoản này. DriveCraft không đồng bộ thư mục cho đến lúc đó.
+	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} là một liên kết. DriveCraft không đồng bộ tài khoản này cho đến khi có lại một thư mục thật ở đó.
 	The installation is not complete. Install DriveCraft again.	Quá trình cài đặt chưa hoàn tất. Cài đặt lại DriveCraft.
 	the kDrive token is not valid	mã thông báo kDrive không hợp lệ
 	The name in DriveCraft. It does not change the folder.	Tên trong DriveCraft. Tên này không thay đổi thư mục.
@@ -416,10 +417,10 @@ unit	{n} TB	{n} TB
 	the provider gave no modification time	nhà cung cấp không đưa ra thời gian sửa đổi
 	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	nhà cung cấp không có hàm băm và thời gian sửa đổi cho tệp này, nên DriveCraft không thể so sánh nó
 @plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Dung lượng của {n} tệp đã được giải phóng. Các tệp giờ chỉ có trực tuyến.
-@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Bạn đã xóa {n} tệp giữ chỗ. DriveCraft sẽ hỏi trước khi xóa các tệp trực tuyến.
+@plural	You deleted {n} item. DriveCraft asks before it deletes it online.|You deleted {n} items. DriveCraft asks before it deletes them online.	Bạn đã xóa {n} mục. DriveCraft sẽ hỏi trước khi xóa các mục này trực tuyến.
 @plural	and {n} more|and {n} more	và {n} mục khác
 @plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} tệp vẫn ở trên máy tính này, vì chúng không giống với tệp trực tuyến.
-@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	Đã xóa {n} tệp giữ chỗ trong {name}
+@plural	{n} item deleted in {name}|{n} items deleted in {name}	Đã xóa {n} mục trong {name}
 	A folder in this folder syncs. Set that folder to Off first.	Một thư mục trong thư mục này đang được đồng bộ. Hãy đặt thư mục đó thành Tắt trước.
 	Frees space at next sync	Sẽ giải phóng ở lần đồng bộ sau
 	Off	Tắt

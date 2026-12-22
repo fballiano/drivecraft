@@ -91,7 +91,7 @@ pub struct Account {
     /// sync removes ("Free up space"): after a normal sync, only a file that
     /// is the same as online becomes a placeholder (`Engine::free_up`).
     pub pending_free: BTreeSet<String>,
-    /// Placeholders that the user deleted, and whose online delete waits
+    /// Placeholders and files on demand that the user deleted, and whose online delete waits
     /// for the answer of the user (`Command::ConfirmDeletes`): too many at
     /// once, a folder, or a provider without an online trash. Until then,
     /// they stay online, and their rules stay.

@@ -286,6 +286,7 @@
 	the DriveCraft binary has no folder	het programmabestand van DriveCraft heeft geen map
 	The folder of this account is now {folder}.	De map van dit account is nu {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	De map {folder} ontbreekt. Heb je hem verplaatst of hernoemd? Selecteer hem dan opnieuw in de instellingen van dit account. Tot dan synchroniseert DriveCraft hem niet.
+	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} is een koppeling. DriveCraft synchroniseert dit account pas weer als daar een echte map staat.
 	The installation is not complete. Install DriveCraft again.	De installatie is niet volledig. Installeer DriveCraft opnieuw.
 	the kDrive token is not valid	het kDrive-token is niet geldig
 	The name in DriveCraft. It does not change the folder.	De naam in DriveCraft. Deze verandert de map niet.
@@ -416,10 +417,10 @@ unit	{n} TB	{n} TB
 	the provider gave no modification time	de provider gaf geen wijzigingstijd
 	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	de provider heeft geen hash en geen wijzigingstijd voor dit bestand, dus DriveCraft kan het niet vergelijken
 @plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	De ruimte van {n} bestand is vrij. Het bestand staat nu alleen online.|De ruimte van {n} bestanden is vrij. De bestanden staan nu alleen online.
-@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Je hebt {n} tijdelijke aanduiding verwijderd. DriveCraft vraagt het eerst voordat het het bestand online verwijdert.|Je hebt {n} tijdelijke aanduidingen verwijderd. DriveCraft vraagt het eerst voordat het de bestanden online verwijdert.
+@plural	You deleted {n} item. DriveCraft asks before it deletes it online.|You deleted {n} items. DriveCraft asks before it deletes them online.	Je hebt {n} item verwijderd. DriveCraft vraagt het eerst voordat het dit online verwijdert.|Je hebt {n} items verwijderd. DriveCraft vraagt het eerst voordat het deze online verwijdert.
 @plural	and {n} more|and {n} more	en nog {n}|en nog {n}
 @plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} bestand blijft op deze computer, omdat het niet gelijk is aan het onlinebestand.|{n} bestanden blijven op deze computer, omdat ze niet gelijk zijn aan de onlinebestanden.
-@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} tijdelijke aanduiding verwijderd in {name}|{n} tijdelijke aanduidingen verwijderd in {name}
+@plural	{n} item deleted in {name}|{n} items deleted in {name}	{n} item verwijderd in {name}|{n} items verwijderd in {name}
 	A folder in this folder syncs. Set that folder to Off first.	Een map in deze map wordt gesynchroniseerd. Zet die map eerst op Uit.
 	Frees space at next sync	Vrijmaken gepland
 	Off	Uit

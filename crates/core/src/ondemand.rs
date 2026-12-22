@@ -66,6 +66,12 @@ pub struct OnDemand {
     /// DriveCraft can do the same online (`detect`). An entry without an ID
     /// is never taken as deleted.
     pub ids: BTreeMap<String, FileId>,
+    /// The ID of the account folder (`is_other_folder`).
+    pub root_id: Option<FileId>,
+    /// The size and modification time (RFC 3339) online of each file that
+    /// downloaded and that is not in the lists of bisync yet. They show if
+    /// the online file changed after the download.
+    pub downloaded: BTreeMap<String, (u64, String)>,
 }
 
 /// The ID of a file or folder on its disk: the device and the inode (the
@@ -212,6 +218,51 @@ impl OnDemand {
             }
         }
         self.ids = ids;
+        self.root_id = id_of(local_dir);
+    }
+
+    /// True when another folder is at the path of the account folder, for
+    /// example the folder of a disk that is not mounted: it has another ID,
+    /// and no known file, folder, or placeholder. `last` are the files of
+    /// the last sync. The device number can change after a restart.
+    pub fn is_other_folder(&self, local_dir: &Path, last: &HashSet<String>) -> bool {
+        let same = |a: FileId, b: FileId| (a.ino, a.created) == (b.ino, b.created);
+        let here = |path: &str| local_kind(local_dir, path) != Local::Missing;
+        let (Some(old), Some(new)) = (self.root_id, id_of(local_dir)) else {
+            return false;
+        };
+        !same(old, new)
+            && !last.iter().chain(&self.open_folders).any(|p| here(p))
+            && !self
+                .online_files
+                .iter()
+                .chain(&self.closed_folders)
+                .any(|p| here(&format!("{p}{SUFFIX}")))
+    }
+
+    /// Keeps the content of the missing `roots` online: their files of the
+    /// last sync (`last`) become files that are only online, and no entry
+    /// there keeps an ID, so `detect` finds no delete.
+    pub fn keep_online(&mut self, roots: &BTreeSet<String>, last: &HashSet<String>) {
+        let inside = |p: &str| roots.iter().any(|r| in_root(&nfc(p), &nfc(r)));
+        self.ids.retain(|p, _| !inside(p));
+        self.online_files
+            .extend(last.iter().filter(|p| inside(p)).cloned());
+    }
+
+    /// A test for paths that are only online: a file with a placeholder, or
+    /// a path in a folder that the user did not open.
+    pub fn only_online(&self) -> impl Fn(&str) -> bool + use<> {
+        let keys =
+            |set: &BTreeSet<String>| -> HashSet<String> { set.iter().map(|p| nfc(p)).collect() };
+        let (files, closed) = (keys(&self.online_files), keys(&self.closed_folders));
+        move |path| {
+            let path = nfc(path);
+            files.contains(&path)
+                || path
+                    .match_indices('/')
+                    .any(|(end, _)| closed.contains(&path[..end]))
+        }
     }
 
     /// Renames `from` to `to` in the state: the entry, everything under it,
@@ -358,21 +409,8 @@ impl OnDemand {
     /// forms gets a rule for each form, as in `Account::filter_rules`.
     pub fn exclude_rules(&self) -> Vec<String> {
         let mut out = vec![format!("*{SUFFIX}")];
-        let forms = |path: &str| {
-            let mut forms = vec![nfc(path), nfd(path)];
-            forms.dedup();
-            forms
-        };
-        for file in &self.online_files {
-            for form in forms(file) {
-                out.push(format!("/{}", escape_glob(&form)));
-            }
-        }
-        for folder in &self.closed_folders {
-            for form in forms(folder) {
-                out.push(format!("/{}/**", escape_glob(&form)));
-            }
-        }
+        out.extend(self.online_files.iter().flat_map(|p| file_rules(p)));
+        out.extend(self.closed_folders.iter().flat_map(|p| folder_rules(p)));
         out
     }
 
@@ -403,6 +441,7 @@ impl OnDemand {
         self.online_files.retain(|p| !inside(p));
         self.closed_folders.retain(|p| !inside(p));
         self.ids.retain(|p, _| !inside(p));
+        self.downloaded.retain(|p, _| !inside(p));
     }
 
     /// Keeps only the state under the `roots` (the Online only folders of the
@@ -463,6 +502,21 @@ impl OnDemand {
         }
         Ok(())
     }
+}
+
+/// The filter rules for the file `path`, one for each Unicode form.
+pub fn file_rules(path: &str) -> Vec<String> {
+    let mut rules = [nfc(path), nfd(path)]
+        .map(|p| format!("/{}", escape_glob(&p)))
+        .to_vec();
+    rules.dedup();
+    rules
+}
+
+/// The filter rules for all content of the folder `path`.
+pub fn folder_rules(path: &str) -> Vec<String> {
+    let rules = file_rules(path);
+    rules.into_iter().map(|rule| format!("{rule}/**")).collect()
 }
 
 /// True when `path` (NFC) is the folder `root` (NFC) or is in it. The root
@@ -1080,9 +1134,85 @@ mod tests {
         assert!(!refuses(&[], &[]));
         assert!(!refuses(&["a", "b", "c"], &["b", "c"]));
         assert!(refuses(&["a", "b", "c"], &["c"]));
+        assert!(refuses(&["a", "b"], &["b"]), "exactly half");
         assert!(refuses(&["a"], &[]), "the only file");
         assert!(refuses(&["a"], &["b"]), "a rename of the only file");
         assert!(!refuses(&["a"], &["a", "b"]), "no delete");
+    }
+
+    #[test]
+    fn a_missing_root_keeps_its_files_online() {
+        let id = FileId {
+            dev: 1,
+            ino: 2,
+            created: None,
+        };
+        let mut s = OnDemand {
+            online_files: ["Photos/p.jpg".to_string(), "Work/w.txt".to_string()].into(),
+            ids: [
+                ("Photos/p.jpg".to_string(), id),
+                ("Work/w.txt".to_string(), id),
+            ]
+            .into(),
+            ..OnDemand::default()
+        };
+        let last = ["Photos/a.jpg", "Photos2/b.jpg", "c.txt"]
+            .map(String::from)
+            .into();
+        s.keep_online(&["Photos".to_string()].into(), &last);
+        // No online listing ran, and bisync sees no delete.
+        let rules = s.exclude_rules();
+        assert!(rules.contains(&"/Photos/a.jpg".to_string()), "{rules:?}");
+        assert!(
+            !rules
+                .iter()
+                .any(|r| r.contains("b.jpg") || r.contains("c.txt"))
+        );
+        assert_eq!(s.ids.keys().collect::<Vec<_>>(), ["Work/w.txt"]);
+        // The root "": only the files in the root of the account.
+        s.keep_online(&[String::new()].into(), &last);
+        assert!(s.online_files.contains("c.txt"));
+        assert!(!s.online_files.contains("Photos2/b.jpg"));
+    }
+
+    #[test]
+    fn only_online_finds_files_in_closed_folders() {
+        let s = OnDemand {
+            online_files: ["Work/Caf\u{e9}.txt".to_string()].into(),
+            closed_folders: ["Work/2019".to_string()].into(),
+            ..OnDemand::default()
+        };
+        let only_online = s.only_online();
+        assert!(only_online("Work/Cafe\u{301}.txt"), "the NFD form");
+        assert!(only_online("Work/2019/a/x.pdf"));
+        assert!(!only_online("Work/2019b/x.pdf"));
+        assert!(!only_online("Work/x.pdf"));
+    }
+
+    #[test]
+    fn another_folder_at_the_path_is_found() {
+        let dir = temp("other-folder");
+        let (old, account) = (dir.join("old"), dir.join("account"));
+        fs::create_dir_all(&account).unwrap();
+        fs::write(account.join("a.txt"), "x").unwrap();
+        let last: HashSet<String> = ["a.txt".to_string()].into();
+        let mut s = OnDemand::default();
+        assert!(!s.is_other_folder(&account, &last), "no ID yet");
+        s.record_ids(&account, &BTreeSet::new());
+        fs::remove_file(account.join("a.txt")).unwrap();
+        assert!(
+            !s.is_other_folder(&account, &last),
+            "the user deleted the file"
+        );
+        fs::rename(&account, &old).unwrap();
+        fs::create_dir(&account).unwrap();
+        assert!(
+            s.is_other_folder(&account, &last),
+            "a disk that is not mounted"
+        );
+        fs::write(account.join("a.txt"), "x").unwrap();
+        assert!(!s.is_other_folder(&account, &last), "a copy of the folder");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     fn temp(name: &str) -> PathBuf {
@@ -1201,6 +1331,7 @@ mod tests {
         assert_eq!(s, {
             let mut expected = state(&["Photos", "Photos/Summer"], &["Photos/Summer/x.jpg"], &[]);
             expected.ids = s.ids.clone();
+            expected.root_id = s.root_id;
             expected
         });
         assert!(s.ids.contains_key("Photos/Summer/x.jpg"));
