@@ -64,6 +64,26 @@ fn a_resync_keeps_an_older_file_that_is_new_online() {
     );
 }
 
+/// The user deletes a placeholder, and the file changes online before the
+/// next sync. The user did not see the new version, so it must stay. The
+/// state has no version of a file that is only online. Found by the generated
+/// cases.
+#[test]
+#[should_panic(expected = "the new version is gone")]
+fn a_deleted_placeholder_keeps_a_file_that_changed_online() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("P/a.txt", "old", 10_000);
+    d.first_sync();
+    d.delete_here("P/a.txt.drivecraft");
+    d.put_online("P/a.txt", "edited online", 100);
+    d.sync().ok();
+    assert!(
+        d.online().contains_key("P/a.txt"),
+        "the new version is gone"
+    );
+    assert!(d.placeholders().contains("P/a.txt"));
+}
+
 /// After an upload to a provider without times, bisync writes the local time
 /// in its online list. So `same_as_last_sync` does not take the two copies as
 /// the same, and only a second **Keep only online** frees the file. Nothing

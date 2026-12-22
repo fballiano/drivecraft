@@ -236,6 +236,15 @@ pub fn remove_lines(
         crate::settings::nfc
     };
     let paths: HashSet<String> = paths.iter().map(|p| key(p)).collect();
+    remove_lines_where(dir, session, |p| paths.contains(&key(p)))
+}
+
+/// `remove_lines` for each path (NFC) for which `leaves` is true.
+pub fn remove_lines_where(
+    dir: &Path,
+    session: &str,
+    leaves: impl Fn(&str) -> bool,
+) -> std::io::Result<()> {
     let from = prior(dir, session);
     let mut texts = Vec::new();
     for file in &from {
@@ -248,7 +257,7 @@ pub fn remove_lines(
         .iter()
         .map(|text| {
             text.split_inclusive('\n')
-                .filter(|line| line_path(line.trim_end()).is_none_or(|p| !paths.contains(&key(&p))))
+                .filter(|line| line_path(line.trim_end()).is_none_or(|p| !leaves(&p)))
                 .collect()
         })
         .collect();

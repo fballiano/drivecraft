@@ -1208,12 +1208,15 @@ impl Account {
 /// Later, bisync stops if the file has a different MD5, until the next
 /// resync. `stored_md5` is the content of that file, if it exists.
 pub fn filters_match_last_resync(rules: &str, stored_md5: Option<&str>) -> bool {
-    use md5::{Digest, Md5};
-    let current: String = Md5::digest(rules.as_bytes())
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let current = rules_md5(rules);
     stored_md5.is_some_and(|stored| stored.trim().eq_ignore_ascii_case(&current))
+}
+
+/// The MD5 of the filter rules, as bisync writes it in `<filter file>.md5`.
+pub fn rules_md5(rules: &str) -> String {
+    use md5::{Digest, Md5};
+    let digest = Md5::digest(rules.as_bytes());
+    digest.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Gives the files of a settings folder from before more accounts the names

@@ -6,6 +6,7 @@ pub mod conflicts;
 pub mod engine;
 pub mod flatpak;
 pub mod google;
+pub mod handover;
 pub mod i18n;
 pub mod icloud;
 pub mod kdrive;
