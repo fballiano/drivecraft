@@ -3947,13 +3947,13 @@ impl Engine {
             let stamp = ondemand::stamp(&a.local_dir, &name)?;
             let time = jiff::Timestamp::try_from(stamp.modified?).ok()?;
             same_here |= !ondemand::changed_here((stamp.len, time), last);
-            here.push((path, name, (stamp.len, time), last));
+            here.push((path, name, stamp, (stamp.len, time), last));
         }
         if same_here && same_online {
             return None;
         }
         let mut conflicts = Vec::new();
-        for (path, name, version, last) in here {
+        for (path, name, stamp, version, last) in here {
             let Some((online, last_online)) = online.get(&path) else {
                 if self.exists_online(a, &path) {
                     return None; // For example, a new letter case of the name.
@@ -3963,6 +3963,13 @@ impl Engine {
             match ondemand::before_resync(version, last, *online, *last_online, computer_wins) {
                 ondemand::BeforeResync::Nothing => {}
                 ondemand::BeforeResync::KeepBoth => conflicts.push(name),
+                ondemand::BeforeResync::CompareContent => {
+                    if self.remote_has_hashes(a)
+                        && !self.same_online(a, &name, stamp).unwrap_or(false)
+                    {
+                        conflicts.push(name);
+                    }
+                }
                 ondemand::BeforeResync::Stop => return None,
             }
         }

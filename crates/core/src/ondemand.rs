@@ -662,6 +662,9 @@ pub enum BeforeResync {
     /// The local file needs a conflict name: the resync would overwrite a
     /// version that is only on one side.
     KeepBoth,
+    /// Both versions changed to the same size and time. Only the content
+    /// tells if they are the same: a resync does not compare it.
+    CompareContent,
     /// A resync is not safe.
     Stop,
 }
@@ -713,7 +716,8 @@ pub fn before_resync(
         (false, false) => true,
         (true, false) => newer(here, online),
         (false, true) => newer(online, here),
-        (true, true) => same_size_time(here, online),
+        (true, true) if same_size_time(here, online) => return BeforeResync::CompareContent,
+        (true, true) => false,
     };
     if safe {
         BeforeResync::Nothing
@@ -1218,7 +1222,7 @@ mod tests {
 
     #[test]
     fn a_resync_after_all_files_changed_loses_no_version() {
-        use BeforeResync::{KeepBoth, Nothing, Stop};
+        use BeforeResync::{CompareContent, KeepBoth, Nothing, Stop};
         let v = |size, second| (size, jiff::Timestamp::from_second(second).unwrap());
         let last = v(4, 100);
         let check = |here, online| before_resync(here, last, online, last, false);
@@ -1231,7 +1235,11 @@ mod tests {
         assert_eq!(check(v(9, 50), last), KeepBoth, "an older local file");
         assert_eq!(check(last, v(9, 50)), KeepBoth, "an older online file");
         assert_eq!(check(v(9, 200), v(8, 300)), KeepBoth, "both changed");
-        assert_eq!(check(v(9, 200), v(9, 200)), Nothing, "the same change");
+        assert_eq!(
+            check(v(9, 200), v(9, 200)),
+            CompareContent,
+            "the same change"
+        );
         assert_eq!(check(v(9, 100), last), KeepBoth, "the same time");
         assert_eq!(check(last, v(9, 101)), KeepBoth, "the times are too close");
         assert_eq!(
