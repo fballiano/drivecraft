@@ -552,7 +552,7 @@ rclone cannot set the modification time of a file on MEGA, so the two-way sync c
 
 - A full sync (the first sync, a change of folders, **Full resync**) keeps the copy on this computer when a file is different on the two sides.
 - When a file changed on the two sides between two syncs, DriveCraft keeps both versions as conflict copies. **Overview** asks you to choose the version to keep.
-- DriveCraft finds new, deleted, and changed files on MEGA, but not a change that keeps the same file size.
+- DriveCraft finds new, deleted, and changed files on MEGA, but not an online change that keeps the same file size.
 - A free MEGA account can transfer only a limited amount in some hours. When the limit is used up, the sync stops with a message, and continues at a later sync.
 
 **Nextcloud:** you type the address of your server, for example `cloud.example.com`. DriveCraft opens the login page of your server in your browser. Sign in there (with two-factor authentication or single sign-on, if your server uses them), and approve DriveCraft. Your server then gives DriveCraft an app password for this device. DriveCraft never sees your Nextcloud password.

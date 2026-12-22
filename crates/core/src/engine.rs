@@ -5486,9 +5486,10 @@ impl Engine {
             params["conflictLoser"] = json!("num");
             params["_config"] = json!({ "SuffixKeepExtension": true });
         }
-        if computer_wins && all_changed {
+        if computer_wins && (all_changed || !resync) {
             // This provider has no times and no hashes, so rclone skips a
-            // changed file that keeps its size.
+            // changed file that keeps its size. Another resync has no list of
+            // the changed files: it would upload all files again.
             params["_config"]["IgnoreTimes"] = json!(true);
         }
         let mut exclude = no_download;
