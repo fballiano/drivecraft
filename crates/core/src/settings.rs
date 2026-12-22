@@ -151,7 +151,7 @@ pub struct Account {
 
 impl Default for Account {
     fn default() -> Self {
-        let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
+        let home = crate::base_dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
         Account {
             id: String::new(),
             name: String::new(),
@@ -441,7 +441,7 @@ pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
 
 impl Settings {
     pub fn dir() -> PathBuf {
-        dirs::config_dir()
+        crate::base_dirs::config_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("drivecraft")
     }
@@ -451,7 +451,7 @@ impl Settings {
     /// profile copies `%APPDATA%` to other computers, and the data holds
     /// large file lists with local paths. On macOS it is `Settings::dir`.
     pub fn data_dir() -> PathBuf {
-        dirs::data_local_dir()
+        crate::base_dirs::data_local_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("drivecraft")
     }

@@ -77,7 +77,7 @@ These protect the user's files on OneDrive. Every change to sync code keeps all 
 - **The bisync folder.** Each `sync/bisync` call gives `workdir: Settings::bisync_dir()` (`%LOCALAPPDATA%\drivecraft\rclone\bisync` on Windows, so the uninstaller can remove it). Without `workdir`, a bisync through the rc API uses `<system cache folder>/rclone/bisync`, also with `--cache-dir` on rcd and with `RCLONE_CACHE_DIR` (tested with v1.76.0). That folder is shared with the user's own rclone. Older versions wrote there: at the first start, `move_old_listings` moves the files of the DriveCraft accounts (`listings::session_name` is rclone's `SessionName`). Keep that migration: without the file lists, bisync asks for a resync, and for a `computer_wins` provider a resync lets the local copy win. Sign-out and a folder change remove the file lists of the account.
 - **rclone records no side for deletes.** Per-file activity comes from comparing local file lists (`snapshot.rs`): last sync against before this sync gives uploads; before against after gives downloads.
 - **Unicode forms:** macOS names can be NFD and OneDrive names NFC. `rclone check --files-from` reports such files as missing; confirm with `rclone hashsum quickxor` on both sides.
-- **Cargo build layout:** `OUT_DIR` sits deeper than `target/<profile>/build/<pkg>-<hash>/out`, so the build script passes the rclone path as `DRIVECRAFT_BUILD_RCLONE` and copies nothing next to the binary.
+- **Cargo build layout:** `OUT_DIR` sits deeper than `target/<profile>/build/<pkg>-<hash>/out`, so the build script of `crates/rclone-bundle` passes the rclone path as `DRIVECRAFT_BUILD_RCLONE` (`drivecraft_rclone_bundle::path()`, for the app and for the sync tests) and copies nothing next to the binary.
 - **egui (the fork, version 0.37):** `Visuals::code_bg_color` and `Visuals::striped` (upstream 0.38 moved them to `code.bg_color` and `grid`/`table`). The fork breaks lines with its own rules, so a long text can wrap one word earlier than upstream egui. `App` has `logic` (also runs while the window is hidden, so tray events go there) and `ui`; panels are `egui::Panel::left/bottom`.
 - **Icons in text:** Inter has glyphs at the Lucide code points. Build mixed icon-and-text strings with `widgets::mixed`, never with plain `RichText`.
 - **Right to left** (`bidi.rs`). `App::draw` sets `Style::right_to_left` from the language (`i18n::is_rtl`), so egui mirrors its own widgets. DriveCraft writes "start" and "end", never "left" and "right": the sidebar is `bidi::sidebar` (on the right in Arabic), the panels use `bidi::page`, a column is `bidi::column` (`ui.vertical` aligns to the left in every language), actions at the end of a row use `bidi::end_layout` (not `Layout::right_to_left`), and custom painting measures x with `bidi::Edges` (`start`, `end`, `start_anchor`, `start_part`), never with `rect.left()` or `rect.right()`. A `ui.horizontal` row in a start-aligned column runs right to left by itself. An icon that points toward the end is `bidi::toward_end`. `tf` isolates each value in an Arabic message (craft-i18n `fmt`), so a Latin file name or a path cannot reorder the sentence. Look at the Arabic screenshots (`screenshots_languages`) after a UI change.
@@ -106,6 +106,23 @@ scripts/tray-test.sh            # Wayland (sway) and X11 (Xvfb, Openbox)
 ```
 
 The CI job `tray-test` runs the same test on the Linux x64 package, and a release needs it. On Wayland, it checks that a close destroys the window and that the tray and a second start open a new one. winit sees the focus only through a keyboard, and the sway of the test has no input devices, so the test holds Shift with `wtype` (a virtual keyboard) before a click on the window in front.
+
+## Verify sync changes
+
+`crates/core/tests/sync` runs the real engine with the bundled rclone, in a test folder in `target/tmp`:
+
+```
+cargo test -p drivecraft-core --test sync                # all cases, about 25 seconds
+cargo test -p drivecraft-core --test sync folders::      # some cases
+scripts/sync-test-linux.sh                               # the same on Linux (Docker)
+```
+
+- **Each change of sync code adds or changes a case there.** For a defect, write the case that fails first, then repair the code. Never change the code only to make a case pass: first decide which side is wrong.
+- Each case is a usual test, with its own account and its own engine process (`host.rs`): the test binary starts itself again, because the engine reads its folders from the environment and one process has one environment. So a case can also stop its engine in the middle of a sync.
+- The online side (`support.rs`, `Online`) is a `union` remote for OneDrive (times, hashes, an online trash), `rclone serve webdav` for MEGA (no times, no hashes, `computer_wins`), or `rclone serve sftp` (whole seconds, no hashes, no online trash).
+- `known.rs` has the defects that are not repaired yet, with `should_panic` and the issue. The repair removes the mark.
+- A debug build reads `DRIVECRAFT_TEST_HOME` (`base_dirs.rs`): the settings, the data, and the Trash are then in that folder. The engine process refuses a folder without the marker file of the tests. A failed case prints its events and keeps its folder.
+- Linux keeps the exact Unicode form and the letter case of a name, so some cases run only there. Run the Linux script after a change of path handling.
 
 ## Lint
 

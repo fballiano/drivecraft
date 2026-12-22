@@ -1,6 +1,7 @@
 //! The DriveCraft core. It controls rclone and contains all sync logic.
 //! It has no UI code, so other front ends can use it too.
 
+pub mod base_dirs;
 pub mod conflicts;
 pub mod engine;
 pub mod flatpak;

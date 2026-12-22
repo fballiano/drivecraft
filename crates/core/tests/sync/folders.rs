@@ -1,0 +1,162 @@
+//! Changes of a folder between Off, On demand, and On, with changes that did
+//! not sync yet, and the sign-out.
+
+use crate::host::Cmd;
+use crate::support::{Drive, Online};
+
+/// `P` is on demand with the real file `P/a.txt`, `Docs` is on, `Off` is off.
+/// Then the real files here and a file in `Off` online change.
+fn drive() -> Drive {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    for file in [
+        "P/a.txt",
+        "P/b.txt",
+        "Docs/d.txt",
+        "Docs/e.txt",
+        "Off/o.txt",
+    ] {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&["P/a.txt"]);
+    d.put_here("P/a.txt", "edited here", 100);
+    d.put_here("P/n.txt", "new here", 100);
+    d.put_here("Docs/d.txt", "edited here", 100);
+    d.put_online("Docs/e.txt", "edited online", 100);
+    d
+}
+
+const P_ONLINE: [(&str, &str); 3] = [
+    ("P/a.txt", "edited here"),
+    ("P/b.txt", "old"),
+    ("P/n.txt", "new here"),
+];
+const DOCS: [(&str, &str); 2] = [
+    ("Docs/d.txt", "edited here"),
+    ("Docs/e.txt", "edited online"),
+];
+const OFF: (&str, &str) = ("Off/o.txt", "old");
+
+/// Checks the real files, the placeholders, and the files in folders that
+/// are off.
+fn check(d: &mut Drive, both: &[&[(&str, &str)]], only: &[(&str, &str)], off: &[(&str, &str)]) {
+    let both = both.concat();
+    let find = |list: &[(&str, &str)]| -> crate::support::Files {
+        list.iter()
+            .map(|(p, t)| (p.to_string(), t.to_string()))
+            .collect()
+    };
+    assert_eq!(d.here(), find(&both), "on this computer");
+    assert_eq!(d.placeholders(), find(only).into_keys().collect());
+    let mut online = find(&both);
+    online.extend(find(only));
+    online.extend(find(off));
+    assert_eq!(d.online(), online, "online");
+    d.check_settled();
+}
+
+#[test]
+fn on_demand_to_on() {
+    let mut d = drive();
+    let id = d.id();
+    d.send(Cmd::SetKeep(id, "P".into(), true));
+    d.sync().ok();
+    check(&mut d, &[&P_ONLINE, &DOCS], &[], &[OFF]);
+}
+
+#[test]
+fn on_demand_to_off() {
+    let mut d = drive();
+    let id = d.id();
+    d.sync_after(Cmd::SetKeep(id, "P".into(), false)).ok();
+    assert!(!d.here_path("P").exists());
+    check(&mut d, &[&DOCS], &[], &[&P_ONLINE[..], &[OFF]].concat());
+}
+
+#[test]
+fn on_to_on_demand() {
+    let mut d = drive();
+    let id = d.id();
+    d.sync_after(Cmd::SetOnlineOnly(id, "Docs".into())).ok();
+    let p = [P_ONLINE[0], P_ONLINE[2]];
+    check(
+        &mut d,
+        &[&p],
+        &[&DOCS[..], &P_ONLINE[1..2]].concat(),
+        &[OFF],
+    );
+}
+
+#[test]
+fn on_to_off() {
+    let mut d = drive();
+    let id = d.id();
+    d.sync_after(Cmd::SetKeep(id, "Docs".into(), false)).ok();
+    assert!(!d.here_path("Docs").exists());
+    let p = [P_ONLINE[0], P_ONLINE[2]];
+    check(
+        &mut d,
+        &[&p],
+        &P_ONLINE[1..2],
+        &[&DOCS[..], &[OFF]].concat(),
+    );
+}
+
+#[test]
+fn off_to_on() {
+    let mut d = drive();
+    let id = d.id();
+    d.sync_after(Cmd::SetKeep(id, "Off".into(), true)).ok();
+    let p = [P_ONLINE[0], P_ONLINE[2], OFF];
+    check(&mut d, &[&p, &DOCS], &P_ONLINE[1..2], &[]);
+}
+
+#[test]
+fn off_to_on_demand() {
+    let mut d = drive();
+    let id = d.id();
+    d.sync_after(Cmd::SetOnlineOnly(id, "Off".into())).ok();
+    let p = [P_ONLINE[0], P_ONLINE[2]];
+    check(&mut d, &[&p, &DOCS], &[P_ONLINE[1], OFF], &[]);
+}
+
+/// The files in the root of the account: On, On demand, and On again.
+#[test]
+fn the_files_in_the_root() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("r.txt", "old", 10_000);
+    d.put_online("s.txt", "old", 10_000);
+    d.first_sync();
+    d.check(&[("r.txt", "old"), ("s.txt", "old")], &[]);
+    d.put_here("r.txt", "edited here", 100);
+    let id = d.id();
+    d.sync_after(Cmd::SetRootOnDemand(id.clone(), true)).ok();
+    d.check(&[], &[("r.txt", "edited here"), ("s.txt", "old")]);
+    d.check_settled();
+    d.put_online("s.txt", "edited online", 50);
+    d.sync_after(Cmd::SetRootOnDemand(id, false)).ok();
+    d.check(&[("r.txt", "edited here"), ("s.txt", "edited online")], &[]);
+    d.check_settled();
+}
+
+/// The last sync uploads the changes. Then the folder goes to the Trash (a
+/// folder of the test, `base_dirs::test_trash`).
+#[test]
+fn a_sign_out_moves_the_folder_to_the_trash() {
+    let mut d = drive();
+    let id = d.id();
+    d.sync_after(Cmd::SignOut(id, vec![])).ok();
+    d.wait("end of the sign-out", |ev| {
+        (*ev == crate::host::Ev::Accounts(0)).then_some(())
+    });
+    assert!(!d.here_path("").exists());
+    let mut online = P_ONLINE.to_vec();
+    online.extend(DOCS);
+    online.push(OFF);
+    let online: crate::support::Files = online
+        .iter()
+        .map(|(p, t)| (p.to_string(), t.to_string()))
+        .collect();
+    assert_eq!(d.online(), online);
+    assert_eq!(d.trash()["0-Acc/P/a.txt"], "edited here");
+    assert_eq!(d.trash()["0-Acc/Docs/d.txt"], "edited here");
+}

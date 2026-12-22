@@ -1,0 +1,258 @@
+//! What the user does to placeholders and to their folders.
+
+use std::fs;
+
+use crate::host::{Cmd, Ev};
+use crate::support::{Drive, Online};
+
+/// `P/a.txt` and `P/sub/s.txt`, both only online.
+fn drive(kind: Online) -> Drive {
+    let mut d = Drive::new(kind, |_| {});
+    d.put_online("P/a.txt", "a", 10_000);
+    d.put_online("P/sub/s.txt", "s", 10_000);
+    d.first_sync();
+    // A folder that the user did not open is one placeholder.
+    assert_eq!(d.here().len(), 0);
+    assert_eq!(
+        d.placeholders(),
+        ["P/a.txt".to_string(), "P/sub".to_string()].into()
+    );
+    d
+}
+
+fn rename(d: &Drive, from: &str, to: &str) {
+    let to = d.here_path(to);
+    fs::create_dir_all(to.parent().unwrap()).unwrap();
+    fs::rename(d.here_path(from), to).unwrap();
+}
+
+#[test]
+fn a_double_click_downloads_a_file_and_opens_a_folder() {
+    let mut d = drive(Online::OneDrive);
+    for (placeholder, opened) in [("P/a.txt", "P/a.txt"), ("P/sub", "P/sub")] {
+        let file = d.here_path(&format!("{placeholder}.drivecraft"));
+        d.send(Cmd::Open(file));
+        let opened = d.here_path(opened);
+        d.wait("open file", |ev| {
+            (*ev == Ev::Opened(opened.clone())).then_some(())
+        });
+    }
+    d.check(&[("P/a.txt", "a")], &[("P/sub/s.txt", "s")]);
+    d.sync().ok();
+    d.check(&[("P/a.txt", "a")], &[("P/sub/s.txt", "s")]);
+    d.check_settled();
+}
+
+#[test]
+fn a_new_file_in_a_folder_on_demand_uploads() {
+    let mut d = drive(Online::OneDrive);
+    d.put_here("P/new.txt", "new", 100);
+    d.sync().ok();
+    assert_eq!(d.online()["P/new.txt"], "new");
+    assert_eq!(d.here().len(), 1);
+    d.check_settled();
+}
+
+#[test]
+fn a_new_file_online_gets_a_placeholder() {
+    let mut d = drive(Online::OneDrive);
+    d.put_online("P/new.txt", "new", 100);
+    d.sync().ok();
+    assert!(d.placeholders().contains("P/new.txt"));
+    assert_eq!(d.here().len(), 0);
+    d.check_settled();
+}
+
+#[test]
+fn a_renamed_and_a_moved_placeholder() {
+    let mut d = drive(Online::OneDrive);
+    d.put_online("P/b.txt", "b", 10_000);
+    d.sync().ok();
+    rename(&d, "P/a.txt.drivecraft", "P/renamed.txt.drivecraft");
+    rename(&d, "P/b.txt.drivecraft", "P/new folder/b.txt.drivecraft");
+    d.sync().ok();
+    let online = d.online();
+    assert_eq!(online["P/renamed.txt"], "a");
+    assert_eq!(online["P/new folder/b.txt"], "b");
+    assert_eq!(online.len(), 3, "{online:?}");
+    assert_eq!(d.here().len(), 0);
+    d.check_settled();
+}
+
+/// Out of the folders on demand: the file downloads there.
+#[test]
+fn a_placeholder_moves_to_a_folder_that_is_on() {
+    let mut d = drive(Online::OneDrive);
+    rename(&d, "P/a.txt.drivecraft", "Docs/a.txt.drivecraft");
+    d.sync().ok();
+    assert_eq!(d.here()["Docs/a.txt"], "a");
+    assert_eq!(d.online()["Docs/a.txt"], "a");
+    assert!(!d.online().contains_key("P/a.txt"));
+    d.check_settled();
+}
+
+#[test]
+fn a_placeholder_without_its_suffix_downloads() {
+    let mut d = drive(Online::OneDrive);
+    rename(&d, "P/a.txt.drivecraft", "P/a.txt");
+    d.send(Cmd::Sync("onedrive".into()));
+    d.wait("download", |ev| (*ev == Ev::Downloads(0)).then_some(()));
+    d.sync().ok();
+    assert_eq!(d.here()["P/a.txt"], "a");
+    assert_eq!(d.online()["P/a.txt"], "a");
+    d.check_settled();
+}
+
+/// OneDrive has an online trash, so a few files go at once.
+#[test]
+fn a_deleted_placeholder_deletes_the_file_online() {
+    let mut d = drive(Online::OneDrive);
+    d.delete_here("P/a.txt.drivecraft");
+    d.sync().ok();
+    assert_eq!(d.online().into_keys().collect::<Vec<_>>(), ["P/sub/s.txt"]);
+    assert_eq!(d.placeholders(), ["P/sub".to_string()].into());
+    d.check_settled();
+}
+
+/// A folder always needs an answer.
+#[test]
+fn a_deleted_folder_placeholder_asks_first() {
+    for delete in [true, false] {
+        let mut d = drive(Online::OneDrive);
+        d.delete_here("P/sub.drivecraft");
+        d.sync().ok();
+        assert_eq!(d.online()["P/sub/s.txt"], "s");
+        assert!(!d.placeholders().contains("P/sub"));
+        answer(&mut d, "P/sub", delete);
+        assert_eq!(d.online().contains_key("P/sub/s.txt"), !delete);
+        assert_eq!(d.placeholders().contains("P/sub"), !delete);
+        d.check_settled();
+    }
+}
+
+/// SFTP has no online trash, so each delete needs an answer. The same for a
+/// placeholder and for a real file.
+#[test]
+fn a_delete_without_an_online_trash_asks_first() {
+    std::thread::scope(|scope| {
+        for real in [true, false] {
+            for delete in [true, false] {
+                scope.spawn(move || {
+                    let mut d = drive(Online::Sftp);
+                    if real {
+                        d.download(&["P/a.txt"]);
+                        d.sync().ok();
+                        d.delete_here("P/a.txt");
+                    } else {
+                        d.delete_here("P/a.txt.drivecraft");
+                    }
+                    d.sync().ok();
+                    assert_eq!(d.online()["P/a.txt"], "a");
+                    assert!(!d.placeholders().contains("P/a.txt"));
+                    answer(&mut d, "P/a.txt", delete);
+                    assert_eq!(d.online().contains_key("P/a.txt"), !delete);
+                    assert_eq!(d.placeholders().contains("P/a.txt"), !delete);
+                    assert_eq!(d.here().len(), 0);
+                    d.check_settled();
+                });
+            }
+        }
+    });
+}
+
+/// Answers the question of the card, and syncs.
+fn answer(d: &mut Drive, path: &str, delete: bool) {
+    let id = d.id();
+    let paths = [path.to_string()].into();
+    if delete {
+        d.send(Cmd::ConfirmDeletes(id, paths, true));
+        d.wait("delete online", |ev| match ev {
+            Ev::Log(text) => text.contains("is deleted online too").then_some(()),
+            _ => None,
+        });
+        d.sync().ok();
+    } else {
+        d.sync_after(Cmd::ConfirmDeletes(id, paths, false)).ok();
+    }
+}
+
+#[test]
+fn keep_only_online_frees_a_file() {
+    let mut d = drive(Online::OneDrive);
+    d.download(&["P/a.txt"]);
+    d.sync().ok();
+    // The last change goes online first.
+    d.put_here("P/a.txt", "edited here", 0);
+    let id = d.id();
+    d.sync_after(Cmd::FreeUp(id, "P/a.txt".into())).ok();
+    assert_eq!(d.online()["P/a.txt"], "edited here");
+    assert_eq!(d.here().len(), 0);
+    assert!(d.placeholders().contains("P/a.txt"));
+    d.check_settled();
+}
+
+/// A file that goes online also goes here. A file that changed here since
+/// the last sync uploads again.
+#[test]
+fn a_file_is_deleted_online() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    let files = ["P/a.txt", "P/b.txt", "P/c.txt", "P/d.txt", "P/e.txt"];
+    for file in files {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&files[..4]);
+    d.put_here("P/b.txt", "edited here", 100);
+    for file in ["P/a.txt", "P/b.txt", "P/e.txt"] {
+        d.delete_online(file);
+    }
+    d.sync().ok();
+    d.check(
+        &[
+            ("P/b.txt", "edited here"),
+            ("P/c.txt", "old"),
+            ("P/d.txt", "old"),
+        ],
+        &[],
+    );
+    d.check_settled();
+}
+
+/// A folder on demand that is missing deletes nothing online.
+#[test]
+fn a_missing_folder_on_demand_deletes_nothing() {
+    let mut d = drive(Online::OneDrive);
+    d.download(&["P/a.txt"]);
+    d.sync().ok();
+    fs::remove_dir_all(d.here_path("P")).unwrap();
+    let online = d.online();
+    d.sync().ok();
+    assert_eq!(d.online(), online);
+    assert_eq!(
+        d.placeholders(),
+        ["P/a.txt".to_string(), "P/sub".to_string()].into()
+    );
+    d.check_settled();
+}
+
+/// A missing account folder stops the sync.
+#[test]
+fn a_missing_account_folder_stops_the_sync() {
+    let mut d = drive(Online::OneDrive);
+    let online = d.online();
+    fs::rename(d.here_path(""), d.here_path("../moved")).unwrap();
+    assert!(!d.sync().ok);
+    assert_eq!(d.online(), online);
+    assert!(!d.here_path("").exists());
+}
+
+/// A link in place of a folder on demand stops the sync.
+#[cfg(unix)]
+#[test]
+fn a_link_in_place_of_a_folder_stops_the_sync() {
+    let mut d = drive(Online::OneDrive);
+    let online = d.online();
+    fs::rename(d.here_path("P"), d.here_path("../other")).unwrap();
+    std::os::unix::fs::symlink(d.here_path("../other"), d.here_path("P")).unwrap();
+    assert!(!d.sync().ok);
+    assert_eq!(d.online(), online);
+}

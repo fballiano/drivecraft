@@ -6416,6 +6416,17 @@ impl Engine {
 
 /// Moves a file or folder to the Trash (the Recycle Bin on Windows).
 fn move_to_trash(path: &Path) -> Result<()> {
+    if let Some(trash) = crate::base_dirs::test_trash() {
+        // A sync test never uses the Trash of the user.
+        fs::create_dir_all(&trash)?;
+        let name = path.file_name().context("no file name")?.to_string_lossy();
+        let free = (0..)
+            .map(|n| trash.join(format!("{n}-{name}")))
+            .find(|p| !p.exists())
+            .context("no free name")?;
+        fs::rename(path, free)?;
+        return Ok(());
+    }
     if cfg!(target_os = "linux") && crate::flatpak::is_sandboxed() {
         return crate::flatpak::trash(path);
     }
@@ -6623,7 +6634,7 @@ fn copy_old_accounts(binary: &Path, settings: &Settings, config: &Path) -> Vec<S
 }
 
 fn home() -> PathBuf {
-    dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"))
+    crate::base_dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"))
 }
 
 /// A placeholder download that runs now (`Event::Downloads`).
@@ -6778,7 +6789,7 @@ const TRANSFER_LIMIT: &str = later(
 fn move_listings_from_rclone_cache(settings: &Settings) -> Result<usize> {
     let new = Settings::bisync_dir();
     fs::create_dir_all(&new)?;
-    let Some(cache) = dirs::cache_dir() else {
+    let Some(cache) = crate::base_dirs::cache_dir() else {
         return Ok(0);
     };
     let sessions: Vec<String> = settings
