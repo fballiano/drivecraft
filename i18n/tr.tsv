@@ -286,6 +286,7 @@
 	the DriveCraft binary has no folder	DriveCraft program dosyasının klasörü yok
 	The folder of this account is now {folder}.	Bu hesabın klasörü artık {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	{folder} klasörü yok. Taşıdıysanız veya yeniden adlandırdıysanız bu hesabın ayarlarında yeniden seçin. O zamana kadar DriveCraft onu eşitlemez.
+	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} bir bağlantı. Orada yeniden gerçek bir klasör olana kadar DriveCraft bu hesabı eşitlemez.
 	The installation is not complete. Install DriveCraft again.	Kurulum tamamlanmamış. DriveCraft'ı yeniden kurun.
 	the kDrive token is not valid	kDrive belirteci geçerli değil
 	The name in DriveCraft. It does not change the folder.	DriveCraft'taki ad. Klasörü değiştirmez.
@@ -416,10 +417,10 @@ unit	{n} TB	{n} TB
 	the provider gave no modification time	sağlayıcı bir değiştirme zamanı vermedi
 	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	sağlayıcının bu dosya için hash değeri ve değiştirme zamanı yok, bu yüzden DriveCraft onu karşılaştıramıyor
 @plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	{n} dosyanın alanı boş. Dosya artık yalnızca çevrimiçi.|{n} dosyanın alanı boş. Dosyalar artık yalnızca çevrimiçi.
-@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	{n} yer tutucu sildiniz. DriveCraft dosyayı çevrimiçi silmeden önce sorar.|{n} yer tutucu sildiniz. DriveCraft dosyaları çevrimiçi silmeden önce sorar.
+@plural	You deleted {n} item. DriveCraft asks before it deletes it online.|You deleted {n} items. DriveCraft asks before it deletes them online.	{n} öğe sildiniz. DriveCraft onu çevrimiçi silmeden önce sorar.|{n} öğe sildiniz. DriveCraft onları çevrimiçi silmeden önce sorar.
 @plural	and {n} more|and {n} more	ve {n} tane daha|ve {n} tane daha
 @plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} dosya bu bilgisayarda kalıyor, çünkü çevrimiçi dosyayla aynı değil.|{n} dosya bu bilgisayarda kalıyor, çünkü çevrimiçi dosyalarla aynı değiller.
-@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{name} içinde {n} yer tutucu silindi|{name} içinde {n} yer tutucu silindi
+@plural	{n} item deleted in {name}|{n} items deleted in {name}	{name} içinde {n} öğe silindi|{name} içinde {n} öğe silindi
 	A folder in this folder syncs. Set that folder to Off first.	Bu klasördeki bir klasör eşitleniyor. Önce o klasörü Kapalı olarak ayarlayın.
 	Frees space at next sync	Boşaltılacak
 	Off	Kapalı
@@ -461,3 +462,20 @@ unit	{n} TB	{n} TB
 	New accounts get a folder in {folder}.	Yeni hesaplar {folder} içinde bir klasör alır.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	{folder} klasörünü bir hesap eşitliyor. Bir hesabın klasöründe olmayan bir klasör seçin.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} yok. Diskini bağlayın veya Ayarlar'da yeni hesaplar için başka bir klasör seçin.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	DriveCraft, Koofr hesabınızın parolasına değil, ayrı bir parolaya ihtiyaç duyar. Bu parolayı Koofr web sitesinde oluşturun, ardından buraya yapıştırın.
+	Make an app password	Uygulama parolası oluştur
+	App password (not your account password)	Uygulama parolası (hesap parolanız değil)
+	Type a new app password for {user}.	{user} için yeni bir uygulama parolası yazın.
+	DriveCraft keeps the app password on this computer	DriveCraft uygulama parolasını bu bilgisayarda saklar
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	{provider} hizmetinde oturum yoktur, bu yüzden rclone her eşitlemede uygulama parolasına ihtiyaç duyar. Parola DriveCraft'ın rclone dosyasında kalır ve bu dosyayı yalnızca kullanıcı hesabınız okuyabilir. Parolayı {provider} web sitesinde istediğiniz zaman iptal edebilirsiniz.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	Uygulama parolası çalışmıyor. Bu hesabın eşitlemesi, yeni bir uygulama parolasıyla yeniden oturum açana kadar bekler.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	"{name}" hesabının uygulama parolası çalışmıyor. Eşitlemeye devam etmek için yeni bir uygulama parolasıyla yeniden oturum açın.
+	{provider} does not use an app password.	{provider} uygulama parolası kullanmıyor.
+	Type the email and the app password.	E-postayı ve uygulama parolasını yazın.
+	Koofr does not accept this email or app password	Koofr bu e-postayı veya uygulama parolasını kabul etmiyor
+	no connection to Koofr	Koofr ile bağlantı yok
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	Koofr, dosya türü tehlikeli olabileceği için uygulamaların "{file}" dosyasını indirmesine izin vermiyor. DriveCraft bu dosyayı atlar. Dosya Koofr'da kalır.
+	"{file}" is not the same on this computer and in Koofr, and Koofr does not let apps download it. DriveCraft does not sync it. To sync it, rename the file on this computer, or delete it in Koofr.	"{file}" bu bilgisayarda ve Koofr'da aynı değil ve Koofr, uygulamaların bu dosyayı indirmesine izin vermiyor. DriveCraft bu dosyayı eşitlemiyor. Eşitlemek için dosyayı bu bilgisayarda yeniden adlandırın veya Koofr'da silin.
+	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" bu bilgisayarda kalıyor, çünkü "{file}" eşitlenmiyor ve çevrimiçi dosyayla aynı değil. Bu dosyayı başka bir klasöre taşıyın, sonra klasörü yeniden kapatın.
+	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft "{name}" hesabında oturumu kapatmadı, çünkü "{file}" eşitlenmiyor ve çevrimiçi dosyayla aynı değil. Bu dosyayı başka bir klasöre taşıyın, sonra oturumu yeniden kapatın.
+@plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} dosya bu bilgisayarda kalıyor, çünkü Koofr uygulamaların bu dosya türünü indirmesine izin vermiyor.|{n} dosya bu bilgisayarda kalıyor, çünkü Koofr uygulamaların bu dosya türünü indirmesine izin vermiyor.

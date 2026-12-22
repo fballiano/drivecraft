@@ -286,6 +286,7 @@
 	the DriveCraft binary has no folder	il programma di DriveCraft non ha una cartella
 	The folder of this account is now {folder}.	Ora la cartella di questo account è {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Manca la cartella {folder}. Se l'hai spostata o rinominata, selezionala di nuovo nelle impostazioni di questo account. Fino ad allora DriveCraft non la sincronizza.
+	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} è un collegamento. DriveCraft non sincronizza questo account finché non c'è di nuovo una cartella reale.
 	The installation is not complete. Install DriveCraft again.	L'installazione non è completa. Installa di nuovo DriveCraft.
 	the kDrive token is not valid	il token di kDrive non è valido
 	The name in DriveCraft. It does not change the folder.	Il nome in DriveCraft. Non cambia la cartella.
@@ -416,10 +417,10 @@ unit	{n} TB	{n} TB
 	the provider gave no modification time	il provider non ha dato una data di modifica
 	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	il provider non ha né hash né data di modifica per questo file, quindi DriveCraft non può confrontarlo
 @plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Lo spazio di {n} file è libero. Il file ora è solo online.|Lo spazio di {n} file è libero. I file ora sono solo online.
-@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Hai eliminato {n} segnaposto. DriveCraft chiede prima di eliminare il file online.|Hai eliminato {n} segnaposto. DriveCraft chiede prima di eliminare i file online.
+@plural	You deleted {n} item. DriveCraft asks before it deletes it online.|You deleted {n} items. DriveCraft asks before it deletes them online.	Hai eliminato {n} elemento. DriveCraft chiede prima di eliminarlo online.|Hai eliminato {n} elementi. DriveCraft chiede prima di eliminarli online.
 @plural	and {n} more|and {n} more	e {n} altro|e altri {n}
 @plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} file resta su questo computer, perché non è uguale al file online.|{n} file restano su questo computer, perché non sono uguali ai file online.
-@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} segnaposto eliminato in {name}|{n} segnaposto eliminati in {name}
+@plural	{n} item deleted in {name}|{n} items deleted in {name}	{n} elemento eliminato in {name}|{n} elementi eliminati in {name}
 	A folder in this folder syncs. Set that folder to Off first.	Una cartella in questa cartella è sincronizzata. Prima imposta quella cartella su Disattivato.
 	Frees space at next sync	Da liberare
 	Off	Disattivato
@@ -461,3 +462,20 @@ unit	{n} TB	{n} TB
 	New accounts get a folder in {folder}.	I nuovi account ricevono una cartella in {folder}.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	Un account sincronizza {folder}. Seleziona una cartella che non si trova nella cartella di un account.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} non esiste. Collega il suo disco, oppure seleziona un'altra cartella per i nuovi account in Impostazioni.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	DriveCraft ha bisogno di una password separata, non della password del tuo account Koofr. Creala sul sito web di Koofr, poi incollala qui.
+	Make an app password	Crea una password per app
+	App password (not your account password)	Password per app (non la password del tuo account)
+	Type a new app password for {user}.	Inserisci una nuova password per app per {user}.
+	DriveCraft keeps the app password on this computer	DriveCraft conserva la password per app su questo computer
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	{provider} non ha una sessione di accesso, quindi rclone ha bisogno della password per app a ogni sincronizzazione. Resta nel file di rclone di DriveCraft, che solo il tuo account utente può leggere. Puoi revocarla sul sito web di {provider} in qualsiasi momento.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	La password per app non funziona. La sincronizzazione di questo account attende finché non accedi di nuovo con una nuova password per app.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	La password per app di "{name}" non funziona. Accedi di nuovo con una nuova password per app per continuare la sincronizzazione.
+	{provider} does not use an app password.	{provider} non usa una password per app.
+	Type the email and the app password.	Inserisci l'email e la password per app.
+	Koofr does not accept this email or app password	Koofr non accetta questa email o password per app
+	no connection to Koofr	nessuna connessione a Koofr
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	Koofr non permette alle app di scaricare "{file}", perché il suo tipo di file può essere pericoloso. DriveCraft lo salta. Resta in Koofr.
+	"{file}" is not the same on this computer and in Koofr, and Koofr does not let apps download it. DriveCraft does not sync it. To sync it, rename the file on this computer, or delete it in Koofr.	"{file}" non è uguale su questo computer e in Koofr, e Koofr non permette alle app di scaricarlo. DriveCraft non lo sincronizza. Per sincronizzarlo, rinomina il file su questo computer o eliminalo in Koofr.
+	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" resta su questo computer, perché "{file}" non si sincronizza e non è uguale al file online. Sposta questo file in un'altra cartella, poi disattiva di nuovo la cartella.
+	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft non è uscito da "{name}", perché "{file}" non si sincronizza e non è uguale al file online. Sposta questo file in un'altra cartella, poi esci di nuovo.
+@plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} file resta su questo computer, perché Koofr non permette alle app di scaricare questo tipo di file.|{n} file restano su questo computer, perché Koofr non permette alle app di scaricare questo tipo di file.

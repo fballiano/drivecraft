@@ -19,7 +19,9 @@ use std::path::{Path, PathBuf};
 ///   it), and `~/iCloudDrive` of the iCloud app for Windows;
 /// - the default folders of the MEGA app: `~/MEGA` and the older `~/MEGAsync`;
 /// - Nextcloud: the folders in `nextcloud.cfg` of the desktop client, and
-///   its default folder `~/Nextcloud`.
+///   its default folder `~/Nextcloud`;
+/// - Koofr: the folder `Koofr` on the desktop, which its app makes at the
+///   first start.
 pub fn folders(home: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     #[cfg(windows)]
@@ -48,6 +50,9 @@ pub fn folders(home: &Path) -> Vec<PathBuf> {
     if cfg!(windows) {
         out.push(home.join("iCloudDrive"));
     }
+    // Only a folder that exists: `check_local_dir` refuses the folders around
+    // it too, and the desktop is a correct folder for an account.
+    out.extend(koofr_folders(home).into_iter().filter(|dir| dir.is_dir()));
     // The default folders of the apps of pCloud, kDrive, and Yandex Disk.
     for name in [
         "pCloud Drive",
@@ -61,6 +66,19 @@ pub fn folders(home: &Path) -> Vec<PathBuf> {
         out.push(home.join(name));
     }
     out
+}
+
+/// The folders that the Koofr app uses, also when they do not exist. An
+/// account must not make one of them: DriveCraft would refuse it at the next
+/// sync, because it looks like the folder of the app.
+pub fn koofr_folders(home: &Path) -> Vec<PathBuf> {
+    // The desktop can have another place or name (OneDrive on Windows, the
+    // language on Linux).
+    [Some(home.join("Desktop")), dirs::desktop_dir()]
+        .into_iter()
+        .flatten()
+        .map(|desktop| desktop.join("Koofr"))
+        .collect()
 }
 
 /// The places where the Nextcloud desktop client writes `nextcloud.cfg`.
@@ -179,6 +197,35 @@ mod tests {
         if let Some(dir) = icloud {
             assert!(folders(&home).contains(&dir));
         }
+    }
+
+    #[test]
+    fn the_koofr_folder_on_the_desktop_is_a_client_folder() {
+        let home = std::env::temp_dir().join("drivecraft-koofr-client-test");
+        let _ = fs::remove_dir_all(&home);
+        let desktop = home.join("Desktop");
+        fs::create_dir_all(&desktop).unwrap();
+        let koofr = desktop.join("Koofr");
+        assert!(!folders(&home).contains(&koofr), "no Koofr app");
+        let check = |dir: &Path| crate::settings::check_local_dir(dir, &home, &[]);
+        assert!(check(&desktop).is_ok(), "the desktop is a correct folder");
+        assert!(check(&koofr).is_err(), "the app could make this folder");
+        assert_eq!(
+            crate::settings::new_account_dir(&desktop, "Koofr", &koofr_folders(&home)),
+            desktop.join("Koofr 2")
+        );
+
+        // A file with this name is not the folder of the app.
+        fs::write(&koofr, "text").unwrap();
+        assert!(!folders(&home).contains(&koofr), "a file");
+        assert!(check(&desktop).is_ok(), "a file on the desktop");
+        fs::remove_file(&koofr).unwrap();
+
+        fs::create_dir_all(&koofr).unwrap();
+        assert!(folders(&home).contains(&koofr));
+        assert!(check(&koofr).is_err());
+        assert!(check(&desktop).is_err(), "the folder around it");
+        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]

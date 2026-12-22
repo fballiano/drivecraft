@@ -46,6 +46,9 @@ pub const SUFFIX: &str = ".drivecraft";
 /// the dot at the start hides it: `.report.pdf.partial.drivecraft`.
 const PARTIAL: &str = ".partial";
 
+/// The size and the modification time (RFC 3339) of an online file.
+pub type Version = (u64, String);
+
 /// The placeholders of one account. DriveCraft writes it with
 /// `craft-atomic`, so a crash never leaves an empty file: without it, the
 /// rules are lost, and bisync downloads all files.
@@ -66,6 +69,12 @@ pub struct OnDemand {
     /// DriveCraft can do the same online (`detect`). An entry without an ID
     /// is never taken as deleted.
     pub ids: BTreeMap<String, FileId>,
+    /// The ID of the account folder (`is_other_folder`).
+    pub root_id: Option<FileId>,
+    /// The online version of each file that
+    /// downloaded and is not in the lists of bisync yet, and of each deleted
+    /// real file that waits for the answer. They show a later change online.
+    pub online_versions: BTreeMap<String, Version>,
 }
 
 /// The ID of a file or folder on its disk: the device and the inode (the
@@ -212,6 +221,52 @@ impl OnDemand {
             }
         }
         self.ids = ids;
+        self.root_id = id_of(local_dir);
+    }
+
+    /// True when another folder is at the path of the account folder, for
+    /// example the folder of a disk that is not mounted: it has another ID,
+    /// and none of the known files and placeholders. `last` are the files of
+    /// the last sync. The device number can change after a restart.
+    pub fn is_other_folder(&self, local_dir: &Path, last: &HashSet<String>) -> bool {
+        let (Some(old), Some(new)) = (self.root_id, id_of(local_dir)) else {
+            return false;
+        };
+        if (old.ino, old.created) == (new.ino, new.created) {
+            return false;
+        }
+        let placeholders = self.online_files.iter().chain(&self.closed_folders);
+        let mut known = last
+            .iter()
+            .cloned()
+            .chain(placeholders.map(|p| format!("{p}{SUFFIX}")))
+            .peekable();
+        known.peek().is_some() && known.all(|p| local_kind(local_dir, &p) == Local::Missing)
+    }
+
+    /// Keeps the content of the missing `roots` online: their files of the
+    /// last sync (`last`) become files that are only online, and no entry
+    /// there keeps an ID, so `detect` finds no delete.
+    pub fn keep_online(&mut self, roots: &BTreeSet<String>, last: &HashSet<String>) {
+        let inside = |p: &str| roots.iter().any(|r| in_root(&nfc(p), &nfc(r)));
+        self.ids.retain(|p, _| !inside(p));
+        self.online_files
+            .extend(last.iter().filter(|p| inside(p)).cloned());
+    }
+
+    /// A test for paths that are only online: a file with a placeholder, or
+    /// a path in a folder that the user did not open.
+    pub fn only_online(&self) -> impl Fn(&str) -> bool + use<> {
+        let keys =
+            |set: &BTreeSet<String>| -> HashSet<String> { set.iter().map(|p| nfc(p)).collect() };
+        let (files, closed) = (keys(&self.online_files), keys(&self.closed_folders));
+        move |path| {
+            let path = nfc(path);
+            files.contains(&path)
+                || path
+                    .match_indices('/')
+                    .any(|(end, _)| closed.contains(&path[..end]))
+        }
     }
 
     /// Renames `from` to `to` in the state: the entry, everything under it,
@@ -243,6 +298,11 @@ impl OnDemand {
         self.ids = ids
             .into_iter()
             .map(|(p, id)| (moved(&p).unwrap_or(p), id))
+            .collect();
+        let versions = std::mem::take(&mut self.online_versions);
+        self.online_versions = versions
+            .into_iter()
+            .map(|(p, version)| (moved(&p).unwrap_or(p), version))
             .collect();
     }
 
@@ -358,21 +418,8 @@ impl OnDemand {
     /// forms gets a rule for each form, as in `Account::filter_rules`.
     pub fn exclude_rules(&self) -> Vec<String> {
         let mut out = vec![format!("*{SUFFIX}")];
-        let forms = |path: &str| {
-            let mut forms = vec![nfc(path), nfd(path)];
-            forms.dedup();
-            forms
-        };
-        for file in &self.online_files {
-            for form in forms(file) {
-                out.push(format!("/{}", escape_glob(&form)));
-            }
-        }
-        for folder in &self.closed_folders {
-            for form in forms(folder) {
-                out.push(format!("/{}/**", escape_glob(&form)));
-            }
-        }
+        out.extend(self.online_files.iter().flat_map(|p| file_rules(p)));
+        out.extend(self.closed_folders.iter().flat_map(|p| folder_rules(p)));
         out
     }
 
@@ -403,6 +450,7 @@ impl OnDemand {
         self.online_files.retain(|p| !inside(p));
         self.closed_folders.retain(|p| !inside(p));
         self.ids.retain(|p, _| !inside(p));
+        self.online_versions.retain(|p, _| !inside(p));
     }
 
     /// Keeps only the state under the `roots` (the Online only folders of the
@@ -442,7 +490,16 @@ impl OnDemand {
                 make_placeholder(local_dir, path)?;
                 self.closed_folders.insert(path.clone());
             }
-            Change::Restore(path) => make_placeholder(local_dir, path)?,
+            Change::Restore(path) => {
+                make_placeholder(local_dir, path)?;
+                // A download needs the Unicode form of the provider.
+                let key = nfc(path);
+                let known = self.online_files.len();
+                self.online_files.retain(|p| nfc(p) != key);
+                if self.online_files.len() < known {
+                    self.online_files.insert(path.clone());
+                }
+            }
             Change::Open(path) => {
                 self.open_folders.insert(path.clone());
             }
@@ -463,6 +520,21 @@ impl OnDemand {
         }
         Ok(())
     }
+}
+
+/// The filter rules for the file `path`, one for each Unicode form.
+pub fn file_rules(path: &str) -> Vec<String> {
+    let mut rules = [nfc(path), nfd(path)]
+        .map(|p| format!("/{}", escape_glob(&p)))
+        .to_vec();
+    rules.dedup();
+    rules
+}
+
+/// The filter rules for all content of the folder `path`.
+pub fn folder_rules(path: &str) -> Vec<String> {
+    let rules = file_rules(path);
+    rules.into_iter().map(|rule| format!("{rule}/**")).collect()
 }
 
 /// True when `path` (NFC) is the folder `root` (NFC) or is in it. The root
@@ -580,7 +652,7 @@ pub fn bisync_refuses_deletes(last: &HashSet<String>, here: &HashSet<String>) ->
 }
 
 /// The size and the modification time of a file.
-pub type Version = (u64, jiff::Timestamp);
+pub type SizeTime = (u64, jiff::Timestamp);
 
 /// What a file needs before a resync that replaces a refused bisync (`before_resync`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -597,7 +669,7 @@ pub enum BeforeResync {
 /// True when two versions are the same for bisync: the same size, and the
 /// same time within 1 second, the largest precision of the providers that
 /// keep modification times.
-pub fn same_version(a: Version, b: Version) -> bool {
+pub fn same_size_time(a: SizeTime, b: SizeTime) -> bool {
     a.0 == b.0 && (a.1.as_nanosecond() - b.1.as_nanosecond()).abs() <= 1_000_000_000
 }
 
@@ -610,10 +682,10 @@ pub fn same_version(a: Version, b: Version) -> bool {
 /// With `computer_wins`, the local version always wins in a resync, and the
 /// provider has no modification times: an online change is never safe.
 pub fn before_resync(
-    here: Version,
-    last_here: Version,
-    online: Version,
-    last_online: Version,
+    here: SizeTime,
+    last_here: SizeTime,
+    online: SizeTime,
+    last_online: SizeTime,
     computer_wins: bool,
 ) -> BeforeResync {
     if computer_wins {
@@ -623,14 +695,15 @@ pub fn before_resync(
             BeforeResync::Stop
         };
     }
-    let newer = |a: Version, b: Version| a.1.as_nanosecond() - b.1.as_nanosecond() > 1_000_000_000;
-    let changed_here = !same_version(here, last_here);
-    let changed_online = !same_version(online, last_online);
+    let newer =
+        |a: SizeTime, b: SizeTime| a.1.as_nanosecond() - b.1.as_nanosecond() > 1_000_000_000;
+    let changed_here = !same_size_time(here, last_here);
+    let changed_online = !same_size_time(online, last_online);
     let safe = match (changed_here, changed_online) {
         (false, false) => true,
         (true, false) => newer(here, online),
         (false, true) => newer(online, here),
-        (true, true) => same_version(here, online),
+        (true, true) => same_size_time(here, online),
     };
     if safe {
         BeforeResync::Nothing
@@ -1163,9 +1236,111 @@ mod tests {
         assert!(!refuses(&[], &[]));
         assert!(!refuses(&["a", "b", "c"], &["b", "c"]));
         assert!(refuses(&["a", "b", "c"], &["c"]));
+        assert!(refuses(&["a", "b"], &["b"]), "exactly half");
         assert!(refuses(&["a"], &[]), "the only file");
         assert!(refuses(&["a"], &["b"]), "a rename of the only file");
         assert!(!refuses(&["a"], &["a", "b"]), "no delete");
+    }
+
+    #[test]
+    fn a_missing_root_keeps_its_files_online() {
+        let id = FileId {
+            dev: 1,
+            ino: 2,
+            created: None,
+        };
+        let mut s = OnDemand {
+            online_files: ["Photos/p.jpg".to_string(), "Work/w.txt".to_string()].into(),
+            ids: [
+                ("Photos/p.jpg".to_string(), id),
+                ("Work/w.txt".to_string(), id),
+            ]
+            .into(),
+            ..OnDemand::default()
+        };
+        let last = ["Photos/a.jpg", "Photos2/b.jpg", "c.txt"]
+            .map(String::from)
+            .into();
+        s.keep_online(&["Photos".to_string()].into(), &last);
+        // No online listing ran, and bisync sees no delete.
+        let rules = s.exclude_rules();
+        assert!(rules.contains(&"/Photos/a.jpg".to_string()), "{rules:?}");
+        assert!(
+            !rules
+                .iter()
+                .any(|r| r.contains("b.jpg") || r.contains("c.txt"))
+        );
+        assert_eq!(s.ids.keys().collect::<Vec<_>>(), ["Work/w.txt"]);
+        // The root "": only the files in the root of the account.
+        s.keep_online(&[String::new()].into(), &last);
+        assert!(s.online_files.contains("c.txt"));
+        assert!(!s.online_files.contains("Photos2/b.jpg"));
+    }
+
+    #[test]
+    fn a_restored_placeholder_has_the_name_of_the_provider() {
+        let dir = temp("restore-nfd");
+        let mut s = state(&[], &["Caf\u{e9}.txt"], &["Work"]);
+        for path in ["Cafe\u{301}.txt", "Work"] {
+            s.apply(&dir, &Change::Restore(path.into())).unwrap();
+        }
+        let files: Vec<&String> = s.online_files.iter().collect();
+        assert_eq!(files, ["Cafe\u{301}.txt"], "no folder in the files");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn only_online_finds_files_in_closed_folders() {
+        let s = OnDemand {
+            online_files: ["Work/Caf\u{e9}.txt".to_string()].into(),
+            closed_folders: ["Work/2019".to_string()].into(),
+            ..OnDemand::default()
+        };
+        let only_online = s.only_online();
+        assert!(only_online("Work/Cafe\u{301}.txt"), "the NFD form");
+        assert!(only_online("Work/2019/a/x.pdf"));
+        assert!(!only_online("Work/2019b/x.pdf"));
+        assert!(!only_online("Work/x.pdf"));
+    }
+
+    #[test]
+    fn another_folder_at_the_path_is_found() {
+        let dir = temp("other-folder");
+        let (old, account) = (dir.join("old"), dir.join("account"));
+        fs::create_dir_all(&account).unwrap();
+        fs::write(account.join("a.txt"), "x").unwrap();
+        let last: HashSet<String> = ["a.txt".to_string()].into();
+        let mut s = OnDemand::default();
+        assert!(!s.is_other_folder(&account, &last), "no ID yet");
+        s.record_ids(&account, &BTreeSet::new());
+        fs::remove_file(account.join("a.txt")).unwrap();
+        assert!(
+            !s.is_other_folder(&account, &last),
+            "the user deleted the file"
+        );
+        s.root_id.as_mut().unwrap().dev ^= 1;
+        assert!(!s.is_other_folder(&account, &last), "a new device number");
+        fs::rename(&account, &old).unwrap();
+        fs::create_dir(&account).unwrap();
+        // The mount point can have an empty folder with a known name.
+        s.open_folders.insert("Photos".into());
+        fs::create_dir(account.join("Photos")).unwrap();
+        assert!(
+            !s.is_other_folder(&account, &HashSet::new()),
+            "no known file"
+        );
+        assert!(
+            s.is_other_folder(&account, &last),
+            "a disk that is not mounted"
+        );
+        fs::write(account.join("a.txt"), "x").unwrap();
+        assert!(!s.is_other_folder(&account, &last), "a copy of the folder");
+        fs::remove_file(account.join("a.txt")).unwrap();
+        s.online_files.insert("b.txt".into());
+        assert!(s.is_other_folder(&account, &last), "empty again");
+        make_placeholder(&account, "b.txt").unwrap();
+        assert!(!s.is_other_folder(&account, &last), "only placeholders");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     fn temp(name: &str) -> PathBuf {
@@ -1280,10 +1455,16 @@ mod tests {
                 folder: true
             }]
         );
+        let version = (5, "2026-12-01T10:00:00Z".to_string());
+        s.online_versions
+            .insert("Photos/2019/y.jpg".into(), version.clone());
         s.rename("Photos/2019", "Photos/Summer");
+        let versions = std::mem::take(&mut s.online_versions);
+        assert_eq!(versions, [("Photos/Summer/y.jpg".into(), version)].into());
         assert_eq!(s, {
             let mut expected = state(&["Photos", "Photos/Summer"], &["Photos/Summer/x.jpg"], &[]);
             expected.ids = s.ids.clone();
+            expected.root_id = s.root_id;
             expected
         });
         assert!(s.ids.contains_key("Photos/Summer/x.jpg"));

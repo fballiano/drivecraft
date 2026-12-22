@@ -286,6 +286,7 @@
 	the DriveCraft binary has no folder	DriveCraft-programfilen har ingen mappe
 	The folder of this account is now {folder}.	Kontoens mappe er nu {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Mappen {folder} mangler. Hvis du har flyttet eller omdøbt den, så vælg den igen i indstillingerne for denne konto. DriveCraft synkroniserer den ikke før da.
+	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} er et link. DriveCraft synkroniserer ikke denne konto, før der igen er en rigtig mappe.
 	The installation is not complete. Install DriveCraft again.	Installationen er ikke fuldstændig. Installer DriveCraft igen.
 	the kDrive token is not valid	kDrive-tokenet er ikke gyldigt
 	The name in DriveCraft. It does not change the folder.	Navnet i DriveCraft. Det ændrer ikke mappen.
@@ -416,10 +417,10 @@ unit	{n} TB	{n} TB
 	the provider gave no modification time	udbyderen gav intet ændringstidspunkt
 	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	udbyderen har ingen hash og intet ændringstidspunkt for denne fil, så DriveCraft kan ikke sammenligne den
 @plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Pladsen for {n} fil er frigjort. Filen er nu kun online.|Pladsen for {n} filer er frigjort. Filerne er nu kun online.
-@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Du slettede {n} pladsholder. DriveCraft spørger, før den sletter filen online.|Du slettede {n} pladsholdere. DriveCraft spørger, før den sletter filerne online.
+@plural	You deleted {n} item. DriveCraft asks before it deletes it online.|You deleted {n} items. DriveCraft asks before it deletes them online.	Du slettede {n} element. DriveCraft spørger, før det slettes online.|Du slettede {n} elementer. DriveCraft spørger, før de slettes online.
 @plural	and {n} more|and {n} more	og {n} mere|og {n} mere
 @plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} fil bliver på denne computer, fordi den ikke er den samme som filen online.|{n} filer bliver på denne computer, fordi de ikke er de samme som filerne online.
-@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} pladsholder slettet i {name}|{n} pladsholdere slettet i {name}
+@plural	{n} item deleted in {name}|{n} items deleted in {name}	{n} element slettet i {name}|{n} elementer slettet i {name}
 	A folder in this folder syncs. Set that folder to Off first.	En mappe i denne mappe synkroniseres. Sæt først den mappe til Fra.
 	Frees space at next sync	Frigøres ved næste synk
 	Off	Fra
@@ -461,3 +462,20 @@ unit	{n} TB	{n} TB
 	New accounts get a folder in {folder}.	Nye konti får en mappe i {folder}.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	En konto synkroniserer {folder}. Vælg en mappe, der ikke ligger i mappen for en konto.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} findes ikke. Tilslut dens disk, eller vælg en anden mappe til nye konti i Indstillinger.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	DriveCraft skal bruge en separat adgangskode, ikke adgangskoden til din Koofr-konto. Lav den på Koofrs websted, og indsæt den her.
+	Make an app password	Lav en appadgangskode
+	App password (not your account password)	Appadgangskode (ikke adgangskoden til din konto)
+	Type a new app password for {user}.	Skriv en ny appadgangskode til {user}.
+	DriveCraft keeps the app password on this computer	DriveCraft gemmer appadgangskoden på denne computer
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	{provider} har ingen login-session, så rclone skal bruge appadgangskoden ved hver synkronisering. Den bliver i DriveCrafts rclone-fil, og kun din brugerkonto kan læse den. Du kan til enhver tid tilbagekalde den på webstedet for {provider}.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	Appadgangskoden virker ikke. Synkroniseringen af denne konto venter, indtil du logger ind igen med en ny appadgangskode.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	Appadgangskoden til "{name}" virker ikke. Log ind igen med en ny appadgangskode for at fortsætte synkroniseringen.
+	{provider} does not use an app password.	{provider} bruger ikke en appadgangskode.
+	Type the email and the app password.	Skriv e-mailadressen og appadgangskoden.
+	Koofr does not accept this email or app password	Koofr accepterer ikke denne e-mailadresse eller appadgangskode
+	no connection to Koofr	ingen forbindelse til Koofr
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	Koofr lader ikke apps downloade "{file}", fordi filtypen kan være farlig. DriveCraft springer den over. Den bliver i Koofr.
+	"{file}" is not the same on this computer and in Koofr, and Koofr does not let apps download it. DriveCraft does not sync it. To sync it, rename the file on this computer, or delete it in Koofr.	"{file}" er ikke den samme på denne computer og i Koofr, og Koofr lader ikke apps downloade den. DriveCraft synkroniserer den ikke. Omdøb filen på denne computer, eller slet den i Koofr, for at synkronisere den.
+	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" bliver på denne computer, fordi "{file}" ikke synkroniseres og ikke er den samme som filen online. Flyt denne fil til en anden mappe, og slå derefter mappen fra igen.
+	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft loggede ikke ud af "{name}", fordi "{file}" ikke synkroniseres og ikke er den samme som filen online. Flyt denne fil til en anden mappe, og log derefter ud igen.
+@plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} fil bliver på denne computer, fordi Koofr ikke lader apps downloade denne filtype.|{n} filer bliver på denne computer, fordi Koofr ikke lader apps downloade denne filtype.

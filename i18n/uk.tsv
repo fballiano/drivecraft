@@ -286,6 +286,7 @@
 	the DriveCraft binary has no folder	програма DriveCraft не має папки
 	The folder of this account is now {folder}.	Тепер папка цього облікового запису — {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Папки {folder} немає. Якщо ви перемістили або перейменували її, виберіть її знову в налаштуваннях цього облікового запису. Доти DriveCraft її не синхронізує.
+	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} є посиланням. DriveCraft не синхронізує цей обліковий запис, доки там знову не буде справжньої папки.
 	The installation is not complete. Install DriveCraft again.	Встановлення не завершене. Встановіть DriveCraft знову.
 	the kDrive token is not valid	токен kDrive недійсний
 	The name in DriveCraft. It does not change the folder.	Назва в DriveCraft. Вона не змінює папку.
@@ -416,10 +417,10 @@ unit	{n} TB	{n} ТБ
 	the provider gave no modification time	постачальник не надав часу зміни
 	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	постачальник не має для цього файлу ні хешу, ні часу зміни, тому DriveCraft не може його порівняти
 @plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Місце {n} файлу звільнено. Файл тепер лише в хмарі.|Місце {n} файлів звільнено. Файли тепер лише в хмарі.|Місце {n} файлів звільнено. Файли тепер лише в хмарі.
-@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Ви видалили {n} файл-заповнювач. DriveCraft запитає, перш ніж видалити файл у хмарі.|Ви видалили {n} файли-заповнювачі. DriveCraft запитає, перш ніж видалити файли в хмарі.|Ви видалили {n} файлів-заповнювачів. DriveCraft запитає, перш ніж видалити файли в хмарі.
+@plural	You deleted {n} item. DriveCraft asks before it deletes it online.|You deleted {n} items. DriveCraft asks before it deletes them online.	Ви видалили {n} елемент. DriveCraft запитає, перш ніж видалити його в хмарі.|Ви видалили {n} елементи. DriveCraft запитає, перш ніж видалити їх у хмарі.|Ви видалили {n} елементів. DriveCraft запитає, перш ніж видалити їх у хмарі.
 @plural	and {n} more|and {n} more	і ще {n}|і ще {n}|і ще {n}
 @plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} файл залишається на цьому комп’ютері, бо він не такий, як файл у хмарі.|{n} файли залишаються на цьому комп’ютері, бо вони не такі, як файли в хмарі.|{n} файлів залишаються на цьому комп’ютері, бо вони не такі, як файли в хмарі.
-@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} файл-заповнювач видалено в {name}|{n} файли-заповнювачі видалено в {name}|{n} файлів-заповнювачів видалено в {name}
+@plural	{n} item deleted in {name}|{n} items deleted in {name}	{n} елемент видалено в {name}|{n} елементи видалено в {name}|{n} елементів видалено в {name}
 	A folder in this folder syncs. Set that folder to Off first.	Папка в цій папці синхронізується. Спочатку встановіть для неї «Вимк.».
 	Frees space at next sync	Буде звільнено
 	Off	Вимк.
@@ -461,3 +462,20 @@ unit	{n} TB	{n} ТБ
 	New accounts get a folder in {folder}.	Нові облікові записи отримують папку в {folder}.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	Папку {folder} синхронізує обліковий запис. Виберіть папку, яка не є в папці облікового запису.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	Папки {folder} немає. Підключіть її диск або виберіть іншу папку для нових облікових записів у Налаштуваннях.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	DriveCraft потребує окремого пароля, а не пароля вашого облікового запису Koofr. Створіть його на вебсайті Koofr, а потім вставте сюди.
+	Make an app password	Створити пароль програми
+	App password (not your account password)	Пароль програми (не пароль облікового запису)
+	Type a new app password for {user}.	Введіть новий пароль програми для {user}.
+	DriveCraft keeps the app password on this computer	DriveCraft зберігає пароль програми на цьому комп’ютері
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	{provider} не має сеансу входу, тому rclone потребує пароля програми під час кожної синхронізації. Він залишається у файлі rclone програми DriveCraft, і прочитати його може лише ваш обліковий запис користувача. Ви можете будь-коли відкликати його на вебсайті {provider}.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	Пароль програми не працює. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете з новим паролем програми.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	Пароль програми «{name}» не працює. Увійдіть знову з новим паролем програми, щоб продовжити синхронізацію.
+	{provider} does not use an app password.	{provider} не використовує пароль програми.
+	Type the email and the app password.	Введіть електронну пошту та пароль програми.
+	Koofr does not accept this email or app password	Koofr не приймає цю електронну пошту або пароль програми
+	no connection to Koofr	немає з’єднання з Koofr
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	Koofr не дозволяє програмам завантажувати «{file}», бо цей тип файлу може бути небезпечним. DriveCraft пропускає його. Він залишається в Koofr.
+	"{file}" is not the same on this computer and in Koofr, and Koofr does not let apps download it. DriveCraft does not sync it. To sync it, rename the file on this computer, or delete it in Koofr.	Файл «{file}» на цьому комп’ютері не такий, як у Koofr, а Koofr не дозволяє програмам завантажувати його. DriveCraft не синхронізує його. Щоб синхронізувати файл, перейменуйте його на цьому комп’ютері або видаліть його в Koofr.
+	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	Папка «{folder}» залишається на цьому комп’ютері, бо файл «{file}» не синхронізується і не такий, як файл у хмарі. Перемістіть цей файл до іншої папки, а потім знову вимкніть папку.
+	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft не вийшов з «{name}», бо файл «{file}» не синхронізується і не такий, як файл у хмарі. Перемістіть цей файл до іншої папки, а потім вийдіть знову.
+@plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} файл залишається на цьому комп’ютері, бо Koofr не дозволяє програмам завантажувати файли цього типу.|{n} файли залишаються на цьому комп’ютері, бо Koofr не дозволяє програмам завантажувати файли цього типу.|{n} файлів залишаються на цьому комп’ютері, бо Koofr не дозволяє програмам завантажувати файли цього типу.
