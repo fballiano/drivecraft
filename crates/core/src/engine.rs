@@ -502,12 +502,15 @@ struct RunningSync {
     on_demand_error: Option<String>,
     /// The names that a conflict copy must not take, for `on_demand`.
     taken: HashSet<String>,
-    /// True when a folder goes on, and the user deleted files in it while it
-    /// was on demand (`Engine::hand_over`).
+    /// True when a folder with downloaded files goes on: bisync then sends
+    /// the deletes from the time on demand (`Engine::hand_over`).
     joined_deletes: bool,
     /// True when a folder that was on demand goes on, so this is no first
     /// sync, also without lists of bisync.
     joined: bool,
+    /// The files of such a folder that bisync does not know, with their last
+    /// version online (`listing_lines` gave nothing).
+    without_line: HashMap<String, SizeTime>,
     /// The bisync job.
     job: i64,
     phase: Phase,
@@ -541,6 +544,7 @@ impl RunningSync {
             taken: HashSet::new(),
             joined_deletes: false,
             joined: false,
+            without_line: HashMap::new(),
             job: 0,
             phase: Phase::Main { resync: false },
             resync: false,
@@ -3748,11 +3752,19 @@ impl Engine {
                 .and_then(|name| ondemand::stamp(&a.local_dir, name)?.version())
                 .is_none_or(|now| reconcile::changed_here(now, *last))
         });
+        // No listed file is online: usually the stop of bisync is right. But
+        // when a folder goes on, bisync knows only the files that were
+        // downloaded, so this says nothing about the other files.
+        let joined = self.sync.as_ref().is_some_and(|s| s.joined);
         let all = (changed_here && !files.is_empty())
-            || (!now.is_empty() && online.iter().all(|(p, last)| online_changed(p, last)));
+            || ((joined || !now.is_empty())
+                && online.iter().all(|(p, last)| online_changed(p, last)));
         // Without times, a resync takes the old local file as the right one.
-        let unsafe_resync =
-            provider.computer_wins && online.iter().any(|(p, last)| online_changed(p, last));
+        // When a folder goes on, a file that is not online only comes back.
+        let unsafe_resync = provider.computer_wins
+            && online
+                .iter()
+                .any(|(p, last)| online_changed(p, last) && !(joined && !now.contains_key(p)));
         all && !unsafe_resync
     }
 
@@ -3789,8 +3801,9 @@ impl Engine {
 
     /// The local files (names on the disk) that need a conflict name before a
     /// resync, for example a full resync: the resync would overwrite one of
-    /// two versions, because it has no history. Empty for the first sync, and for a provider where this computer
-    /// always wins. Also gives the files online.
+    /// two versions, because it has no history. Empty for the first sync, and
+    /// for a provider where this computer always wins (but see
+    /// `RunningSync::without_line`). Also gives the files online.
     fn lost_in_resync(
         &self,
         a: &Account,
@@ -3803,8 +3816,26 @@ impl Engine {
         let first = !self.sync.as_ref().is_some_and(|s| s.joined)
             && !crate::listings::exist(&dir, &session)
             && !crate::listings::aborted(&dir, &session);
-        if provider.computer_wins || first {
+        if first {
             return Ok(Default::default());
+        }
+        if provider.computer_wins {
+            // Only the files that DriveCraft knows better than bisync: a
+            // change online must not go.
+            let known = self.sync.as_ref().map(|s| &s.without_line);
+            let Some(known) = known.filter(|k| !k.is_empty()) else {
+                return Ok(Default::default());
+            };
+            let online = self.stat_online(a, known.keys())?;
+            let changed = files.files.keys().filter(|name| {
+                let key = nfc(name);
+                online
+                    .get(&key)
+                    .zip(known.get(&key))
+                    .is_some_and(|(now, last)| reconcile::changed_online(*now, *last, provider))
+            });
+            let changed = changed.cloned().collect();
+            return Ok((changed, online));
         }
         let rules = a.filter_rules(self.settings.download_blocked_files);
         let rules: Vec<&str> = rules.lines().filter(|l| !l.starts_with('#')).collect();
@@ -5131,14 +5162,19 @@ impl Engine {
             sync.joined = true;
         }
         let mut lines = Vec::new();
+        let mut without_line = HashMap::new();
         if joining.iter().any(|(_, last)| last.here.is_some()) {
             let info = self
                 .rc
                 .call("operations/fsinfo", json!({ "fs": a.remote_fs() }))?;
             let precision = u128::from(info["Precision"].as_u64().unwrap_or(0));
             for (path, last) in &joining {
-                if let Some(line) = listing_lines(path, last, precision) {
-                    lines.push(line);
+                match (listing_lines(path, last, precision), last.online) {
+                    (Some(line), _) => lines.push(line),
+                    (None, Some(online)) if last.here.is_some() => {
+                        without_line.insert((*path).clone(), online);
+                    }
+                    _ => {}
                 }
             }
             // bisync refuses a side without files. Then the files come back.
@@ -5146,13 +5182,10 @@ impl Engine {
             if here.is_empty() {
                 lines.clear();
             }
-            // The exact names: a new letter case is a delete for bisync.
-            let here: HashSet<String> = here.keys().map(|p| nfc(p)).collect();
-            let deleted = joining
-                .iter()
-                .any(|(path, last)| last.here.is_some() && !here.contains(*path));
+            // Files in it can be deleted on one of the two sides: with few
+            // files, bisync stops at too many deletes (`start_bisync`).
             if let Some(sync) = self.sync.as_mut() {
-                sync.joined_deletes |= deleted;
+                sync.joined_deletes = true;
             }
             // They are no uploads of the next sync.
             if let Some(files) = self
@@ -5167,6 +5200,9 @@ impl Engine {
                     }
                 }
             }
+        }
+        if let Some(sync) = self.sync.as_mut() {
+            sync.without_line = without_line;
         }
         let filters = Settings::filters_file(&a.id);
         let files = crate::handover::Files {

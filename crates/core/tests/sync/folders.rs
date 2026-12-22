@@ -296,3 +296,83 @@ fn the_first_bisync_keeps_both_versions() {
     d.check_versions("Caf\u{e9}/a.txt", &["edited here", "edited online"]);
     d.check_settled();
 }
+
+/// Files of a folder on demand are deleted online, and the folder goes on
+/// before the next sync. bisync must not stop at "too many deletes".
+#[test]
+fn on_demand_to_on_after_a_delete_online() {
+    std::thread::scope(|scope| {
+        for kind in [Online::OneDrive, Online::Mega, Online::Sftp] {
+            scope.spawn(move || {
+                let mut d = Drive::new(kind, |a| a.pinned.clear());
+                for file in ["P/a.txt", "P/b.txt", "P/c.txt"] {
+                    d.put_online(file, "old", 10_000);
+                }
+                d.ready(&["P/a.txt", "P/b.txt", "P/c.txt"]);
+                d.delete_online("P/a.txt");
+                d.delete_online("P/b.txt");
+                let id = d.id();
+                d.send(Cmd::SetKeep(id, "P".into(), true));
+                d.sync().ok();
+                d.check(&[("P/c.txt", "old")], &[]);
+                d.check_settled();
+            });
+        }
+    });
+}
+
+/// The same, but the only downloaded file is deleted online. bisync knows no
+/// other file, so the sync is a resync: it brings the file back, and it does
+/// not stop.
+#[test]
+fn on_demand_to_on_after_a_delete_of_the_only_file() {
+    std::thread::scope(|scope| {
+        for kind in [Online::OneDrive, Online::Mega, Online::Sftp] {
+            scope.spawn(move || {
+                let mut d = Drive::new(kind, |a| a.pinned.clear());
+                for file in ["P/a.txt", "P/b.txt"] {
+                    d.put_online(file, "old", 10_000);
+                }
+                d.ready(&["P/a.txt"]);
+                d.delete_online("P/a.txt");
+                let id = d.id();
+                d.send(Cmd::SetKeep(id, "P".into(), true));
+                d.sync().ok();
+                assert_eq!(d.here()["P/b.txt"], "old");
+                assert_eq!(d.here(), d.online());
+                d.check_settled();
+            });
+        }
+    });
+}
+
+/// MEGA: the file has two Unicode forms, so it gets no line in the lists, and
+/// the first bisync is a resync, in which this computer wins.
+#[test]
+fn mega_the_first_bisync_keeps_a_change_online() {
+    std::thread::scope(|scope| {
+        for changed_here in [true, false] {
+            scope.spawn(move || {
+                let mut d = Drive::new(Online::Mega, |a| {
+                    a.pinned.clear();
+                    a.online_only = ["P".to_string()].into();
+                });
+                d.put_online("P/Caf\u{e9}.txt", "old", 10_000);
+                d.ready(&["P/Caf\u{e9}.txt"]);
+                if changed_here {
+                    d.put_here("P/Caf\u{e9}.txt", "edited here", 100);
+                }
+                d.put_online("P/Caf\u{e9}.txt", "edited online!", 500);
+                let id = d.id();
+                d.send(Cmd::SetKeep(id, "P".into(), true));
+                d.sync().ok();
+                let online: Vec<String> = d.online().into_values().collect();
+                assert!(online.contains(&"edited online!".into()), "{online:?}");
+                if changed_here {
+                    assert!(online.contains(&"edited here".into()), "{online:?}");
+                }
+                d.check_settled();
+            });
+        }
+    });
+}
