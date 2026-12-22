@@ -80,3 +80,38 @@ fn rclone_stops() {
     d.take_host().quit();
     check_after_restart(d, &here, &online);
 }
+
+/// rclone stopped during a download (also of an older DriveCraft). Its
+/// temporary file is no file of the user: it goes, and it never goes online.
+#[test]
+fn a_download_that_stopped_does_not_go_online() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("P/b.txt", "old", 10_000);
+    d.first_sync();
+    let name = "P/.b.txt.partial.drivecraft.a23951e3.partial";
+    d.put_here(name, "part", 100);
+    let synced = d.sync().ok();
+    assert!(!d.online().contains_key(name) && !d.here().contains_key(name));
+    assert!(synced.changed("Uploaded").is_empty());
+    assert!(d.trash().is_empty());
+    d.check(&[], &[("P/b.txt", "old")]);
+    d.check_settled();
+}
+
+/// A download makes only the temporary file of DriveCraft.
+#[test]
+fn a_download_has_one_temporary_file() {
+    let (d, ..) = syncing();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        let folder = std::fs::read_dir(d.here_path("P")).unwrap();
+        let names = folder.map(|e| e.unwrap().file_name().into_string().unwrap());
+        let names: Vec<String> = names.filter(|n| n.contains("partial")).collect();
+        if !names.is_empty() {
+            assert_eq!(names, [".b.txt.partial.drivecraft"]);
+            break;
+        }
+        assert!(Instant::now() < deadline, "no download started");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}

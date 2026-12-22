@@ -142,7 +142,7 @@ impl Worker {
             return Ok(());
         }
         let local = self.local_dir.to_string_lossy();
-        self.copy(&local, &job.here, &self.remote_fs, &job.path)?;
+        self.copy(&local, &job.here, &self.remote_fs, &job.path, json!({}))?;
         let online = self
             .stat(&job.path)?
             .filter(|online| online.0 == stamp.len)
@@ -203,7 +203,9 @@ impl Worker {
         ondemand::remove_partial(&self.local_dir, here);
         let partial = ondemand::partial_path(here);
         let local = self.local_dir.to_string_lossy();
-        let copied = self.copy(&self.remote_fs, path, &local, &partial);
+        // The target is a temporary file already (`Inplace`).
+        let config = json!({ "Inplace": true });
+        let copied = self.copy(&self.remote_fs, path, &local, &partial, config);
         let size = ondemand::stamp(&self.local_dir, &partial).map(|s| s.len);
         if let Err(e) = copied.and_then(|()| match size == Some(version.0) {
             true => Ok(()),
@@ -314,7 +316,7 @@ impl Worker {
     }
 
     /// Copies one file, and waits for the end of the rclone job.
-    fn copy(&self, from: &str, source: &str, to: &str, target: &str) -> Result<()> {
+    fn copy(&self, from: &str, source: &str, to: &str, target: &str, config: Value) -> Result<()> {
         let mut params = json!({
             "srcFs": from,
             "srcRemote": source,
@@ -322,11 +324,12 @@ impl Worker {
             "dstRemote": target,
             "_async": true,
             "_group": self.group,
+            "_config": config,
         });
         if self.provider.computer_wins {
             // Without times and hashes, rclone skips a changed file that
             // keeps its size (issue #48).
-            params["_config"] = json!({ "IgnoreTimes": true });
+            params["_config"]["IgnoreTimes"] = json!(true);
         }
         let v = self.client.call("operations/copyfile", params)?;
         let job = v["jobid"]

@@ -346,17 +346,18 @@ impl Engine {
             let real: Vec<&LocalEntry> = local
                 .iter()
                 .filter(|e| match e.kind {
-                    Local::File | Local::Other => !e.name.ends_with(SUFFIX),
+                    Local::File | Local::Other => {
+                        !e.name.ends_with(SUFFIX) && ondemand::partial_of(&e.name).is_none()
+                    }
                     _ => false,
                 })
                 .collect();
-            for e in local.iter().filter(|e| ondemand::is_partial(&e.name)) {
+            for e in &local {
                 // A download that a stop left.
-                let name = e.name[1..]
-                    .trim_end_matches(SUFFIX)
-                    .trim_end_matches(".partial");
-                if !downloading.contains(&nfc(&path(name))) {
-                    ondemand::remove_partial(&a.local_dir, &path(name));
+                if let Some(name) = ondemand::partial_of(&e.name)
+                    && !downloading.contains(&nfc(&path(name)))
+                {
+                    ondemand::remove_old_partial(&a.local_dir, &path(&e.name));
                 }
             }
             let online_names: Vec<&str> = files.iter().map(|e| e.name.as_str()).collect();

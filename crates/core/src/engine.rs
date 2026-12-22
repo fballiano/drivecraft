@@ -4347,6 +4347,8 @@ impl Engine {
                 "dstFs": a.local_dir,
                 "dstRemote": ondemand::partial_path(path),
                 "_async": true,
+                // The target is a temporary file already.
+                "_config": { "Inplace": true },
             }),
         )?;
         let job = v["jobid"]

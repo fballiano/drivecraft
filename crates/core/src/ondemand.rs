@@ -1185,9 +1185,17 @@ pub fn rename_here(local_dir: &Path, from: &str, to: &str) -> Result<()> {
     dir.rename(&old, &dir, &new)
 }
 
-/// True for the hidden file of a download that is not complete.
-pub fn is_partial(name: &str) -> bool {
-    name.starts_with('.') && name.ends_with(&format!("{PARTIAL}{SUFFIX}"))
+/// The name of the file of a download that is not complete, from the name of
+/// its hidden file. Versions until 0.30 let rclone add its own ending too
+/// (`.a.txt.partial.drivecraft.a23951e3.partial`).
+pub fn partial_of(name: &str) -> Option<&str> {
+    let ours = match is_unfinished_upload(name) {
+        true => name.strip_suffix(PARTIAL)?.rsplit_once('.')?.0,
+        false => name,
+    };
+    ours.strip_prefix('.')?
+        .strip_suffix(SUFFIX)?
+        .strip_suffix(PARTIAL)
 }
 
 /// True for the name that rclone gives an upload that is not complete, on a
@@ -1223,6 +1231,16 @@ pub fn same_as_partial(local_dir: &Path, path: &str) -> Result<bool> {
 pub fn remove_partial(local_dir: &Path, path: &str) {
     if let Ok((dir, name)) = open_parent(local_dir, path) {
         let _ = dir.remove_file(format!(".{name}{PARTIAL}{SUFFIX}"));
+    }
+}
+
+/// Removes the hidden file at `path` of a download that a stop left
+/// (`partial_of`).
+pub fn remove_old_partial(local_dir: &Path, path: &str) {
+    if let Ok((dir, name)) = open_parent(local_dir, path)
+        && partial_of(&name).is_some()
+    {
+        let _ = dir.remove_file(name);
     }
 }
 
@@ -1884,6 +1902,11 @@ mod tests {
         assert_eq!(conflict_name("README", 2), "README.conflict2");
         assert_eq!(conflict_name(".bashrc", 1), ".bashrc.conflict1");
         assert!(is_unfinished_upload("a.txt.a474d44a.partial"));
+        assert_eq!(partial_of(".a.txt.partial.drivecraft"), Some("a.txt"));
+        let old = ".a.txt.partial.drivecraft.a474d44a.partial";
+        assert_eq!(partial_of(old), Some("a.txt"));
+        assert_eq!(partial_of("a.txt.a474d44a.partial"), None);
+        assert_eq!(partial_of("a.txt.partial.drivecraft"), None);
         assert!(!is_unfinished_upload("report.partial"));
         assert!(!is_unfinished_upload("a.txt.version2.partial"));
         assert_eq!(
