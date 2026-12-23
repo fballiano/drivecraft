@@ -12,6 +12,7 @@
 
 use std::fs;
 use std::hash::{BuildHasher, RandomState};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command as Process, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -71,7 +72,10 @@ impl Remote {
     fn purge(&self, folder: &str) {
         let done = self.command(&["purge", folder]).output();
         if !done.is_ok_and(|output| output.status.success()) {
-            println!(
+            // Not `println!`: the output of a test that passes does not show.
+            let mut err = std::io::stderr();
+            let _ = writeln!(
+                err,
                 "::warning::Cannot delete a test folder of {}.",
                 self.provider
             );
@@ -190,12 +194,15 @@ struct Case {
 type Scenario = fn(Case);
 
 fn local(kind: Online, scenario: Scenario) {
+    let d = Drive::new(kind, |_| {});
+    // The local server has the letter case of the disk.
+    let two_names = !drivecraft_core::ondemand::ignores_letter_case(&d.online_path(""));
     scenario(Case {
-        d: Drive::new(kind, |_| {}),
+        d,
         times: kind != Online::Mega,
         trash: kind != Online::Sftp,
-        letter_case: kind == Online::OneDrive || cfg!(target_os = "linux"),
-        two_names: cfg!(target_os = "linux"),
+        letter_case: kind == Online::OneDrive || two_names,
+        two_names,
         emoji: true,
         changes_form: false,
     });

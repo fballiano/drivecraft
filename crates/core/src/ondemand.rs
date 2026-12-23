@@ -886,16 +886,26 @@ pub(crate) fn disk_forms(path: &str) -> Vec<String> {
 /// case, as macOS and Windows have. It asks the disk about an entry in `folder`,
 /// not about the folder: that can be a different disk.
 pub fn ignores_letter_case(folder: &Path) -> bool {
+    // Only A to Z: "ß" has the capital form "SS", which is another name.
     let same = |name: &str| {
-        let other = match name.to_uppercase() {
+        let other = match name.to_ascii_uppercase() {
             upper if upper != name => upper,
-            _ => name.to_lowercase(),
+            _ => name.to_ascii_lowercase(),
         };
         let this = id_of(&folder.join(name)).filter(|_| other != name)?;
         Some(id_of(&folder.join(other)) == Some(this))
     };
     let entries = fs::read_dir(folder).into_iter().flatten().flatten();
-    if let Some(same) = entries.filter_map(|e| same(e.file_name().to_str()?)).next() {
+    let names: Vec<String> = entries
+        .filter_map(|e| e.file_name().into_string().ok())
+        .collect();
+    // Two entries whose names differ only in the letter case. They can be hard
+    // links with one ID.
+    let different: HashSet<String> = names.iter().map(|n| n.to_ascii_uppercase()).collect();
+    if different.len() < names.len() {
+        return false;
+    }
+    if let Some(same) = names.iter().find_map(|name| same(name)) {
         return same;
     }
     // No entry with letters. A name that never syncs (`is_partial`).
@@ -1595,6 +1605,28 @@ pub fn relative(local_dir: &Path, file: &Path) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_disk_tells_if_it_sees_the_letter_case() {
+        let dir = std::env::temp_dir().join(format!("drivecraft-case-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("probe"), "").unwrap();
+        let ignores = dir.join("PROBE").exists();
+        fs::remove_file(dir.join("probe")).unwrap();
+        // An empty folder, and names without a letter from A to Z.
+        assert_eq!(ignores_letter_case(&dir), ignores);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 0, "nothing stays");
+        for name in ["2026", "ß", "é.1", "a.txt"] {
+            fs::write(dir.join(name), "").unwrap();
+            assert_eq!(ignores_letter_case(&dir), ignores, "{name}");
+        }
+        if !ignores {
+            // Hard links have one ID.
+            fs::hard_link(dir.join("a.txt"), dir.join("A.TXT")).unwrap();
+            assert!(!ignores_letter_case(&dir));
+        }
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn a_missing_root_keeps_its_files_online() {
