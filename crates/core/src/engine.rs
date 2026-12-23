@@ -3743,6 +3743,25 @@ impl Engine {
 
     /// The files and folders in `folder` online, for `ondemand::plan_folder`.
     fn list_entries(&self, a: &Account, folder: &str) -> Result<Vec<Listed>> {
+        let error = match self.list_exact(a, folder) {
+            Err(e) if !folder.is_empty() => e,
+            listed => return listed,
+        };
+        // The provider can have the name in the other Unicode form.
+        let (parent, name) = (ondemand::parent(folder), folder.rsplit('/').next());
+        let name = name.unwrap_or(folder);
+        let siblings = self.list_entries(a, parent).unwrap_or_default();
+        let other = siblings
+            .into_iter()
+            .find(|e| e.is_dir && e.name != name && nfc(&e.name) == nfc(name));
+        match (other, parent) {
+            (None, _) => Err(error),
+            (Some(e), "") => self.list_exact(a, &e.name),
+            (Some(e), parent) => self.list_exact(a, &format!("{parent}/{}", e.name)),
+        }
+    }
+
+    fn list_exact(&self, a: &Account, folder: &str) -> Result<Vec<Listed>> {
         let v = self.rc.call(
             "operations/list",
             json!({ "fs": a.remote_fs(), "remote": folder, "opt": {} }),
@@ -3992,7 +4011,7 @@ impl Engine {
                 }
             }
         }
-        self.hold_many_changes(&a, &mut state, &versions, not_listed, deleted)?;
+        let checked = self.hold_many_changes(&a, &mut state, &versions, not_listed, deleted);
         // The versions of the files that are only online, for their delete.
         for (path, version) in versions {
             if let Some(name) = state.online_files.iter().find(|p| nfc(p) == path) {
@@ -4001,6 +4020,9 @@ impl Engine {
         }
         state.record_ids(&a.local_dir, &a.ondemand_roots());
         state.save(&file)?;
+        // The placeholders changed already, so the state is on the disk first:
+        // else the next sync takes a placeholder that went as a delete.
+        checked?;
         let mut rules = state.exclude_rules();
         // The real files of a deleted folder stay online until the answer.
         for folder in &waiting {
@@ -4469,9 +4491,9 @@ impl Engine {
         let parent = ondemand::parent(folder);
         let name = folder.rsplit('/').next().unwrap_or(folder);
         match self.list_entries(a, parent) {
-            Ok(listed) => !listed
-                .iter()
-                .any(|e| e.is_dir && fold(&e.name) == fold(name)),
+            // A provider that does not see the letter case lists the old name
+            // too. Else, a new letter case is another folder.
+            Ok(listed) => !listed.iter().any(|e| e.is_dir && nfc(&e.name) == nfc(name)),
             Err(_) => self.is_gone_online(a, parent),
         }
     }
@@ -4868,18 +4890,31 @@ impl Engine {
             }
         }
         deletes.retain(|(p, _)| !a.pending_deletes.contains(p));
-        // The user did not see a version that is new online, so it stays.
+        // The user did not see a version that is new online, so it stays. A
+        // name that is not online can be another file for the provider (`A.txt`
+        // for `a.txt`), so no delete goes there. After an error, the next sync
+        // looks again.
         let files = deletes.iter().filter(|(_, folder)| !folder);
-        if let Ok(online) = self.stat_online(a, files.map(|(p, _)| p)) {
-            deletes.retain(|(p, folder)| {
-                let last = state.online_versions.get(p).and_then(size_time);
-                let now = online.get(&nfc(p)).and_then(|(_, v)| size_time(v));
-                *folder
-                    || last.zip(now).is_none_or(|(last, now)| {
-                        !reconcile::changed_online(now, last, abilities(a))
-                    })
-            });
-        }
+        let online = match self.stat_online(a, files.map(|(p, _)| p)) {
+            Ok(online) => online,
+            Err(e) => {
+                return self.error(
+                    Some(&a.id),
+                    tf(
+                        "Cannot delete the files online: {error}",
+                        &[("error", &format!("{e:#}"))],
+                    ),
+                );
+            }
+        };
+        deletes.retain(|(p, folder)| {
+            let last = state.online_versions.get(p).and_then(size_time);
+            let now = online.get(&nfc(p)).and_then(|(_, v)| size_time(v));
+            *folder
+                || now.is_some_and(|now| {
+                    last.is_none_or(|last| !reconcile::changed_online(now, last, abilities(a)))
+                })
+        });
         if deletes.is_empty() {
             return;
         }
@@ -6801,6 +6836,15 @@ impl Engine {
         let key = nfc(folder);
         let waits = |p: &&String| folder.is_empty() || settings::is_strictly_under(&nfc(p), &key);
         if let Some(path) = a.pending_changes.iter().find(waits) {
+            return Some(path.clone());
+        }
+        // The user approved these files after the start of the last sync.
+        let held = match OnDemand::load(&OnDemand::file(&a.id)) {
+            Ok(state) => state.held_lines.concat().join("\n"),
+            Err(_) => return Some(folder.to_string()),
+        };
+        let held = crate::listings::entries_of(&held);
+        if let Some(path) = held.keys().find(waits) {
             return Some(path.clone());
         }
         a.local_files_not_in_sync(folder, self.settings.download_blocked_files)

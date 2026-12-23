@@ -793,3 +793,96 @@ fn a_new_account_folder_while_many_changes_wait() {
     assert_eq!(d.saved_account().pending_changes.len(), 25);
     assert!(d.online().values().all(|t| t == "old"));
 }
+
+/// The folder goes off, and the user answers during the sync before that. The
+/// approved edits did not sync yet, so their files must stay.
+#[test]
+fn an_answer_while_the_folder_goes_off() {
+    let (mut d, files) = many_files(Online::OneDrive, &[("RCLONE_BWLIMIT", "300k")]);
+    for file in &files {
+        d.put_here(file, "edited here", 100);
+    }
+    d.sync().ok();
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    d.put_here("Docs/big.txt", &"b".repeat(1_500_000), 100);
+    let id = d.id();
+    d.forget_events();
+    d.send(Cmd::SetKeep(id.clone(), "P".into(), false));
+    d.send(Cmd::Sync(id.clone()));
+    d.wait_transfer();
+    d.send(Cmd::ConfirmChanges(id, waiting));
+    d.wait_answer();
+    d.wait_sync();
+    d.sync();
+    d.sync().ok();
+    for file in &files {
+        assert_eq!(d.online()[file], "edited here", "{file}");
+    }
+}
+
+/// Linux: an open folder gets a new letter case, or a new Unicode form,
+/// online. The server then does not know the old name, and the next syncs
+/// must not stop at it.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_open_folder_with_many_files_gets_another_form_online() {
+    std::thread::scope(|scope| {
+        for (old, new) in [("sub", "SUB"), ("Caf\u{e9}", "Cafe\u{301}")] {
+            scope.spawn(move || {
+                let mut d = Drive::new(Online::OneDrive, |_| {});
+                let mut files: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
+                files.push(format!("P/{old}/s.txt"));
+                for file in &files {
+                    d.put_online(file, "old", 10_000);
+                }
+                d.first_sync();
+                d.send(Cmd::Open(d.here_path(&format!("P/{old}.drivecraft"))));
+                d.wait("open folder", |ev| {
+                    matches!(ev, Ev::Opened(_)).then_some(())
+                });
+                d.download(&files.iter().map(String::as_str).collect::<Vec<_>>());
+                d.sync().ok();
+                let path = |name: &str| d.online_path("P").join(name);
+                fs::rename(path(old), path(new)).unwrap();
+                d.put_here("P/m00.txt", "edited here", 100);
+                // bisync stops one time at a new Unicode form of a folder.
+                d.sync();
+                d.sync().ok();
+                d.sync().ok();
+                assert_eq!(d.online().len(), 26, "{:?}", d.online());
+                assert_eq!(d.online()["P/m00.txt"], "edited here");
+                assert!(d.pending_deletes().is_empty());
+            });
+        }
+    });
+}
+
+/// Linux: the name of the folder has the NFD form online. The question waits,
+/// and the folder goes on.
+#[cfg(target_os = "linux")]
+#[test]
+fn many_changes_in_a_folder_with_an_nfd_name() {
+    let name = "Cafe\u{301}";
+    let mut d = Drive::new(Online::OneDrive, |a| {
+        a.online_only.insert(name.into());
+    });
+    let files: Vec<String> = (0..25).map(|i| format!("{name}/m{i:02}.txt")).collect();
+    for file in &files {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    for file in &files {
+        d.put_online(file, "edited online", 100);
+    }
+    d.sync().ok();
+    assert_eq!(d.saved_account().pending_changes.len(), 25);
+    let id = d.id();
+    d.send(Cmd::SetKeep(id.clone(), name.into(), true));
+    d.sync().ok();
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    assert_eq!(d.here().len(), 25);
+    assert!(d.here().values().all(|t| t == "edited online"));
+}

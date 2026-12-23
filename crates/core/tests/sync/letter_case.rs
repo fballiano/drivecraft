@@ -427,3 +427,41 @@ fn a_placeholder_with_the_name_of_the_copy_in_capitals() {
     assert_eq!(d.online().len(), 3, "{:?}", d.online());
     assert!(d.placeholders().contains("P/a.CONFLICT1.txt"));
 }
+
+/// The user deletes a placeholder. Before the sync, the file online gets a new
+/// letter case and new content. The user did not see that version, so it
+/// stays (seed 160736). With and without the question.
+#[test]
+fn a_deleted_placeholder_has_another_letter_case_online() {
+    std::thread::scope(|scope| {
+        for asks in [false, true] {
+            scope.spawn(move || {
+                let mut d = Drive::new(Online::OneDrive, |_| {});
+                let count = if asks { 21 } else { 1 };
+                let files: Vec<String> = (0..count).map(|i| format!("P/a{i:02}.txt")).collect();
+                for file in &files {
+                    d.put_online(file, "old", 10_000);
+                }
+                d.first_sync();
+                d.sync().ok();
+                for file in &files {
+                    std::fs::remove_file(d.here_path(&format!("{file}.drivecraft"))).unwrap();
+                }
+                if asks {
+                    d.sync().ok();
+                    assert_eq!(d.pending_deletes().len(), 21);
+                }
+                d.delete_online("P/a00.txt");
+                d.put_online("P/A00.txt", "new online", 100);
+                if asks {
+                    let waiting = d.pending_deletes();
+                    d.answer(waiting, true);
+                }
+                d.sync().ok();
+                d.sync().ok();
+                assert_eq!(d.online()["P/A00.txt"], "new online");
+                assert_eq!(d.online().len(), 1);
+            });
+        }
+    });
+}
