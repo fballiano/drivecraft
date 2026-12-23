@@ -158,6 +158,8 @@ struct Case {
     letter_case: bool,
     /// The provider accepts a name with an emoji (`known_limits`).
     emoji: bool,
+    /// The provider gives each name the NFC form (`known_limits`).
+    changes_form: bool,
 }
 
 type Scenario = fn(Case);
@@ -169,6 +171,7 @@ fn local(kind: Online, scenario: Scenario) {
         trash: kind != Online::Sftp,
         letter_case: kind == Online::OneDrive || cfg!(target_os = "linux"),
         emoji: true,
+        changes_form: false,
     });
 }
 
@@ -185,6 +188,7 @@ fn real(provider: &str, scenario: Scenario) {
         trash: provider != "koofr",
         letter_case: true,
         emoji: provider != "koofr",
+        changes_form: matches!(provider, "koofr" | "nextcloud"),
     });
 }
 
@@ -346,6 +350,7 @@ fn special_names(case: Case) {
         mut d,
         letter_case,
         emoji,
+        changes_form,
         ..
     } = case;
     let names = [
@@ -381,6 +386,11 @@ fn special_names(case: Case) {
     assert_eq!(online[renamed], "old");
     assert_eq!(online["Docs/Caf\u{e9}/nfd.txt"], "nfd");
     assert_eq!(online.len(), 6);
+    if changes_form && cfg!(target_os = "macos") {
+        // bisync renames the folder here (`Engine::name_new_folders`).
+        d.sync().ok();
+        assert_eq!((d.here(), d.online()), (online.clone(), online));
+    }
     d.check_settled();
 }
 
@@ -398,11 +408,14 @@ fn a_full_resync(Case { mut d, .. }: Case) {
 /// The limits of the providers that DriveCraft or these tests work around. A
 /// failure here is perhaps good news: the provider changed, and the special
 /// handling can go. Then change the texts for the user too.
-fn known_limits(
-    Case {
-        d, times, emoji, ..
-    }: Case,
-) {
+fn known_limits(case: Case) {
+    let Case {
+        d,
+        times,
+        emoji,
+        changes_form,
+        ..
+    } = case;
     let Some(remote) = d.remote() else {
         return; // A local server has only the limits that the tests give it.
     };
@@ -427,6 +440,12 @@ fn known_limits(
     if let Some(error) = refused {
         assert!(error.contains("Got 400"), "another error: {error}");
     }
+    // Koofr and Nextcloud: a name gets the NFC form.
+    remote.rclone(&["copyto", file, &remote.path("Cafe\u{301}.txt")]);
+    let names = remote.rclone(&["lsf", &remote.path("")]);
+    let kept = names.lines().any(|name| name == "Cafe\u{301}.txt");
+    let changed = names.lines().any(|name| name == "Caf\u{e9}.txt");
+    assert_eq!((kept, changed), (!changes_form, changes_form), "{names}");
     // Koofr: no download of some file types (`koofr::BLOCKED_TYPES`).
     if remote.provider == "koofr" {
         let folder = d.settings_path("types");

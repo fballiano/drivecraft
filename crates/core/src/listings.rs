@@ -246,6 +246,36 @@ pub fn folders(file: &Path) -> HashSet<String> {
     lines.filter_map(line_path).collect()
 }
 
+/// Gives the folder `from` the name `to` in all lists of a session, also in
+/// the paths in it. Both are the exact names, with their Unicode form.
+pub fn rename_folder(dir: &Path, session: &str, from: &str, to: &str) -> std::io::Result<()> {
+    // As Go writes them in quotes. A name with another escape stays.
+    let quoted = |path: &str| path.replace('\\', "\\\\").replace('"', "\\\"");
+    let (from, to) = (quoted(from), quoted(to));
+    let renamed = |line: &str| {
+        let (fields, path) = line.split_once(" \"")?;
+        let rest = path.strip_prefix(&from)?;
+        rest.starts_with(['/', '"'])
+            .then(|| format!("{fields} \"{to}{rest}"))
+    };
+    for side in ["path2", "path1"] {
+        for ext in ["lst-old", "lst"] {
+            let file = dir.join(format!("{session}.{side}.{ext}"));
+            let Ok(text) = fs::read_to_string(&file) else {
+                continue; // No such list.
+            };
+            let new: String = text
+                .split_inclusive('\n')
+                .map(|l| renamed(l).unwrap_or_else(|| l.to_string()))
+                .collect();
+            if new != text {
+                craft_atomic::atomic_write(&file, new.as_bytes())?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The path of a line of a bisync file list, in the NFC form.
 fn line_path(line: &str) -> Option<String> {
     if line.starts_with('#') {
@@ -884,6 +914,33 @@ mod tests {
             vec!["home_me_DriveCraft_MEGA..mega_2_.path1.lst"]
         );
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_folder_gets_another_name_in_the_lists() {
+        let dir =
+            std::env::temp_dir().join(format!("drivecraft-times-{}-name", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let line = |path: &str| format!("-        1 - - 2026-01-01T00:00:00.0+0000 \"{path}\"\n");
+        let text = |cafe: &str| {
+            ["", "/a.txt", "/Sub/b.txt", "s/c.txt", ".txt"]
+                .map(|rest| {
+                    let own = matches!(rest, "" | "/a.txt" | "/Sub/b.txt");
+                    let name = if own { cafe } else { "Cafe\u{301}" };
+                    line(&format!("Docs/{name}{rest}"))
+                })
+                .concat()
+                + &line("Cafe\u{301}/d.txt")
+        };
+        for file in ["s.path1.lst", "s.path2.lst", "s.path2.lst-old"] {
+            fs::write(dir.join(file), text("Cafe\u{301}")).unwrap();
+        }
+        rename_folder(&dir, "s", "Docs/Cafe\u{301}", "Docs/Caf\u{e9}").unwrap();
+        for file in ["s.path1.lst", "s.path2.lst", "s.path2.lst-old"] {
+            let now = fs::read_to_string(dir.join(file)).unwrap();
+            assert_eq!(now, text("Caf\u{e9}"), "{file}");
+        }
+        assert!(!dir.join("s.path1.lst-old").exists());
     }
 
     #[test]
