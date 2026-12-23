@@ -328,6 +328,7 @@
 	"{file}" is deleted online too.	حُذف "{file}" عبر الإنترنت أيضاً.
 	"{file}" is now "{target}" online too.	أصبح اسم "{file}" عبر الإنترنت أيضاً "{target}".
 	"{file}" is now on this computer.	أصبح "{file}" الآن على هذا الكمبيوتر.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" موجود على الإنترنت فقط، لكن يوجد ملف بهذا الاسم على هذا الكمبيوتر. سيمنح DriveCraft الملف المحلي اسم تعارض، ثم يزامنه.
 	"{file}" stays on this computer, because DriveCraft cannot compare it with the online file: {error}	سيبقى "{file}" على هذا الكمبيوتر، لأن DriveCraft لا يستطيع مقارنته بالملف الموجود على الإنترنت: {error}
 	"{file}" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.	سيبقى "{file}" على هذا الكمبيوتر، لأن مجلده لا يستخدم الملفات عند الطلب. اضبط المجلد على "عند الطلب" أولاً.
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" مجلد. لتنزيل جميع ملفاته، اضبطه على "تشغيل" في DriveCraft.
@@ -345,10 +346,13 @@
 	Cannot free the space of {file}: {error}	تعذّر تحرير مساحة {file}: {error}
 	Cannot free up space: {error}	تعذّر تحرير المساحة: {error}
 	Cannot keep the version of "{file}": {error}	تعذّر الاحتفاظ بنسخة "{file}": {error}
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	تعذّر عرض محتويات "{folder}" عبر الإنترنت، لذا تبقى ملفاته النائبة كما هي: {error}
 	Cannot move {file} to {target} online, because {target} exists online.	تعذّر نقل {file} إلى {target} عبر الإنترنت، لأن {target} موجود عبر الإنترنت.
 	Cannot move {file} to {target} online: {error}	تعذّر نقل {file} إلى {target} عبر الإنترنت: {error}
 	Cannot open the folder selection: {error}	تعذّر فتح نافذة اختيار المجلد: {error}
 	Cannot open {file}: {error}	تعذّر فتح {file}: {error}
+	Cannot remove the placeholders of {folder}: {error}	تعذّرت إزالة الملفات النائبة في {folder}: {error}
+	Cannot update the placeholder of {path}: {error}	تعذّر تحديث الملف النائب لـ {path}: {error}
 	Changed {time}	عُدِّل في {time}
 	Choose the version to keep	اختر النسخة التي تريد الاحتفاظ بها
 	Client ID	معرّف العميل
@@ -475,11 +479,7 @@ unit	{n} TB	{n} ت.ب
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	لم يسجّل DriveCraft الخروج من "{name}"، لأن "{file}" لا يُزامَن ولا يطابق الملف الموجود على الإنترنت. انقل هذا الملف إلى مجلد آخر، ثم سجّل الخروج مجدداً.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	سيبقى {n} ملف على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.|سيبقى {n} ملف على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.|سيبقى {n} ملفان على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.|ستبقى {n} ملفات على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.|سيبقى {n} ملفاً على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.|سيبقى {n} ملف على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.
 	Cannot move "{file}" to the Trash: {error}	تعذّر نقل "{file}" إلى سلة المهملات: {error}
-	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	تعذّرت قراءة المجلد "{folder}"، لذا لا يغيّر DriveCraft أي شيء فيه: {error}
-	online it is a folder, but here it is a file	هو مجلد على الإنترنت، لكنه ملف هنا
-	the file changed during the transfer	تغيّر الملف أثناء النقل
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	لم يتغيّر أي ملف ({n}) في الوقت نفسه. يسأل DriveCraft قبل المزامنة.|تغيّر ملف واحد ({n}) في الوقت نفسه. يسأل DriveCraft قبل مزامنته.|تغيّر ملفان ({n}) في الوقت نفسه. يسأل DriveCraft قبل مزامنتهما.|تغيّرت {n} ملفات في الوقت نفسه. يسأل DriveCraft قبل مزامنتها.|تغيّر {n} ملفاً في الوقت نفسه. يسأل DriveCraft قبل مزامنتها.|تغيّر {n} ملف في الوقت نفسه. يسأل DriveCraft قبل مزامنتها.
-@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	لم يتغيّر أي ملف ({n}) في الوقت نفسه في {name}|تغيّر ملف واحد ({n}) في الوقت نفسه في {name}|تغيّر ملفان ({n}) في الوقت نفسه في {name}|تغيّرت {n} ملفات في الوقت نفسه في {name}|تغيّر {n} ملفاً في الوقت نفسه في {name}|تغيّر {n} ملف في الوقت نفسه في {name}
-	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	لم يزامن DriveCraft هذه الملفات. هل تعرف هذه التغييرات؟ إذن زامنها. وإلا فانظر أولاً إلى الملفات على هذا الكمبيوتر وعلى الإنترنت.
-	Sync these changes	مزامنة هذه التغييرات
-	rename it: the name has a character that cannot sync	أعد تسميته: في الاسم حرف لا يمكن مزامنته
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	لم يتغيّر أو يُحذف أي من ملفاتك ({n}) في الوقت نفسه في {name}|تغيّر أو حُذف ملف واحد ({n}) من ملفاتك في الوقت نفسه في {name}|تغيّر أو حُذف ملفان ({n}) من ملفاتك في الوقت نفسه في {name}|تغيّرت أو حُذفت {n} من ملفاتك في الوقت نفسه في {name}|تغيّر أو حُذف {n} من ملفاتك في الوقت نفسه في {name}|تغيّر أو حُذف {n} من ملفاتك في الوقت نفسه في {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	إذا أجريت هذه التغييرات بنفسك، فزامنها. وإلا فربما أتلف برنامج ملفاتك: انظر إليها أولاً. تتم مزامنة الملفات الجديدة وجميع الملفات الأخرى كالمعتاد.
+	I made these changes: sync them	أنا أجريت هذه التغييرات: زامنها

@@ -136,6 +136,12 @@ fn engine_host() {
         "{} is not a test folder",
         home.display()
     );
+    // A release build does not use the test folder, but the real settings.
+    assert_eq!(
+        drivecraft_core::base_dirs::test_home().as_ref(),
+        Some(&home),
+        "the sync tests need a debug build"
+    );
     let mut engine = drivecraft_core::spawn(
         std::sync::Arc::new(|| {}),
         Some(drivecraft_rclone_bundle::path()),

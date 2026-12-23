@@ -381,7 +381,11 @@ unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	Plik „{file}” jest teraz na tym komputerze.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	Plik „{file}” jest tylko w chmurze, ale na tym komputerze jest plik o tej nazwie. DriveCraft nadaje plikowi lokalnemu nazwę konfliktu i go synchronizuje.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Nie można wyświetlić zawartości folderu „{folder}” w chmurze, więc jego pliki zastępcze się nie zmieniają: {error}
 	Cannot open {file}: {error}	Nie można otworzyć {file}: {error}
+	Cannot remove the placeholders of {folder}: {error}	Nie można usunąć plików zastępczych folderu {folder}: {error}
+	Cannot update the placeholder of {path}: {error}	Nie można zaktualizować pliku zastępczego {path}: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft nie zna tego pliku zastępczego. Następna synchronizacja zaktualizuje pliki zastępcze.
 	cannot read the list of the files that are only online	nie można odczytać listy plików, które są tylko w chmurze
 	this file is not in the folder of an account	ten plik nie jest w folderze żadnego konta
@@ -475,11 +479,7 @@ unit	{n} TB	{n} TB
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft nie wylogował konta „{name}”, bo plik „{file}” nie jest synchronizowany i nie jest taki sam jak plik w chmurze. Przenieś ten plik do innego folderu, a potem wyloguj się ponownie.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} plik zostaje na tym komputerze, bo Koofr nie pozwala aplikacjom pobierać plików tego typu.|{n} pliki zostają na tym komputerze, bo Koofr nie pozwala aplikacjom pobierać plików tego typu.|{n} plików zostaje na tym komputerze, bo Koofr nie pozwala aplikacjom pobierać plików tego typu.
 	Cannot move "{file}" to the Trash: {error}	Nie można przenieść „{file}” do Kosza: {error}
-	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	Nie można odczytać folderu „{folder}”, więc DriveCraft niczego w nim nie zmienia: {error}
-	online it is a folder, but here it is a file	w chmurze to folder, ale tutaj to plik
-	the file changed during the transfer	plik zmienił się podczas przesyłania
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} plik zmienił się w tym samym czasie. DriveCraft pyta przed synchronizacją.|{n} pliki zmieniły się w tym samym czasie. DriveCraft pyta przed synchronizacją.|{n} plików zmieniło się w tym samym czasie. DriveCraft pyta przed synchronizacją.
-@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} plik zmieniony w tym samym czasie na koncie {name}|{n} pliki zmienione w tym samym czasie na koncie {name}|{n} plików zmienionych w tym samym czasie na koncie {name}
-	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft nie zsynchronizował tych plików. Znasz te zmiany? W takim razie je zsynchronizuj. Jeśli nie, najpierw obejrzyj pliki na tym komputerze i w chmurze.
-	Sync these changes	Synchronizuj te zmiany
-	rename it: the name has a character that cannot sync	zmień nazwę: zawiera znak, którego nie można zsynchronizować
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} z twoich plików zmieniono lub usunięto w tym samym czasie na koncie {name}|{n} z twoich plików zmieniono lub usunięto w tym samym czasie na koncie {name}|{n} z twoich plików zmieniono lub usunięto w tym samym czasie na koncie {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Jeśli to twoje zmiany, zsynchronizuj je. Jeśli nie, jakiś program mógł uszkodzić twoje pliki: najpierw je obejrzyj. Nowe pliki i wszystkie inne pliki synchronizują się jak zwykle.
+	I made these changes: sync them	To moje zmiany: zsynchronizuj je

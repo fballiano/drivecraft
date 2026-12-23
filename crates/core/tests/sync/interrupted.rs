@@ -97,21 +97,3 @@ fn a_download_that_stopped_does_not_go_online() {
     d.check(&[], &[("P/b.txt", "old")]);
     d.check_settled();
 }
-
-/// A download makes only the temporary file of DriveCraft.
-#[test]
-fn a_download_has_one_temporary_file() {
-    let (d, ..) = syncing();
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        let folder = std::fs::read_dir(d.here_path("P")).unwrap();
-        let names = folder.map(|e| e.unwrap().file_name().into_string().unwrap());
-        let names: Vec<String> = names.filter(|n| n.contains("partial")).collect();
-        if !names.is_empty() {
-            assert_eq!(names, [".b.txt.partial.drivecraft"]);
-            break;
-        }
-        assert!(Instant::now() < deadline, "no download started");
-        std::thread::sleep(Duration::from_millis(20));
-    }
-}

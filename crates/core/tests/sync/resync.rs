@@ -23,10 +23,15 @@ fn drive() -> Drive {
     d
 }
 
-fn check(mut d: Drive) {
+fn check(mut d: Drive, resync: bool) {
     d.check_versions("Docs/a.txt", &["edited here", "edited online"]);
     d.check_versions("Docs/n.txt", &["new here", "new online"]);
-    d.check_versions("Docs/b.txt", &["older file", "old"]);
+    let b = if resync {
+        &["older file", "old"][..]
+    } else {
+        &["older file"]
+    };
+    d.check_versions("Docs/b.txt", b);
     d.check_versions("Docs/c.txt", &["c here"]);
     d.check_settled();
 }
@@ -37,7 +42,7 @@ fn off_to_on_demand_keeps_all_versions() {
     let id = d.id();
     d.sync_after(Cmd::SetOnlineOnly(id, "Off".into())).ok();
     assert!(d.placeholders().contains("Off/o.txt"));
-    check(d);
+    check(d, false);
 }
 
 #[test]
@@ -45,5 +50,5 @@ fn a_full_resync_keeps_all_versions() {
     let mut d = drive();
     let id = d.id();
     d.sync_after(Cmd::Resync(id)).ok();
-    check(d);
+    check(d, true);
 }

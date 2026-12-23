@@ -133,7 +133,13 @@ fn a_placeholder_without_its_suffix_downloads() {
     let mut d = drive(Online::OneDrive);
     rename(&d, "P/a.txt.drivecraft", "P/a.txt");
     d.send(Cmd::Sync("onedrive".into()));
-    d.wait("download", |ev| (*ev == Ev::Downloads(0)).then_some(()));
+    // The download can end before or after this sync.
+    let (mut downloaded, mut synced) = (false, false);
+    d.wait("download and sync", |ev| {
+        downloaded |= *ev == Ev::Downloads(0);
+        synced |= matches!(ev, Ev::Finished { .. });
+        (downloaded && synced).then_some(())
+    });
     d.sync().ok();
     assert_eq!(d.here()["P/a.txt"], "a");
     assert_eq!(d.online()["P/a.txt"], "a");
@@ -420,4 +426,50 @@ fn a_file_with_the_name_of_an_unfinished_upload() {
     assert_eq!(d.here()["P/x.a474d44a.partial"], "mine");
     assert_eq!(d.online()["P/x.a474d44a.partial"], "mine");
     d.check_settled();
+}
+
+/// SFTP has no online trash, so DriveCraft asks before a delete. A rename is
+/// no delete: the file goes online with its new name first.
+#[test]
+fn a_rename_without_an_online_trash_does_not_ask() {
+    let mut d = Drive::new(Online::Sftp, |_| {});
+    for file in ["P/a.txt", "P/b.txt", "P/c.txt"] {
+        d.put_online(file, file, 10_000);
+    }
+    d.ready(&["P/a.txt", "P/b.txt", "P/c.txt"]);
+    std::fs::rename(d.here_path("P/a.txt"), d.here_path("P/new name.txt")).unwrap();
+    d.sync().ok();
+    assert!(d.pending_deletes().is_empty());
+    let files = [("P/new name.txt", "P/a.txt"), ("P/b.txt", "P/b.txt")];
+    d.check(&[&files[..], &[("P/c.txt", "P/c.txt")]].concat(), &[]);
+    // A real delete still asks, also next to a new file.
+    d.delete_here("P/b.txt");
+    d.put_here("P/other.txt", "other", 100);
+    d.sync().ok();
+    assert_eq!(d.pending_deletes(), ["P/b.txt".to_string()].into());
+    assert!(d.online().contains_key("P/b.txt"));
+}
+
+/// The upload of the new name fails: the old file stays online.
+#[cfg(unix)]
+#[test]
+fn a_rename_that_cannot_upload_keeps_the_old_file() {
+    use std::os::unix::fs::PermissionsExt;
+    let mut d = Drive::new(Online::Sftp, |_| {});
+    d.put_online("P/a.txt", "a", 10_000);
+    d.put_online("P/Sub/b.txt", "b", 10_000);
+    d.ready(&["P/a.txt"]);
+    std::fs::rename(d.here_path("P/a.txt"), d.here_path("P/new.txt")).unwrap();
+    let locked = d.here_path("P/new.txt");
+    std::fs::set_permissions(&locked, PermissionsExt::from_mode(0o000)).unwrap();
+    let unreadable = std::fs::read(&locked).is_err();
+    let synced = d.sync();
+    if unreadable {
+        assert!(!synced.ok);
+        assert_eq!(d.online()["P/a.txt"], "a");
+    }
+    std::fs::set_permissions(&locked, PermissionsExt::from_mode(0o600)).unwrap();
+    d.sync().ok();
+    assert_eq!(d.online()["P/new.txt"], "a");
+    assert!(!d.online().contains_key("P/a.txt") && d.pending_deletes().is_empty());
 }

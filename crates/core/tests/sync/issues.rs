@@ -122,3 +122,49 @@ fn a_folder_on_demand_with_a_name_in_the_nfd_form() {
     d.first_sync();
     d.check(&[], &[("Cafe\u{301}/a.txt", "a")]);
 }
+
+/// A full resync just after a download and a change that keeps the size: no
+/// sync wrote the last version yet (seed 70133).
+#[test]
+fn mega_a_full_resync_after_a_download_and_a_change() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    for file in ["P/a.txt", "P/b.txt", "Docs/c.txt"] {
+        d.put_online(file, "aaaa", 10_000);
+    }
+    d.ready(&["P/a.txt"]);
+    d.download(&["P/b.txt"]);
+    d.put_here("P/b.txt", "bbbb", 100);
+    let id = d.id();
+    d.sync_after(Cmd::Resync(id)).ok();
+    assert_eq!(d.here()["P/b.txt"], "bbbb");
+    assert_eq!(d.online()["P/b.txt"], "bbbb");
+    d.check_settled();
+}
+
+/// The upload before the resync runs in the background: the engine answers
+/// during a large file (issue #48).
+#[test]
+fn mega_the_upload_before_a_full_resync_does_not_block() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    let (old, new) = ("a".repeat(1_500_000), "b".repeat(1_500_000));
+    d.put_online("Docs/a.txt", &old, 10_000);
+    d.put_online("Docs/b.txt", "b", 10_000);
+    d.first_sync();
+    d.take_host().quit();
+    // The upload needs about 5 seconds.
+    d.start_engine(&[("RCLONE_BWLIMIT", "300k")]);
+    d.wait_sync().ok();
+    d.put_here("Docs/a.txt", &new, 100);
+    let id = d.id();
+    d.send(Cmd::Resync(id.clone()));
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    d.forget_events();
+    let start = std::time::Instant::now();
+    d.send(Cmd::SetOnlineOnly(id, "Off".into()));
+    d.wait("answer", |ev| {
+        matches!(ev, crate::host::Ev::Accounts(_)).then_some(())
+    });
+    assert!(start.elapsed().as_millis() < 1_500, "{:?}", start.elapsed());
+    d.wait_sync().ok();
+    assert!(d.online()["Docs/a.txt"] == new, "the change is online");
+}

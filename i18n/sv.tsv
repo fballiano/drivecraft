@@ -381,7 +381,11 @@ unit	{n} KB	{n} kB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	"{file}" finns nu på den här datorn.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" finns bara online, men en fil med det här namnet finns på den här datorn. DriveCraft ger den lokala filen ett konfliktnamn och synkroniserar den.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Det går inte att lista "{folder}" online, så dess platshållare förblir oförändrade: {error}
 	Cannot open {file}: {error}	Det går inte att öppna {file}: {error}
+	Cannot remove the placeholders of {folder}: {error}	Det går inte att ta bort platshållarna i {folder}: {error}
+	Cannot update the placeholder of {path}: {error}	Det går inte att uppdatera platshållaren för {path}: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft känner inte till den här platshållaren. Nästa synkronisering uppdaterar platshållarna.
 	cannot read the list of the files that are only online	det går inte att läsa listan över filerna som bara finns online
 	this file is not in the folder of an account	den här filen finns inte i mappen för ett konto
@@ -475,11 +479,7 @@ unit	{n} TB	{n} TB
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft loggade inte ut från "{name}", eftersom "{file}" inte synkroniseras och inte är samma som filen online. Flytta den här filen till en annan mapp och logga sedan ut igen.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} fil stannar på den här datorn, eftersom Koofr inte låter appar ladda ner den här filtypen.|{n} filer stannar på den här datorn, eftersom Koofr inte låter appar ladda ner den här filtypen.
 	Cannot move "{file}" to the Trash: {error}	Det går inte att flytta "{file}" till papperskorgen: {error}
-	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	Det går inte att läsa mappen "{folder}", så DriveCraft ändrar inget i den: {error}
-	online it is a folder, but here it is a file	online är det en mapp, men här är det en fil
-	the file changed during the transfer	filen ändrades under överföringen
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} fil ändrades samtidigt. DriveCraft frågar innan den synkroniseras.|{n} filer ändrades samtidigt. DriveCraft frågar innan de synkroniseras.
-@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} fil ändrad samtidigt i {name}|{n} filer ändrade samtidigt i {name}
-	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft synkroniserade inte de här filerna. Känner du till ändringarna? Synkronisera dem då. Annars bör du först titta på filerna på den här datorn och online.
-	Sync these changes	Synkronisera ändringarna
-	rename it: the name has a character that cannot sync	byt namn på den: namnet har ett tecken som inte kan synkroniseras
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} av dina filer ändrades eller raderades samtidigt i {name}|{n} av dina filer ändrades eller raderades samtidigt i {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Om du har gjort ändringarna, synkronisera dem. Annars kan ett program ha skadat dina filer: titta på dem först. Nya filer och alla andra filer synkroniseras som vanligt.
+	I made these changes: sync them	Jag har gjort ändringarna: synkronisera dem

@@ -381,7 +381,11 @@ unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	„{file}“ ist jetzt auf diesem Computer.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	„{file}“ ist nur online, aber auf diesem Computer gibt es eine Datei mit diesem Namen. DriveCraft gibt der lokalen Datei einen Konfliktnamen und synchronisiert sie.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	„{folder}“ lässt sich online nicht auflisten, darum bleiben die Platzhalter unverändert: {error}
 	Cannot open {file}: {error}	{file} lässt sich nicht öffnen: {error}
+	Cannot remove the placeholders of {folder}: {error}	Die Platzhalter von {folder} lassen sich nicht entfernen: {error}
+	Cannot update the placeholder of {path}: {error}	Der Platzhalter von {path} lässt sich nicht aktualisieren: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft kennt diesen Platzhalter nicht. Die nächste Synchronisierung aktualisiert die Platzhalter.
 	cannot read the list of the files that are only online	die Liste der Dateien, die nur online sind, lässt sich nicht lesen
 	this file is not in the folder of an account	diese Datei ist nicht im Ordner eines Kontos
@@ -475,11 +479,7 @@ unit	{n} TB	{n} TB
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft hat sich nicht von „{name}“ abgemeldet, weil „{file}“ nicht synchronisiert wird und nicht gleich wie die Online-Datei ist. Verschieben Sie diese Datei in einen anderen Ordner und melden Sie sich dann erneut ab.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} Datei bleibt auf diesem Computer, weil Koofr Apps diesen Dateityp nicht herunterladen lässt.|{n} Dateien bleiben auf diesem Computer, weil Koofr Apps diesen Dateityp nicht herunterladen lässt.
 	Cannot move "{file}" to the Trash: {error}	„{file}“ lässt sich nicht in den Papierkorb legen: {error}
-	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	Der Ordner „{folder}“ lässt sich nicht lesen, darum ändert DriveCraft nichts darin: {error}
-	online it is a folder, but here it is a file	online ist es ein Ordner, aber hier ist es eine Datei
-	the file changed during the transfer	die Datei wurde während der Übertragung geändert
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} Datei wurde gleichzeitig geändert. DriveCraft fragt, bevor es die Datei synchronisiert.|{n} Dateien wurden gleichzeitig geändert. DriveCraft fragt, bevor es die Dateien synchronisiert.
-@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} Datei in {name} gleichzeitig geändert|{n} Dateien in {name} gleichzeitig geändert
-	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft hat diese Dateien nicht synchronisiert. Kennen Sie diese Änderungen? Dann synchronisieren Sie sie. Wenn nicht, sehen Sie sich zuerst die Dateien auf diesem Computer und online an.
-	Sync these changes	Diese Änderungen synchronisieren
-	rename it: the name has a character that cannot sync	benennen Sie die Datei um: Der Name hat ein Zeichen, das sich nicht synchronisieren lässt
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} Ihrer Dateien in {name} wurde gleichzeitig geändert oder gelöscht|{n} Ihrer Dateien in {name} wurden gleichzeitig geändert oder gelöscht
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Wenn Sie diese Änderungen gemacht haben, synchronisieren Sie sie. Wenn nicht, hat vielleicht ein Programm Ihre Dateien beschädigt: Sehen Sie sie sich zuerst an. Neue Dateien und alle anderen Dateien werden wie gewohnt synchronisiert.
+	I made these changes: sync them	Diese Änderungen sind von mir: synchronisieren

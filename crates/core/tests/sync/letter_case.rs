@@ -284,3 +284,63 @@ fn a_new_letter_case_of_the_placeholder_of_a_folder() {
         }
     });
 }
+
+/// A new letter case of a folder in a folder that is on: no file goes.
+#[test]
+fn a_new_letter_case_of_a_folder_that_is_on() {
+    for (kind, here) in [
+        (Online::OneDrive, true),
+        (Online::OneDrive, false),
+        (Online::Mega, true),
+        (Online::Sftp, true),
+    ] {
+        if kind != Online::OneDrive && !cfg!(target_os = "linux") {
+            continue; // MEGA sees the letter case, but the disk of the server does not.
+        }
+        let mut d = Drive::new(kind, |_| {});
+        let all = ["Docs/Sub/a.txt", "Docs/Sub/b.txt", "Docs/c.txt"];
+        for file in all {
+            d.put_online(file, file, 10_000);
+        }
+        d.first_sync();
+        let path = |p: &str| {
+            if here {
+                d.here_path(p)
+            } else {
+                d.online_path(p)
+            }
+        };
+        fs::rename(path("Docs/Sub"), path("Docs/sub")).unwrap();
+        d.sync().ok();
+        d.sync().ok();
+        for (side, files) in [("here", d.here()), ("online", d.online())] {
+            let mut texts: Vec<String> = files.into_values().collect();
+            texts.sort();
+            assert_eq!(texts, all, "{kind:?}, renamed here: {here}, {side}");
+        }
+    }
+}
+
+/// A conflict copy exists, and the file gets a new letter case and changes on
+/// both sides: the new copy must not replace the old one (seed 70925).
+#[test]
+fn a_new_letter_case_and_an_older_conflict_copy() {
+    std::thread::scope(|scope| {
+        for folder in ["P", "Docs"] {
+            scope.spawn(move || {
+                let mut d = drive();
+                let path = |name: &str| format!("{folder}/{name}");
+                d.put_here(&path("a.conflict1.txt"), "older copy", 500);
+                d.put_here(&path("a.txt"), "edited here", 90_000);
+                fs::rename(d.online_path(&path("a.txt")), d.online_path(&path("A.txt"))).unwrap();
+                d.put_online(&path("A.txt"), "edited online", 100);
+                d.sync().ok();
+                for text in ["older copy", "edited here", "edited online"] {
+                    let online = d.online();
+                    assert!(online.values().any(|t| t == text), "{text}: {online:?}");
+                }
+                d.check_settled();
+            });
+        }
+    });
+}

@@ -1,18 +1,13 @@
-//! The first start after an update from a version that synced the folders on
-//! demand with bisync, and changes of the folders between the two engines.
-//! No full resync runs, because it would bring deleted files back.
+//! The first start after an update from an older version, and changes of the
+//! folders. No full resync runs, because it would bring deleted files back.
 
 use std::fs;
-
-use drivecraft_core::listings::{add_lines, listing_line};
-use drivecraft_core::ondemand::OnDemand;
-use drivecraft_core::settings::rules_md5;
 
 use crate::host::{Cmd, OLD_ENGINE};
 use crate::support::{Drive, Online};
 
-/// The account as the older version left it: the real files of `P` are in the
-/// lists of bisync, `P` is in the filter file, and the state has no versions.
+/// The account as the older version left it: its bisync lists have no lines
+/// for the folders (`createEmptySrcDirs`).
 fn older_version(kind: Online) -> Drive {
     let mut d = Drive::new(kind, |_| {});
     for folder in ["P", "Docs"] {
@@ -22,27 +17,13 @@ fn older_version(kind: Online) -> Drive {
     }
     d.ready(&["P/a.txt", "P/b.txt", "P/c.txt", "P/d.txt"]);
     d.take_host().quit();
-    let id = d.id();
-    let file = d.config_path(&format!("ondemand-{id}.json"));
-    let mut state = OnDemand::load(&file).unwrap();
-    let files = std::mem::take(&mut state.files);
-    state.save(&file).unwrap();
-    for (side, online) in [("path1", false), ("path2", true)] {
-        let lines: Vec<String> = files
-            .iter()
-            .filter(|(_, last)| last.here.is_some())
-            .map(|(path, last)| {
-                let (size, time) = if online { last.online } else { last.here }.unwrap();
-                listing_line(size, time, path).unwrap()
-            })
-            .collect();
-        assert_eq!(add_lines(&d.list_path(side, "lst"), &lines).unwrap(), 4);
+    for side in ["path1", "path2"] {
+        let list = d.list_path(side, "lst");
+        let text = fs::read_to_string(&list).unwrap();
+        let files: Vec<&str> = text.lines().filter(|l| !l.starts_with('d')).collect();
+        assert_eq!(files.len() + 2, text.lines().count());
+        fs::write(&list, files.join("\n") + "\n").unwrap();
     }
-    let filters = d.config_path(&format!("filters-{id}.txt"));
-    let rules = fs::read_to_string(&filters).unwrap();
-    let rules = rules.replace("- **\n", "+ /P/**\n- **\n");
-    fs::write(&filters, &rules).unwrap();
-    fs::write(filters.with_extension("txt.md5"), rules_md5(&rules)).unwrap();
     d
 }
 
@@ -142,43 +123,6 @@ fn the_lists_were_put_aside() {
     d.check_settled();
 }
 
-/// A crash of the update after each of its steps.
-#[test]
-fn a_crash_during_the_update() {
-    std::thread::scope(|scope| {
-        for step in 1..=4 {
-            scope.spawn(move || {
-                let mut d = older_version(Online::OneDrive);
-                let id = d.id();
-                // 1: the state has the versions.
-                let file = d.config_path(&format!("ondemand-{id}.json"));
-                let mut state = OnDemand::load(&file).unwrap();
-                let lists = ["path1", "path2"].map(|side| d.list_path(side, "lst"));
-                let entries = [0, 1].map(|i| drivecraft_core::listings::entries(&lists[i]));
-                state.import(entries, |p| p.starts_with("P/"));
-                assert_eq!(state.real_files().count(), 4);
-                state.save(&file).unwrap();
-                // 2: the lines left the online list, 3: both lists.
-                for list in lists.iter().rev().take(step - 1) {
-                    let text = fs::read_to_string(list).unwrap();
-                    let kept: Vec<&str> = text.lines().filter(|l| !l.contains("\"P/")).collect();
-                    fs::write(list, kept.join("\n") + "\n").unwrap();
-                }
-                // 4: the MD5 is the one of the new rules.
-                if step == 4 {
-                    let filters = d.config_path(&format!("filters-{id}.txt"));
-                    let rules = fs::read_to_string(&filters).unwrap();
-                    let rules = rules.replace("+ /P/**\n", "");
-                    fs::write(filters.with_extension("txt.md5"), rules_md5(&rules)).unwrap();
-                }
-                change(&d);
-                start(&mut d);
-                check(d, true);
-            });
-        }
-    });
-}
-
 /// Off, On demand, and On: a delete that waits in another folder goes online.
 /// A full resync would bring the file back.
 #[test]
@@ -221,10 +165,9 @@ fn a_change_of_a_folder_needs_no_full_resync() {
     });
 }
 
-/// All folders and the root are on demand: bisync does not run, and a stop
-/// in the middle loses nothing. Then a folder goes on.
+/// All folders and the root are on demand. Then the root goes on.
 #[test]
-fn an_account_without_bisync() {
+fn everything_is_on_demand() {
     let mut d = Drive::new(Online::OneDrive, |a| {
         a.pinned.clear();
         a.root_on_demand = true;
@@ -234,7 +177,6 @@ fn an_account_without_bisync() {
         d.put_online(file, "old", 10_000);
     }
     d.ready(&["r.txt", "P/a.txt"]);
-    assert!(!d.list_path("path1", "lst").exists());
     d.put_here("r.txt", "edited here", 100);
     d.delete_here("P/a.txt");
     d.put_online("P/b.txt", "edited online", 100);
@@ -288,19 +230,18 @@ fn two_versions_take_turns() {
     d.check_settled();
     d.take_host().quit();
 
-    // The older version: nothing is deleted online, and no version goes.
+    // The older version.
     d.put_here("P/c.txt", "c here", 50);
     d.put_online("P/d.txt", "d online", 50);
     d.delete_here("P/n.txt");
     d.delete_here("Docs/d.txt");
     d.start_engine(old);
     d.wait_sync().ok();
-    // It does not know the last versions of `P`, so a file can get a conflict
-    // copy, and a deleted file comes back.
-    for file in ["P/c.txt", "P/d.txt", "P/n.txt", "Docs/d.txt"] {
-        assert!(d.online().contains_key(file), "{file} is deleted online");
+    // It knows the lists, so it sends the deletes and the changes.
+    for file in ["P/n.txt", "Docs/d.txt"] {
+        assert!(!d.online().contains_key(file), "{file} came back");
     }
-    for text in ["c here", "c online", "d online", "new here"] {
+    for text in ["c here", "d online"] {
         assert!(d.online().values().any(|t| t == text), "{text} is gone");
     }
     assert!(d.placeholders().contains("P/e.txt"), "no download");

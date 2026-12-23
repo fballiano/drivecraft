@@ -513,6 +513,7 @@ impl State {
                         && old.to_lowercase() == path.to_lowercase()
                         && last.get(old) == Some(text)
                         && !edited.contains_key(path)
+                        && !renamed.contains_key(old)
                         && edited.get(old) != Some(text)
                 };
                 if last.keys().any(replaced) {

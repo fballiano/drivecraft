@@ -381,7 +381,11 @@ unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	"{file}" artık bu bilgisayarda.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" yalnızca çevrimiçi, ancak bu bilgisayarda bu adda bir dosya var. DriveCraft yerel dosyaya bir çakışma adı verir ve onu eşitler.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	"{folder}" çevrimiçi listelenemiyor, bu yüzden yer tutucuları olduğu gibi kalıyor: {error}
 	Cannot open {file}: {error}	{file} açılamıyor: {error}
+	Cannot remove the placeholders of {folder}: {error}	{folder} klasörünün yer tutucuları kaldırılamıyor: {error}
+	Cannot update the placeholder of {path}: {error}	{path} yer tutucusu güncellenemiyor: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft bu yer tutucuyu tanımıyor. Sonraki eşitleme yer tutucuları günceller.
 	cannot read the list of the files that are only online	yalnızca çevrimiçi olan dosyaların listesi okunamıyor
 	this file is not in the folder of an account	bu dosya bir hesabın klasöründe değil
@@ -475,11 +479,7 @@ unit	{n} TB	{n} TB
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft "{name}" hesabında oturumu kapatmadı, çünkü "{file}" eşitlenmiyor ve çevrimiçi dosyayla aynı değil. Bu dosyayı başka bir klasöre taşıyın, sonra oturumu yeniden kapatın.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} dosya bu bilgisayarda kalıyor, çünkü Koofr uygulamaların bu dosya türünü indirmesine izin vermiyor.|{n} dosya bu bilgisayarda kalıyor, çünkü Koofr uygulamaların bu dosya türünü indirmesine izin vermiyor.
 	Cannot move "{file}" to the Trash: {error}	"{file}" Çöp Sepeti'ne taşınamıyor: {error}
-	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	"{folder}" klasörü okunamıyor, bu yüzden DriveCraft içinde hiçbir şeyi değiştirmez: {error}
-	online it is a folder, but here it is a file	çevrimiçi bir klasör, ama burada bir dosya
-	the file changed during the transfer	dosya aktarım sırasında değişti
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} dosya aynı anda değişti. DriveCraft eşitlemeden önce sorar.|{n} dosya aynı anda değişti. DriveCraft eşitlemeden önce sorar.
-@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{name} hesabında {n} dosya aynı anda değişti|{name} hesabında {n} dosya aynı anda değişti
-	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft bu dosyaları eşitlemedi. Bu değişiklikleri biliyor musunuz? Öyleyse eşitleyin. Bilmiyorsanız önce bu bilgisayardaki ve çevrimiçi dosyalara bakın.
-	Sync these changes	Bu değişiklikleri eşitle
-	rename it: the name has a character that cannot sync	yeniden adlandırın: adda eşitlenemeyen bir karakter var
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{name} hesabında dosyalarınızdan {n} tanesi aynı anda değişti veya silindi|{name} hesabında dosyalarınızdan {n} tanesi aynı anda değişti veya silindi
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Bu değişiklikleri siz yaptıysanız eşitleyin. Yapmadıysanız bir program dosyalarınıza zarar vermiş olabilir: önce onlara bakın. Yeni dosyalar ve diğer tüm dosyalar her zamanki gibi eşitlenir.
+	I made these changes: sync them	Bu değişiklikleri ben yaptım: eşitle

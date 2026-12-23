@@ -710,19 +710,19 @@ fn changes_card(app: &mut App, ui: &mut Ui, account: &Account) {
     card(ui, |ui| {
         let title = tnf(
             account.pending_changes.len(),
-            "{n} file changed at the same time in {name}",
-            "{n} files changed at the same time in {name}",
+            "{n} of your files was changed or deleted at the same time in {name}",
+            "{n} of your files were changed or deleted at the same time in {name}",
             &[("name", &account.name)],
         );
         let text = t(
-            "DriveCraft did not sync these files. Do you know these changes? Then sync them. \
-             If not, look at the files on this computer and online first.",
+            "If you made these changes, sync them. If not, a program can have damaged your files: \
+             look at them first. New files and all other files sync as usual.",
         );
         card_title(ui, icons::TRIANGLE_ALERT, &title, Some(text));
         ui.add_space(6.0);
         path_list(ui, &account.pending_changes);
         ui.add_space(8.0);
-        sync = widgets::danger(ui, true, t("Sync these changes")).clicked();
+        sync = widgets::danger(ui, true, t("I made these changes: sync them")).clicked();
     });
     if sync {
         app.engine.send(Command::ConfirmChanges {

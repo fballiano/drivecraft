@@ -376,3 +376,40 @@ fn mega_the_first_bisync_keeps_a_change_online() {
         }
     });
 }
+
+/// Most files of a small folder that is on are deleted: this is normal, so
+/// bisync does not stop. With more files, its stop protects them.
+#[test]
+fn most_files_of_a_small_folder_are_deleted() {
+    std::thread::scope(|scope| {
+        for kind in [Online::OneDrive, Online::Mega, Online::Sftp] {
+            for (count, here) in [(4, true), (4, false), (25, true)] {
+                scope.spawn(move || {
+                    let mut d = Drive::new(kind, |_| {});
+                    let names: Vec<String> =
+                        (0..count).map(|i| format!("Docs/{i:02}.txt")).collect();
+                    for name in &names {
+                        d.put_online(name, "text", 10_000);
+                    }
+                    d.first_sync();
+                    for name in &names[1..] {
+                        if here {
+                            d.delete_here(name);
+                        } else {
+                            d.delete_online(name);
+                        }
+                    }
+                    let synced = d.sync();
+                    if count > 20 {
+                        assert!(!synced.ok, "the stop protects the files");
+                        assert_eq!(d.online().len(), count);
+                        return;
+                    }
+                    synced.ok();
+                    d.check(&[("Docs/00.txt", "text")], &[]);
+                    d.check_settled();
+                });
+            }
+        }
+    });
+}

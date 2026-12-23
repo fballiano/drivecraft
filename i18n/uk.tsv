@@ -381,7 +381,11 @@ unit	{n} KB	{n} КБ
 unit	{n} MB	{n} МБ
 unit	{n} TB	{n} ТБ
 	"{file}" is now on this computer.	«{file}» тепер на цьому комп’ютері.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	«{file}» лише в хмарі, але на цьому комп’ютері є файл із такою назвою. DriveCraft дає локальному файлу назву конфлікту й синхронізує його.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Не вдається отримати вміст папки «{folder}» у хмарі, тому її файли-заповнювачі не змінюються: {error}
 	Cannot open {file}: {error}	Не вдається відкрити {file}: {error}
+	Cannot remove the placeholders of {folder}: {error}	Не вдається видалити файли-заповнювачі папки {folder}: {error}
+	Cannot update the placeholder of {path}: {error}	Не вдається оновити файл-заповнювач {path}: {error}
 	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft не знає цього файлу-заповнювача. Наступна синхронізація оновить файли-заповнювачі.
 	cannot read the list of the files that are only online	не вдається прочитати список файлів, які є лише в хмарі
 	this file is not in the folder of an account	цей файл не в папці жодного облікового запису
@@ -475,11 +479,7 @@ unit	{n} TB	{n} ТБ
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft не вийшов з «{name}», бо файл «{file}» не синхронізується і не такий, як файл у хмарі. Перемістіть цей файл до іншої папки, а потім вийдіть знову.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} файл залишається на цьому комп’ютері, бо Koofr не дозволяє програмам завантажувати файли цього типу.|{n} файли залишаються на цьому комп’ютері, бо Koofr не дозволяє програмам завантажувати файли цього типу.|{n} файлів залишаються на цьому комп’ютері, бо Koofr не дозволяє програмам завантажувати файли цього типу.
 	Cannot move "{file}" to the Trash: {error}	Не вдалося перемістити «{file}» у Кошик: {error}
-	Cannot read the folder "{folder}", so DriveCraft changes nothing in it: {error}	Не вдалося прочитати папку «{folder}», тому DriveCraft нічого в ній не змінює: {error}
-	online it is a folder, but here it is a file	у хмарі це папка, але тут це файл
-	the file changed during the transfer	файл змінився під час передавання
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} файл змінився одночасно. DriveCraft запитує перед синхронізацією.|{n} файли змінилися одночасно. DriveCraft запитує перед синхронізацією.|{n} файлів змінилося одночасно. DriveCraft запитує перед синхронізацією.
-@plural	{n} file changed at the same time in {name}|{n} files changed at the same time in {name}	{n} файл змінено одночасно в {name}|{n} файли змінено одночасно в {name}|{n} файлів змінено одночасно в {name}
-	DriveCraft did not sync these files. Do you know these changes? Then sync them. If not, look at the files on this computer and online first.	DriveCraft не синхронізував ці файли. Ви знаєте про ці зміни? Тоді синхронізуйте їх. Якщо ні, спершу перегляньте файли на цьому комп’ютері та в хмарі.
-	Sync these changes	Синхронізувати ці зміни
-	rename it: the name has a character that cannot sync	перейменуйте його: назва має символ, який не можна синхронізувати
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} із ваших файлів змінено або видалено одночасно в {name}|{n} із ваших файлів змінено або видалено одночасно в {name}|{n} із ваших файлів змінено або видалено одночасно в {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Якщо ці зміни зробили ви, синхронізуйте їх. Якщо ні, якась програма могла пошкодити ваші файли: спершу перегляньте їх. Нові файли та всі інші файли синхронізуються як завжди.
+	I made these changes: sync them	Це мої зміни: синхронізувати їх

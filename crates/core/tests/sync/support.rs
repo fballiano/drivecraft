@@ -259,11 +259,6 @@ impl Drive {
         assert_eq!(found, wanted, "the versions of {path}: {here:?}");
     }
 
-    /// The files of DriveCraft in the test folder.
-    pub fn config_path(&self, name: &str) -> PathBuf {
-        self.root.join("config/drivecraft").join(name)
-    }
-
     /// The bisync list of a side ("path1" is this computer).
     pub fn list_path(&self, side: &str, ext: &str) -> PathBuf {
         let fs = self.account.remote_fs();
@@ -335,6 +330,13 @@ impl Drive {
     pub fn sync(&mut self) -> Synced {
         let id = self.id();
         self.sync_after(Cmd::Sync(id))
+    }
+
+    /// The next `wait` sees only later events.
+    pub fn forget_events(&mut self) {
+        let mut events = Vec::new();
+        self.host().drain(&mut events);
+        self.events.clear();
     }
 
     /// Sends a command that starts a sync by itself, and waits for its end.
@@ -466,7 +468,14 @@ impl Server {
         if kind == Online::Sftp {
             args.extend(["--authorized-keys", authorized.to_str().unwrap()]);
         }
-        let mut child = Process::new(drivecraft_rclone_bundle::path())
+        let mut command = Process::new(drivecraft_rclone_bundle::path());
+        // The user's own options of rclone must not change the server.
+        for (name, _) in std::env::vars_os() {
+            if name.to_string_lossy().starts_with("RCLONE_") {
+                command.env_remove(name);
+            }
+        }
+        let mut child = command
             .args(args)
             .arg("--config")
             .arg(root.join("no-rclone.conf"))
@@ -553,7 +562,10 @@ fn tree(root: &Path) -> Files {
             if entry.path().is_dir() {
                 walk(&entry.path(), &format!("{path}/"), out);
             } else {
-                let text = String::from_utf8_lossy(&fs::read(entry.path()).unwrap()).into_owned();
+                let Ok(text) = fs::read(entry.path()) else {
+                    continue; // rclone just renamed its temporary file.
+                };
+                let text = String::from_utf8_lossy(&text).into_owned();
                 let key = match nfc(&path) {
                     key if out.contains_key(&key) => format!("{path} (NFD)"),
                     key => key,
