@@ -171,6 +171,11 @@ impl Drive {
         }
     }
 
+    /// The folder in the real account.
+    pub fn remote(&self) -> &Remote {
+        self.remote.as_ref().expect("a real account")
+    }
+
     // ----- files -----
 
     pub fn here_path(&self, path: &str) -> PathBuf {

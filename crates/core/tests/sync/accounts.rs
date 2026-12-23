@@ -75,6 +75,16 @@ impl Remote {
         self.rclone(&["copy", "--ignore-times", from, &self.path("")]);
     }
 
+    /// The error when the provider refuses a file with the name `path`.
+    pub fn refusal(&self, path: &str) -> Option<String> {
+        let file = self.config.with_file_name("refused");
+        fs::write(&file, "x").unwrap();
+        let args = ["copyto", "--retries", "1", file.to_str().unwrap()];
+        let output = self.command(&args).arg(self.path(path)).output().unwrap();
+        let error = String::from_utf8_lossy(&output.stderr).into_owned();
+        (!output.status.success()).then_some(error)
+    }
+
     pub fn download(&self, to: &Path) {
         fs::create_dir_all(to).unwrap();
         self.rclone(&["copy", &self.path(""), to.to_str().unwrap()]);
@@ -147,7 +157,8 @@ struct Case {
     /// The online side handles a new letter case as it says. A local server on
     /// macOS or Windows does not: its disk has one file for both names.
     letter_case: bool,
-    /// Koofr refuses a name with an emoji (error 400, December 2026).
+    /// Koofr refuses a name with an emoji (error 400, December 2026). The test
+    /// fails when that changes: then this exception can go.
     emoji: bool,
     /// Nextcloud gives each name the NFC form. The next sync renames the
     /// folder on this computer.
@@ -362,6 +373,11 @@ fn special_names(case: Case) {
         changes_form,
         ..
     } = case;
+    if !emoji {
+        let error = d.remote().refusal("P/\u{1f600}.txt");
+        let error = error.expect("the provider accepts an emoji now: remove `emoji`");
+        assert!(error.contains("Got 400"), "another error: {error}");
+    }
     let names = [
         "Docs/Caf\u{e9} #1 & 50%.txt",
         "Docs/\u{65e5}\u{672c}\u{8a9e}.txt",
