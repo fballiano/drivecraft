@@ -16,6 +16,8 @@ use std::process::{Command as Process, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use drivecraft_core::koofr;
+
 use crate::host::Cmd;
 use crate::support::{Drive, Online};
 
@@ -74,12 +76,10 @@ impl Remote {
         self.rclone(&["copy", "--ignore-times", from, &self.path("")]);
     }
 
-    /// The error when the provider refuses a file with the name `path`.
-    pub fn refusal(&self, path: &str) -> Option<String> {
-        let file = self.config.with_file_name("refused");
-        fs::write(&file, "x").unwrap();
-        let args = ["copyto", "--retries", "1", file.to_str().unwrap()];
-        let output = self.command(&args).arg(self.path(path)).output().unwrap();
+    /// The error of a command that the provider refuses. None when it works.
+    fn refusal(&self, args: &[&str]) -> Option<String> {
+        let output = self.command(args).args(["--retries", "1"]).output();
+        let output = output.unwrap();
         let error = String::from_utf8_lossy(&output.stderr).into_owned();
         (!output.status.success()).then_some(error)
     }
@@ -156,8 +156,7 @@ struct Case {
     /// The online side handles a new letter case as it says. A local server on
     /// macOS or Windows does not: its disk has one file for both names.
     letter_case: bool,
-    /// Koofr refuses a name with an emoji (error 400, December 2026). The test
-    /// fails when that changes: then this exception can go.
+    /// The provider accepts a name with an emoji (`known_limits`).
     emoji: bool,
 }
 
@@ -230,6 +229,7 @@ scenarios!(
     many_changes_ask,
     special_names,
     a_full_resync,
+    known_limits,
 );
 
 /// New files, edits, and deletes, in a folder that is on.
@@ -348,11 +348,6 @@ fn special_names(case: Case) {
         emoji,
         ..
     } = case;
-    if !emoji {
-        let error = d.remote().refusal("P/\u{1f600}.txt");
-        let error = error.expect("the provider accepts an emoji now: remove `emoji`");
-        assert!(error.contains("Got 400"), "another error: {error}");
-    }
     let names = [
         "Docs/Caf\u{e9} #1 & 50%.txt",
         "Docs/\u{65e5}\u{672c}\u{8a9e}.txt",
@@ -398,4 +393,57 @@ fn a_full_resync(Case { mut d, .. }: Case) {
     d.sync_after(Cmd::Resync(id)).ok();
     d.check(&[("Docs/a.txt", "two"), ("Docs/b.txt", "bbb")], &[]);
     d.check_settled();
+}
+
+/// The limits of the providers that DriveCraft or these tests work around. A
+/// failure here is perhaps good news: the provider changed, and the special
+/// handling can go. Then change the texts for the user too.
+fn known_limits(
+    Case {
+        d, times, emoji, ..
+    }: Case,
+) {
+    let Some(remote) = d.remote() else {
+        return; // A local server has only the limits that the tests give it.
+    };
+    let file = d.settings_path("limit");
+    fs::write(&file, "x").unwrap();
+    let old = SystemTime::now() - std::time::Duration::from_secs(10_000);
+    let handle = fs::File::options().write(true).open(&file).unwrap();
+    handle.set_modified(old).unwrap();
+    let file = file.to_str().unwrap();
+    // MEGA (`Provider::computer_wins`): no modification times.
+    remote.rclone(&["copyto", file, &remote.path("time.txt")]);
+    let listed = remote.rclone(&["lsjson", &remote.path("time.txt")]);
+    let listed: serde_json::Value = serde_json::from_str(&listed).unwrap();
+    let time = listed[0]["ModTime"].as_str().unwrap();
+    let time: jiff::Timestamp = time.parse().unwrap();
+    let old = jiff::Timestamp::try_from(old).unwrap();
+    let keeps = time.as_second().abs_diff(old.as_second()) <= 2;
+    assert_eq!(keeps, times, "the provider keeps the modification times");
+    // Koofr: error 400 for an emoji (December 2026).
+    let refused = remote.refusal(&["copyto", file, &remote.path("\u{1f600}.txt")]);
+    assert_eq!(refused.is_none(), emoji, "an emoji in a name: {refused:?}");
+    if let Some(error) = refused {
+        assert!(error.contains("Got 400"), "another error: {error}");
+    }
+    // Koofr: no download of some file types (`koofr::BLOCKED_TYPES`).
+    if remote.provider == "koofr" {
+        let folder = d.settings_path("types");
+        fs::create_dir(&folder).unwrap();
+        for kind in koofr::BLOCKED_TYPES.iter().chain(&["txt"]) {
+            fs::write(folder.join(format!("a.{kind}")), "x").unwrap();
+        }
+        remote.rclone(&["copy", folder.to_str().unwrap(), &remote.path("types")]);
+        let blocked = |kind: &str| {
+            let error = remote.refusal(&["cat", &remote.path(&format!("types/a.{kind}"))]);
+            error.is_some_and(|error| koofr::is_blocked(&error))
+        };
+        assert!(!blocked("txt"));
+        let free: Vec<_> = koofr::BLOCKED_TYPES
+            .iter()
+            .filter(|kind| !blocked(kind))
+            .collect();
+        assert!(free.is_empty(), "Koofr lets these types download: {free:?}");
+    }
 }

@@ -171,9 +171,9 @@ impl Drive {
         }
     }
 
-    /// The folder in the real account.
-    pub fn remote(&self) -> &Remote {
-        self.remote.as_ref().expect("a real account")
+    /// The folder in a real account.
+    pub fn remote(&self) -> Option<&Remote> {
+        self.remote.as_ref()
     }
 
     // ----- files -----
