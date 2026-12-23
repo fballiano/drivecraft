@@ -445,6 +445,9 @@ struct Runtime {
     /// placeholders that downloaded since the last sync started
     /// (`Engine::listing_lines`, `Engine::add_downloads_to_listings`).
     downloaded: Vec<(String, String)>,
+    /// The times that the list of this computer still needs
+    /// (`Engine::correct_lists`). They stay until the list has them.
+    list_times: HashMap<String, SizeTime>,
 }
 
 impl Runtime {
@@ -458,6 +461,7 @@ impl Runtime {
             job_lost: false,
             requested: false,
             downloaded: Vec::new(),
+            list_times: HashMap::new(),
         }
     }
 }
@@ -3771,6 +3775,14 @@ impl Engine {
         Some(path)
     }
 
+    /// The path of a file as the provider has it, when its folder has the other
+    /// Unicode form there. The file itself has the name of its listing.
+    fn file_online(&self, a: &Account, path: &str) -> String {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        self.name_online(a, ondemand::parent(path))
+            .map_or_else(|| path.to_string(), |folder| format!("{folder}/{name}"))
+    }
+
     fn list_exact(&self, a: &Account, folder: &str) -> Result<Vec<Listed>> {
         let v = self.rc.call(
             "operations/list",
@@ -4046,48 +4058,56 @@ impl Engine {
     }
 
     /// After a successful sync: the lists of bisync, and the answer about many
-    /// changes.
-    fn correct_lists(&mut self, id: &str) {
-        let Some(a) = self.settings.account(id) else {
-            return;
-        };
-        // An answer that came during this sync is for the next one.
-        let answered = self.runtimes.get(id).is_some_and(|r| r.requested);
+    /// changes. An error stops the sync: with a wrong time in the list, an
+    /// edit looks as if it is online.
+    fn correct_lists(&mut self, id: &str) -> Result<()> {
         let from = self
             .sync
             .as_mut()
             .map(|s| std::mem::take(&mut s.resync_from));
+        if let Some(r) = self.runtimes.get_mut(id) {
+            r.list_times.extend(from.unwrap_or_default());
+        }
+        self.correct_times(id)?;
+        let Some(a) = self.settings.account(id) else {
+            return Ok(());
+        };
+        // An answer that came during this sync is for the next one.
+        let answered = self.runtimes.get(id).is_some_and(|r| r.requested);
         let (dir, session) = (
             Settings::bisync_dir(),
             session_name(&a.local_dir, &a.remote_fs()),
         );
         let file = OnDemand::file(id);
-        let result = (|| -> Result<()> {
-            // An edit just before the resync that kept the size: the resync
-            // did not copy it, but the list has its time. With the time of
-            // the version online, the next sync uploads it.
-            if let Some(from) = from.filter(|f| !f.is_empty()) {
-                crate::listings::set_times(&dir, &session, &from)?;
-            }
-            crate::listings::refresh_backups(&dir, &session)?;
-            let mut state = OnDemand::load(&file)?;
-            let before = state.clone();
-            if !answered {
-                state.approved.clear();
-            }
-            let waits =
-                |p: &String| a.pending_changes.contains(p) || state.approved.contains_key(p);
-            for lines in &mut state.held_lines {
-                crate::listings::keep_lines(lines, waits);
-            }
-            if state != before {
-                state.save(&file)?;
-            }
-            Ok(())
-        })();
-        if let Err(e) = result {
-            self.error(Some(id), format!("{e:#}"));
+        crate::listings::refresh_backups(&dir, &session)?;
+        let mut state = OnDemand::load(&file)?;
+        let before = state.clone();
+        if !answered {
+            state.approved.clear();
         }
+        let waits = |p: &String| a.pending_changes.contains(p) || state.approved.contains_key(p);
+        for lines in &mut state.held_lines {
+            crate::listings::keep_lines(lines, waits);
+        }
+        if state != before {
+            state.save(&file)?;
+        }
+        Ok(())
+    }
+
+    /// An edit just before a resync that kept the size: the resync did not
+    /// copy it, but the list has its time. With the time of the version
+    /// online, the next sync uploads it.
+    fn correct_times(&mut self, id: &str) -> Result<()> {
+        let (Some(a), Some(r)) = (self.settings.account(id), self.runtimes.get_mut(id)) else {
+            return Ok(());
+        };
+        if !r.list_times.is_empty() {
+            let session = session_name(&a.local_dir, &a.remote_fs());
+            crate::listings::set_times(&Settings::bisync_dir(), &session, &r.list_times)?;
+            r.list_times.clear();
+        }
+        Ok(())
     }
 
     /// The exclude rules of the files that wait for the answer about many
@@ -4669,6 +4689,60 @@ impl Engine {
             .collect())
     }
 
+    /// A folder that is new on both sides, with another letter case or Unicode
+    /// form in its name, gets the name that it has online. With two names,
+    /// rclone stops at each sync ("nil pointer dereference" with
+    /// `createEmptySrcDirs`, tested with v1.76.0). It lists only the folders
+    /// that hold a new folder.
+    fn name_new_folders(&self, a: &Account) {
+        let session = session_name(&a.local_dir, &a.remote_fs());
+        let [known_here, known_online] = crate::listings::prior(&Settings::bisync_dir(), &session)
+            .map(|list| crate::listings::folders(&list));
+        let mut queue = vec![String::new()];
+        while let Some(parent) = queue.pop() {
+            let path = |name: &str| match parent.as_str() {
+                "" => name.to_string(),
+                parent => format!("{parent}/{name}"),
+            };
+            let entries = fs::read_dir(ondemand::disk_path(&a.local_dir, &parent));
+            // `file_type` does not follow a link.
+            let names: Vec<String> = entries
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+                .map(|e| ondemand::synced_name(&e.file_name()))
+                .filter(|(name, syncs)| *syncs && self.has_line(a, &format!("{}/", path(name))))
+                .map(|(name, _)| name)
+                .collect();
+            let is_new = |name: &&String| !known_here.contains(&nfc(&path(name)));
+            // A parent folder that is not online gives an error: no name there.
+            let online = match names.iter().any(|n| is_new(&n)) {
+                true => self.list_entries(a, &parent).unwrap_or_default(),
+                false => Vec::new(),
+            };
+            let online: Vec<&String> = online
+                .iter()
+                .filter(|e| e.is_dir && !known_online.contains(&nfc(&path(&e.name))))
+                .map(|e| &e.name)
+                .collect();
+            for name in &names {
+                let mut same = online.iter().filter(|other| fold(other) == fold(name));
+                let mut name = name;
+                if is_new(&name)
+                    && let (Some(other), None) = (same.next(), same.next())
+                    && !names.contains(other)
+                {
+                    match ondemand::rename_here(&a.local_dir, &path(name), &path(other)) {
+                        Ok(()) => name = other,
+                        Err(e) => self.error(Some(&a.id), format!("{}: {e}", path(name))),
+                    }
+                }
+                queue.push(path(name));
+            }
+        }
+    }
+
     /// Adds to `conflicts` the local files that changed here, and whose name
     /// differs from a file that changed online only in the letter case
     /// (`a.txt` and `A.txt`). bisync takes them as two files, but most disks
@@ -4749,7 +4823,15 @@ impl Engine {
         a: &Account,
         paths: impl Iterator<Item = &'a String>,
     ) -> Result<HashMap<String, (String, Version)>> {
-        let rules: Vec<String> = paths.flat_map(|p| ondemand::file_rules(p)).collect();
+        self.list_rules(a, paths.flat_map(|p| ondemand::file_rules(p)).collect())
+    }
+
+    /// `stat_online` for all files that the include `rules` give.
+    fn list_rules(
+        &self,
+        a: &Account,
+        rules: Vec<String>,
+    ) -> Result<HashMap<String, (String, Version)>> {
         if rules.is_empty() {
             return Ok(HashMap::new()); // Without rules, rclone lists all files.
         }
@@ -4824,6 +4906,25 @@ impl Engine {
         let candidates: Vec<&String> = gone.iter().filter(|p| !only_online(p)).collect();
         // An error stops this sync: the next one tries again.
         let online = self.stat_online(a, candidates.iter().copied())?;
+        // The other files, for the count of the changes below. With one rule
+        // for each folder, also many files are fast.
+        let known: Vec<(&String, &SizeTime)> = listed_here
+            .iter()
+            .filter(|(p, _)| a.is_on_demand_file(p) && !only_online(p))
+            .collect();
+        let others = if online.is_empty() || known.len() <= DELETE_LIMIT {
+            None
+        } else {
+            let folders: BTreeSet<&str> = known.iter().map(|(p, _)| ondemand::parent(p)).collect();
+            let rules = folders.into_iter().flat_map(|folder| match folder {
+                "" => vec!["/*".to_string()],
+                folder => {
+                    let rules = ondemand::file_rules(folder).into_iter();
+                    rules.map(|rule| format!("{rule}/*")).collect()
+                }
+            });
+            Some(self.list_rules(a, rules.collect())?)
+        };
         // By the name of the provider: a delete needs that Unicode form.
         let deleted: BTreeMap<String, Version> = candidates
             .into_iter()
@@ -4846,17 +4947,22 @@ impl Engine {
         // An error stops this sync (`remove_lines`).
         remove_from_listings(a, &gone)?;
         // Changes at the same time count too (`hold_many_changes`).
-        let known = listed_here
-            .iter()
-            .filter(|(p, _)| a.is_on_demand_file(p) && !only_online(p));
-        let changed = |(p, last): &(&String, &SizeTime)| {
+        let changed_online = |p: &String| {
+            let now = |all: &HashMap<_, (_, Version)>| size_time(&all.get(p)?.1);
+            others.as_ref().is_some_and(|all| {
+                now(all)
+                    .zip(listed.get(p))
+                    .is_none_or(|(now, last)| reconcile::changed_online(now, *last, abilities(a)))
+            })
+        };
+        let changed = |(p, last): &&(&String, &SizeTime)| {
             ondemand::stamp(&a.local_dir, p)
                 .and_then(|s| s.version())
-                .is_some_and(|now| reconcile::changed_here(now, **last))
+                .is_some_and(|now| reconcile::changed_here(now, **last) || changed_online(p))
         };
         let count = deleted.len();
-        let changes = known.clone().filter(changed).count() + count;
-        let ask = many_changes(changes, known.count());
+        let changes = known.iter().filter(changed).count() + count;
+        let ask = many_changes(changes, known.len());
         let found = deleted
             .into_keys()
             .map(|path| Found::Deleted {
@@ -4960,14 +5066,14 @@ impl Engine {
     /// Deletes a file or folder online, and forgets it. An error keeps it:
     /// its placeholder comes back at the next sync.
     fn delete_online(&mut self, a: &Account, state: &mut OnDemand, path: &str, folder: bool) {
-        let call = if folder {
-            "operations/purge"
+        let (call, online) = if folder {
+            ("operations/purge", path.to_string())
         } else {
-            "operations/deletefile"
+            ("operations/deletefile", self.file_online(a, path))
         };
         match self
             .rc
-            .call(call, json!({ "fs": a.remote_fs(), "remote": path }))
+            .call(call, json!({ "fs": a.remote_fs(), "remote": online }))
         {
             Ok(_) => {
                 state.forget(path);
@@ -5289,16 +5395,17 @@ impl Engine {
         {
             return Ok(());
         }
+        let online = self.file_online(a, path);
         let before = self
-            .stat_file(&a.remote_fs(), path)
+            .stat_file(&a.remote_fs(), &online)
             .map(|(_, size, time)| (size, time));
         let v = self.rc.call(
             "operations/copyfile",
             json!({
                 "srcFs": a.remote_fs(),
-                "srcRemote": path,
+                "srcRemote": online,
                 "dstFs": a.local_dir,
-                "dstRemote": ondemand::partial_path(path),
+                "dstRemote": ondemand::partial_path(&ondemand::path_here(&a.local_dir, path)),
                 "_async": true,
                 // The target is a temporary file already.
                 "_config": { "Inplace": true },
@@ -6177,6 +6284,13 @@ impl Engine {
         if !locked {
             restore_replaced(&a)?;
             crate::listings::restore(&dir, &session)?;
+            // Again after an error (`correct_lists`). Without a list, there
+            // is nothing to correct.
+            if crate::listings::exist(&dir, &session) {
+                self.correct_times(&id)?;
+            } else if let Some(r) = self.runtimes.get_mut(&id) {
+                r.list_times.clear();
+            }
             self.keep_undecided(&a)?;
             let files = crate::handover::Files {
                 dir: &dir,
@@ -6220,6 +6334,9 @@ impl Engine {
             .unwrap_or_default();
         if !downloaded.is_empty() {
             self.add_downloads_to_listings(&a, &downloaded);
+        }
+        if !locked && !resync {
+            self.name_new_folders(&a);
         }
         // The placeholders change before the sync, and their rules go in
         // `_filter`: bisync does not compare them with the last resync.
@@ -6759,11 +6876,22 @@ impl Engine {
             r.lock_released = false;
         }
         self.report_changes();
-        self.correct_lists(&id);
+        let corrected = self.correct_lists(&id);
         if let Some(a) = self.settings.account(&id).cloned() {
             // The user can change the folders during the sync.
             let before = self.sync.as_mut().and_then(|s| s.account_before.take());
             self.replaced_to_trash(&before.unwrap_or(a));
+        }
+        // Nothing may remove a local copy now, and a resync runs again.
+        if let Err(e) = corrected {
+            self.sync = None;
+            let error = format!("{e:#}");
+            self.finish(
+                &id,
+                false,
+                tf("The sync failed: {error}", &[("error", &error)]),
+            );
+            return;
         }
         match phase {
             Phase::Pre => {
@@ -8060,6 +8188,7 @@ mod tests {
             job_lost: false,
             requested: false,
             downloaded: Vec::new(),
+            list_times: HashMap::new(),
         }
     }
 

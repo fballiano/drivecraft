@@ -360,6 +360,15 @@ impl Drive {
         }
     }
 
+    /// Waits until the file `path` is online with the content `text`.
+    pub fn wait_online(&self, path: &str, text: &str) {
+        let start = std::time::Instant::now();
+        while self.online().get(path).is_none_or(|t| t != text) {
+            assert!(start.elapsed().as_secs() < 60, "{path} is not online");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
     /// Waits until the engine handled an answer about many changes.
     pub fn wait_answer(&self) {
         let start = std::time::Instant::now();

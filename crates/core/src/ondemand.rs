@@ -1313,6 +1313,28 @@ pub fn conflict_rename(
     })
 }
 
+/// `path` for rclone, with the Unicode form that each folder on it has on
+/// this disk. rclone would make a second folder for the other form.
+pub fn path_here(local_dir: &Path, path: &str) -> String {
+    let mut found = String::new();
+    for part in path.split('/') {
+        let join = |part: String| match found.as_str() {
+            "" => part,
+            parent => format!("{parent}/{part}"),
+        };
+        let on_disk = |path: &String| {
+            let names = path.split('/').map(|n| disk_name(n, cfg!(windows)));
+            local_dir.join(names.collect::<PathBuf>()).is_dir()
+        };
+        let mut forms = [part.to_string(), nfc(part), nfd(part)]
+            .map(join)
+            .into_iter();
+        let same = forms.clone().next().unwrap_or_default();
+        found = forms.find(on_disk).unwrap_or(same);
+    }
+    found
+}
+
 /// The local path of the download of `path` before it is complete.
 pub fn partial_path(path: &str) -> String {
     let name = path.rsplit_once('/').map_or(path, |(_, name)| name);

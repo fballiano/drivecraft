@@ -463,6 +463,26 @@ fn many_changes_of_two_kinds() {
     assert_eq!(d.here(), d.online());
 }
 
+/// The same with edits online: DriveCraft asks before it deletes online.
+#[test]
+fn deletes_here_and_edits_online() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    let files: Vec<String> = (0..30).map(|i| format!("P/m{i:02}.txt")).collect();
+    for file in &files {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    let (deleted, edited) = files.split_at(15);
+    for (gone, edit) in deleted.iter().zip(edited) {
+        d.delete_here(gone);
+        d.put_online(edit, "edited online", 100);
+    }
+    d.sync().ok();
+    assert_eq!(d.online().len(), 30, "deleted without an answer");
+    assert_eq!(d.pending_deletes().len(), 15);
+    assert_eq!(d.saved_account().pending_changes.len(), 15);
+}
+
 /// 25 downloaded files in `P`.
 fn many_files(kind: Online, env: &[(&str, &str)]) -> (Drive, Vec<String>) {
     let mut d = Drive::new(kind, |_| {});
@@ -561,15 +581,58 @@ fn mega_an_edit_during_the_upload_before_a_resync() {
     let id = d.id();
     d.forget_events();
     d.send(Cmd::Resync(id));
-    while d.online()["Docs/a.txt"] != "two" {
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    }
+    d.wait_online("Docs/a.txt", "two");
     d.put_here("Docs/a.txt", "six", 50);
     assert!(d.online()["Docs/big.txt"] != new, "the upload ended");
     d.wait_sync().ok();
     d.sync().ok();
     assert_eq!(d.online()["Docs/a.txt"], "six");
     assert!(d.online()["Docs/big.txt"] == new);
+    d.check_settled();
+}
+
+/// The same, but DriveCraft cannot correct the list after the resync. The sync
+/// must not end as complete: the list then has the time of the new edit.
+#[test]
+fn mega_the_list_correction_fails() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    let text = |c: &str| c.repeat(1_500_000);
+    d.put_online("Docs/a.txt", "000", 10_000);
+    d.put_online("Docs/big.txt", &text("z"), 10_000);
+    d.first_sync();
+    d.take_host().quit();
+    d.start_engine(&[("RCLONE_BWLIMIT", "300k")]);
+    d.wait_sync().ok();
+    let list = d.list_path("path1", "lst");
+    let lock = list.to_string_lossy().replace(".path1.lst", ".lck");
+    let lock = std::path::PathBuf::from(lock);
+    let aside = list.with_extension("aside");
+    let mut last = String::new();
+    // DriveCraft can read the list before the test moves it: then again.
+    let failed = (1..=5).any(|n| {
+        d.put_here("Docs/a.txt", &format!("{n}aa"), 1000 - n * 100);
+        d.put_here("Docs/big.txt", &text(&n.to_string()), 1000 - n * 100);
+        let id = d.id();
+        d.forget_events();
+        d.send(Cmd::Resync(id));
+        d.wait_online("Docs/a.txt", &format!("{n}aa"));
+        last = format!("{n}bb");
+        d.put_here("Docs/a.txt", &last, 950 - n * 100);
+        for there in [true, false] {
+            let start = std::time::Instant::now();
+            while lock.exists() != there {
+                assert!(start.elapsed().as_secs() < 60, "no resync");
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            }
+        }
+        fs::rename(&list, &aside).unwrap();
+        let ok = d.wait_sync().ok;
+        fs::rename(&aside, &list).unwrap();
+        !ok
+    });
+    assert!(failed, "the sync ended as complete");
+    d.sync().ok();
+    assert_eq!(d.online()["Docs/a.txt"], last);
     d.check_settled();
 }
 
@@ -897,4 +960,33 @@ fn many_changes_in_a_folder_with_an_nfd_name() {
     d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
     assert_eq!(d.here().len(), 25);
     assert!(d.here().values().all(|t| t == "edited online"));
+}
+
+/// Linux: an open folder gets another Unicode form online, and then new files.
+/// Their placeholders must download, and a delete must go online.
+#[cfg(target_os = "linux")]
+#[test]
+fn new_files_in_a_folder_with_another_form_online() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("P/Caf\u{e9}/a.txt", "a", 10_000);
+    d.first_sync();
+    d.send(Cmd::Open(d.here_path("P/Caf\u{e9}.drivecraft")));
+    d.wait("open folder", |ev| {
+        matches!(ev, Ev::Opened(_)).then_some(())
+    });
+    let path = |name: &str| d.online_path("P").join(name);
+    fs::rename(path("Caf\u{e9}"), path("Cafe\u{301}")).unwrap();
+    for name in ["new", "gone"] {
+        d.put_online(&format!("P/Cafe\u{301}/{name}.txt"), name, 1000);
+    }
+    // bisync stops one time at a new Unicode form of a folder.
+    d.sync();
+    d.sync().ok();
+    d.download(&["P/Caf\u{e9}/new.txt"]);
+    assert_eq!(d.here()["P/Caf\u{e9}/new.txt"], "new");
+    assert_eq!(fs::read_dir(d.here_path("P")).unwrap().count(), 1);
+    // The new name of the folder is on this computer too.
+    fs::remove_file(d.here_path("P/Cafe\u{301}/gone.txt.drivecraft")).unwrap();
+    d.sync().ok();
+    assert!(!d.online().contains_key("P/Caf\u{e9}/gone.txt"));
 }

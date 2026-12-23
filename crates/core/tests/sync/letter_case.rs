@@ -465,3 +465,37 @@ fn a_deleted_placeholder_has_another_letter_case_online() {
         }
     });
 }
+
+/// The same folder is new on both sides, but the letter case or the Unicode
+/// form of its name differs. bisync then stopped at each sync.
+#[test]
+fn a_new_folder_on_both_sides() {
+    std::thread::scope(|scope| {
+        for online in [Online::OneDrive, Online::Mega, Online::Sftp] {
+            for root in ["Docs", "P"] {
+                scope.spawn(move || {
+                    let mut d = Drive::new(online, |_| {});
+                    d.put_online(&format!("{root}/x.txt"), "x", 10_000);
+                    d.first_sync();
+                    let names = [("Work", "work"), ("Caf\u{e9}", "Cafe\u{301}")];
+                    for (here, there) in names {
+                        d.put_here(&format!("{root}/{here}/Sub/a.txt"), "here", 100);
+                        d.put_online(&format!("{root}/{there}/SUB/b.txt"), "online", 100);
+                        std::fs::create_dir_all(d.here_path(&format!("{root}/{here}/Empty")))
+                            .unwrap();
+                        std::fs::create_dir_all(d.online_path(&format!("{root}/{there}/EMPTY")))
+                            .unwrap();
+                    }
+                    d.sync().ok();
+                    d.sync().ok();
+                    for (_, there) in names {
+                        let there = drivecraft_core::settings::nfc(there);
+                        let file = |name: &str| format!("{root}/{there}/SUB/{name}.txt");
+                        assert_eq!(d.online()[&file("a")], "here", "{online:?}");
+                        assert_eq!(d.online()[&file("b")], "online", "{online:?}");
+                    }
+                });
+            }
+        }
+    });
+}

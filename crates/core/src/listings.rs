@@ -239,6 +239,13 @@ pub fn entries_of(text: &str) -> HashMap<String, (u64, jiff::Timestamp)> {
     out
 }
 
+/// The folders in a bisync file list, in the NFC form.
+pub fn folders(file: &Path) -> HashSet<String> {
+    let text = fs::read_to_string(file).unwrap_or_default();
+    let lines = text.lines().filter(|line| line.starts_with('d'));
+    lines.filter_map(line_path).collect()
+}
+
 /// The path of a line of a bisync file list, in the NFC form.
 fn line_path(line: &str) -> Option<String> {
     if line.starts_with('#') {
