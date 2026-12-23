@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	přihlášení trvalo příliš dlouho. Zkuste to znovu.
 	The sync failed: {error}	Synchronizace selhala: {error}
 	The sync is complete. Nothing changed.	Synchronizace je dokončena. Nic se nezměnilo.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Pravidla synchronizace se změnila, proto tato synchronizace znovu porovná všechny soubory. Nic nesmaže.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synchronizace se zastavila u souborů, které DriveCraft nemůže synchronizovat. DriveCraft ji spustí znovu a tyto soubory přeskočí.
 	The sync stopped: {reason}	Synchronizace se zastavila: {reason}
 	Theme	Motiv
@@ -325,6 +324,7 @@
 	Uses rclone {version}	Používá rclone {version}
 	View all	Zobrazit vše
 	Wait until the app shows that your files are up to date.	Počkejte, až aplikace ukáže, že jsou vaše soubory aktuální.
+	Answer the question about the changed files in Overview, then change the folder.	Nejprve v Přehledu odpovězte na otázku o změněných souborech, pak změňte složku.
 	Wait until the sync is complete, then change the folder.	Počkejte, až synchronizace skončí, a pak změňte složku.
 	Wait until the sync is complete, then sign in again.	Počkejte, až synchronizace skončí, a pak se znovu přihlaste.
 	Wait until the sync of this account is complete, then sign out.	Počkejte, až synchronizace tohoto účtu skončí, a pak se odhlaste.
@@ -479,3 +479,8 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	Složka „{folder}“ zůstává v tomto počítači, protože soubor „{file}“ se nesynchronizuje a není stejný jako soubor online. Přesuňte tento soubor do jiné složky a potom složku znovu vypněte.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft se z účtu „{name}“ neodhlásil, protože soubor „{file}“ se nesynchronizuje a není stejný jako soubor online. Přesuňte tento soubor do jiné složky a potom se znovu odhlaste.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} soubor zůstává v tomto počítači, protože Koofr nedovoluje aplikacím stáhnout tento typ souboru.|{n} soubory zůstávají v tomto počítači, protože Koofr nedovoluje aplikacím stáhnout tento typ souboru.|{n} souborů zůstává v tomto počítači, protože Koofr nedovoluje aplikacím stáhnout tento typ souboru.
+	Cannot move "{file}" to the Trash: {error}	Soubor „{file}“ nelze přesunout do Koše: {error}
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} soubor se změnil ve stejnou dobu. DriveCraft se před synchronizací zeptá.|{n} soubory se změnily ve stejnou dobu. DriveCraft se před synchronizací zeptá.|{n} souborů se změnilo ve stejnou dobu. DriveCraft se před synchronizací zeptá.
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} z vašich souborů byl změněn nebo smazán ve stejnou dobu v účtu {name}|{n} z vašich souborů byly změněny nebo smazány ve stejnou dobu v účtu {name}|{n} z vašich souborů bylo změněno nebo smazáno ve stejnou dobu v účtu {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Pokud jste tyto změny provedli vy, synchronizujte je. Pokud ne, mohl vaše soubory poškodit nějaký program: nejprve se na ně podívejte. Nové soubory a všechny ostatní soubory se synchronizují jako obvykle.
+	I made these changes: sync them	Tyto změny jsou moje: synchronizovat

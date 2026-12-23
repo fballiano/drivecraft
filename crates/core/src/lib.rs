@@ -1,10 +1,12 @@
 //! The DriveCraft core. It controls rclone and contains all sync logic.
 //! It has no UI code, so other front ends can use it too.
 
+pub mod base_dirs;
 pub mod conflicts;
 pub mod engine;
 pub mod flatpak;
 pub mod google;
+pub mod handover;
 pub mod i18n;
 pub mod icloud;
 pub mod kdrive;
@@ -17,6 +19,7 @@ pub mod other_clients;
 pub mod pixeldrain;
 pub mod providers;
 pub mod rclone;
+pub mod reconcile;
 pub mod s3;
 pub mod settings;
 pub mod sftp;

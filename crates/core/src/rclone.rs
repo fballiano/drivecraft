@@ -251,6 +251,28 @@ impl Rclone {
         session_file: &Path,
         env: &[(&str, &str)],
     ) -> Result<Self> {
+        // Another program can take the free port before rclone does. Then
+        // rclone stops at once, and another port works.
+        for _ in 0..2 {
+            if let Ok(rc) = Self::try_start(binary, config, cache_dir, log_file, session_file, env)?
+            {
+                return Ok(rc);
+            }
+        }
+        Self::try_start(binary, config, cache_dir, log_file, session_file, env)?
+            .map_err(|stopped| anyhow::anyhow!(stopped))
+    }
+
+    /// One try of `start`. The inner error is the message of an rclone that
+    /// stopped at once.
+    fn try_start(
+        binary: &Path,
+        config: &Path,
+        cache_dir: &Path,
+        log_file: &Path,
+        session_file: &Path,
+        env: &[(&str, &str)],
+    ) -> Result<Result<Self, String>> {
         stop_previous(session_file);
 
         let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
@@ -288,13 +310,13 @@ impl Rclone {
         let deadline = Instant::now() + Duration::from_secs(15);
         loop {
             if let Some(status) = rc.child.try_wait()? {
-                bail!(tf(
+                return Ok(Err(tf(
                     "rclone stopped at start ({status}). See {file}",
                     &[
                         ("status", &status.to_string()),
-                        ("file", &log_file.display().to_string())
-                    ]
-                ));
+                        ("file", &log_file.display().to_string()),
+                    ],
+                )));
             }
             if rc.call("rc/noop", json!({})).is_ok() {
                 break;
@@ -308,7 +330,7 @@ impl Rclone {
             sleep(Duration::from_millis(100));
         }
         write_private(session_file, &serde_json::to_vec(&Session { port, pass })?)?;
-        Ok(rc)
+        Ok(Ok(rc))
     }
 
     /// Sends one request to the rclone API and returns the JSON response.
@@ -380,6 +402,13 @@ fn stop_previous(session_file: &Path) {
         if client.call("rc/noop", json!({})).is_ok() {
             let _ = client.call("mount/unmountall", json!({}));
             let _ = client.call("core/quit", json!({}));
+            // rclone answers, and stops 1.5 seconds later. Until then, its
+            // copies go on, and they use the same temporary files as the
+            // copies of the new rclone: the two would write to one file.
+            let deadline = Instant::now() + Duration::from_secs(10);
+            while client.call("rc/noop", json!({})).is_ok() && Instant::now() < deadline {
+                sleep(Duration::from_millis(100));
+            }
         }
     }
     let _ = fs::remove_file(session_file);

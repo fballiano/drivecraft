@@ -104,6 +104,11 @@ pub struct Account {
     pub local_only: BTreeSet<String>,
     /// True when the next bisync must use --resync.
     pub needs_resync: bool,
+    /// Files on demand that wait for the answer of the user
+    /// (`Command::ConfirmChanges`): more than half of the files on this
+    /// computer, and more than 20, were changed or deleted at the same time.
+    /// Until then, neither version changes. The other files sync.
+    pub pending_changes: BTreeSet<String>,
     /// True after a sign-in, until the user confirms the folder selection.
     /// DriveCraft does not sync before that, so it downloads only the
     /// folders that the user wants.
@@ -151,7 +156,7 @@ pub struct Account {
 
 impl Default for Account {
     fn default() -> Self {
-        let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
+        let home = crate::base_dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
         Account {
             id: String::new(),
             name: String::new(),
@@ -167,6 +172,7 @@ impl Default for Account {
             pending_unpin: BTreeSet::new(),
             local_only: BTreeSet::new(),
             needs_resync: true,
+            pending_changes: BTreeSet::new(),
             awaiting_selection: false,
             blocked_files: BTreeSet::new(),
             skipped_files: BTreeSet::new(),
@@ -441,7 +447,7 @@ pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
 
 impl Settings {
     pub fn dir() -> PathBuf {
-        dirs::config_dir()
+        crate::base_dirs::config_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("drivecraft")
     }
@@ -451,7 +457,7 @@ impl Settings {
     /// profile copies `%APPDATA%` to other computers, and the data holds
     /// large file lists with local paths. On macOS it is `Settings::dir`.
     pub fn data_dir() -> PathBuf {
-        dirs::data_local_dir()
+        crate::base_dirs::data_local_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("drivecraft")
     }
@@ -665,12 +671,11 @@ impl Account {
         self.local_only.remove(path);
         // An Online only folder in it is part of this one now.
         self.online_only.retain(|p| !is_strictly_under(p, path));
+        self.pending_unpin.retain(|p| !is_strictly_under(p, path));
         self.online_only.insert(path.to_string());
         if state == KeepState::Kept {
             self.pinned.remove(path);
             self.pending_free.insert(path.to_string());
-        } else {
-            self.needs_resync = true;
         }
         true
     }
@@ -723,6 +728,18 @@ impl Account {
             return false;
         }
         self.pending_free.insert(path.to_string())
+    }
+
+    /// True for a file of `is_synced_path` in a folder on demand, also while
+    /// that folder waits to go off (`in_ondemand_area` does not count it).
+    pub fn is_on_demand_file(&self, rel: &str) -> bool {
+        if !rel.contains('/') {
+            return self.root_on_demand;
+        }
+        let rel = nfc(rel);
+        self.online_only
+            .iter()
+            .any(|p| is_strictly_under(&rel, &nfc(p)))
     }
 
     /// True when `path` can have files on demand: it is in an Online only
@@ -828,7 +845,9 @@ impl Account {
         let all = self.pinned.clone();
         self.pinned
             .retain(|p| !all.iter().any(|a| is_strictly_under(p, a)));
-        self.needs_resync = true;
+        // The same for a folder on demand in it: all of its files sync now.
+        self.online_only
+            .retain(|p| !all.iter().any(|a| p == a || is_strictly_under(p, a)));
         removed
     }
 
@@ -854,7 +873,6 @@ impl Account {
         self.pinned.retain(|p| !inside(p));
         self.pending_pin.retain(|p| !inside(p));
         self.pending_unpin.retain(|p| !inside(p));
-        self.needs_resync = true;
         true
     }
 
@@ -991,7 +1009,7 @@ impl Account {
             if removed.is_ok() {
                 self.pending_unpin.remove(folder);
                 self.pinned.remove(folder);
-                self.needs_resync = true;
+                self.online_only.remove(folder);
             }
             results.push((folder.clone(), removed));
         }
@@ -1208,12 +1226,15 @@ impl Account {
 /// Later, bisync stops if the file has a different MD5, until the next
 /// resync. `stored_md5` is the content of that file, if it exists.
 pub fn filters_match_last_resync(rules: &str, stored_md5: Option<&str>) -> bool {
-    use md5::{Digest, Md5};
-    let current: String = Md5::digest(rules.as_bytes())
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let current = rules_md5(rules);
     stored_md5.is_some_and(|stored| stored.trim().eq_ignore_ascii_case(&current))
+}
+
+/// The MD5 of the filter rules, as bisync writes it in `<filter file>.md5`.
+pub fn rules_md5(rules: &str) -> String {
+    use md5::{Digest, Md5};
+    let digest = Md5::digest(rules.as_bytes());
+    digest.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Gives the files of a settings folder from before more accounts the names
@@ -1400,7 +1421,7 @@ mod tests {
         assert!(!s.set_online_only("../x"));
         s.needs_resync = false;
         assert!(s.set_online_only("Music"));
-        assert!(s.needs_resync, "the filter rules change");
+        assert!(!s.needs_resync, "`handover` changes the lists of bisync");
         assert_eq!(
             s.keep_state("Music"),
             KeepState::OnlineOnly { inherited: false }
@@ -1540,7 +1561,7 @@ mod tests {
         assert!(!s.mark_unreadable("Personal Vault"));
         assert!(!s.has_pending());
         assert_eq!(s.pinned.iter().collect::<Vec<_>>(), vec!["Docs"]);
-        assert!(s.needs_resync);
+        assert!(!s.needs_resync);
         // The user can switch it on again to try once more. If it still
         // gives the error, DriveCraft switches it off again.
         s.set_keep("Personal Vault", true);
@@ -1696,19 +1717,20 @@ mod tests {
             s.pinned.iter().collect::<Vec<_>>(),
             vec!["Caf\u{e9}", "Docs", "Full"]
         );
-        assert!(s.needs_resync);
+        assert!(!s.needs_resync);
         let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn apply_pending_removes_nested_entries_and_returns_removed() {
         let mut s = settings(&["Docs/Work", "Music"]);
+        s.needs_resync = false;
         s.set_keep("Docs", true);
         s.set_keep("Music", false);
         let removed = s.apply_pending();
         assert_eq!(removed, vec!["Music".to_string()]);
         assert_eq!(s.pinned.iter().collect::<Vec<_>>(), vec!["Docs"]);
-        assert!(s.needs_resync);
+        assert!(!s.needs_resync);
     }
 
     #[test]

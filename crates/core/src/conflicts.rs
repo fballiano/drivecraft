@@ -138,15 +138,15 @@ fn local_file(local_dir: &Path, path: &str) -> Option<(String, fs::Metadata)> {
     if !is_safe_relative(path) || path.ends_with(crate::ondemand::SUFFIX) {
         return None;
     }
-    let mut forms = vec![nfc(path), nfd(path)];
-    forms.dedup();
-    forms.into_iter().find_map(|form| {
-        if link_on_path(local_dir, &form) {
-            return None;
-        }
-        let meta = fs::symlink_metadata(local_dir.join(&form)).ok()?;
-        meta.is_file().then_some((form, meta))
-    })
+    crate::ondemand::disk_forms(path)
+        .into_iter()
+        .find_map(|form| {
+            if link_on_path(local_dir, &form) {
+                return None;
+            }
+            let meta = fs::symlink_metadata(local_dir.join(&form)).ok()?;
+            meta.is_file().then_some((form, meta))
+        })
 }
 
 /// True when nothing is at `path` in `local_dir`, in the NFC and the NFD

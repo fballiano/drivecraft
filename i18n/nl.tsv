@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	het aanmelden duurde te lang. Probeer het opnieuw.
 	The sync failed: {error}	De synchronisatie is mislukt: {error}
 	The sync is complete. Nothing changed.	De synchronisatie is voltooid. Er is niets gewijzigd.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	De synchronisatieregels zijn gewijzigd, dus deze synchronisatie vergelijkt alle bestanden opnieuw. Er wordt niets verwijderd.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	De synchronisatie stopte bij bestanden die DriveCraft niet kan synchroniseren. DriveCraft start de synchronisatie opnieuw en slaat deze bestanden over.
 	The sync stopped: {reason}	De synchronisatie is gestopt: {reason}
 	Theme	Thema
@@ -325,6 +324,7 @@
 	Uses rclone {version}	Gebruikt rclone {version}
 	View all	Alles bekijken
 	Wait until the app shows that your files are up to date.	Wacht tot de app toont dat je bestanden bijgewerkt zijn.
+	Answer the question about the changed files in Overview, then change the folder.	Beantwoord eerst de vraag over de gewijzigde bestanden in Overzicht. Wijzig daarna de map.
 	Wait until the sync is complete, then change the folder.	Wacht tot de synchronisatie voltooid is. Wijzig daarna de map.
 	Wait until the sync is complete, then sign in again.	Wacht tot de synchronisatie voltooid is. Meld je daarna opnieuw aan.
 	Wait until the sync of this account is complete, then sign out.	Wacht tot de synchronisatie van dit account voltooid is. Meld je daarna af.
@@ -479,3 +479,8 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" blijft op deze computer, omdat "{file}" niet synchroniseert en niet gelijk is aan het onlinebestand. Verplaats dit bestand naar een andere map en schakel de map daarna opnieuw uit.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft heeft zich niet afgemeld bij "{name}", omdat "{file}" niet synchroniseert en niet gelijk is aan het onlinebestand. Verplaats dit bestand naar een andere map en meld je daarna opnieuw af.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} bestand blijft op deze computer, omdat Koofr apps dit bestandstype niet laat downloaden.|{n} bestanden blijven op deze computer, omdat Koofr apps dit bestandstype niet laat downloaden.
+	Cannot move "{file}" to the Trash: {error}	Kan "{file}" niet naar de prullenbak verplaatsen: {error}
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} bestand is tegelijk gewijzigd. DriveCraft vraagt het je voordat het dit bestand synchroniseert.|{n} bestanden zijn tegelijk gewijzigd. DriveCraft vraagt het je voordat het deze bestanden synchroniseert.
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} van je bestanden is tegelijk gewijzigd of verwijderd in {name}|{n} van je bestanden zijn tegelijk gewijzigd of verwijderd in {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Heb je deze wijzigingen zelf gemaakt? Synchroniseer ze dan. Zo niet, dan kan een programma je bestanden hebben beschadigd: bekijk ze eerst. Nieuwe bestanden en alle andere bestanden synchroniseren zoals altijd.
+	I made these changes: sync them	Ik heb deze wijzigingen gemaakt: synchroniseren

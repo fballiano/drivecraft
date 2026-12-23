@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	вхід тривав надто довго. Спробуйте ще раз.
 	The sync failed: {error}	Синхронізація не вдалася: {error}
 	The sync is complete. Nothing changed.	Синхронізацію завершено. Нічого не змінилося.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Правила синхронізації змінилися, тому ця синхронізація знову порівнює всі файли. Вона нічого не видаляє.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Синхронізація зупинилася на файлах, які DriveCraft не може синхронізувати. DriveCraft запускає її знову і пропускає ці файли.
 	The sync stopped: {reason}	Синхронізація зупинилася: {reason}
 	Theme	Тема
@@ -325,6 +324,7 @@
 	Uses rclone {version}	Використовує rclone {version}
 	View all	Показати все
 	Wait until the app shows that your files are up to date.	Зачекайте, доки застосунок покаже, що ваші файли актуальні.
+	Answer the question about the changed files in Overview, then change the folder.	Спершу дайте відповідь на запитання про змінені файли на сторінці «Огляд», а потім змініть папку.
 	Wait until the sync is complete, then change the folder.	Зачекайте, доки синхронізація завершиться, а потім змініть папку.
 	Wait until the sync is complete, then sign in again.	Зачекайте, доки синхронізація завершиться, а потім увійдіть знову.
 	Wait until the sync of this account is complete, then sign out.	Зачекайте, доки синхронізація цього облікового запису завершиться, а потім вийдіть.
@@ -479,3 +479,8 @@ unit	{n} TB	{n} ТБ
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	Папка «{folder}» залишається на цьому комп’ютері, бо файл «{file}» не синхронізується і не такий, як файл у хмарі. Перемістіть цей файл до іншої папки, а потім знову вимкніть папку.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft не вийшов з «{name}», бо файл «{file}» не синхронізується і не такий, як файл у хмарі. Перемістіть цей файл до іншої папки, а потім вийдіть знову.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} файл залишається на цьому комп’ютері, бо Koofr не дозволяє програмам завантажувати файли цього типу.|{n} файли залишаються на цьому комп’ютері, бо Koofr не дозволяє програмам завантажувати файли цього типу.|{n} файлів залишаються на цьому комп’ютері, бо Koofr не дозволяє програмам завантажувати файли цього типу.
+	Cannot move "{file}" to the Trash: {error}	Не вдалося перемістити «{file}» у Кошик: {error}
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} файл змінився одночасно. DriveCraft запитує перед синхронізацією.|{n} файли змінилися одночасно. DriveCraft запитує перед синхронізацією.|{n} файлів змінилося одночасно. DriveCraft запитує перед синхронізацією.
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} із ваших файлів змінено або видалено одночасно в {name}|{n} із ваших файлів змінено або видалено одночасно в {name}|{n} із ваших файлів змінено або видалено одночасно в {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Якщо ці зміни зробили ви, синхронізуйте їх. Якщо ні, якась програма могла пошкодити ваші файли: спершу перегляньте їх. Нові файли та всі інші файли синхронізуються як завжди.
+	I made these changes: sync them	Це мої зміни: синхронізувати їх

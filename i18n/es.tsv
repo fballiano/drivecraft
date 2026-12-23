@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	el inicio de sesión tardó demasiado. Vuelve a intentarlo.
 	The sync failed: {error}	La sincronización falló: {error}
 	The sync is complete. Nothing changed.	La sincronización terminó. No cambió nada.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Las reglas de sincronización cambiaron, así que esta sincronización vuelve a comparar todos los archivos. No elimina nada.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	La sincronización se detuvo en archivos que DriveCraft no puede sincronizar. DriveCraft la vuelve a iniciar y omite esos archivos.
 	The sync stopped: {reason}	La sincronización se detuvo: {reason}
 	Theme	Tema
@@ -325,6 +324,7 @@
 	Uses rclone {version}	Usa rclone {version}
 	View all	Ver todo
 	Wait until the app shows that your files are up to date.	Espera a que la aplicación muestre que tus archivos están al día.
+	Answer the question about the changed files in Overview, then change the folder.	Responde primero en Resumen a la pregunta sobre los archivos modificados y después cambia la carpeta.
 	Wait until the sync is complete, then change the folder.	Espera a que termine la sincronización y después cambia la carpeta.
 	Wait until the sync is complete, then sign in again.	Espera a que termine la sincronización y después vuelve a iniciar sesión.
 	Wait until the sync of this account is complete, then sign out.	Espera a que termine la sincronización de esta cuenta y después cierra sesión.
@@ -479,3 +479,8 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" se queda en este equipo, porque "{file}" no se sincroniza y no es igual al archivo en línea. Mueve este archivo a otra carpeta y luego vuelve a desactivar la carpeta.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft no cerró la sesión de "{name}", porque "{file}" no se sincroniza y no es igual al archivo en línea. Mueve este archivo a otra carpeta y luego vuelve a cerrar la sesión.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} archivo se queda en este equipo, porque Koofr no permite que las aplicaciones descarguen este tipo de archivo.|{n} archivos se quedan en este equipo, porque Koofr no permite que las aplicaciones descarguen este tipo de archivo.
+	Cannot move "{file}" to the Trash: {error}	No se puede mover "{file}" a la Papelera: {error}
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} archivo cambió al mismo tiempo. DriveCraft pregunta antes de sincronizarlo.|{n} archivos cambiaron al mismo tiempo. DriveCraft pregunta antes de sincronizarlos.
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} de tus archivos se cambió o eliminó al mismo tiempo en {name}|{n} de tus archivos se cambiaron o eliminaron al mismo tiempo en {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Si hiciste estos cambios, sincronízalos. Si no, es posible que un programa haya dañado tus archivos: míralos primero. Los archivos nuevos y todos los demás se sincronizan como siempre.
+	I made these changes: sync them	Yo hice estos cambios: sincronizarlos

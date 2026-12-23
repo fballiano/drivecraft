@@ -54,7 +54,7 @@ modules:
           - target
           - .flatpak-builder
       - cargo-sources.json
-      # The rclone release that crates/app/build.rs pins (RCLONE_VERSION),
+      # The rclone release that crates/rclone-bundle/build.rs pins (RCLONE_VERSION),
       # with the checksums from its SHA256SUMS file.
       - type: archive
         only-arches: [x86_64]

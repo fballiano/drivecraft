@@ -32,6 +32,8 @@ use cap_std::ambient_authority;
 use cap_std::fs::{Dir, OpenOptions};
 use serde::{Deserialize, Serialize};
 
+use crate::listings::fold;
+use crate::reconcile::SizeTime;
 use crate::settings::{
     Settings, escape_glob, is_safe_relative, is_strictly_under, link_on_path, nfc, nfd,
     open_dir_nofollow,
@@ -75,7 +77,37 @@ pub struct OnDemand {
     /// downloaded and is not in the lists of bisync yet, and of each deleted
     /// real file that waits for the answer. They show a later change online.
     pub online_versions: BTreeMap<String, Version>,
+    /// The lines (path1, path2) of `Account::pending_changes` in the lists of
+    /// bisync. They are not in the lists while the files wait: bisync takes a
+    /// line of an excluded file as a delete.
+    pub held_lines: [Vec<String>; 2],
+    /// The changes of the last question about many changes, and the changes
+    /// that the user approved, until a sync with them is complete.
+    pub asked: BTreeMap<String, FileChanges>,
+    pub approved: BTreeMap<String, FileChanges>,
 }
+
+/// What happened to a file on one side since the last sync.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum SideChange {
+    Same,
+    Changed,
+    Gone,
+}
+
+impl SideChange {
+    /// `same` is None for a file that is not there.
+    pub fn of(same: Option<bool>) -> SideChange {
+        match same {
+            Some(true) => SideChange::Same,
+            Some(false) => SideChange::Changed,
+            None => SideChange::Gone,
+        }
+    }
+}
+
+/// The changes here and online.
+pub type FileChanges = (SideChange, SideChange);
 
 /// The ID of a file or folder on its disk: the device and the inode (the
 /// volume and the file index on Windows), and the creation time when the
@@ -117,6 +149,8 @@ pub enum Placeholder {
 pub struct Listed {
     pub name: String,
     pub is_dir: bool,
+    /// The size and the modification time of a file.
+    pub version: Option<(u64, jiff::Timestamp)>,
 }
 
 /// What is at a local path.
@@ -143,8 +177,8 @@ pub enum Change {
     /// The placeholder of a known file or folder is missing: make it again.
     /// DriveCraft does not delete the online file.
     Restore(String),
-    /// A real local folder that DriveCraft did not know: its content is
-    /// listed too.
+    /// A real local folder that DriveCraft did not know, or that has the name
+    /// of a closed folder: its content is listed too.
     Open(String),
     /// The user removed a folder that was open: it becomes a placeholder
     /// again. DriveCraft does not delete the online folder.
@@ -325,6 +359,10 @@ impl OnDemand {
                 .cloned()
         };
         let mut missing: Vec<(String, bool, FileId)> = Vec::new();
+        // The entries with another real file, folder, or placeholder at their
+        // path: they can only count as moved.
+        let mut replaced: HashSet<String> = HashSet::new();
+        let known: HashSet<&FileId> = self.ids.values().collect();
         for (path, id) in &self.ids {
             let Some(root) = root_of(path) else { continue };
             let root_here = if root.is_empty() {
@@ -348,11 +386,19 @@ impl OnDemand {
             // with content is never a placeholder, also with the same ID:
             // Linux file systems give a new file the inode number of a file
             // that was just deleted.
-            if !open
-                && local_kind(local_dir, path) == Local::File
-                && (file_id(local_dir, path) != Some(*id) || has_content(&local_dir.join(path)))
-            {
-                continue;
+            // But the placeholder can be at a new path, and the user then
+            // put a new file at the old one. A real folder there is not a
+            // delete either: the folder opens (`plan_folder`).
+            let other = match local_kind(local_dir, path) {
+                Local::Folder => true,
+                Local::File => {
+                    file_id(local_dir, path) != Some(*id)
+                        || has_content(&disk_path(local_dir, path))
+                }
+                _ => false,
+            };
+            if !open && other {
+                replaced.insert(path.clone());
             }
             let folder = open || matches!(placeholder, Some(Placeholder::Folder(_)));
             let here = if open {
@@ -360,7 +406,12 @@ impl OnDemand {
             } else {
                 file_id(local_dir, &format!("{path}{SUFFIX}"))
             };
-            if here.is_none() {
+            // The placeholder of another entry has this name now.
+            let taken = !open && here.is_some_and(|here| here != *id && known.contains(&here));
+            if taken {
+                replaced.insert(path.clone());
+            }
+            if here.is_none() || taken {
                 missing.push((path.clone(), folder, *id));
             }
         }
@@ -378,6 +429,27 @@ impl OnDemand {
             }
             let open = self.is_open(&path);
             let found = index.get(&id).filter(|(_, is_dir)| *is_dir == open);
+            if replaced.contains(&path) {
+                // A known placeholder at the new path has its own entry: a
+                // file system can use an inode number again. But with another
+                // ID in that entry, its placeholder moved or went too.
+                let free = |to: &str| {
+                    let mut ids = self.ids.iter().filter(|(p, _)| nfc(p) == nfc(to));
+                    self.placeholder(to).is_none() || ids.next().is_some_and(|(_, i)| *i != id)
+                };
+                if let Some(to) = found.and_then(|(rel, _)| rel.strip_suffix(SUFFIX))
+                    && !to.is_empty()
+                    && nfc(to) != key
+                    && free(to)
+                {
+                    out.push(Found::Moved {
+                        from: path.clone(),
+                        to: to.to_string(),
+                        folder,
+                    });
+                }
+                continue;
+            }
             match found {
                 Some((rel, _)) if open => out.push(Found::Moved {
                     from: path.clone(),
@@ -410,7 +482,7 @@ impl OnDemand {
                 done.push(key);
             }
         }
-        out
+        in_order(out)
     }
 
     /// The exclude rules for `_filter` of bisync: the placeholders, and each
@@ -459,6 +531,7 @@ impl OnDemand {
     /// The root "" keeps only the files in the root of the account: it is
     /// never an open folder.
     pub fn keep_roots(&mut self, roots: &BTreeSet<String>) {
+        let names = roots;
         let roots: Vec<String> = roots.iter().map(|r| nfc(r)).collect();
         let folders: Vec<&String> = roots.iter().filter(|r| !r.is_empty()).collect();
         let root_files = roots.iter().any(|r| r.is_empty());
@@ -471,10 +544,10 @@ impl OnDemand {
         self.online_files.retain(file_under);
         self.closed_folders.retain(under);
         self.ids.retain(|p, _| file_under(p));
-        for root in folders {
-            if !self.is_open(root) {
-                self.open_folders.insert(root.clone());
-            }
+        // With the Unicode form of the provider: its listing needs it (#49).
+        for root in names.iter().filter(|r| !r.is_empty()) {
+            self.open_folders.retain(|p| nfc(p) != nfc(root));
+            self.open_folders.insert(root.clone());
         }
     }
 
@@ -501,6 +574,9 @@ impl OnDemand {
                 }
             }
             Change::Open(path) => {
+                remove_placeholder(local_dir, path)?;
+                let key = nfc(path);
+                self.closed_folders.retain(|p| nfc(p) != key);
                 self.open_folders.insert(path.clone());
             }
             Change::Close(path) => {
@@ -514,12 +590,46 @@ impl OnDemand {
                 self.forget(path);
             }
             Change::RealFile(path) => {
-                conflict_rename(local_dir, path)?;
+                let names: HashSet<String> = self.online_files.iter().map(|p| fold(p)).collect();
+                conflict_rename(local_dir, path, |p| names.contains(&fold(p)))?;
                 make_placeholder(local_dir, path)?;
             }
         }
         Ok(())
     }
+}
+
+/// Puts the renames in an order that works online: a name must be free before
+/// another entry gets it. When names change places, no order works: the check
+/// of the target then stops these renames (`Engine::move_online`).
+fn in_order(found: Vec<Found>) -> Vec<Found> {
+    let paths = |f: &Found| match f {
+        Found::Moved { from, to, .. } | Found::Unsuffixed { from, to } => (nfc(from), nfc(to)),
+        Found::Deleted { path, .. } => (nfc(path), String::new()),
+    };
+    let is_move = |f: &Found| !matches!(f, Found::Deleted { .. });
+    let moves = found.iter().filter(|f| is_move(f));
+    let mut used: HashSet<String> = moves.map(|f| paths(f).0).collect();
+    let mut queue: std::collections::VecDeque<Found> = found.into();
+    let mut out = Vec::new();
+    // The entries that wait since the last one that did not.
+    let mut waited = 0;
+    while let Some(next) = queue.pop_front() {
+        let (from, to) = paths(&next);
+        let mut names = std::iter::successors(Some(to.as_str()), |p| Some(parent(p)))
+            .take_while(|p| !p.is_empty());
+        if waited < queue.len() && names.any(|name| name != from && used.contains(name)) {
+            waited += 1;
+            queue.push_back(next);
+            continue;
+        }
+        waited = 0;
+        if is_move(&next) {
+            used.remove(&from);
+        }
+        out.push(next);
+    }
+    out
 }
 
 /// The filter rules for the file `path`, one for each Unicode form.
@@ -600,8 +710,13 @@ pub fn plan_folder(
         let placeholder = format!("{path}{SUFFIX}");
         if entry.is_dir {
             if closed.contains(&key) {
-                if local(&placeholder) == Local::Missing && local(&path) == Local::Missing {
-                    out.push(Change::Restore(path));
+                match local(&path) {
+                    // Its files must sync, so its exclude rule goes.
+                    Local::Folder => out.push(Change::Open(path)),
+                    Local::Missing if local(&placeholder) == Local::Missing => {
+                        out.push(Change::Restore(path))
+                    }
+                    _ => {}
                 }
             } else if open.contains(&key) {
                 if local(&path) == Local::Missing {
@@ -638,92 +753,276 @@ pub fn plan_folder(
         .collect();
     gone.sort();
     gone.dedup();
-    out.extend(gone.into_iter().map(|p| Change::Gone(p.clone())));
+    // First: after a new letter case of a name, the old and the new placeholder
+    // are one file on macOS and Windows.
+    out.splice(0..0, gone.into_iter().map(|p| Change::Gone(p.clone())));
     out
 }
 
-/// True when bisync would refuse the local deletes since the last sync: more
-/// than half of the files (`--max-delete`), or all of them. `last` and `here`
-/// are the local files after the last sync and now. Exactly half counts too,
-/// because the lists of bisync can have fewer files than `last`.
-pub fn bisync_refuses_deletes(last: &HashSet<String>, here: &HashSet<String>) -> bool {
-    let gone = last.difference(here).count();
-    gone > 0 && (here.is_empty() || gone * 2 >= last.len())
-}
-
-/// The size and the modification time of a file.
-pub type SizeTime = (u64, jiff::Timestamp);
-
-/// What a file needs before a resync that replaces a refused bisync (`before_resync`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BeforeResync {
-    /// The resync does the correct thing.
-    Nothing,
-    /// The local file needs a conflict name: the resync would overwrite a
-    /// version that is only on one side.
-    KeepBoth,
-    /// Both versions changed to the same size and time. Only the content
-    /// tells if they are the same: a resync does not compare it.
-    CompareContent,
-    /// A resync is not safe.
-    Stop,
-}
-
-/// True when two times differ by at most one second, the largest precision of
-/// the providers that keep modification times.
-pub fn same_second(a: jiff::Timestamp, b: jiff::Timestamp) -> bool {
-    a.as_nanosecond().abs_diff(b.as_nanosecond()) <= 1_000_000_000
-}
-
-/// True when two versions are the same for bisync.
-pub fn same_size_time(a: SizeTime, b: SizeTime) -> bool {
-    a.0 == b.0 && same_second(a.1, b.1)
-}
-
-/// True when a local file changed since its line in the list of bisync. Some
-/// disks cut the time down, so only a later time is always a change.
-pub fn changed_here(here: SizeTime, last: SizeTime) -> bool {
-    here.1 > last.1 || !same_size_time(here, last)
-}
-
-/// What one file needs before a resync that replaces a refused bisync. The
-/// newer version wins in a resync (`resyncMode`). When the changed version is
-/// not the newer one, or when both versions changed and are not the same, the
-/// file needs a conflict name. `here` and `online` are the versions now,
-/// `last_here` and `last_online` are the versions in the lists of bisync.
-///
-/// With `computer_wins`, the local version always wins in a resync, and the
-/// provider has no modification times: a new size online is never safe, and
-/// an online change that keeps the size does not show.
-pub fn before_resync(
-    here: SizeTime,
-    last_here: SizeTime,
-    online: SizeTime,
-    last_online: SizeTime,
-    computer_wins: bool,
-) -> BeforeResync {
-    if computer_wins {
-        return if online.0 == last_online.0 {
-            BeforeResync::Nothing
-        } else {
-            BeforeResync::Stop
-        };
+/// The characters that rclone writes differently in the names on the disk of
+/// this computer: (on the disk, in rclone). rclone gives and takes only the
+/// second form, for example "Icon\u{240d}" for "Icon\r" (tested with v1.76.0,
+/// `lib/encoder`). DriveCraft uses the form of rclone in each path, and
+/// changes it only to open a file.
+fn other_character(c: char, windows: bool) -> Option<char> {
+    if windows {
+        let at = "<>:\"|?*\\".chars().position(|x| x == c)?;
+        return "＜＞：＂｜？＊＼".chars().nth(at);
     }
-    let newer = |a: SizeTime, b: SizeTime| a.1 > b.1 && !same_second(a.1, b.1);
-    let changed_here = changed_here(here, last_here);
-    let changed_online = !same_size_time(online, last_online);
-    let safe = match (changed_here, changed_online) {
-        (false, false) => true,
-        (true, false) => newer(here, online),
-        (false, true) => newer(online, here),
-        (true, true) if same_size_time(here, online) => return BeforeResync::CompareContent,
-        (true, true) => false,
+    match c {
+        '\u{7f}' => Some('\u{2421}'),
+        c if (c as u32) < 0x20 => char::from_u32(0x2400 + c as u32),
+        _ => None,
+    }
+}
+
+/// The name on the disk for a name of rclone. A name of the disk stays.
+fn disk_name(name: &str, windows: bool) -> String {
+    let (base, suffix) = match name.strip_suffix(SUFFIX) {
+        Some(base) => (base, SUFFIX),
+        None => (name, ""),
     };
-    if safe {
-        BeforeResync::Nothing
-    } else {
-        BeforeResync::KeepBoth
+    let mut out: String = base
+        .chars()
+        .map(|c| match c {
+            _ if windows => other_character(c, true).unwrap_or(c),
+            '\u{2421}' => '\u{7f}',
+            '\u{2400}'..='\u{241f}' => char::from_u32(c as u32 - 0x2400).unwrap_or(c),
+            c => c,
+        })
+        .collect();
+    // Windows removes a space or a point at the end of a name.
+    if windows && suffix.is_empty() {
+        let end = match out.chars().last() {
+            Some(' ') => Some('␠'),
+            Some('.') => Some('．'),
+            _ => None,
+        };
+        if let Some(end) = end {
+            out.pop();
+            out.push(end);
+        }
     }
+    out + suffix
+}
+
+/// The name in rclone for a name on the disk. None for a name that has the
+/// second form of a character already: rclone writes it with a quote, and
+/// DriveCraft does not sync it.
+fn rclone_name(name: &str, windows: bool) -> Option<String> {
+    let (base, suffix) = match name.strip_suffix(SUFFIX) {
+        Some(base) => (base, SUFFIX),
+        None => (name, ""),
+    };
+    if windows {
+        let special = "＜＞：＂｜？＊＼";
+        let mut out: String = base
+            .chars()
+            .map(|c| match special.chars().position(|x| x == c) {
+                Some(at) => "<>:\"|?*\\".chars().nth(at).unwrap_or(c),
+                None => c,
+            })
+            .collect();
+        for (disk, rclone) in [('␠', ' '), ('．', '.')] {
+            if suffix.is_empty() && out.ends_with(disk) {
+                out.pop();
+                out.push(rclone);
+            }
+        }
+        return Some(out + suffix);
+    }
+    if base
+        .chars()
+        .any(|c| matches!(c, '\u{2400}'..='\u{241f}' | '\u{2421}' | '\u{ff0f}'))
+    {
+        return None;
+    }
+    let out: String = base
+        .chars()
+        .map(|c| other_character(c, false).unwrap_or(c))
+        .collect();
+    Some(out + suffix)
+}
+
+/// A path of the disk in the form of rclone. A name that cannot change stays.
+pub(crate) fn rclone_path(path: &str) -> String {
+    let names = path.split('/');
+    let names: Vec<String> = names
+        .map(|n| rclone_name(n, cfg!(windows)).unwrap_or_else(|| n.to_string()))
+        .collect();
+    names.join("/")
+}
+
+/// The names for a rename online from `from` to `to`, one after the other.
+/// When the letter case and the Unicode form change in one step, rclone takes
+/// the new name for an equal second file, and deletes the only file (tested
+/// with v1.76.0 on macOS). So each step changes one of them.
+pub(crate) fn rename_steps(from: &str, to: &str) -> Vec<String> {
+    let mut steps = Vec::new();
+    if fold(from) == fold(to) {
+        steps.extend([nfc(from), nfc(to)]);
+    }
+    steps.push(to.to_string());
+    let mut last = from.to_string();
+    steps.retain(|step| std::mem::replace(&mut last, step.clone()) != *step);
+    steps
+}
+
+/// The forms of `path` that can be on the disk: NFC and NFD.
+pub(crate) fn disk_forms(path: &str) -> Vec<String> {
+    let disk = |path: String| -> String {
+        let names: Vec<String> = path
+            .split('/')
+            .map(|n| disk_name(n, cfg!(windows)))
+            .collect();
+        names.join("/")
+    };
+    let mut forms = vec![disk(nfc(path)), disk(nfd(path))];
+    forms.dedup();
+    forms
+}
+
+/// The path of an existing entry on the disk.
+pub fn disk_path(local_dir: &Path, path: &str) -> PathBuf {
+    let forms = disk_forms(path);
+    let found = forms
+        .iter()
+        .map(|form| local_dir.join(form))
+        .find(|p| fs::symlink_metadata(p).is_ok());
+    found.unwrap_or_else(|| local_dir.join(path))
+}
+
+/// The name of an entry of the disk in the form of rclone. False with a name
+/// that cannot sync: it is not Unicode, or `rclone_name` does not accept it.
+pub(crate) fn synced_name(name: &std::ffi::OsStr) -> (String, bool) {
+    let known = name.to_str().and_then(|n| rclone_name(n, cfg!(windows)));
+    match known {
+        Some(name) => (name, true),
+        None => (name.to_string_lossy().into_owned(), false),
+    }
+}
+
+/// The name of the file of a download that is not complete, from the name of
+/// its hidden file. Versions until 0.30 let rclone add its own ending too
+/// (`.a.txt.partial.drivecraft.a23951e3.partial`).
+pub fn partial_of(name: &str) -> Option<&str> {
+    let ours = match is_unfinished_upload(name) {
+        true => name.strip_suffix(PARTIAL)?.rsplit_once('.')?.0,
+        false => name,
+    };
+    ours.strip_prefix('.')?
+        .strip_suffix(SUFFIX)?
+        .strip_suffix(PARTIAL)
+}
+
+/// True for the name that rclone gives an upload that is not complete, on a
+/// provider that can rename files (`a.txt.a474d44a.partial`). A stop leaves
+/// such a file, and the next upload of the same file uses it again.
+pub fn is_unfinished_upload(name: &str) -> bool {
+    name.strip_suffix(PARTIAL)
+        .and_then(|name| name.rsplit_once('.'))
+        .is_some_and(|(name, id)| {
+            !name.is_empty() && id.len() == 8 && id.bytes().all(|b| b.is_ascii_hexdigit())
+        })
+}
+
+/// Removes the hidden file at `path` of a download that a stop left
+/// (`partial_of`).
+pub fn remove_old_partial(local_dir: &Path, path: &str) {
+    if let Ok((dir, name)) = open_parent(local_dir, path)
+        && partial_of(&name).is_some()
+    {
+        let _ = dir.remove_file(name);
+    }
+}
+
+/// Moves the file `from` to its path in the account, also from another disk,
+/// and makes its folder again. It never goes through a link, and never
+/// replaces a file.
+pub fn put_back(from: &Path, local_dir: &Path, path: &str) -> Result<()> {
+    let form = disk_forms(path).swap_remove(0);
+    if link_on_path(local_dir, &form) || !local_dir.is_dir() {
+        return Err(ErrorKind::NotFound.into());
+    }
+    let to = local_dir.join(&form);
+    if let Some(folder) = to.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    match move_to_free_name(from, &to) {
+        Err(e) if e.kind() == ErrorKind::CrossesDevices => {}
+        result => return result,
+    }
+    // Another disk. The time stays: a new time would be a change.
+    let modified = fs::metadata(from)?.modified()?;
+    let partial = local_dir.join(partial_path(&form));
+    fs::copy(from, &partial)?;
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&partial)?
+        .set_modified(modified)?;
+    if let Err(e) = move_to_free_name(&partial, &to) {
+        let _ = fs::remove_file(&partial);
+        return Err(e);
+    }
+    fs::remove_file(from)
+}
+
+/// Renames a file, but never replaces one that another program just made: a
+/// hard link fails when the name exists. Some disks (exFAT) have no hard
+/// links. There, only a check before the rename is possible.
+fn move_to_free_name(from: &Path, to: &Path) -> Result<()> {
+    match fs::hard_link(from, to) {
+        Ok(()) => fs::remove_file(from),
+        Err(e)
+            if matches!(
+                e.kind(),
+                ErrorKind::AlreadyExists | ErrorKind::CrossesDevices
+            ) =>
+        {
+            Err(e)
+        }
+        Err(_) if fs::symlink_metadata(to).is_ok() => Err(ErrorKind::AlreadyExists.into()),
+        Err(_) => fs::rename(from, to),
+    }
+}
+
+/// Gives an open folder its known name back when only the letter case is new
+/// on the disk. For bisync, a new letter case of a folder is a delete.
+pub fn keep_letter_case(local_dir: &Path, folder: &str) -> Result<()> {
+    let name = folder.rsplit('/').next().unwrap_or(folder);
+    let mut other = None;
+    let Ok(entries) = fs::read_dir(disk_path(local_dir, parent(folder))) else {
+        return Ok(());
+    };
+    for entry in entries.flatten() {
+        let (found, _) = synced_name(&entry.file_name());
+        if nfc(&found) == nfc(name) {
+            return Ok(());
+        }
+        if fold(&found) == fold(name) && entry.file_type()?.is_dir() {
+            other = Some(found);
+        }
+    }
+    match (other, parent(folder)) {
+        (Some(other), "") => rename_here(local_dir, &other, folder),
+        (Some(other), parent) => rename_here(local_dir, &format!("{parent}/{other}"), folder),
+        (None, _) => Ok(()),
+    }
+}
+
+/// Gives the local entry at `from` the name `to`, in the same folder, when
+/// no other entry has it. For a new letter case, `to` can be the same entry.
+pub fn rename_here(local_dir: &Path, from: &str, to: &str) -> Result<()> {
+    let (dir, old) = open_parent(local_dir, from)?;
+    let old = existing_name(&dir, &old).ok_or(ErrorKind::NotFound)?;
+    let new = disk_name(
+        to.rsplit_once('/').map_or(to, |(_, name)| name),
+        cfg!(windows),
+    );
+    if fold(&old) != fold(&new) && existing_name(&dir, &new).is_some() {
+        return Err(ErrorKind::AlreadyExists.into());
+    }
+    dir.rename(&old, &dir, &new)
 }
 
 /// What is at `path` in `local_dir`, in the NFC or the NFD form of its name.
@@ -732,9 +1031,7 @@ pub fn local_kind(local_dir: &Path, path: &str) -> Local {
     if !is_safe_relative(path) {
         return Local::Other;
     }
-    let mut forms = vec![nfc(path), nfd(path)];
-    forms.dedup();
-    for form in forms {
+    for form in disk_forms(path) {
         if link_on_path(local_dir, &form) {
             return Local::Other;
         }
@@ -761,7 +1058,7 @@ pub fn local_root_files(local_dir: &Path) -> Vec<String> {
     let mut out: Vec<String> = entries
         .flatten()
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
-        .filter_map(|e| e.file_name().into_string().ok())
+        .map(|e| synced_name(&e.file_name()).0)
         .filter(|name| !name.ends_with(SUFFIX) && !crate::snapshot::is_junk(name))
         .collect();
     out.sort();
@@ -792,12 +1089,10 @@ pub fn has_real_files(local_dir: &Path, path: &str) -> bool {
             }
         })
     }
-    if !is_safe_relative(path) || link_on_path(local_dir, path) {
-        return false;
-    }
-    [nfc(path), nfd(path)]
-        .iter()
-        .any(|form| walk(&local_dir.join(form)))
+    is_safe_relative(path)
+        && disk_forms(path)
+            .iter()
+            .any(|form| !link_on_path(local_dir, form) && walk(&local_dir.join(form)))
 }
 
 /// True when the entry at `path` is not an empty file. An entry that
@@ -811,9 +1106,7 @@ pub fn file_id(local_dir: &Path, path: &str) -> Option<FileId> {
     if !is_safe_relative(path) {
         return None;
     }
-    let mut forms = vec![nfc(path), nfd(path)];
-    forms.dedup();
-    forms.into_iter().find_map(|form| {
+    disk_forms(path).into_iter().find_map(|form| {
         if link_on_path(local_dir, &form) {
             return None;
         }
@@ -873,7 +1166,7 @@ fn index_ids(local_dir: &Path) -> HashMap<FileId, (String, bool)> {
             let Ok(kind) = entry.file_type() else {
                 continue;
             };
-            let Ok(name) = entry.file_name().into_string() else {
+            let (name, true) = synced_name(&entry.file_name()) else {
                 continue;
             };
             let rel = if prefix.is_empty() {
@@ -923,7 +1216,8 @@ pub fn has_online_trash(backend: &str) -> bool {
 }
 
 /// Opens the parent folder of `path` in `local_dir`, from the local folder
-/// down, without following a link. Returns the folder handle and the name.
+/// down, without following a link. A folder on the path can have the NFC or the
+/// NFD form of its name. Returns the folder handle and the name.
 fn open_parent(local_dir: &Path, path: &str) -> Result<(Dir, String)> {
     if !is_safe_relative(path) {
         return Err(ErrorKind::InvalidInput.into());
@@ -932,17 +1226,16 @@ fn open_parent(local_dir: &Path, path: &str) -> Result<(Dir, String)> {
     let parts: Vec<&str> = path.split('/').collect();
     let (name, parents) = parts.split_last().ok_or(ErrorKind::InvalidInput)?;
     for part in parents {
+        let part = existing_name(&dir, part).unwrap_or_else(|| disk_name(part, cfg!(windows)));
         dir = open_dir_nofollow(&dir, part.as_ref())?;
     }
-    Ok((dir, name.to_string()))
+    Ok((dir, disk_name(name, cfg!(windows))))
 }
 
 /// The name of an existing local entry in `dir`: `name` in the NFC or the
 /// NFD form.
 fn existing_name(dir: &Dir, name: &str) -> Option<String> {
-    let mut forms = vec![nfc(name), nfd(name)];
-    forms.dedup();
-    forms
+    disk_forms(name)
         .into_iter()
         .find(|form| dir.symlink_metadata(form).is_ok())
 }
@@ -950,8 +1243,8 @@ fn existing_name(dir: &Dir, name: &str) -> Option<String> {
 /// Makes the placeholder of `path` (an empty file `path.drivecraft`). An
 /// existing placeholder is no error; another entry with that name is.
 pub fn make_placeholder(local_dir: &Path, path: &str) -> Result<()> {
-    let (dir, name) = open_parent(local_dir, path)?;
-    let placeholder = format!("{name}{SUFFIX}");
+    // With the suffix: Windows changes only the end of a name.
+    let (dir, placeholder) = open_parent(local_dir, &format!("{path}{SUFFIX}"))?;
     if let Some(existing) = existing_name(&dir, &placeholder) {
         let meta = dir.symlink_metadata(&existing)?;
         return if meta.is_file() && meta.len() == 0 {
@@ -970,12 +1263,12 @@ pub fn make_placeholder(local_dir: &Path, path: &str) -> Result<()> {
 /// Removes the placeholder of `path`, if it is one: an empty file. A
 /// missing placeholder is no error. Another entry stays and gives an error.
 pub fn remove_placeholder(local_dir: &Path, path: &str) -> Result<()> {
-    let (dir, name) = match open_parent(local_dir, path) {
+    let (dir, name) = match open_parent(local_dir, &format!("{path}{SUFFIX}")) {
         Ok(found) => found,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(e),
     };
-    let Some(placeholder) = existing_name(&dir, &format!("{name}{SUFFIX}")) else {
+    let Some(placeholder) = existing_name(&dir, &name) else {
         return Ok(());
     };
     let meta = dir.symlink_metadata(&placeholder)?;
@@ -1037,13 +1330,24 @@ pub fn conflict_name(name: &str, n: u32) -> String {
 }
 
 /// Gives the local file at `path` the first free conflict name, so that it
-/// syncs as a new file. Returns the new path.
-pub fn conflict_rename(local_dir: &Path, path: &str) -> Result<String> {
+/// syncs as a new file. `taken` is true for a path that is not free online.
+/// Returns the new path.
+pub fn conflict_rename(
+    local_dir: &Path,
+    path: &str,
+    taken: impl Fn(&str) -> bool,
+) -> Result<String> {
     let (dir, name) = open_parent(local_dir, path)?;
     let existing = existing_name(&dir, &name).ok_or(ErrorKind::NotFound)?;
     let free = (1..1000)
         .map(|n| conflict_name(&existing, n))
-        .find(|candidate| existing_name(&dir, candidate).is_none())
+        .find(|candidate| {
+            existing_name(&dir, candidate).is_none()
+                && !taken(&rclone_path(&match parent(path) {
+                    "" => candidate.clone(),
+                    parent => format!("{parent}/{candidate}"),
+                }))
+        })
         .ok_or(ErrorKind::AlreadyExists)?;
     dir.rename(&existing, &dir, &free)?;
     let parent = parent(path);
@@ -1052,6 +1356,28 @@ pub fn conflict_rename(local_dir: &Path, path: &str) -> Result<String> {
     } else {
         format!("{parent}/{free}")
     })
+}
+
+/// `path` for rclone, with the Unicode form that each folder on it has on
+/// this disk. rclone would make a second folder for the other form.
+pub fn path_here(local_dir: &Path, path: &str) -> String {
+    let mut found = String::new();
+    for part in path.split('/') {
+        let join = |part: String| match found.as_str() {
+            "" => part,
+            parent => format!("{parent}/{part}"),
+        };
+        let on_disk = |path: &String| {
+            let names = path.split('/').map(|n| disk_name(n, cfg!(windows)));
+            local_dir.join(names.collect::<PathBuf>()).is_dir()
+        };
+        let mut forms = [part.to_string(), nfc(part), nfd(part)]
+            .map(join)
+            .into_iter();
+        let same = forms.clone().next().unwrap_or_default();
+        found = forms.find(on_disk).unwrap_or(same);
+    }
+    found
 }
 
 /// The local path of the download of `path` before it is complete.
@@ -1069,21 +1395,23 @@ pub fn partial_path(path: &str) -> String {
 /// the download never overwrites a local file.
 pub fn finish_download(local_dir: &Path, path: &str) -> Result<()> {
     if local_kind(local_dir, path) == Local::File {
-        conflict_rename(local_dir, path)?;
+        conflict_rename(local_dir, path, |_| false)?;
     }
     let (dir, name) = open_parent(local_dir, path)?;
     if existing_name(&dir, &name).is_some() {
         return Err(ErrorKind::AlreadyExists.into());
     }
-    let partial = format!(".{name}{PARTIAL}{SUFFIX}");
+    // rclone made it with its own name: on Windows, only the end of the
+    // complete name changes.
+    let (_, partial) = open_parent(local_dir, &partial_path(path))?;
     dir.rename(&partial, &dir, &name)?;
     remove_placeholder(local_dir, path)
 }
 
 /// Removes a download that did not complete. A missing file is no error.
 pub fn remove_partial(local_dir: &Path, path: &str) {
-    if let Ok((dir, name)) = open_parent(local_dir, path) {
-        let _ = dir.remove_file(format!(".{name}{PARTIAL}{SUFFIX}"));
+    if let Ok((dir, partial)) = open_parent(local_dir, &partial_path(path)) {
+        let _ = dir.remove_file(partial);
     }
 }
 
@@ -1105,6 +1433,14 @@ pub fn make_folder(local_dir: &Path, path: &str) -> Result<()> {
 pub struct Stamp {
     pub len: u64,
     pub modified: Option<std::time::SystemTime>,
+}
+
+impl Stamp {
+    /// The version for `reconcile`. None without a usable time.
+    pub fn version(&self) -> Option<SizeTime> {
+        let time = jiff::Timestamp::try_from(self.modified?).ok()?;
+        Some((self.len, time))
+    }
 }
 
 /// The stamp of the regular file at `path`, or None for a missing path,
@@ -1147,7 +1483,7 @@ pub fn local_files_under(local_dir: &Path, path: &str) -> Vec<String> {
                     .flatten()
                     .filter_map(|entry| {
                         let kind = entry.file_type().ok()?;
-                        let child = entry.file_name().into_string().ok()?;
+                        let child = synced_name(&entry.file_name()).0;
                         if kind.is_symlink() || crate::snapshot::is_junk(&child) {
                             return None;
                         }
@@ -1212,71 +1548,15 @@ pub fn relative(local_dir: &Path, file: &Path) -> Option<String> {
     {
         return None;
     }
-    let rel = parts[base.len()..].join("/");
+    let names = parts[base.len()..].iter();
+    let names: Option<Vec<String>> = names.map(|n| rclone_name(n, cfg!(windows))).collect();
+    let rel = names?.join("/");
     is_safe_relative(&rel).then_some(rel)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_resync_after_all_files_changed_loses_no_version() {
-        use BeforeResync::{CompareContent, KeepBoth, Nothing, Stop};
-        let v = |size, second| (size, jiff::Timestamp::from_second(second).unwrap());
-        let last = v(4, 100);
-        let check = |here, online| before_resync(here, last, online, last, false);
-        assert_eq!(check(v(9, 200), last), Nothing, "a local change uploads");
-        assert_eq!(
-            check(last, v(9, 200)),
-            Nothing,
-            "an online change downloads"
-        );
-        assert_eq!(check(v(9, 50), last), KeepBoth, "an older local file");
-        assert_eq!(check(last, v(9, 50)), KeepBoth, "an older online file");
-        assert_eq!(check(v(9, 200), v(8, 300)), KeepBoth, "both changed");
-        assert_eq!(
-            check(v(9, 200), v(9, 200)),
-            CompareContent,
-            "the same change"
-        );
-        assert_eq!(check(v(9, 100), last), KeepBoth, "the same time");
-        assert_eq!(check(last, v(9, 101)), KeepBoth, "the times are too close");
-        assert_eq!(
-            check(v(4, 99), v(9, 300)),
-            Nothing,
-            "a disk that cuts the time down"
-        );
-        assert_eq!(
-            check(v(4, 98), v(9, 300)),
-            KeepBoth,
-            "2 seconds is a change"
-        );
-        let soon = (4, jiff::Timestamp::from_millisecond(100_500).unwrap());
-        assert_eq!(
-            check(soon, v(9, 300)),
-            KeepBoth,
-            "an edit in the same second"
-        );
-
-        let mega = |here, online| before_resync(here, last, online, last, true);
-        assert_eq!(mega(v(9, 200), v(4, 900)), Nothing, "no usable online time");
-        assert_eq!(mega(last, v(9, 200)), Stop, "the old local file would win");
-        assert_eq!(mega(v(9, 200), v(8, 300)), Stop, "both changed");
-    }
-
-    #[test]
-    fn bisync_refuses_many_deletes() {
-        let set = |names: &[&str]| names.iter().map(|n| n.to_string()).collect();
-        let refuses = |last: &[&str], here: &[&str]| bisync_refuses_deletes(&set(last), &set(here));
-        assert!(!refuses(&[], &[]));
-        assert!(!refuses(&["a", "b", "c"], &["b", "c"]));
-        assert!(refuses(&["a", "b", "c"], &["c"]));
-        assert!(refuses(&["a", "b"], &["b"]), "exactly half");
-        assert!(refuses(&["a"], &[]), "the only file");
-        assert!(refuses(&["a"], &["b"]), "a rename of the only file");
-        assert!(!refuses(&["a"], &["a", "b"]), "no delete");
-    }
 
     #[test]
     fn a_missing_root_keeps_its_files_online() {
@@ -1390,6 +1670,7 @@ mod tests {
         Listed {
             name: name.into(),
             is_dir: false,
+            version: None,
         }
     }
 
@@ -1397,6 +1678,7 @@ mod tests {
         Listed {
             name: name.into(),
             is_dir: true,
+            version: None,
         }
     }
 
@@ -1565,22 +1847,25 @@ mod tests {
             Listed {
                 name: "Photos".into(),
                 is_dir: true,
+                version: None,
             },
             Listed {
                 name: "Music".into(),
                 is_dir: true,
+                version: None,
             },
             Listed {
                 name: "new.zip".into(),
                 is_dir: false,
+                version: None,
             },
         ];
         let plan = plan_folder(&s, "", &listed, |_| Local::Missing, |_| false);
         assert_eq!(
             plan,
             vec![
-                Change::AddFile("new.zip".into()),
-                Change::Gone("old.txt".into())
+                Change::Gone("old.txt".into()),
+                Change::AddFile("new.zip".into())
             ]
         );
     }
@@ -1876,6 +2161,23 @@ mod tests {
         );
     }
 
+    /// Windows cannot have a point or a space at the end of a name. The name
+    /// of the partial file has an ending, so there it stays.
+    #[test]
+    fn a_download_of_a_name_with_a_point_at_its_end() {
+        let dir = temp("point");
+        fs::create_dir_all(dir.join("P")).unwrap();
+        for path in ["P/notes.", "P/space ", "notes."] {
+            make_placeholder(&dir, path).unwrap();
+            fs::write(dir.join(partial_path(path)), b"online").unwrap();
+            finish_download(&dir, path).unwrap();
+            assert_eq!(fs::read(disk_path(&dir, path)).unwrap(), b"online");
+            fs::write(dir.join(partial_path(path)), b"stopped").unwrap();
+            remove_partial(&dir, path);
+            assert!(!dir.join(partial_path(path)).exists(), "{path}");
+        }
+    }
+
     #[test]
     fn removing_placeholders_keeps_other_files() {
         let dir = temp("clean");
@@ -1932,6 +2234,40 @@ mod tests {
         assert_eq!(relative(base, base), None);
     }
 
+    /// Windows writes a point at the end of a name differently, but not the
+    /// one before the suffix. "notes." must give the same name everywhere.
+    #[test]
+    fn a_placeholder_has_one_name_everywhere() {
+        let dir = std::env::temp_dir().join(format!("drivecraft-names-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("P")).unwrap();
+        for name in ["P/notes.", "P/space ", "P/a?.txt", "P/report.txt"] {
+            make_placeholder(&dir, name).unwrap();
+            assert!(
+                file_id(&dir, &format!("{name}{SUFFIX}")).is_some(),
+                "{name}"
+            );
+            let kind = local_kind(&dir, &format!("{name}{SUFFIX}"));
+            assert_eq!(kind, Local::Placeholder, "{name}");
+            remove_placeholder(&dir, name).unwrap();
+        }
+        assert_eq!(fs::read_dir(dir.join("P")).unwrap().count(), 0);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_conflict_name_is_free_online_too() {
+        let dir = std::env::temp_dir().join(format!("drivecraft-taken-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("report\r.txt"), "x").unwrap();
+        let online = "report\u{240d}.conflict1.txt";
+        conflict_rename(&dir, "report\u{240d}.txt", |p| p == online).unwrap();
+        assert!(dir.join("report\r.conflict2.txt").exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn conflict_names_keep_the_extension() {
         assert_eq!(conflict_name("report.pdf", 1), "report.conflict1.pdf");
@@ -1941,5 +2277,23 @@ mod tests {
             partial_path("Photos/a.jpg"),
             "Photos/.a.jpg.partial.drivecraft"
         );
+    }
+
+    #[test]
+    fn a_file_that_comes_back_replaces_nothing() {
+        let dir = std::env::temp_dir().join(format!("drivecraft-back-{}", std::process::id()));
+        fs::create_dir_all(dir.join("here/P")).unwrap();
+        let backup = dir.join("backup.txt");
+        fs::write(&backup, "old").unwrap();
+        let file = dir.join("here/P/sub/a.txt");
+        put_back(&backup, &dir.join("here"), "P/sub/a.txt").unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "old");
+        assert!(!backup.exists());
+
+        fs::write(&backup, "older").unwrap();
+        assert!(put_back(&backup, &dir.join("here"), "P/sub/a.txt").is_err());
+        assert_eq!(fs::read_to_string(&file).unwrap(), "old");
+        assert_eq!(fs::read_to_string(&backup).unwrap(), "older");
+        fs::remove_dir_all(&dir).unwrap();
     }
 }

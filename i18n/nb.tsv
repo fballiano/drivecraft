@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	påloggingen tok for lang tid. Prøv igjen.
 	The sync failed: {error}	Synkroniseringen mislyktes: {error}
 	The sync is complete. Nothing changed.	Synkroniseringen er ferdig. Ingenting ble endret.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Synkroniseringsreglene er endret, så denne synkroniseringen sammenligner alle filer på nytt. Den sletter ingenting.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synkroniseringen stoppet ved filer som DriveCraft ikke kan synkronisere. DriveCraft starter den på nytt og hopper over disse filene.
 	The sync stopped: {reason}	Synkroniseringen stoppet: {reason}
 	Theme	Tema
@@ -325,6 +324,7 @@
 	Uses rclone {version}	Bruker rclone {version}
 	View all	Vis alle
 	Wait until the app shows that your files are up to date.	Vent til appen viser at filene dine er oppdatert.
+	Answer the question about the changed files in Overview, then change the folder.	Svar først på spørsmålet om de endrede filene i Oversikt, og endre deretter mappen.
 	Wait until the sync is complete, then change the folder.	Vent til synkroniseringen er ferdig, og endre deretter mappen.
 	Wait until the sync is complete, then sign in again.	Vent til synkroniseringen er ferdig, og logg deretter på igjen.
 	Wait until the sync of this account is complete, then sign out.	Vent til synkroniseringen av denne kontoen er ferdig, og logg deretter av.
@@ -479,3 +479,8 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" blir på denne datamaskinen, fordi "{file}" ikke synkroniseres og ikke er lik filen på nett. Flytt denne filen til en annen mappe, og slå deretter av mappen igjen.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft logget ikke av "{name}", fordi "{file}" ikke synkroniseres og ikke er lik filen på nett. Flytt denne filen til en annen mappe, og logg deretter av igjen.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} fil blir på denne datamaskinen, fordi Koofr ikke lar apper laste ned denne filtypen.|{n} filer blir på denne datamaskinen, fordi Koofr ikke lar apper laste ned denne filtypen.
+	Cannot move "{file}" to the Trash: {error}	Kan ikke flytte "{file}" til papirkurven: {error}
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} fil ble endret samtidig. DriveCraft spør før den synkroniseres.|{n} filer ble endret samtidig. DriveCraft spør før de synkroniseres.
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} av filene dine ble endret eller slettet samtidig i {name}|{n} av filene dine ble endret eller slettet samtidig i {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Hvis du har gjort disse endringene, kan du synkronisere dem. Hvis ikke, kan et program ha skadet filene dine: se på dem først. Nye filer og alle andre filer synkroniseres som vanlig.
+	I made these changes: sync them	Jeg har gjort disse endringene: synkroniser dem

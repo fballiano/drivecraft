@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	việc đăng nhập mất quá lâu. Thử lại.
 	The sync failed: {error}	Đồng bộ không thành công: {error}
 	The sync is complete. Nothing changed.	Đồng bộ đã hoàn tất. Không có gì thay đổi.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Quy tắc đồng bộ đã thay đổi, nên lần đồng bộ này so sánh lại mọi tệp. Lần đồng bộ này không xóa gì.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Quá trình đồng bộ dừng ở các tệp mà DriveCraft không thể đồng bộ. DriveCraft khởi động lại quá trình và bỏ qua các tệp này.
 	The sync stopped: {reason}	Quá trình đồng bộ đã dừng: {reason}
 	Theme	Chủ đề
@@ -325,6 +324,7 @@
 	Uses rclone {version}	Dùng rclone {version}
 	View all	Xem tất cả
 	Wait until the app shows that your files are up to date.	Đợi đến khi ứng dụng cho thấy các tệp của bạn đã được đồng bộ đầy đủ.
+	Answer the question about the changed files in Overview, then change the folder.	Trước tiên, hãy trả lời câu hỏi về các tệp đã thay đổi trong Tổng quan, rồi đổi thư mục.
 	Wait until the sync is complete, then change the folder.	Đợi đến khi đồng bộ xong, rồi đổi thư mục.
 	Wait until the sync is complete, then sign in again.	Đợi đến khi đồng bộ xong, rồi đăng nhập lại.
 	Wait until the sync of this account is complete, then sign out.	Đợi đến khi đồng bộ của tài khoản này xong, rồi đăng xuất.
@@ -479,3 +479,8 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" vẫn ở trên máy tính này, vì "{file}" không được đồng bộ và không giống với tệp trực tuyến. Hãy chuyển tệp này sang một thư mục khác, rồi tắt lại thư mục.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft chưa đăng xuất khỏi "{name}", vì "{file}" không được đồng bộ và không giống với tệp trực tuyến. Hãy chuyển tệp này sang một thư mục khác, rồi đăng xuất lại.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} tệp vẫn ở trên máy tính này, vì Koofr không cho phép ứng dụng tải xuống loại tệp này.
+	Cannot move "{file}" to the Trash: {error}	Không thể chuyển "{file}" vào Thùng rác: {error}
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} tệp đã thay đổi cùng lúc. DriveCraft hỏi trước khi đồng bộ.
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} tệp của bạn đã bị thay đổi hoặc xóa cùng lúc trong {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Nếu bạn đã thực hiện các thay đổi này, hãy đồng bộ chúng. Nếu không, có thể một chương trình đã làm hỏng tệp của bạn: hãy xem chúng trước. Các tệp mới và mọi tệp khác vẫn đồng bộ như bình thường.
+	I made these changes: sync them	Tôi đã thực hiện các thay đổi này: đồng bộ chúng

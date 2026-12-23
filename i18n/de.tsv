@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	die Anmeldung dauerte zu lange. Versuchen Sie es erneut.
 	The sync failed: {error}	Die Synchronisierung ist fehlgeschlagen: {error}
 	The sync is complete. Nothing changed.	Die Synchronisierung ist abgeschlossen. Nichts hat sich geändert.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Die Regeln der Synchronisierung haben sich geändert, daher vergleicht diese Synchronisierung alle Dateien erneut. Sie löscht nichts.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Die Synchronisierung stoppte bei Dateien, die DriveCraft nicht synchronisieren kann. DriveCraft startet sie neu und überspringt diese Dateien.
 	The sync stopped: {reason}	Die Synchronisierung wurde gestoppt: {reason}
 	Theme	Design
@@ -325,6 +324,7 @@
 	Uses rclone {version}	Verwendet rclone {version}
 	View all	Alle anzeigen
 	Wait until the app shows that your files are up to date.	Warten Sie, bis die App zeigt, dass Ihre Dateien aktuell sind.
+	Answer the question about the changed files in Overview, then change the folder.	Beantworten Sie zuerst in der Übersicht die Frage zu den geänderten Dateien. Ändern Sie dann den Ordner.
 	Wait until the sync is complete, then change the folder.	Warten Sie, bis die Synchronisierung abgeschlossen ist. Ändern Sie dann den Ordner.
 	Wait until the sync is complete, then sign in again.	Warten Sie, bis die Synchronisierung abgeschlossen ist. Melden Sie sich dann erneut an.
 	Wait until the sync of this account is complete, then sign out.	Warten Sie, bis die Synchronisierung dieses Kontos abgeschlossen ist. Melden Sie sich dann ab.
@@ -479,3 +479,8 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	„{folder}“ bleibt auf diesem Computer, weil „{file}“ nicht synchronisiert wird und nicht gleich wie die Online-Datei ist. Verschieben Sie diese Datei in einen anderen Ordner und schalten Sie den Ordner dann erneut aus.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft hat sich nicht von „{name}“ abgemeldet, weil „{file}“ nicht synchronisiert wird und nicht gleich wie die Online-Datei ist. Verschieben Sie diese Datei in einen anderen Ordner und melden Sie sich dann erneut ab.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} Datei bleibt auf diesem Computer, weil Koofr Apps diesen Dateityp nicht herunterladen lässt.|{n} Dateien bleiben auf diesem Computer, weil Koofr Apps diesen Dateityp nicht herunterladen lässt.
+	Cannot move "{file}" to the Trash: {error}	„{file}“ lässt sich nicht in den Papierkorb legen: {error}
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} Datei wurde gleichzeitig geändert. DriveCraft fragt, bevor es die Datei synchronisiert.|{n} Dateien wurden gleichzeitig geändert. DriveCraft fragt, bevor es die Dateien synchronisiert.
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} Ihrer Dateien in {name} wurde gleichzeitig geändert oder gelöscht|{n} Ihrer Dateien in {name} wurden gleichzeitig geändert oder gelöscht
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Wenn Sie diese Änderungen gemacht haben, synchronisieren Sie sie. Wenn nicht, hat vielleicht ein Programm Ihre Dateien beschädigt: Sehen Sie sie sich zuerst an. Neue Dateien und alle anderen Dateien werden wie gewohnt synchronisiert.
+	I made these changes: sync them	Diese Änderungen sind von mir: synchronisieren

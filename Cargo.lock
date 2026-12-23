@@ -1487,6 +1487,7 @@ dependencies = [
  "craft-atomic",
  "craft-dialogs",
  "drivecraft-core",
+ "drivecraft-rclone-bundle",
  "eframe",
  "egui_kittest",
  "jiff",
@@ -1497,13 +1498,10 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "resvg",
  "ron",
- "sha2 0.11.3",
  "tray-icon",
- "ureq",
  "windows-registry 0.101.0",
  "winresource",
  "zbus",
- "zip",
 ]
 
 [[package]]
@@ -1517,6 +1515,7 @@ dependencies = [
  "craft-atomic",
  "craft-i18n",
  "dirs",
+ "drivecraft-rclone-bundle",
  "gethostname",
  "getrandom 0.4.3",
  "jiff",
@@ -1530,6 +1529,15 @@ dependencies = [
  "ureq",
  "winapi-util",
  "windows-registry 0.101.0",
+]
+
+[[package]]
+name = "drivecraft-rclone-bundle"
+version = "0.30.0"
+dependencies = [
+ "sha2 0.11.3",
+ "ureq",
+ "zip",
 ]
 
 [[package]]

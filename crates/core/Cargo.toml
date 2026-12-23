@@ -49,3 +49,7 @@ windows-registry = "0.101"
 # The file ID of a placeholder (ondemand.rs, file_id): a rename keeps it, so
 # DriveCraft can rename the file online.
 winapi-util = "0.1.11"
+
+[dev-dependencies]
+# The sync tests (tests/sync) run the engine with the bundled rclone.
+drivecraft-rclone-bundle.workspace = true

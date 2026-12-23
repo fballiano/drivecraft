@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	oturum açma çok uzun sürdü. Yeniden deneyin.
 	The sync failed: {error}	Eşitleme başarısız oldu: {error}
 	The sync is complete. Nothing changed.	Eşitleme tamamlandı. Hiçbir şey değişmedi.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Eşitleme kuralları değişti, bu yüzden bu eşitleme tüm dosyaları yeniden karşılaştırıyor. Hiçbir şeyi silmez.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Eşitleme, DriveCraft'ın eşitleyemediği dosyalarda durdu. DriveCraft eşitlemeyi yeniden başlatır ve bu dosyaları atlar.
 	The sync stopped: {reason}	Eşitleme durdu: {reason}
 	Theme	Tema
@@ -325,6 +324,7 @@
 	Uses rclone {version}	rclone {version} kullanır
 	View all	Tümünü gör
 	Wait until the app shows that your files are up to date.	Uygulama dosyalarınızın güncel olduğunu gösterene kadar bekleyin.
+	Answer the question about the changed files in Overview, then change the folder.	Önce Genel Bakış sayfasında değişen dosyalarla ilgili soruyu yanıtlayın, sonra klasörü değiştirin.
 	Wait until the sync is complete, then change the folder.	Eşitleme tamamlanana kadar bekleyin, sonra klasörü değiştirin.
 	Wait until the sync is complete, then sign in again.	Eşitleme tamamlanana kadar bekleyin, sonra yeniden oturum açın.
 	Wait until the sync of this account is complete, then sign out.	Bu hesabın eşitlemesi tamamlanana kadar bekleyin, sonra oturumu kapatın.
@@ -479,3 +479,8 @@ unit	{n} TB	{n} TB
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" bu bilgisayarda kalıyor, çünkü "{file}" eşitlenmiyor ve çevrimiçi dosyayla aynı değil. Bu dosyayı başka bir klasöre taşıyın, sonra klasörü yeniden kapatın.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft "{name}" hesabında oturumu kapatmadı, çünkü "{file}" eşitlenmiyor ve çevrimiçi dosyayla aynı değil. Bu dosyayı başka bir klasöre taşıyın, sonra oturumu yeniden kapatın.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} dosya bu bilgisayarda kalıyor, çünkü Koofr uygulamaların bu dosya türünü indirmesine izin vermiyor.|{n} dosya bu bilgisayarda kalıyor, çünkü Koofr uygulamaların bu dosya türünü indirmesine izin vermiyor.
+	Cannot move "{file}" to the Trash: {error}	"{file}" Çöp Sepeti'ne taşınamıyor: {error}
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} dosya aynı anda değişti. DriveCraft eşitlemeden önce sorar.|{n} dosya aynı anda değişti. DriveCraft eşitlemeden önce sorar.
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{name} hesabında dosyalarınızdan {n} tanesi aynı anda değişti veya silindi|{name} hesabında dosyalarınızdan {n} tanesi aynı anda değişti veya silindi
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Bu değişiklikleri siz yaptıysanız eşitleyin. Yapmadıysanız bir program dosyalarınıza zarar vermiş olabilir: önce onlara bakın. Yeni dosyalar ve diğer tüm dosyalar her zamanki gibi eşitlenir.
+	I made these changes: sync them	Bu değişiklikleri ben yaptım: eşitle

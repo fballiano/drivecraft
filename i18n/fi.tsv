@@ -298,7 +298,6 @@
 	the sign-in took too long. Try again.	kirjautuminen kesti liian kauan. Yritä uudelleen.
 	The sync failed: {error}	Synkronointi epäonnistui: {error}
 	The sync is complete. Nothing changed.	Synkronointi on valmis. Mikään ei muuttunut.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	Synkronoinnin säännöt muuttuivat, joten tämä synkronointi vertaa kaikkia tiedostoja uudelleen. Se ei poista mitään.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	Synkronointi pysähtyi tiedostoihin, joita DriveCraft ei voi synkronoida. DriveCraft käynnistää sen uudelleen ja ohittaa nämä tiedostot.
 	The sync stopped: {reason}	Synkronointi pysähtyi: {reason}
 	Theme	Teema
@@ -325,6 +324,7 @@
 	Uses rclone {version}	Käyttää rclone-versiota {version}
 	View all	Näytä kaikki
 	Wait until the app shows that your files are up to date.	Odota, kunnes sovellus näyttää, että tiedostosi ovat ajan tasalla.
+	Answer the question about the changed files in Overview, then change the folder.	Vastaa ensin Yleiskatsauksessa kysymykseen muuttuneista tiedostoista ja vaihda sitten kansio.
 	Wait until the sync is complete, then change the folder.	Odota, kunnes synkronointi on valmis, ja vaihda sitten kansio.
 	Wait until the sync is complete, then sign in again.	Odota, kunnes synkronointi on valmis, ja kirjaudu sitten uudelleen.
 	Wait until the sync of this account is complete, then sign out.	Odota, kunnes tämän tilin synkronointi on valmis, ja kirjaudu sitten ulos.
@@ -479,3 +479,8 @@ unit	{n} TB	{n} Tt
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	"{folder}" jää tälle tietokoneelle, koska "{file}" ei synkronoidu eikä ole sama kuin verkossa oleva tiedosto. Siirrä tämä tiedosto toiseen kansioon ja poista kansio sitten uudelleen käytöstä.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	DriveCraft ei kirjautunut ulos tililtä "{name}", koska "{file}" ei synkronoidu eikä ole sama kuin verkossa oleva tiedosto. Siirrä tämä tiedosto toiseen kansioon ja kirjaudu sitten uudelleen ulos.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	{n} tiedosto jää tälle tietokoneelle, koska Koofr ei anna sovellusten ladata tätä tiedostotyyppiä.|{n} tiedostoa jää tälle tietokoneelle, koska Koofr ei anna sovellusten ladata tätä tiedostotyyppiä.
+	Cannot move "{file}" to the Trash: {error}	Tiedostoa "{file}" ei voi siirtää roskakoriin: {error}
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} tiedosto muuttui samaan aikaan. DriveCraft kysyy ennen sen synkronointia.|{n} tiedostoa muuttui samaan aikaan. DriveCraft kysyy ennen niiden synkronointia.
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} tiedostoistasi muuttui tai poistettiin samaan aikaan tilillä {name}|{n} tiedostoistasi muuttui tai poistettiin samaan aikaan tilillä {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Jos teit nämä muutokset, synkronoi ne. Jos et, jokin ohjelma on voinut vahingoittaa tiedostojasi: katso ne ensin. Uudet tiedostot ja kaikki muut tiedostot synkronoidaan tavalliseen tapaan.
+	I made these changes: sync them	Tein nämä muutokset: synkronoi ne

@@ -262,7 +262,6 @@
 	the sign-in took too long. Try again.	استغرق تسجيل الدخول وقتاً طويلاً. حاول مرة أخرى.
 	The sync failed: {error}	فشلت المزامنة: {error}
 	The sync is complete. Nothing changed.	اكتملت المزامنة. لم يتغير شيء.
-	The sync rules changed, so this sync compares all files again. It deletes nothing.	تغيّرت قواعد المزامنة، لذا ستقارن هذه المزامنة جميع الملفات مرة أخرى دون حذف أي شيء.
 	The sync stopped at files that DriveCraft cannot sync. DriveCraft starts it again and skips these files.	توقفت المزامنة عند ملفات لا يستطيع DriveCraft مزامنتها. سيعيد DriveCraft تشغيل المزامنة ويتخطى هذه الملفات.
 	The sync stopped: {reason}	توقفت المزامنة: {reason}
 	Theme	السمة
@@ -289,6 +288,7 @@
 	Uses rclone {version}	يستخدم rclone {version}
 	View all	عرض الكل
 	Wait until the app shows that your files are up to date.	انتظر حتى يُظهر التطبيق أن ملفاتك محدَّثة.
+	Answer the question about the changed files in Overview, then change the folder.	أجب أولاً عن السؤال حول الملفات المتغيّرة في «نظرة عامة»، ثم غيّر المجلد.
 	Wait until the sync is complete, then change the folder.	انتظر حتى تكتمل المزامنة، ثم غيّر المجلد.
 	Wait until the sync is complete, then sign in again.	انتظر حتى تكتمل المزامنة، ثم سجّل الدخول مجدداً.
 	Wait until the sync of this account is complete, then sign out.	انتظر حتى تكتمل مزامنة هذا الحساب، ثم سجّل الخروج.
@@ -479,3 +479,8 @@ unit	{n} TB	{n} ت.ب
 	"{folder}" stays on this computer, because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then switch the folder off again.	سيبقى "{folder}" على هذا الكمبيوتر، لأن "{file}" لا يُزامَن ولا يطابق الملف الموجود على الإنترنت. انقل هذا الملف إلى مجلد آخر، ثم أوقف المجلد مجدداً.
 	DriveCraft did not sign out of "{name}", because "{file}" does not sync and is not the same as the online file. Move this file to a different folder, then sign out again.	لم يسجّل DriveCraft الخروج من "{name}"، لأن "{file}" لا يُزامَن ولا يطابق الملف الموجود على الإنترنت. انقل هذا الملف إلى مجلد آخر، ثم سجّل الخروج مجدداً.
 @plural	{n} file stays on this computer, because Koofr does not let apps download this type of file.|{n} files stay on this computer, because Koofr does not let apps download these types of files.	سيبقى {n} ملف على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.|سيبقى {n} ملف على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.|سيبقى {n} ملفان على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.|ستبقى {n} ملفات على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.|سيبقى {n} ملفاً على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.|سيبقى {n} ملف على هذا الكمبيوتر، لأن Koofr لا يسمح للتطبيقات بتنزيل هذا النوع من الملفات.
+	Cannot move "{file}" to the Trash: {error}	تعذّر نقل "{file}" إلى سلة المهملات: {error}
+@plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	لم يتغيّر أي ملف ({n}) في الوقت نفسه. يسأل DriveCraft قبل المزامنة.|تغيّر ملف واحد ({n}) في الوقت نفسه. يسأل DriveCraft قبل مزامنته.|تغيّر ملفان ({n}) في الوقت نفسه. يسأل DriveCraft قبل مزامنتهما.|تغيّرت {n} ملفات في الوقت نفسه. يسأل DriveCraft قبل مزامنتها.|تغيّر {n} ملفاً في الوقت نفسه. يسأل DriveCraft قبل مزامنتها.|تغيّر {n} ملف في الوقت نفسه. يسأل DriveCraft قبل مزامنتها.
+@plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	لم يتغيّر أو يُحذف أي من ملفاتك ({n}) في الوقت نفسه في {name}|تغيّر أو حُذف ملف واحد ({n}) من ملفاتك في الوقت نفسه في {name}|تغيّر أو حُذف ملفان ({n}) من ملفاتك في الوقت نفسه في {name}|تغيّرت أو حُذفت {n} من ملفاتك في الوقت نفسه في {name}|تغيّر أو حُذف {n} من ملفاتك في الوقت نفسه في {name}|تغيّر أو حُذف {n} من ملفاتك في الوقت نفسه في {name}
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	إذا أجريت هذه التغييرات بنفسك، فزامنها. وإلا فربما أتلف برنامج ملفاتك: انظر إليها أولاً. تتم مزامنة الملفات الجديدة وجميع الملفات الأخرى كالمعتاد.
+	I made these changes: sync them	أنا أجريت هذه التغييرات: زامنها

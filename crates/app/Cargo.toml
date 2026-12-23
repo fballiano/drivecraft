@@ -7,6 +7,8 @@ license.workspace = true
 
 [dependencies]
 drivecraft-core.workspace = true
+# The bundled rclone, for `cargo run`.
+drivecraft-rclone-bundle.workspace = true
 # Crash-safe write of the GPU record (gpu.rs).
 craft-atomic.workspace = true
 eframe = { version = "0.37", features = ["persistence"] }
@@ -47,11 +49,8 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSProgress", "NSString", "NSURL"] }
 
 [build-dependencies]
-sha2 = "0.11"
 # The icon and the version information of DriveCraft.exe (build.rs).
 winresource = "0.1"
-ureq = "3"
-zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }

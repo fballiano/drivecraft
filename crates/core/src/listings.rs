@@ -13,6 +13,9 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// The first line of a bisync file list. rclone writes a time after it.
+pub const HEADER: &str = "# bisync listing v1 from DriveCraft";
+
 /// The base name of the bisync files of one account, as rclone makes it
 /// (`bilib.SessionName`): the canonical local path, "..", and the canonical
 /// remote (`Account::remote_fs`, for example "onedrive:" or
@@ -105,11 +108,84 @@ pub fn listing_line(size: u64, time: jiff::Timestamp, path: &str) -> Option<Stri
         return None;
     }
     let quoted = path.replace('\\', "\\\\").replace('"', "\\\"");
-    Some(format!(
-        "- {size:>8} - - {}.{:09}+0000 \"{quoted}\"",
-        time.strftime("%Y-%m-%dT%H:%M:%S"),
-        time.subsec_nanosecond()
-    ))
+    Some(format!("- {size:>8} - - {} \"{quoted}\"", list_time(time)))
+}
+
+fn list_time(time: jiff::Timestamp) -> String {
+    let seconds = time.strftime("%Y-%m-%dT%H:%M:%S");
+    format!("{seconds}.{:09}+0000", time.subsec_nanosecond())
+}
+
+/// Sets the time of files in the path1 list, when they have the size of
+/// `versions`. The next sync then compares the file with that version.
+pub fn set_times(
+    dir: &Path,
+    session: &str,
+    versions: &HashMap<String, (u64, jiff::Timestamp)>,
+) -> std::io::Result<()> {
+    let file = dir.join(format!("{session}.path1.lst"));
+    let text = fs::read_to_string(&file)?;
+    let line = |line: &str| {
+        let version = versions.get(&line_path(line.trim_end())?)?;
+        let (size, time) = line_values(line)?;
+        let old = line.split_once(" \"")?.0.split_whitespace().next_back()?;
+        let other = size == version.0 && time != version.1;
+        other.then(|| line.replacen(old, &list_time(version.1), 1))
+    };
+    let new: String = text
+        .split_inclusive('\n')
+        .map(|l| line(l).unwrap_or_else(|| l.to_string()))
+        .collect();
+    if new != text {
+        craft_atomic::atomic_write(&file, new.as_bytes())?;
+    }
+    Ok(())
+}
+
+/// After a complete sync: the backups get the new lists. bisync keeps the
+/// lists of the sync before there, and reads them after a failed sync: an old
+/// line then looks like a change or a delete.
+pub fn refresh_backups(dir: &Path, session: &str) -> std::io::Result<()> {
+    for side in ["path2", "path1"] {
+        let list = dir.join(format!("{session}.{side}.lst"));
+        if list.exists() {
+            let text = fs::read(&list)?;
+            craft_atomic::atomic_write(&dir.join(format!("{session}.{side}.lst-old")), &text)?;
+        }
+    }
+    Ok(())
+}
+
+/// Adds the lines of each side (path1, path2) to the lists and to their
+/// backups, which bisync reads after a failed sync. False when the lists are
+/// not there.
+pub fn add_lines_everywhere(
+    dir: &Path,
+    session: &str,
+    lines: &[Vec<String>; 2],
+) -> std::io::Result<bool> {
+    let mut added = false;
+    for ext in ["lst-old", "lst"] {
+        let [here, online] = ["path1", "path2"].map(|s| dir.join(format!("{session}.{s}.{ext}")));
+        if here.exists() && online.exists() {
+            add_lines(&online, &lines[1])?;
+            add_lines(&here, &lines[0])?;
+            added = ext == "lst";
+        }
+    }
+    Ok(added)
+}
+
+/// Keeps only the lines of some files.
+pub fn keep_lines(lines: &mut Vec<String>, keep: impl Fn(&String) -> bool) {
+    lines.retain(|l| line_path(l).is_some_and(|p| keep(&p)));
+}
+
+/// Adds `new` to `lines`. A new line replaces the old line of the same file.
+pub fn replace_lines(lines: &mut Vec<String>, new: Vec<String>) {
+    let names: HashSet<String> = new.iter().filter_map(|l| line_path(l)).collect();
+    lines.retain(|l| line_path(l).is_some_and(|p| !names.contains(&p)));
+    lines.extend(new);
 }
 
 /// Adds `lines` (from `listing_line`) to the bisync file list `file`. A path
@@ -149,7 +225,11 @@ pub fn entry(file: &Path, path: &str) -> Option<(u64, jiff::Timestamp)> {
 /// `file`, by the NFC form of its path. Empty when the list does not exist.
 /// It has the same limits as `entry`.
 pub fn entries(file: &Path) -> HashMap<String, (u64, jiff::Timestamp)> {
-    let text = fs::read_to_string(file).unwrap_or_default();
+    entries_of(&fs::read_to_string(file).unwrap_or_default())
+}
+
+/// The same for the text of a list.
+pub fn entries_of(text: &str) -> HashMap<String, (u64, jiff::Timestamp)> {
     let mut out = HashMap::new();
     for line in text.lines() {
         if let (Some(path), Some(values)) = (line_path(line), line_values(line)) {
@@ -157,6 +237,13 @@ pub fn entries(file: &Path) -> HashMap<String, (u64, jiff::Timestamp)> {
         }
     }
     out
+}
+
+/// The folders in a bisync file list, in the NFC form.
+pub fn folders(file: &Path) -> HashSet<String> {
+    let text = fs::read_to_string(file).unwrap_or_default();
+    let lines = text.lines().filter(|line| line.starts_with('d'));
+    lines.filter_map(line_path).collect()
 }
 
 /// The path of a line of a bisync file list, in the NFC form.
@@ -203,6 +290,11 @@ pub fn prior(dir: &Path, session: &str) -> [PathBuf; 2] {
     }
 }
 
+/// True when both file lists of `session` are usable (`prior`).
+pub fn exist(dir: &Path, session: &str) -> bool {
+    prior(dir, session).iter().all(|f| f.exists())
+}
+
 /// True when the two lists of `prior` exist and have no files. A normal
 /// bisync refuses them ("empty prior Path1 listing").
 pub fn empty(dir: &Path, session: &str) -> bool {
@@ -212,14 +304,25 @@ pub fn empty(dir: &Path, session: &str) -> bool {
     })
 }
 
+/// The lines of `paths` (NFC) in the lists of `prior`, for `add_lines`: a file
+/// that waits for an answer leaves the lists and comes back (`Held`).
+pub fn lines_of(dir: &Path, session: &str, paths: &HashSet<String>) -> [Vec<String>; 2] {
+    last_lists(dir, session).map(|file| {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let lines = text
+            .lines()
+            .filter(|l| line_path(l).is_some_and(|p| paths.contains(&p)));
+        lines.map(String::from).collect()
+    })
+}
+
 /// Removes the lines of `paths` from the two bisync file lists of `session`.
 /// `ignore_case` is for a remote that does not see the letter case (`fold`).
 /// A file that leaves the sync through `_filter` then does not
 /// count as a delete, so bisync does not stop at its limit (`--max-delete`).
 /// Does nothing when the lists do not exist or have no such line.
 ///
-/// When only the backups exist (`prior`), the result goes in the `.lst`
-/// files, as `recover` does, and the backups do not change.
+/// The backups change too, before the lists (`remove_lines_where`).
 ///
 /// After an error, do not start a bisync: a file with a line in the path2
 /// list only counts as deleted online, and bisync then deletes or overwrites
@@ -236,29 +339,66 @@ pub fn remove_lines(
         crate::settings::nfc
     };
     let paths: HashSet<String> = paths.iter().map(|p| key(p)).collect();
-    let from = prior(dir, session);
-    let mut texts = Vec::new();
-    for file in &from {
-        match fs::read_to_string(file) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-            text => texts.push(text?),
+    remove_lines_where(dir, session, |p| paths.contains(&key(p)))
+}
+
+/// `remove_lines` for each path (NFC) for which `leaves` is true.
+pub fn remove_lines_where(
+    dir: &Path,
+    session: &str,
+    leaves: impl Fn(&str) -> bool,
+) -> std::io::Result<()> {
+    // After a failed or stopped sync, bisync reads the backups (`recover`):
+    // a line that is only there would be a delete.
+    for ext in ["lst-old", "lst"] {
+        let file = |side: &str| dir.join(format!("{session}.{side}.{ext}"));
+        for file in [file("path2"), file("path1")] {
+            let text = match fs::read_to_string(&file) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                text => text?,
+            };
+            let kept: String = text
+                .split_inclusive('\n')
+                .filter(|line| {
+                    // A slash at the end shows that the line is a folder.
+                    let end = if line.starts_with('d') { "/" } else { "" };
+                    line_path(line.trim_end()).is_none_or(|p| !leaves(&(p + end)))
+                })
+                .collect();
+            if kept != text {
+                craft_atomic::atomic_write(&file, kept.as_bytes())?;
+            }
         }
     }
-    let kept: Vec<String> = texts
-        .iter()
-        .map(|text| {
-            text.split_inclusive('\n')
-                .filter(|line| line_path(line.trim_end()).is_none_or(|p| !paths.contains(&key(&p))))
-                .collect()
-        })
-        .collect();
-    if kept == texts {
-        return Ok(());
-    }
-    for (side, text) in ["path1", "path2"].iter().zip(&kept).rev() {
-        craft_atomic::atomic_write(&dir.join(format!("{session}.{side}.lst")), text.as_bytes())?;
+    Ok(())
+}
+
+/// After a critical error, only the backups can exist (`prior`). They become
+/// the lists, as `recover` does, so that lines can go into them.
+pub fn restore(dir: &Path, session: &str) -> std::io::Result<()> {
+    let from = prior(dir, session);
+    for (side, from) in ["path2", "path1"].iter().zip(from.iter().rev()) {
+        let list = dir.join(format!("{session}.{side}.lst"));
+        if *from != list && from.exists() {
+            craft_atomic::atomic_write(&list, &fs::read(from)?)?;
+        }
     }
     Ok(())
+}
+
+/// The lists of the last sync, also when bisync put them aside.
+fn last_lists(dir: &Path, session: &str) -> [PathBuf; 2] {
+    if aborted(dir, session) {
+        return ["path1", "path2"].map(|s| dir.join(format!("{session}.{s}.lst-err")));
+    }
+    prior(dir, session)
+}
+
+/// The files of the last sync, as `entries` of each side. After a critical
+/// error without backups, these are the lists that bisync put aside: they are
+/// too old for a sync, but they tell which version changed.
+pub fn last_entries(dir: &Path, session: &str) -> [HashMap<String, (u64, jiff::Timestamp)>; 2] {
+    last_lists(dir, session).map(|list| entries(&list))
 }
 
 /// The name of a Go-quoted name (`strconv.Quote`) without its quotes. None
@@ -417,8 +557,12 @@ mod tests {
             [file("path1.lst-old"), file("path2.lst-old")]
         );
         remove_lines(&dir, "a", &paths, true).unwrap();
+        for side in ["path1", "path2"] {
+            assert_eq!(read(&format!("{side}.lst-old")), kept, "the backups too");
+            assert!(!file(&format!("{side}.lst")).exists());
+        }
+        restore(&dir, "a").unwrap();
         assert_eq!((read("path1.lst"), read("path2.lst")), (kept.clone(), kept));
-        assert_eq!(read("path1.lst-old"), full, "the backups stay");
         assert_eq!(prior(&dir, "a"), [file("path1.lst"), file("path2.lst")]);
 
         let other_case = ["docs/A.txt".to_string()].into();
@@ -739,6 +883,24 @@ mod tests {
             names(&dir),
             vec!["home_me_DriveCraft_MEGA..mega_2_.path1.lst"]
         );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_list_gets_the_time_of_an_earlier_version() {
+        let dir = std::env::temp_dir().join(format!("drivecraft-times-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let time = |s: &str| s.parse::<jiff::Timestamp>().unwrap();
+        let (old, new) = (time("2026-01-01T10:00:00Z"), time("2026-01-01T10:00:05.5Z"));
+        let line = |size, t, name: &str| listing_line(size, t, name).unwrap();
+        let text = |a: String, b: String| format!("# head\n{a}\n{b}\n");
+        let list = dir.join("s.path1.lst");
+        fs::write(&list, text(line(3, new, "a.txt"), line(9, new, "b.txt"))).unwrap();
+        let versions = [("a.txt", 3), ("b.txt", 4)].map(|(p, size)| (p.to_string(), (size, old)));
+        set_times(&dir, "s", &versions.into()).unwrap();
+        // The size of `b.txt` is new, so the resync copied it.
+        let expected = text(line(3, old, "a.txt"), line(9, new, "b.txt"));
+        assert_eq!(fs::read_to_string(&list).unwrap(), expected);
         fs::remove_dir_all(&dir).unwrap();
     }
 }
