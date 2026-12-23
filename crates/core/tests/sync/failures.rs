@@ -256,7 +256,9 @@ fn a_sign_out_after_a_stop() {
     let id = d.id();
     d.forget_events();
     d.send(Cmd::SignOutKeep(id));
-    d.wait("sign-out", |ev| matches!(ev, Ev::Accounts(0)).then_some(()));
+    d.wait("sign-out", |ev| {
+        matches!(ev, Ev::Accounts(0, _)).then_some(())
+    });
     assert_eq!(d.here()["Docs/x.txt"], "Docs/x.txt");
     assert_eq!(d.trash().into_values().collect::<Vec<_>>(), ["P/a.txt"]);
     assert!(!replaced.exists() && !deleted.exists());
@@ -307,5 +309,32 @@ fn an_upload_before_the_lists_were_put_aside() {
     fail(&d, None);
     d.sync().ok();
     d.check(&[("P/a.txt", "edited"), ("Docs/b.txt", "edited")], &[]);
+    d.check_settled();
+}
+
+/// The question about many changes waits, and an error puts the lists aside
+/// without a backup. The question stays, and nothing uploads before the answer.
+#[test]
+fn many_changes_wait_while_the_lists_are_put_aside() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    let files: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
+    for file in &files {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    for file in &files {
+        d.put_here(file, "edited here", 100);
+    }
+    d.sync().ok();
+    fail(&d, None);
+    for _ in 0..2 {
+        d.sync().ok();
+        assert_eq!(d.saved_account().pending_changes.len(), 25);
+        assert!(d.online().values().all(|t| t == "old"), "no answer yet");
+    }
+    let (id, waiting) = (d.id(), d.saved_account().pending_changes);
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    assert_eq!(d.here().len(), 25, "no conflict copies: {:?}", d.here());
+    assert!(d.online().values().all(|t| t == "edited here"));
     d.check_settled();
 }

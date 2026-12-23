@@ -162,7 +162,7 @@ fn mega_the_upload_before_a_full_resync_does_not_block() {
     let start = std::time::Instant::now();
     d.send(Cmd::SetOnlineOnly(id, "Off".into()));
     d.wait("answer", |ev| {
-        matches!(ev, crate::host::Ev::Accounts(_)).then_some(())
+        matches!(ev, crate::host::Ev::Accounts(_, on) if on.contains("Off")).then_some(())
     });
     assert!(start.elapsed().as_millis() < 1_500, "{:?}", start.elapsed());
     d.wait_sync().ok();

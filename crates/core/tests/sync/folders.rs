@@ -203,7 +203,7 @@ fn a_sign_out_moves_the_folder_to_the_trash() {
     let id = d.id();
     d.sync_after(Cmd::SignOut(id, vec![])).ok();
     d.wait("end of the sign-out", |ev| {
-        (*ev == crate::host::Ev::Accounts(0)).then_some(())
+        matches!(ev, crate::host::Ev::Accounts(0, _)).then_some(())
     });
     assert!(!d.here_path("").exists());
     let mut online = P_ONLINE.to_vec();

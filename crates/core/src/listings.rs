@@ -116,20 +116,30 @@ pub fn listing_line(size: u64, time: jiff::Timestamp, path: &str) -> Option<Stri
 }
 
 /// Adds the lines of each side (path1, path2) to the lists and to their
-/// backups, which bisync reads after a failed sync.
+/// backups, which bisync reads after a failed sync. False when the lists are
+/// not there.
 pub fn add_lines_everywhere(
     dir: &Path,
     session: &str,
     lines: &[Vec<String>; 2],
-) -> std::io::Result<()> {
+) -> std::io::Result<bool> {
+    let mut added = false;
     for ext in ["lst-old", "lst"] {
         let [here, online] = ["path1", "path2"].map(|s| dir.join(format!("{session}.{s}.{ext}")));
         if here.exists() && online.exists() {
             add_lines(&online, &lines[1])?;
             add_lines(&here, &lines[0])?;
+            added = ext == "lst";
         }
     }
-    Ok(())
+    Ok(added)
+}
+
+/// Adds `new` to `lines`. A new line replaces the old line of the same file.
+pub fn replace_lines(lines: &mut Vec<String>, new: Vec<String>) {
+    let names: HashSet<String> = new.iter().filter_map(|l| line_path(l)).collect();
+    lines.retain(|l| line_path(l).is_some_and(|p| !names.contains(&p)));
+    lines.extend(new);
 }
 
 /// Adds `lines` (from `listing_line`) to the bisync file list `file`. A path
@@ -169,7 +179,11 @@ pub fn entry(file: &Path, path: &str) -> Option<(u64, jiff::Timestamp)> {
 /// `file`, by the NFC form of its path. Empty when the list does not exist.
 /// It has the same limits as `entry`.
 pub fn entries(file: &Path) -> HashMap<String, (u64, jiff::Timestamp)> {
-    let text = fs::read_to_string(file).unwrap_or_default();
+    entries_of(&fs::read_to_string(file).unwrap_or_default())
+}
+
+/// The same for the text of a list.
+pub fn entries_of(text: &str) -> HashMap<String, (u64, jiff::Timestamp)> {
     let mut out = HashMap::new();
     for line in text.lines() {
         if let (Some(path), Some(values)) = (line_path(line), line_values(line)) {

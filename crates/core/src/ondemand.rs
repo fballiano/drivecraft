@@ -877,8 +877,9 @@ pub fn put_back(from: &Path, local_dir: &Path, path: &str) -> Result<()> {
     if let Some(folder) = to.parent() {
         fs::create_dir_all(folder)?;
     }
-    if fs::rename(from, &to).is_ok() {
-        return Ok(());
+    match move_to_free_name(from, &to) {
+        Err(e) if e.kind() == ErrorKind::CrossesDevices => {}
+        result => return result,
     }
     // Another disk. The time stays: a new time would be a change.
     let modified = fs::metadata(from)?.modified()?;
@@ -888,8 +889,30 @@ pub fn put_back(from: &Path, local_dir: &Path, path: &str) -> Result<()> {
         .write(true)
         .open(&partial)?
         .set_modified(modified)?;
-    fs::rename(&partial, &to)?;
+    if let Err(e) = move_to_free_name(&partial, &to) {
+        let _ = fs::remove_file(&partial);
+        return Err(e);
+    }
     fs::remove_file(from)
+}
+
+/// Renames a file, but never replaces one that another program just made: a
+/// hard link fails when the name exists. Some disks (exFAT) have no hard
+/// links. There, only a check before the rename is possible.
+fn move_to_free_name(from: &Path, to: &Path) -> Result<()> {
+    match fs::hard_link(from, to) {
+        Ok(()) => fs::remove_file(from),
+        Err(e)
+            if matches!(
+                e.kind(),
+                ErrorKind::AlreadyExists | ErrorKind::CrossesDevices
+            ) =>
+        {
+            Err(e)
+        }
+        Err(_) if fs::symlink_metadata(to).is_ok() => Err(ErrorKind::AlreadyExists.into()),
+        Err(_) => fs::rename(from, to),
+    }
 }
 
 /// Gives an open folder its known name back when only the letter case is new
@@ -2142,5 +2165,23 @@ mod tests {
             partial_path("Photos/a.jpg"),
             "Photos/.a.jpg.partial.drivecraft"
         );
+    }
+
+    #[test]
+    fn a_file_that_comes_back_replaces_nothing() {
+        let dir = std::env::temp_dir().join(format!("drivecraft-back-{}", std::process::id()));
+        fs::create_dir_all(dir.join("here/P")).unwrap();
+        let backup = dir.join("backup.txt");
+        fs::write(&backup, "old").unwrap();
+        let file = dir.join("here/P/sub/a.txt");
+        put_back(&backup, &dir.join("here"), "P/sub/a.txt").unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "old");
+        assert!(!backup.exists());
+
+        fs::write(&backup, "older").unwrap();
+        assert!(put_back(&backup, &dir.join("here"), "P/sub/a.txt").is_err());
+        assert_eq!(fs::read_to_string(&file).unwrap(), "old");
+        assert_eq!(fs::read_to_string(&backup).unwrap(), "older");
+        fs::remove_dir_all(&dir).unwrap();
     }
 }

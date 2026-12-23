@@ -108,7 +108,8 @@ pub enum Ev {
     /// Files that a sync changed: the kind and the path.
     Changed(Vec<(String, String)>),
     /// The number of accounts after a change of the settings.
-    Accounts(usize),
+    /// The number of accounts, and the folders on demand of all of them.
+    Accounts(usize, BTreeSet<String>),
 }
 
 fn event(ev: Event) -> Option<Ev> {
@@ -126,7 +127,10 @@ fn event(ev: Event) -> Option<Ev> {
                 .map(|c| (format!("{:?}", c.kind), c.path))
                 .collect(),
         ),
-        Event::Settings(s) => Ev::Accounts(s.accounts.len()),
+        Event::Settings(s) => {
+            let folders = s.accounts.iter().flat_map(|a| a.online_only.clone());
+            Ev::Accounts(s.accounts.len(), folders.collect())
+        }
         _ => return None,
     })
 }

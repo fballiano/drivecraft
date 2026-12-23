@@ -383,3 +383,47 @@ fn two_names_get_one_new_name_online() {
     assert!(kept("first") && kept("second!"), "one is gone: {all:?}");
     d.check_settled();
 }
+
+/// A new file online has the name of the next conflict copy, with another
+/// letter case. The folder is on, so only the listing shows it (seed 110854).
+#[test]
+fn a_new_file_online_with_the_name_of_the_copy() {
+    std::thread::scope(|scope| {
+        for name in ["Docs/a.conflict1.txt", "Docs/A.CONFLICT1.txt"] {
+            scope.spawn(move || {
+                let mut d = Drive::new(Online::OneDrive, |_| {});
+                d.put_online("Docs/A.txt", "old", 10_000);
+                d.first_sync();
+                d.put_here("Docs/A.txt", "here", 100);
+                d.put_online("Docs/A.txt", "online", 200);
+                d.put_online(name, "a file of the user", 90);
+                d.sync().ok();
+                d.sync().ok();
+                for text in ["here", "online", "a file of the user"] {
+                    assert!(
+                        d.online().values().any(|t| t == text),
+                        "{text}: {:?}",
+                        d.online()
+                    );
+                }
+                d.check_settled();
+            });
+        }
+    });
+}
+
+/// The same with a file that is only online (issue #47).
+#[test]
+fn a_placeholder_with_the_name_of_the_copy_in_capitals() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("P/a.txt", "old", 10_000);
+    d.put_online("P/a.CONFLICT1.txt", "a file of the user", 10_000);
+    d.ready(&["P/a.txt"]);
+    d.put_here("P/a.txt", "here", 100);
+    d.put_online("P/a.txt", "online", 200);
+    d.sync().ok();
+    d.sync().ok();
+    assert_eq!(d.online()["P/a.CONFLICT1.txt"], "a file of the user");
+    assert_eq!(d.online().len(), 3, "{:?}", d.online());
+    assert!(d.placeholders().contains("P/a.CONFLICT1.txt"));
+}

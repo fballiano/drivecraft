@@ -462,12 +462,13 @@ fn a_rename_that_cannot_upload_keeps_the_old_file() {
     std::fs::rename(d.here_path("P/a.txt"), d.here_path("P/new.txt")).unwrap();
     let locked = d.here_path("P/new.txt");
     std::fs::set_permissions(&locked, PermissionsExt::from_mode(0o000)).unwrap();
-    let unreadable = std::fs::read(&locked).is_err();
+    assert!(
+        std::fs::read(&locked).is_err(),
+        "run this test as a user that cannot read each file"
+    );
     let synced = d.sync();
-    if unreadable {
-        assert!(!synced.ok);
-        assert_eq!(d.online()["P/a.txt"], "a");
-    }
+    assert!(!synced.ok);
+    assert_eq!(d.online()["P/a.txt"], "a");
     std::fs::set_permissions(&locked, PermissionsExt::from_mode(0o600)).unwrap();
     d.sync().ok();
     assert_eq!(d.online()["P/new.txt"], "a");

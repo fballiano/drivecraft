@@ -4090,9 +4090,12 @@ impl Engine {
             session_name(&a.local_dir, &a.remote_fs()),
         );
         if !state.held_lines.iter().all(Vec::is_empty) {
-            crate::listings::add_lines_everywhere(&dir, &session, &state.held_lines)?;
-            state.held_lines = Default::default();
-            state.save(&file)?;
+            // After an error, there can be no list for them. Then the lines
+            // wait for the lists of the next resync (`hold_many_changes`).
+            if crate::listings::add_lines_everywhere(&dir, &session, &state.held_lines)? {
+                state.held_lines = Default::default();
+                state.save(&file)?;
+            }
         }
         let joins = |p: &str| a.is_synced_path(p) && !a.is_on_demand_file(p);
         let missing = |p: &str| ondemand::local_kind(&a.local_dir, p) == Local::Missing;
@@ -4134,7 +4137,16 @@ impl Engine {
         state: &mut OnDemand,
         online: &[(String, Version)],
     ) -> Result<()> {
-        let [listed_here, listed_online] = listed_files(a);
+        let [mut listed_here, mut listed_online] = listed_files(a);
+        // The lines that no list has (`keep_undecided`).
+        for (listed, held) in [
+            (&mut listed_here, &state.held_lines[0]),
+            (&mut listed_online, &state.held_lines[1]),
+        ] {
+            for (path, version) in crate::listings::entries_of(&held.join("\n")) {
+                listed.entry(path).or_insert(version);
+            }
+        }
         let online: HashMap<&String, SizeTime> = online
             .iter()
             .filter_map(|(p, v)| Some((p, size_time(v)?)))
@@ -4174,7 +4186,10 @@ impl Engine {
             // Saved before the lines leave the lists (`start_bisync`).
             let paths = held.iter().cloned().collect();
             let session = session_name(&a.local_dir, &a.remote_fs());
-            state.held_lines = crate::listings::lines_of(&Settings::bisync_dir(), &session, &paths);
+            let lines = crate::listings::lines_of(&Settings::bisync_dir(), &session, &paths);
+            for (held, lines) in state.held_lines.iter_mut().zip(lines) {
+                crate::listings::replace_lines(held, lines);
+            }
         }
         if let Some(account) = self.settings.account_mut(&a.id)
             && account.pending_changes != held
@@ -6066,7 +6081,11 @@ impl Engine {
             params["conflictResolve"] = json!(if computer_wins { "none" } else { "newer" });
             params["conflictLoser"] = json!("num");
             params["_config"]["SuffixKeepExtension"] = json!(true);
-            params["conflictSuffix"] = json!(free_conflict_suffix(&ondemand_rules, &files_before));
+            params["conflictSuffix"] = json!(free_conflict_suffix(
+                &ondemand_rules,
+                &files_before,
+                &online
+            ));
         }
         if computer_wins && !resync {
             // This provider has no times and no hashes, so rclone skips a
@@ -7202,22 +7221,24 @@ fn lock_expired(lock: &Path) -> bool {
 /// bisync does not see two kinds of names that its copy could replace:
 /// - a file that is only online (`rules`, issue #47),
 /// - a copy whose name differs only in the letter case (`a.conflict1.txt` for
-///   `A.txt`): most disks have one file for both.
+///   `A.txt`), here or `online` (the folders with a change here): most disks
+///   and providers have one file for both.
 ///
 /// Then the numbers get a zero at the start.
-fn free_conflict_suffix(rules: &[String], files: &Snapshot) -> String {
-    let names: HashSet<&String> = files.files.keys().collect();
-    let folded: HashMap<String, &String> = names.iter().map(|n| (fold(n), *n)).collect();
-    let other_case = |name: &&&String| {
-        let original = crate::snapshot::conflict_original(name);
-        original.is_some_and(|o| !names.contains(&o) && folded.contains_key(&fold(&o)))
+fn free_conflict_suffix(
+    rules: &[String],
+    files: &Snapshot,
+    online: &HashMap<String, SizeTime>,
+) -> String {
+    let here: HashSet<String> = files.files.keys().map(|p| nfc(p)).collect();
+    let folded: HashSet<String> = here.iter().map(|p| fold(p)).collect();
+    let original = |name: &str| crate::snapshot::conflict_original(name);
+    let other_case = |name: &&String| {
+        let bisync_sees_it = original(name).is_some_and(|o| here.contains(&o));
+        !bisync_sees_it && original(&fold(name)).is_some_and(|o| folded.contains(&o))
     };
-    let taken: Vec<&String> = names
-        .iter()
-        .filter(other_case)
-        .copied()
-        .chain(rules)
-        .collect();
+    let names = here.iter().chain(online.keys()).filter(other_case);
+    let taken: Vec<String> = names.chain(rules).map(|n| fold(n)).collect();
     let mut suffix = "conflict".to_string();
     while taken.iter().any(|n| n.contains(&format!(".{suffix}"))) {
         suffix.push('0');

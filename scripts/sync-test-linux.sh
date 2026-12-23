@@ -9,7 +9,10 @@
 # of this computer does not change.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-docker run --rm --init -e DRIVECRAFT_SYNC_SEEDS \
+# Without these two rights, a file without read permission is unreadable for root
+# too, as for a normal user.
+docker run --rm --init --cap-drop DAC_OVERRIDE --cap-drop DAC_READ_SEARCH \
+    -e DRIVECRAFT_SYNC_SEEDS \
     -v "$root":/src:ro \
     -v drivecraft-sync-target:/target \
     -v drivecraft-cargo:/usr/local/cargo/registry \
