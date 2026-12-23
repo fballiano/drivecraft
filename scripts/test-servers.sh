@@ -34,7 +34,7 @@ if [ $# -eq 0 ]; then
   for server in nextcloud sftp s3; do
     echo "=== $server"
     if [ -e "$logs/$server.ok" ]; then
-      grep -E "^test |^Server" "$logs/$server"
+      grep -E "^test |^Server|^::warning" "$logs/$server"
     else
       cat "$logs/$server"
       failed=1
