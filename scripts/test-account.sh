@@ -46,7 +46,8 @@ rclone=$(find "$bundle" -name rclone -type f | head -1)
 }
 
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+signin=
+trap '[ -z "$signin" ] || kill "$signin" 2>/dev/null; rm -rf "$work"' EXIT
 export RCLONE_CONFIG="$work/rclone.conf"
 fail() {
   echo "$1 Nothing was saved." >&2
@@ -65,8 +66,38 @@ if [ "$provider" = onedrive ]; then
     printf '#!/bin/sh\nexit 0\n' >"$work/bin/$name"
     chmod +x "$work/bin/$name"
   done
-  PATH="$work/bin:$PATH" "$rclone" config create onedrive onedrive >"$work/out" ||
+  touch "$work/out"
+  PATH="$work/bin:$PATH" "$rclone" config create onedrive onedrive \
+    >"$work/out" </dev/null &
+  signin=$!
+  disown "$signin" # No message from bash when it stops.
+  # rclone takes the first drive of the account. When that is a wrong one, it
+  # tries again without end, but the token is saved (AGENTS.md, "The OneDrive
+  # drive").
+  while kill -0 "$signin" 2>/dev/null; do
+    grep -q "^Failed to query" "$work/out" && kill "$signin" 2>/dev/null
+    sleep 1
+  done
+  signin=
+  grep -q '^token = .*"access_token"' "$RCLONE_CONFIG" 2>/dev/null ||
     fail "The sign-in failed."
+  echo "Looking for the OneDrive of the account..."
+  # The token goes through a pipe, not to a command line.
+  token=$(sed -n 's/^token = .*"access_token":"\([^"]*\)".*/\1/p' "$RCLONE_CONFIG")
+  printf 'header = "Authorization: Bearer %s"\n' "$token" |
+    curl -sS -K - -o "$work/drive" \
+      'https://graph.microsoft.com/v1.0/me/drive?$select=id,driveType' ||
+    fail "Cannot connect to Microsoft."
+  unset token
+  drive=$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$work/drive")
+  kind=$(sed -n 's/.*"driveType":"\([^"]*\)".*/\1/p' "$work/drive")
+  [ -n "$drive" ] && [ -n "$kind" ] || {
+    sed -n 's/.*\("message":"[^"]*"\).*/\1/p' "$work/drive" >&2
+    fail "Microsoft gave no OneDrive for this account."
+  }
+  sed '/^drive_id = /d; /^drive_type = /d; /^$/d' "$RCLONE_CONFIG" >"$work/new"
+  printf 'drive_id = %s\ndrive_type = %s\n' "$drive" "$kind" >>"$work/new"
+  mv "$work/new" "$RCLONE_CONFIG"
 else
   read -rp "Email of the test account: " user
   what="Password"
