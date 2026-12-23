@@ -811,7 +811,9 @@ fn a_quit_after_the_answer() {
 }
 
 /// MEGA: a program writes a file of a fixed size all the time. A full resync
-/// ends anyway, and the last version goes online.
+/// ends anyway, and the last version goes online. The program does not empty
+/// the file first: the WebDAV client of rclone (the real MEGA does not use it)
+/// then waits for its time limit of 5 minutes, also without DriveCraft.
 #[test]
 fn mega_a_file_that_changes_all_the_time() {
     let mut d = Drive::new(Online::Mega, |_| {});
@@ -822,13 +824,18 @@ fn mega_a_file_that_changes_all_the_time() {
     fs::write(&path, "0001").unwrap();
     let stop = std::sync::atomic::AtomicBool::new(false);
     let ordering = std::sync::atomic::Ordering::Relaxed;
+    let write = |text: String| {
+        use std::io::Write;
+        let file = fs::OpenOptions::new().write(true).open(&path);
+        file.unwrap().write_all(text.as_bytes()).unwrap();
+    };
     std::thread::scope(|scope| {
         scope.spawn(|| {
             for n in 2.. {
                 if stop.load(ordering) || n > 3_000 {
                     break;
                 }
-                fs::write(&path, format!("{n:04}")).unwrap();
+                write(format!("{n:04}"));
                 std::thread::sleep(std::time::Duration::from_millis(20));
             }
         });
