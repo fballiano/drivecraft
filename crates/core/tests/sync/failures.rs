@@ -151,6 +151,32 @@ fn a_stop_before_the_trash() {
     d.check_settled();
 }
 
+/// A program writes a new file at the path of a file that bisync just deleted.
+/// The deleted content still goes to the Trash.
+#[test]
+fn a_new_file_before_the_trash() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("P/a.txt", "old", 10_000);
+    d.put_online("P/b.txt", "old b", 10_000);
+    d.ready(&["P/a.txt", "P/b.txt"]);
+    d.delete_online("P/a.txt");
+    d.put_online("P/b.txt", "new b", 100);
+    let id = d.id();
+    d.forget_events();
+    d.send(Cmd::Sync(id));
+    let start = std::time::Instant::now();
+    while d.here_path("P/a.txt").exists() {
+        assert!(start.elapsed().as_secs() < 60, "not deleted");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    d.put_here("P/a.txt", "another file", 10);
+    d.wait_sync().ok();
+    assert_eq!(d.trash().into_values().collect::<Vec<_>>(), ["old"]);
+    d.sync().ok();
+    assert_eq!(d.online()["P/a.txt"], "another file");
+    assert_eq!(d.online()["P/b.txt"], "new b");
+}
+
 /// The folder goes on while the question about many changes waits. That is no
 /// answer: the changes still wait. After the answer, they sync.
 #[test]

@@ -4472,10 +4472,14 @@ impl Engine {
         let (from, to) = (replaced_dir(&a.id), deleted_dir(&a.id));
         if from.is_dir() {
             // Not a file outside the folders on demand, and not the old
-            // version of a file that bisync replaced with the one online.
+            // version of a file that bisync replaced with the one online: that
+            // one is in the new list. A file without a line there is another
+            // one, which came after the delete.
+            let [_, online] = listed_files(a);
             for path in Snapshot::take(&a.id, &from, |_| true).files.into_keys() {
                 let deleted = a.is_on_demand_file(&path)
-                    && ondemand::local_kind(&a.local_dir, &path) == Local::Missing;
+                    && (!online.contains_key(&nfc(&path))
+                        || ondemand::local_kind(&a.local_dir, &path) == Local::Missing);
                 if !deleted {
                     let _ = fs::remove_file(ondemand::disk_path(&from, &path));
                 }
