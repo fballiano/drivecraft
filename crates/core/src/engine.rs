@@ -525,15 +525,11 @@ struct RunningSync {
     /// True for the second try after a stop of bisync at many changes
     /// (`Engine::may_force`).
     forced: bool,
-    /// The job of `Engine::upload_before_resync`.
-    uploads: Uploads,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Uploads {
-    No,
-    Running,
-    Done,
+    /// True while the job is the one of `Engine::upload_before_resync`.
+    uploading: bool,
+    /// The files that it uploaded. More can come: the user can answer the
+    /// question about many changes in that time.
+    uploaded: HashSet<String>,
 }
 
 impl RunningSync {
@@ -553,7 +549,8 @@ impl RunningSync {
             conflicts: BTreeMap::new(),
             transfer_limit: false,
             forced: false,
-            uploads: Uploads::No,
+            uploading: false,
+            uploaded: HashSet::new(),
         }
     }
 }
@@ -4072,7 +4069,11 @@ impl Engine {
     /// times and hashes: a resync skips them, and the change stays only here
     /// (issue #48). They upload before the resync, in the background. Returns
     /// the job, or None without such a file.
-    fn upload_before_resync(&self, a: &Account, files: &Snapshot) -> Result<Option<i64>> {
+    fn upload_before_resync(
+        &self,
+        a: &Account,
+        files: &Snapshot,
+    ) -> Result<Option<(i64, Vec<String>)>> {
         let [listed_here, _] = last_files_known(a);
         if !abilities(a).computer_wins || listed_here.is_empty() {
             return Ok(None);
@@ -4084,7 +4085,11 @@ impl Engine {
                 .zip(now)
                 .is_some_and(|(last, now)| now.0 == last.0 && reconcile::changed_here(now, *last))
         });
-        let rules: Vec<String> = changed.flat_map(|p| ondemand::file_rules(p)).collect();
+        let changed: Vec<String> = changed.cloned().collect();
+        let rules: Vec<String> = changed
+            .iter()
+            .flat_map(|p| ondemand::file_rules(p))
+            .collect();
         if rules.is_empty() {
             return Ok(None); // Without rules, rclone copies all files.
         }
@@ -4099,9 +4104,8 @@ impl Engine {
             }),
         )?;
         let job = v["jobid"].as_i64();
-        Ok(Some(
-            job.with_context(|| t("rclone did not return a job id"))?,
-        ))
+        let job = job.with_context(|| t("rclone did not return a job id"))?;
+        Ok(Some((job, changed)))
     }
 
     /// True for a path (NFC) that can have a line in the lists of bisync. A
@@ -4198,11 +4202,15 @@ impl Engine {
             .filter_map(|(p, v)| Some((p.clone(), size_time(v)?)))
             .collect();
         // A folder that goes from on demand to on is no answer: its files
-        // still wait.
-        let waits_in_on = |p: &str| {
-            a.pending_changes.contains(p) && a.is_synced_path(p) && !a.is_on_demand_file(p)
-        };
-        let waiting = a.pending_changes.iter().filter(|p| waits_in_on(p));
+        // still wait. The answer is for one change, so DriveCraft compares
+        // the files with it too.
+        let approved = self.runtimes.get(&a.id).map(|r| r.approved_changes.clone());
+        let approved = approved.unwrap_or_default();
+        let asked_about: HashSet<&String> =
+            a.pending_changes.iter().chain(approved.keys()).collect();
+        let waits_in_on =
+            |p: &String| asked_about.contains(p) && a.is_synced_path(p) && !a.is_on_demand_file(p);
+        let waiting = asked_about.iter().filter(|p| waits_in_on(p));
         let folders: BTreeSet<&str> = waiting.map(|p| ondemand::parent(p)).collect();
         for folder in folders {
             let entries = match self.list_entries(a, folder) {
@@ -4235,13 +4243,6 @@ impl Engine {
             count += 1;
             let here = ondemand::stamp(&a.local_dir, path).and_then(|s| s.version());
             let online = online.get(path).copied();
-            // A sync that failed already sent this change.
-            let sent = here
-                .zip(online)
-                .is_some_and(|(a, b)| reconcile::same_size_and_time(a, b));
-            if sent && !provider.computer_wins {
-                continue;
-            }
             let same_here = |now| !reconcile::changed_here(now, *last);
             let same_online = |now| {
                 let last = listed_online.get(path);
@@ -4260,16 +4261,23 @@ impl Engine {
                 let last = asked.get(path).map(|(_, online)| *online);
                 change.1 = last.unwrap_or(SideChange::Changed);
             }
+            // A sync that failed can have sent an approved change already.
+            let same = |(a, b)| reconcile::same_size_and_time(a, b);
+            if let Some(answer) = approved.get(path)
+                && here.zip(online).is_some_and(same)
+            {
+                change = *answer;
+            }
             if change != (SideChange::Same, SideChange::Same) {
                 changes.insert(path.clone(), change);
             }
         }
         let runtime = self.runtimes.get_mut(&a.id);
         let approved = runtime.is_some_and(|r| {
-            let approved = |(p, change)| r.approved_changes.get(p) == Some(change);
-            let approved = changes.iter().all(approved);
             r.asked_changes = changes.clone();
-            approved
+            changes
+                .iter()
+                .all(|(p, change)| approved.get(p) == Some(change))
         });
         // A question stays until the answer, also when fewer files are left.
         let waits = changes.keys().any(|p| a.pending_changes.contains(p));
@@ -6141,25 +6149,24 @@ impl Engine {
                 && !a.pending_changes.contains(&key)
         });
         let (mut conflicts, mut online) = if resync && !new_folder {
-            let uploaded = self
-                .sync
-                .as_ref()
-                .is_some_and(|s| s.uploads == Uploads::Done);
-            let upload = match uploaded {
-                true => None,
-                false => self.upload_before_resync(&a, &synced).inspect_err(|_| {
-                    // rclone can have started the job anyway.
-                    if let Some(r) = self.runtimes.get_mut(&id) {
-                        r.job_lost = true;
-                    }
-                })?,
-            };
-            if let Some(job) = upload {
+            let done = self.sync.as_ref().map(|s| s.uploaded.clone());
+            let mut files = synced.clone();
+            files
+                .files
+                .retain(|p, _| !done.as_ref().is_some_and(|d| d.contains(p)));
+            let upload = self.upload_before_resync(&a, &files).inspect_err(|_| {
+                // rclone can have started the job anyway.
+                if let Some(r) = self.runtimes.get_mut(&id) {
+                    r.job_lost = true;
+                }
+            })?;
+            if let Some((job, paths)) = upload {
                 // `poll_job` starts the resync after it.
                 if let Some(sync) = self.sync.as_mut() {
                     sync.job = job;
                     sync.phase = phase;
-                    sync.uploads = Uploads::Running;
+                    sync.uploading = true;
+                    sync.uploaded.extend(paths);
                 }
                 return Ok(());
             }
@@ -6640,9 +6647,9 @@ impl Engine {
             return;
         }
         if let Some(sync) = self.sync.as_mut()
-            && sync.uploads == Uploads::Running
+            && sync.uploading
         {
-            sync.uploads = Uploads::Done;
+            sync.uploading = false;
             if let Err(e) = self.start_bisync(phase) {
                 self.sync = None;
                 self.finish(&id, false, format!("{e:#}"));
@@ -6675,7 +6682,8 @@ impl Engine {
                 if let Some(sync) = self.sync.as_mut() {
                     // The files can be different now: `may_force` looks again.
                     sync.forced = false;
-                    sync.uploads = Uploads::No;
+                    sync.uploading = false;
+                    sync.uploaded.clear();
                 }
                 if let Err(e) = self.start_bisync(Phase::Main { resync }) {
                     self.sync = None;

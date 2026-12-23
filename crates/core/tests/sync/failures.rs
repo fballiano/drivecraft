@@ -462,3 +462,79 @@ fn many_changes_of_two_kinds() {
     assert_eq!(d.online().len(), 15);
     assert_eq!(d.here(), d.online());
 }
+
+/// 25 downloaded files in `P`.
+fn many_files(kind: Online, env: &[(&str, &str)]) -> (Drive, Vec<String>) {
+    let mut d = Drive::new(kind, |_| {});
+    let files: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
+    for file in &files {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    if !env.is_empty() {
+        d.take_host().quit();
+        d.start_engine(env);
+        d.wait_sync().ok();
+    }
+    (d, files)
+}
+
+/// The folder goes on, the files are deleted online, and only then the user
+/// answers the question about the edits.
+#[test]
+fn an_answer_about_changes_after_on() {
+    let (mut d, files) = many_files(Online::OneDrive, &[]);
+    for file in &files {
+        d.put_online(file, "edited online", 100);
+    }
+    d.sync().ok();
+    let id = d.id();
+    d.send(Cmd::SetKeep(id.clone(), "P".into(), true));
+    d.sync().ok();
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    for file in &files {
+        d.delete_online(file);
+    }
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    assert_eq!(d.here().len(), 25, "deleted without a question");
+    assert_eq!(d.saved_account().pending_changes.len(), 25);
+}
+
+/// Both sides have other content with the same size and time: that does not
+/// show that a sync sent it.
+#[test]
+fn many_changes_with_the_same_size_and_time() {
+    let (mut d, files) = many_files(Online::OneDrive, &[]);
+    for file in &files {
+        d.put_here(file, "edited here", 100);
+        d.put_online(file, "edited away", 100);
+    }
+    d.sync().ok();
+    assert_eq!(d.saved_account().pending_changes.len(), 25);
+}
+
+/// MEGA: the answer comes during the upload before a full resync. The changes
+/// keep the size, so the resync does not find them.
+#[test]
+fn mega_an_answer_during_the_upload_before_a_resync() {
+    let (mut d, files) = many_files(Online::Mega, &[("RCLONE_BWLIMIT", "300k")]);
+    d.put_online("Docs/big.txt", &"a".repeat(1_500_000), 10_000);
+    d.sync().ok();
+    for file in &files {
+        d.put_here(file, "new", 100);
+    }
+    d.sync().ok();
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    d.put_here("Docs/big.txt", &"b".repeat(1_500_000), 100);
+    let id = d.id();
+    d.send(Cmd::Resync(id.clone()));
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    d.sync().ok();
+    for file in &files {
+        assert_eq!(d.online()[file], "new", "{file}");
+    }
+    d.check_settled();
+}
