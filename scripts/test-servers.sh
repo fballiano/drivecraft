@@ -8,9 +8,12 @@
 #                                      # scripts/test-accounts.sh pack (CI)
 #
 # Each server is new and empty, listens only on this computer, and goes at the
-# end. The passwords are made for one run.
+# end. The passwords are made for one run. The images have no fixed version: the
+# tests must fail when a server changes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# An option of the user could point to a different server.
+for name in $(compgen -e RCLONE_ || true); do unset "$name"; done
 
 program=
 if [ "${1:-}" = unpack ]; then
@@ -44,7 +47,8 @@ server=$1
 work=$(mktemp -d)
 container=
 clean() {
-  [ -z "$container" ] || docker rm -f -v "$container" >/dev/null 2>&1 || true
+  [ -z "$container" ] || docker rm -f -v "$container" >/dev/null 2>&1 ||
+    echo "::warning::The container $container stays. Remove it: docker rm -f -v $container" >&2
   rm -rf "$work"
 }
 trap clean EXIT
@@ -147,4 +151,9 @@ run() {
     cargo test --locked --quiet -p drivecraft-core --test sync -- "$@"
   fi
 }
-run "accounts::real_${server}::" --format pretty || fail "A scenario failed."
+# At the same time: each scenario has its own folder, and this server has no
+# limit for requests, as a real account has.
+run "accounts::real_${server}::" --format pretty | tee "$work/output" ||
+  fail "A scenario failed."
+# An old test program can have no scenario for this server.
+grep -qE '^test result: ok\. [1-9]' "$work/output" || fail "No scenario ran."

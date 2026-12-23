@@ -4,8 +4,8 @@
 //! `DRIVECRAFT_TEST_ACCOUNT_<PROVIDER>` has the rclone configuration of a test
 //! account (`scripts/test-account.sh`, `scripts/test-accounts.sh`) or of a
 //! server in Docker (`scripts/test-servers.sh`). Without it, a `real_` test
-//! does nothing. Run one of them at a time for an account
-//! (`--test-threads=1`).
+//! does nothing. Run one of them at a time for a real account
+//! (`--test-threads=1`): a provider limits the requests.
 //!
 //! A test never leaves its own folder: the engine gets it as the
 //! `remote_path` of the account, and `Remote` puts it before each path. The
