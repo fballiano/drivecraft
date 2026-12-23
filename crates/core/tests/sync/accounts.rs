@@ -412,7 +412,9 @@ fn special_names(case: Case) {
     assert_eq!(online["Docs/Caf\u{e9}/nfd.txt"], "nfd");
     assert_eq!(online.len(), 6);
     if changes_form {
-        d.sync().ok();
+        // When this changes, the exception can go.
+        let changed = d.sync().ok().changed("Downloaded");
+        assert_eq!(changed, ["Docs/Caf\u{e9}/nfd.txt".to_string()].into());
         assert_eq!((d.here(), d.online()), (online.clone(), online));
     }
     d.check_settled();
