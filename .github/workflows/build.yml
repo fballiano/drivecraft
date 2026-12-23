@@ -97,6 +97,29 @@ jobs:
       TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
       TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
 
+  # Real servers in Docker (scripts/test-servers.sh). They need no secret, so
+  # they also run for a pull request from a fork.
+  servers-linux:
+    name: linux-x64 servers / ${{ matrix.server }}
+    needs: build-linux-x64
+    if: "!startsWith(github.ref, 'refs/tags/')"
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [nextcloud, sftp, s3]
+    # The same system as the build: the program has the paths of its folder.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-program-linux-x64
+      - name: Test
+        env:
+          SERVER: ${{ matrix.server }}
+        run: scripts/test-servers.sh unpack test-program.tar.gz "$SERVER"
+
   build-windows-x64:
     name: windows-x64
     uses: ./.github/workflows/build-system.yml
