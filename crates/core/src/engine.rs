@@ -4696,8 +4696,15 @@ impl Engine {
     /// A folder that is new on both sides, with another letter case or Unicode
     /// form in its name, gets the name that it has online. With two names,
     /// rclone stops at each sync ("nil pointer dereference" with
-    /// `createEmptySrcDirs`, tested with v1.76.0). It lists only the folders
-    /// that hold a new folder.
+    /// `createEmptySrcDirs`, tested with v1.76.0).
+    ///
+    /// Nextcloud and Koofr give each name the NFC form. So a folder with an NFD
+    /// name (from a Mac) has another name online after its first sync, and
+    /// bisync stops ("bisync aborted"). It gets the name online too, also in
+    /// the lists: then nothing counts as deleted. The disk of a Mac sees one
+    /// name in both forms, and bisync works.
+    ///
+    /// It lists only the folders that hold a folder of these two kinds.
     fn name_new_folders(&self, a: &Account) {
         let session = session_name(&a.local_dir, &a.remote_fs());
         let [known_here, known_online] = crate::listings::prior(&Settings::bisync_dir(), &session)
@@ -4721,16 +4728,32 @@ impl Engine {
                 .collect();
             let is_new = |name: &&String| !known_here.contains(&nfc(&path(name)));
             // A parent folder that is not online gives an error: no name there.
-            let online = match names.iter().any(|n| is_new(&n)) {
+            let is_nfd = |name: &String| !cfg!(target_os = "macos") && nfc(name) != *name;
+            let entries = match names.iter().any(|n| is_new(&n) || is_nfd(n)) {
                 true => self.list_entries(a, &parent).unwrap_or_default(),
                 false => Vec::new(),
             };
-            let online: Vec<&String> = online
+            let is_online = |name: &str| entries.iter().any(|e| e.is_dir && e.name == name);
+            let online: Vec<&String> = entries
                 .iter()
                 .filter(|e| e.is_dir && !known_online.contains(&nfc(&path(&e.name))))
                 .map(|e| &e.name)
                 .collect();
             for name in &names {
+                let other = nfc(name);
+                if is_nfd(name) && is_online(&other) && !is_online(name) && !names.contains(&other)
+                {
+                    let (from, to) = (path(name), path(&other));
+                    // The lists first: after a stop, the next sync does it again.
+                    let dir = Settings::bisync_dir();
+                    let renamed = crate::listings::rename_folder(&dir, &session, &from, &to)
+                        .and_then(|()| ondemand::rename_here(&a.local_dir, &from, &to));
+                    match renamed {
+                        Ok(()) => queue.push(to),
+                        Err(e) => self.error(Some(&a.id), format!("{from}: {e}")),
+                    }
+                    continue;
+                }
                 let mut same = online.iter().filter(|other| fold(other) == fold(name));
                 let mut name = name;
                 if is_new(&name)

@@ -499,3 +499,43 @@ fn a_new_folder_on_both_sides() {
         }
     });
 }
+
+/// Linux: Koofr and Nextcloud give each name the NFC form. A new folder with
+/// an NFD name (from a Mac) has another name online after its first sync. bisync
+/// then stopped, and many files must not count as deleted.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_provider_changes_the_form_of_a_folder() {
+    std::thread::scope(|scope| {
+        for (root, count) in [("Docs", 1), ("P", 1), ("Docs", 30)] {
+            scope.spawn(move || {
+                let mut d = Drive::new(Online::OneDrive, |_| {});
+                d.put_online("Docs/x.txt", "x", 10_000);
+                d.first_sync();
+                let (nfd, nfc) = ("Cafe\u{301}", "Caf\u{e9}");
+                for i in 0..count {
+                    let file = format!("{root}/{nfd}/Sub {nfd}/{i}.txt");
+                    d.put_here(&file, "here", 1000);
+                }
+                // A file has such a name too.
+                d.put_here(&format!("{root}/{nfd}.txt"), "file", 1000);
+                d.sync().ok();
+                let path = |name: &str| d.online_path(root).join(name);
+                let file = |name: &str| path(&format!("{name}.txt"));
+                fs::rename(file(nfd), file(nfc)).unwrap();
+                let sub = format!("{nfd}/Sub ");
+                fs::rename(path(&format!("{sub}{nfd}")), path(&format!("{sub}{nfc}"))).unwrap();
+                fs::rename(path(nfd), path(nfc)).unwrap();
+                let first = format!("{root}/{nfc}/Sub {nfc}/0.txt");
+                d.put_here(&format!("{root}/{nfd}/Sub {nfd}/0.txt"), "edited", 100);
+                d.sync().ok();
+                assert_eq!(d.here_path(&first).metadata().unwrap().len(), 6);
+                assert_eq!(d.online()[&first], "edited");
+                assert_eq!(d.here().len(), count + 2);
+                assert_eq!(d.online(), d.here());
+                assert!(d.trash().is_empty());
+                d.check_settled();
+            });
+        }
+    });
+}
