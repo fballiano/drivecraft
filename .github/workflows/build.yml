@@ -234,9 +234,11 @@ jobs:
 
   # One job for each provider and system. A release does not wait for them: a
   # provider can have a problem. A pull request from a fork gets no secrets.
+  #
+  # No "needs: build": they build their own test program, and GitHub can wait
+  # only for all builds. A missing macOS runner then stops all of them.
   accounts:
     name: Real accounts
-    needs: build
     if: >-
       !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository)

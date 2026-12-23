@@ -4,8 +4,8 @@ name: Real accounts
 # on each system: the letter case and the Unicode form of a name depend on the
 # system and on the provider.
 #
-# The build workflow starts these jobs after its builds. They also run each
-# week, because a provider can change without a change here.
+# The build workflow starts these jobs. They also run each week, because a
+# provider can change without a change here.
 #
 # scripts/test-account.sh saves the sign-in of an account as a secret. The
 # sign-in of OneDrive ends after 90 days: run the script again before that.
