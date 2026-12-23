@@ -19,6 +19,13 @@ on:
 permissions:
   contents: read
 
+# A new push stops the older run of the same pull request. Other runs can use
+# the same account at the same time: each test has its own folder there, and the
+# folder of a stopped test goes after one day.
+concurrency:
+  group: accounts-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # Real servers in Docker (scripts/test-servers.sh). They need no secret, so
   # they also run for a pull request from a fork.
@@ -55,11 +62,6 @@ jobs:
           - provider: koofr
             secret: TEST_ACCOUNT_KOOFR
     name: ${{ matrix.provider }}
-    # One run at a time for an account. GitHub keeps only the newest run that
-    # waits, and cancels an older one: start that job again by hand.
-    concurrency:
-      group: account-${{ matrix.provider }}
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
