@@ -324,6 +324,7 @@
 	Uses rclone {version}	Dùng rclone {version}
 	View all	Xem tất cả
 	Wait until the app shows that your files are up to date.	Đợi đến khi ứng dụng cho thấy các tệp của bạn đã được đồng bộ đầy đủ.
+	Answer the question about the changed files in Overview, then change the folder.	Trước tiên, hãy trả lời câu hỏi về các tệp đã thay đổi trong Tổng quan, rồi đổi thư mục.
 	Wait until the sync is complete, then change the folder.	Đợi đến khi đồng bộ xong, rồi đổi thư mục.
 	Wait until the sync is complete, then sign in again.	Đợi đến khi đồng bộ xong, rồi đăng nhập lại.
 	Wait until the sync of this account is complete, then sign out.	Đợi đến khi đồng bộ của tài khoản này xong, rồi đăng xuất.

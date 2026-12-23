@@ -225,6 +225,11 @@ impl Drive {
         }
     }
 
+    /// A path in the settings folder of DriveCraft.
+    pub fn settings_path(&self, name: &str) -> PathBuf {
+        self.root.join("config/drivecraft").join(name)
+    }
+
     /// A path in the data folder of DriveCraft.
     pub fn data_path(&self, name: &str) -> PathBuf {
         self.root.join("data/drivecraft").join(name)

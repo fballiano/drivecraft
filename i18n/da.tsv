@@ -324,6 +324,7 @@
 	Uses rclone {version}	Bruger rclone {version}
 	View all	Vis alle
 	Wait until the app shows that your files are up to date.	Vent, til appen viser, at dine filer er opdaterede.
+	Answer the question about the changed files in Overview, then change the folder.	Besvar først spørgsmålet om de ændrede filer i Oversigt, og skift derefter mappen.
 	Wait until the sync is complete, then change the folder.	Vent, til synkroniseringen er færdig, og skift derefter mappen.
 	Wait until the sync is complete, then sign in again.	Vent, til synkroniseringen er færdig, og log derefter ind igen.
 	Wait until the sync of this account is complete, then sign out.	Vent, til synkroniseringen af denne konto er færdig, og log derefter ud.

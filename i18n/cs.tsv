@@ -324,6 +324,7 @@
 	Uses rclone {version}	Používá rclone {version}
 	View all	Zobrazit vše
 	Wait until the app shows that your files are up to date.	Počkejte, až aplikace ukáže, že jsou vaše soubory aktuální.
+	Answer the question about the changed files in Overview, then change the folder.	Nejprve v Přehledu odpovězte na otázku o změněných souborech, pak změňte složku.
 	Wait until the sync is complete, then change the folder.	Počkejte, až synchronizace skončí, a pak změňte složku.
 	Wait until the sync is complete, then sign in again.	Počkejte, až synchronizace skončí, a pak se znovu přihlaste.
 	Wait until the sync of this account is complete, then sign out.	Počkejte, až synchronizace tohoto účtu skončí, a pak se odhlaste.

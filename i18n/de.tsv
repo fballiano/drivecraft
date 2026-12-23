@@ -324,6 +324,7 @@
 	Uses rclone {version}	Verwendet rclone {version}
 	View all	Alle anzeigen
 	Wait until the app shows that your files are up to date.	Warten Sie, bis die App zeigt, dass Ihre Dateien aktuell sind.
+	Answer the question about the changed files in Overview, then change the folder.	Beantworten Sie zuerst in der Übersicht die Frage zu den geänderten Dateien. Ändern Sie dann den Ordner.
 	Wait until the sync is complete, then change the folder.	Warten Sie, bis die Synchronisierung abgeschlossen ist. Ändern Sie dann den Ordner.
 	Wait until the sync is complete, then sign in again.	Warten Sie, bis die Synchronisierung abgeschlossen ist. Melden Sie sich dann erneut an.
 	Wait until the sync of this account is complete, then sign out.	Warten Sie, bis die Synchronisierung dieses Kontos abgeschlossen ist. Melden Sie sich dann ab.

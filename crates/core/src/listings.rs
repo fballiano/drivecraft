@@ -108,11 +108,52 @@ pub fn listing_line(size: u64, time: jiff::Timestamp, path: &str) -> Option<Stri
         return None;
     }
     let quoted = path.replace('\\', "\\\\").replace('"', "\\\"");
-    Some(format!(
-        "- {size:>8} - - {}.{:09}+0000 \"{quoted}\"",
-        time.strftime("%Y-%m-%dT%H:%M:%S"),
-        time.subsec_nanosecond()
-    ))
+    Some(format!("- {size:>8} - - {} \"{quoted}\"", list_time(time)))
+}
+
+fn list_time(time: jiff::Timestamp) -> String {
+    let seconds = time.strftime("%Y-%m-%dT%H:%M:%S");
+    format!("{seconds}.{:09}+0000", time.subsec_nanosecond())
+}
+
+/// Sets the time of files in the path1 list, when they have the size of
+/// `versions`. The next sync then compares the file with that version.
+pub fn set_times(
+    dir: &Path,
+    session: &str,
+    versions: &HashMap<String, (u64, jiff::Timestamp)>,
+) -> std::io::Result<()> {
+    let file = dir.join(format!("{session}.path1.lst"));
+    let text = fs::read_to_string(&file)?;
+    let line = |line: &str| {
+        let version = versions.get(&line_path(line.trim_end())?)?;
+        let (size, time) = line_values(line)?;
+        let old = line.split_once(" \"")?.0.split_whitespace().next_back()?;
+        let other = size == version.0 && time != version.1;
+        other.then(|| line.replacen(old, &list_time(version.1), 1))
+    };
+    let new: String = text
+        .split_inclusive('\n')
+        .map(|l| line(l).unwrap_or_else(|| l.to_string()))
+        .collect();
+    if new != text {
+        craft_atomic::atomic_write(&file, new.as_bytes())?;
+    }
+    Ok(())
+}
+
+/// After a complete sync: the backups get the new lists. bisync keeps the
+/// lists of the sync before there, and reads them after a failed sync: an old
+/// line then looks like a change or a delete.
+pub fn refresh_backups(dir: &Path, session: &str) -> std::io::Result<()> {
+    for side in ["path2", "path1"] {
+        let list = dir.join(format!("{session}.{side}.lst"));
+        if list.exists() {
+            let text = fs::read(&list)?;
+            craft_atomic::atomic_write(&dir.join(format!("{session}.{side}.lst-old")), &text)?;
+        }
+    }
+    Ok(())
 }
 
 /// Adds the lines of each side (path1, path2) to the lists and to their
@@ -133,6 +174,11 @@ pub fn add_lines_everywhere(
         }
     }
     Ok(added)
+}
+
+/// Keeps only the lines of some files.
+pub fn keep_lines(lines: &mut Vec<String>, keep: impl Fn(&String) -> bool) {
+    lines.retain(|l| line_path(l).is_some_and(|p| keep(&p)));
 }
 
 /// Adds `new` to `lines`. A new line replaces the old line of the same file.
@@ -254,7 +300,7 @@ pub fn empty(dir: &Path, session: &str) -> bool {
 /// The lines of `paths` (NFC) in the lists of `prior`, for `add_lines`: a file
 /// that waits for an answer leaves the lists and comes back (`Held`).
 pub fn lines_of(dir: &Path, session: &str, paths: &HashSet<String>) -> [Vec<String>; 2] {
-    prior(dir, session).map(|file| {
+    last_lists(dir, session).map(|file| {
         let text = fs::read_to_string(file).unwrap_or_default();
         let lines = text
             .lines()
@@ -333,14 +379,19 @@ pub fn restore(dir: &Path, session: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+/// The lists of the last sync, also when bisync put them aside.
+fn last_lists(dir: &Path, session: &str) -> [PathBuf; 2] {
+    if aborted(dir, session) {
+        return ["path1", "path2"].map(|s| dir.join(format!("{session}.{s}.lst-err")));
+    }
+    prior(dir, session)
+}
+
 /// The files of the last sync, as `entries` of each side. After a critical
 /// error without backups, these are the lists that bisync put aside: they are
 /// too old for a sync, but they tell which version changed.
 pub fn last_entries(dir: &Path, session: &str) -> [HashMap<String, (u64, jiff::Timestamp)>; 2] {
-    if aborted(dir, session) {
-        return ["path1", "path2"].map(|s| entries(&dir.join(format!("{session}.{s}.lst-err"))));
-    }
-    prior(dir, session).map(|list| entries(&list))
+    last_lists(dir, session).map(|list| entries(&list))
 }
 
 /// The name of a Go-quoted name (`strconv.Quote`) without its quotes. None
@@ -825,6 +876,24 @@ mod tests {
             names(&dir),
             vec!["home_me_DriveCraft_MEGA..mega_2_.path1.lst"]
         );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_list_gets_the_time_of_an_earlier_version() {
+        let dir = std::env::temp_dir().join(format!("drivecraft-times-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let time = |s: &str| s.parse::<jiff::Timestamp>().unwrap();
+        let (old, new) = (time("2026-01-01T10:00:00Z"), time("2026-01-01T10:00:05.5Z"));
+        let line = |size, t, name: &str| listing_line(size, t, name).unwrap();
+        let text = |a: String, b: String| format!("# head\n{a}\n{b}\n");
+        let list = dir.join("s.path1.lst");
+        fs::write(&list, text(line(3, new, "a.txt"), line(9, new, "b.txt"))).unwrap();
+        let versions = [("a.txt", 3), ("b.txt", 4)].map(|(p, size)| (p.to_string(), (size, old)));
+        set_times(&dir, "s", &versions.into()).unwrap();
+        // The size of `b.txt` is new, so the resync copied it.
+        let expected = text(line(3, old, "a.txt"), line(9, new, "b.txt"));
+        assert_eq!(fs::read_to_string(&list).unwrap(), expected);
         fs::remove_dir_all(&dir).unwrap();
     }
 }

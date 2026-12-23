@@ -288,6 +288,7 @@
 	Uses rclone {version}	يستخدم rclone {version}
 	View all	عرض الكل
 	Wait until the app shows that your files are up to date.	انتظر حتى يُظهر التطبيق أن ملفاتك محدَّثة.
+	Answer the question about the changed files in Overview, then change the folder.	أجب أولاً عن السؤال حول الملفات المتغيّرة في «نظرة عامة»، ثم غيّر المجلد.
 	Wait until the sync is complete, then change the folder.	انتظر حتى تكتمل المزامنة، ثم غيّر المجلد.
 	Wait until the sync is complete, then sign in again.	انتظر حتى تكتمل المزامنة، ثم سجّل الدخول مجدداً.
 	Wait until the sync of this account is complete, then sign out.	انتظر حتى تكتمل مزامنة هذا الحساب، ثم سجّل الخروج.

@@ -81,7 +81,33 @@ pub struct OnDemand {
     /// bisync. They are not in the lists while the files wait: bisync takes a
     /// line of an excluded file as a delete.
     pub held_lines: [Vec<String>; 2],
+    /// The changes of the last question about many changes, and the changes
+    /// that the user approved, until a sync with them is complete.
+    pub asked: BTreeMap<String, FileChanges>,
+    pub approved: BTreeMap<String, FileChanges>,
 }
+
+/// What happened to a file on one side since the last sync.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum SideChange {
+    Same,
+    Changed,
+    Gone,
+}
+
+impl SideChange {
+    /// `same` is None for a file that is not there.
+    pub fn of(same: Option<bool>) -> SideChange {
+        match same {
+            Some(true) => SideChange::Same,
+            Some(false) => SideChange::Changed,
+            None => SideChange::Gone,
+        }
+    }
+}
+
+/// The changes here and online.
+pub type FileChanges = (SideChange, SideChange);
 
 /// The ID of a file or folder on its disk: the device and the inode (the
 /// volume and the file index on Windows), and the creation time when the

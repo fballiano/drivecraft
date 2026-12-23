@@ -22,7 +22,9 @@ use crate::i18n::{later, t, tf, tn, tnf};
 use crate::koofr;
 use crate::listings::{fold, move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
-use crate::ondemand::{self, Change, Found, Listed, Local, OnDemand, Placeholder, Version};
+use crate::ondemand::{
+    self, Change, Found, Listed, Local, OnDemand, Placeholder, SideChange, Version,
+};
 use crate::providers::{Provider, SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
     Rclone, command as rclone_command, config_section, default_config_file, find_binary,
@@ -432,11 +434,6 @@ struct Runtime {
     /// True after DriveCraft released a stale bisync lock, until a sync
     /// succeeds. It releases a lock only once in a row.
     lock_released: bool,
-    /// The changes that the user confirmed (`Command::ConfirmChanges`), until
-    /// a sync succeeds.
-    approved_changes: HashMap<String, FileChanges>,
-    /// The changes of the last question (`Engine::hold_many_changes`).
-    asked_changes: HashMap<String, FileChanges>,
     /// True after a failed `job/status` request, until a sync succeeds or
     /// rclone starts again: the job can still run without a lock file that
     /// DriveCraft sees, so no fast switch-off (`drop_unpins`) runs.
@@ -458,8 +455,6 @@ impl Runtime {
             last_ok: true,
             new_folders: None,
             lock_released: false,
-            approved_changes: HashMap::new(),
-            asked_changes: HashMap::new(),
             job_lost: false,
             requested: false,
             downloaded: Vec::new(),
@@ -527,9 +522,12 @@ struct RunningSync {
     forced: bool,
     /// True while the job is the one of `Engine::upload_before_resync`.
     uploading: bool,
-    /// The versions that it uploaded. More can come in that time: the user
-    /// edits a file, or answers the question about many changes.
+    /// The versions that it uploaded. More files can come in that time: the
+    /// user can answer the question about many changes.
     uploaded: HashMap<String, SizeTime>,
+    /// Before a resync of a provider without times and hashes: the last
+    /// versions here that are online too (`Engine::correct_lists`).
+    resync_from: HashMap<String, SizeTime>,
 }
 
 impl RunningSync {
@@ -551,31 +549,10 @@ impl RunningSync {
             forced: false,
             uploading: false,
             uploaded: HashMap::new(),
+            resync_from: HashMap::new(),
         }
     }
 }
-
-/// What happened to a file on one side since the last sync.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum SideChange {
-    Same,
-    Changed,
-    Gone,
-}
-
-impl SideChange {
-    /// `same` is None for a file that is not there.
-    fn of(same: Option<bool>) -> SideChange {
-        match same {
-            Some(true) => SideChange::Same,
-            Some(false) => SideChange::Changed,
-            None => SideChange::Gone,
-        }
-    }
-}
-
-/// The changes here and online.
-type FileChanges = (SideChange, SideChange);
 
 /// A download of a placeholder that runs in the background (`_async`).
 struct Download {
@@ -1006,9 +983,17 @@ impl Engine {
                 if let Some(a) = self.settings.account_mut(&account)
                     && let Some(r) = self.runtimes.get_mut(&account)
                 {
-                    // Another file, or another change, asks again.
-                    r.approved_changes = r.asked_changes.clone();
-                    r.approved_changes.retain(|p, _| paths.contains(p));
+                    // Another file, or another change, asks again. The answer
+                    // is on the disk before the question goes.
+                    let file = OnDemand::file(&account);
+                    let saved = OnDemand::load(&file).and_then(|mut state| {
+                        state.approved = state.asked.clone();
+                        state.approved.retain(|p, _| paths.contains(p));
+                        state.save(&file)
+                    });
+                    if let Err(e) = saved {
+                        return self.error(Some(&account), format!("{e:#}"));
+                    }
                     // Also after a sync that runs now: it did not see the answer.
                     r.requested = true;
                     a.pending_changes.clear();
@@ -3265,7 +3250,13 @@ impl Engine {
         let filters = Settings::filters_file(id);
         let mut md5 = filters.clone().into_os_string();
         md5.push(".md5");
-        for file in [filters, PathBuf::from(md5), Settings::snapshot_file(id)] {
+        let on_demand = OnDemand::file(id);
+        for file in [
+            filters,
+            PathBuf::from(md5),
+            Settings::snapshot_file(id),
+            on_demand,
+        ] {
             let _ = fs::remove_file(file);
         }
         remove_listings(
@@ -3446,6 +3437,12 @@ impl Engine {
             }
             check_local_dir(&local_dir, &home(), &others)?;
             self.settings.check_not_accounts_folder(&local_dir)?;
+            // The new folder has no history, so the changes would sync.
+            if !account.pending_changes.is_empty() {
+                bail!(t(
+                    "Answer the question about the changed files in Overview, then change the folder."
+                ));
+            }
             let wait = t("Wait until the sync is complete, then change the folder.");
             self.empty_backup_folders(&account, wait.into())?;
             // The changes that wait for an answer were in the old folder.
@@ -3457,7 +3454,6 @@ impl Engine {
             if let Some(a) = self.settings.account_mut(id) {
                 a.local_dir = local_dir.clone();
                 a.local_only.clear();
-                a.pending_changes.clear();
                 a.needs_resync = true;
             }
             self.forget_files(id);
@@ -3796,6 +3792,8 @@ impl Engine {
             if !state.is_empty() {
                 state = OnDemand {
                     held_lines: std::mem::take(&mut state.held_lines),
+                    asked: std::mem::take(&mut state.asked),
+                    approved: std::mem::take(&mut state.approved),
                     ..Default::default()
                 };
                 state.save(&file)?;
@@ -4015,6 +4013,51 @@ impl Engine {
         Ok(rules)
     }
 
+    /// After a successful sync: the lists of bisync, and the answer about many
+    /// changes.
+    fn correct_lists(&mut self, id: &str) {
+        let Some(a) = self.settings.account(id) else {
+            return;
+        };
+        // An answer that came during this sync is for the next one.
+        let answered = self.runtimes.get(id).is_some_and(|r| r.requested);
+        let from = self
+            .sync
+            .as_mut()
+            .map(|s| std::mem::take(&mut s.resync_from));
+        let (dir, session) = (
+            Settings::bisync_dir(),
+            session_name(&a.local_dir, &a.remote_fs()),
+        );
+        let file = OnDemand::file(id);
+        let result = (|| -> Result<()> {
+            // An edit just before the resync that kept the size: the resync
+            // did not copy it, but the list has its time. With the time of
+            // the version online, the next sync uploads it.
+            if let Some(from) = from.filter(|f| !f.is_empty()) {
+                crate::listings::set_times(&dir, &session, &from)?;
+            }
+            crate::listings::refresh_backups(&dir, &session)?;
+            let mut state = OnDemand::load(&file)?;
+            let before = state.clone();
+            if !answered {
+                state.approved.clear();
+            }
+            let waits =
+                |p: &String| a.pending_changes.contains(p) || state.approved.contains_key(p);
+            for lines in &mut state.held_lines {
+                crate::listings::keep_lines(lines, waits);
+            }
+            if state != before {
+                state.save(&file)?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = result {
+            self.error(Some(id), format!("{e:#}"));
+        }
+    }
+
     /// The exclude rules of the files that wait for the answer about many
     /// changes.
     fn waiting_rules(&self, id: &str) -> Vec<String> {
@@ -4079,11 +4122,13 @@ impl Engine {
         if !abilities(a).computer_wins || listed_here.is_empty() {
             return Ok(None);
         }
+        // A file goes only one time, also when a program writes it all the
+        // time. `correct_lists` handles a later change.
         let changed = files.files.keys().filter_map(|path| {
             let now = ondemand::stamp(&a.local_dir, path)?.version()?;
             let last = listed_here.get(&nfc(path))?;
             let changed = now.0 == last.0 && reconcile::changed_here(now, *last);
-            (changed && done.get(path) != Some(&now)).then(|| (path.clone(), now))
+            (changed && !done.contains_key(&nfc(path))).then(|| (path.clone(), now))
         });
         let changed: HashMap<String, SizeTime> = changed.collect();
         let rules: Vec<String> = changed
@@ -4105,7 +4150,8 @@ impl Engine {
         )?;
         let job = v["jobid"].as_i64();
         let job = job.with_context(|| t("rclone did not return a job id"))?;
-        Ok(Some((job, changed)))
+        let changed = changed.into_iter().map(|(p, v)| (nfc(&p), v));
+        Ok(Some((job, changed.collect())))
     }
 
     /// True for a path (NFC) that can have a line in the lists of bisync. A
@@ -4187,16 +4233,7 @@ impl Engine {
         mut not_listed: Vec<String>,
         deleted: usize,
     ) -> Result<()> {
-        let [mut listed_here, mut listed_online] = last_files_known(a);
-        // The lines that no list has (`keep_undecided`).
-        for (listed, held) in [
-            (&mut listed_here, &state.held_lines[0]),
-            (&mut listed_online, &state.held_lines[1]),
-        ] {
-            for (path, version) in crate::listings::entries_of(&held.join("\n")) {
-                listed.entry(path).or_insert(version);
-            }
-        }
+        let [listed_here, listed_online] = last_files_known(a);
         let mut online: HashMap<String, SizeTime> = online
             .iter()
             .filter_map(|(p, v)| Some((p.clone(), size_time(v)?)))
@@ -4204,8 +4241,7 @@ impl Engine {
         // A folder that goes from on demand to on is no answer: its files
         // still wait. The answer is for one change, so DriveCraft compares
         // the files with it too.
-        let approved = self.runtimes.get(&a.id).map(|r| r.approved_changes.clone());
-        let approved = approved.unwrap_or_default();
+        let approved = &state.approved;
         let asked_about: HashSet<&String> =
             a.pending_changes.iter().chain(approved.keys()).collect();
         let waits_in_on =
@@ -4236,9 +4272,8 @@ impl Engine {
             .filter(|(p, _)| a.is_on_demand_file(p) || waits_in_on(p))
             .filter(|(p, _)| !only_online.contains(*p));
         let provider = abilities(a);
-        let asked = self.runtimes.get(&a.id).map(|r| r.asked_changes.clone());
-        let asked = asked.unwrap_or_default();
-        let (mut count, mut changes) = (deleted, HashMap::new());
+        let (mut count, mut changes) = (deleted, BTreeMap::new());
+        let mut unknown = BTreeSet::new();
         for (path, last) in known {
             count += 1;
             let here = ondemand::stamp(&a.local_dir, path).and_then(|s| s.version());
@@ -4252,14 +4287,22 @@ impl Engine {
                 SideChange::of(here.map(same_here)),
                 SideChange::of(online.map(same_online)),
             );
-            let unknown = |f: &String| {
+            let in_folder = |f: &String| {
                 ondemand::parent(path) == nfc(f)
                     || (!f.is_empty() && settings::is_strictly_under(path, &nfc(f)))
             };
-            if online.is_none() && not_listed.iter().any(unknown) {
-                // Without a listing, the last answer about this side stays.
-                let last = asked.get(path).map(|(_, online)| *online);
-                change.1 = last.unwrap_or(SideChange::Changed);
+            if let Some(folder) = not_listed.iter().find(|f| in_folder(f))
+                && online.is_none()
+            {
+                // A question that waits stays as it is.
+                let last = state.asked.get(path).map(|(_, online)| *online);
+                change.1 = last.unwrap_or(SideChange::Same);
+                unknown.insert(folder.clone());
+            }
+            // The user deleted it on both sides, or moved its folder.
+            if change == (SideChange::Gone, SideChange::Gone) {
+                count -= 1;
+                continue;
             }
             // A sync that failed can have sent an approved change already.
             let same = |(a, b)| reconcile::same_size_and_time(a, b);
@@ -4273,13 +4316,15 @@ impl Engine {
                 changes.insert(path.clone(), change);
             }
         }
-        let runtime = self.runtimes.get_mut(&a.id);
-        let approved = runtime.is_some_and(|r| {
-            r.asked_changes = changes.clone();
-            changes
-                .iter()
-                .all(|(p, change)| approved.get(p) == Some(change))
-        });
+        // bisync could find many changes there after this check.
+        if count > DELETE_LIMIT
+            && let Some(folder) = unknown.first()
+        {
+            bail!(tf("cannot read {file}", &[("file", folder)]));
+        }
+        let same = |(p, change)| approved.get(p) == Some(change);
+        let approved = changes.iter().all(same);
+        state.asked = changes.clone();
         // A question stays until the answer, also when fewer files are left.
         let waits = changes.keys().any(|p| a.pending_changes.contains(p));
         let many = !approved && (waits || many_changes(changes.len() + deleted, count));
@@ -4322,8 +4367,10 @@ impl Engine {
             return false;
         };
         // The user approved these files (`Command::ConfirmChanges`).
-        let approved = self.runtimes.get(id).map(|r| &r.approved_changes);
-        let approved = |p: &String| approved.is_some_and(|a| a.contains_key(p));
+        let Ok(state) = OnDemand::load(&OnDemand::file(id)) else {
+            return false;
+        };
+        let approved = |p: &String| state.approved.contains_key(p);
         let [here, online] = listed_files(a).map(|mut files| {
             files.retain(|p, _| !a.is_on_demand_file(p) && !approved(p));
             files
@@ -6170,6 +6217,13 @@ impl Engine {
                 }
                 return Ok(());
             }
+            if abilities(&a).computer_wins {
+                let [mut last, _] = last_files_known(&a);
+                last.extend(done);
+                if let Some(sync) = self.sync.as_mut() {
+                    sync.resync_from = last;
+                }
+            }
             self.lost_in_resync(&a, &synced)?
         } else {
             Default::default()
@@ -6658,11 +6712,9 @@ impl Engine {
         }
         if let Some(r) = self.runtimes.get_mut(&id) {
             r.lock_released = false;
-            if !r.requested {
-                r.approved_changes.clear();
-            }
         }
         self.report_changes();
+        self.correct_lists(&id);
         if let Some(a) = self.settings.account(&id).cloned() {
             // The user can change the folders during the sync.
             let before = self.sync.as_mut().and_then(|s| s.account_before.take());
@@ -7411,9 +7463,18 @@ fn free_conflict_suffix(
 
 /// The versions after the last sync, also when bisync put its lists aside
 /// (`listings::last_entries`). Only to compare versions before a resync.
+///
+/// With the lines that no list has (`Engine::keep_undecided`).
 fn last_files_known(a: &Account) -> [HashMap<String, SizeTime>; 2] {
     let session = session_name(&a.local_dir, &a.remote_fs());
-    crate::listings::last_entries(&Settings::bisync_dir(), &session)
+    let mut files = crate::listings::last_entries(&Settings::bisync_dir(), &session);
+    let state = OnDemand::load(&OnDemand::file(&a.id)).unwrap_or_default();
+    for (files, held) in files.iter_mut().zip(&state.held_lines) {
+        for (path, version) in crate::listings::entries_of(&held.join("\n")) {
+            files.entry(path).or_insert(version);
+        }
+    }
+    files
 }
 
 /// What the provider of an account can do, for `reconcile`.
@@ -7942,8 +8003,6 @@ mod tests {
             last_ok: true,
             new_folders: None,
             lock_released: false,
-            approved_changes: HashMap::new(),
-            asked_changes: HashMap::new(),
             job_lost: false,
             requested: false,
             downloaded: Vec::new(),

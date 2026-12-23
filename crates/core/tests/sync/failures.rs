@@ -604,3 +604,192 @@ fn one_edit_after_an_answer() {
     assert_eq!(d.online()["P/z.txt"], "one edit");
     d.check_settled();
 }
+
+/// MEGA: the answer comes while the lists are aside without a backup. The
+/// edits keep the size, so only the held lines show them.
+#[test]
+fn mega_an_answer_while_the_lists_are_put_aside() {
+    let (mut d, files) = many_files(Online::Mega, &[]);
+    for file in &files {
+        d.put_here(file, "new", 100);
+    }
+    d.sync().ok();
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    fail(&d, None);
+    let id = d.id();
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    d.sync().ok();
+    assert!(d.online().values().all(|t| t == "new"), "{:?}", d.online());
+    d.check_settled();
+}
+
+/// A sign-out removes the state of the files on demand: the next account can
+/// have the same ID.
+#[test]
+fn a_sign_out_while_many_changes_wait() {
+    let (mut d, files) = many_files(Online::OneDrive, &[]);
+    for file in &files {
+        d.delete_online(file);
+    }
+    d.sync().ok();
+    assert_eq!(d.saved_account().pending_changes.len(), 25);
+    let state = d.settings_path("ondemand-onedrive.json");
+    assert!(state.exists());
+    let id = d.id();
+    d.forget_events();
+    d.send(Cmd::SignOutKeep(id));
+    d.wait("sign-out", |ev| matches!(ev, Ev::Accounts(0)).then_some(()));
+    assert!(!state.exists());
+    assert_eq!(d.here().len(), 25);
+}
+
+/// The server does not answer: that is no change of the files.
+#[test]
+fn no_question_without_a_connection() {
+    let quick = [("RCLONE_LOW_LEVEL_RETRIES", "1"), ("RCLONE_RETRIES", "1")];
+    let (mut d, _) = many_files(Online::Sftp, &quick);
+    d.stop_server();
+    assert!(!d.sync().ok);
+    assert!(d.saved_account().pending_changes.is_empty());
+}
+
+/// Many files change after an error put the lists aside. The question stays
+/// after the full resync too.
+#[test]
+fn many_changes_after_the_lists_were_put_aside() {
+    let (mut d, files) = many_files(Online::OneDrive, &[]);
+    fail(&d, None);
+    for file in &files {
+        d.put_here(file, "edited here", 100);
+    }
+    for _ in 0..3 {
+        d.sync().ok();
+        assert_eq!(d.saved_account().pending_changes.len(), 25);
+        assert!(d.online().values().all(|t| t == "old"), "no answer yet");
+    }
+    let (id, waiting) = (d.id(), d.saved_account().pending_changes);
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    assert_eq!(d.online().len(), 25, "{:?}", d.online());
+    assert!(d.online().values().all(|t| t == "edited here"));
+    d.check_settled();
+}
+
+/// The user answers and quits before the end of that sync. The folder is on,
+/// so bisync stops at many deletes without the answer.
+#[test]
+fn a_quit_after_the_answer() {
+    let (mut d, files) = many_files(Online::OneDrive, &[]);
+    for file in &files {
+        d.delete_online(file);
+    }
+    d.sync().ok();
+    let id = d.id();
+    d.send(Cmd::SetKeep(id.clone(), "P".into(), true));
+    d.sync().ok();
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    d.send(Cmd::ConfirmChanges(id, waiting));
+    d.wait_answer();
+    d.take_host().quit();
+    d.start_engine(&[]);
+    d.wait_sync();
+    d.sync().ok();
+    assert!(d.here().is_empty(), "{:?}", d.here());
+    assert!(d.online().is_empty(), "{:?}", d.online());
+}
+
+/// MEGA: a program writes a file of a fixed size all the time. A full resync
+/// ends anyway, and the last version goes online.
+#[test]
+fn mega_a_file_that_changes_all_the_time() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("Docs/state.txt", "0000", 10_000);
+    d.put_online("Docs/other.txt", "old", 10_000);
+    d.first_sync();
+    let path = d.here_path("Docs/state.txt");
+    fs::write(&path, "0001").unwrap();
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let ordering = std::sync::atomic::Ordering::Relaxed;
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            for n in 2.. {
+                if stop.load(ordering) || n > 3_000 {
+                    break;
+                }
+                fs::write(&path, format!("{n:04}")).unwrap();
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+        });
+        let start = std::time::Instant::now();
+        let id = d.id();
+        let synced = d.sync_after(Cmd::Resync(id));
+        stop.store(true, ordering);
+        assert!(start.elapsed().as_secs() < 30, "the program stopped first");
+        synced.ok();
+    });
+    d.sync().ok();
+    assert_eq!(d.online(), d.here());
+    d.check_settled();
+}
+
+/// A rename of a folder with many downloaded files is no question.
+#[test]
+fn a_rename_of_a_folder_with_many_files() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    let files: Vec<String> = (0..25).map(|i| format!("P/Old/m{i:02}.txt")).collect();
+    for file in &files {
+        d.put_online(file, "old", 10_000);
+    }
+    d.first_sync();
+    d.send(Cmd::Open(d.here_path("P/Old.drivecraft")));
+    d.wait("open folder", |ev| {
+        matches!(ev, Ev::Opened(_)).then_some(())
+    });
+    d.download(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    d.sync().ok();
+    fs::rename(d.here_path("P/Old"), d.here_path("P/New")).unwrap();
+    d.sync().ok();
+    assert!(d.saved_account().pending_changes.is_empty());
+    d.sync().ok();
+    assert_eq!(d.online().len(), 25);
+    assert!(d.online().keys().all(|p| p.starts_with("P/New/")));
+    assert_eq!(d.here(), d.online());
+}
+
+/// The approved changes are online. When a later sync fails, bisync reads its
+/// backups, and they must not be older than the last complete sync.
+#[test]
+fn a_failed_sync_after_approved_changes() {
+    let (mut d, files) = many_files(Online::OneDrive, &[]);
+    for file in &files {
+        d.put_here(file, "edited here", 100);
+    }
+    d.sync().ok();
+    let (id, waiting) = (d.id(), d.saved_account().pending_changes);
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    let old = SIDES.map(|s| fs::read_to_string(d.list_path(s, "lst-old")).unwrap());
+    fail(&d, Some(&old));
+    d.sync().ok();
+    assert!(d.saved_account().pending_changes.is_empty(), "asked again");
+    d.check_settled();
+}
+
+/// The question waits, and the user selects another folder: first the answer.
+#[test]
+fn a_new_account_folder_while_many_changes_wait() {
+    let (mut d, files) = many_files(Online::OneDrive, &[]);
+    for file in &files {
+        d.put_here(file, "edited here", 100);
+    }
+    d.sync().ok();
+    let folder = d.saved_account().local_dir;
+    let new = d.here_path("").with_file_name("Another folder");
+    fs::create_dir_all(&new).unwrap();
+    let id = d.id();
+    d.send(Cmd::SetFolder(id, new));
+    d.sync().ok();
+    assert_eq!(d.saved_account().local_dir, folder);
+    assert_eq!(d.saved_account().pending_changes.len(), 25);
+    assert!(d.online().values().all(|t| t == "old"));
+}

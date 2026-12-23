@@ -324,6 +324,7 @@
 	Uses rclone {version}	Використовує rclone {version}
 	View all	Показати все
 	Wait until the app shows that your files are up to date.	Зачекайте, доки застосунок покаже, що ваші файли актуальні.
+	Answer the question about the changed files in Overview, then change the folder.	Спершу дайте відповідь на запитання про змінені файли на сторінці «Огляд», а потім змініть папку.
 	Wait until the sync is complete, then change the folder.	Зачекайте, доки синхронізація завершиться, а потім змініть папку.
 	Wait until the sync is complete, then sign in again.	Зачекайте, доки синхронізація завершиться, а потім увійдіть знову.
 	Wait until the sync of this account is complete, then sign out.	Зачекайте, доки синхронізація цього облікового запису завершиться, а потім вийдіть.
