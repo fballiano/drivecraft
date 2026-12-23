@@ -2,9 +2,10 @@
 //! sign-in is there, with a real account.
 //!
 //! `DRIVECRAFT_TEST_ACCOUNT_<PROVIDER>` has the rclone configuration of a test
-//! account (`scripts/test-account.sh`, `.github/workflows/accounts.yml`).
-//! Without it, a `real_` test does nothing. Run one of them at a time for an
-//! account (`--test-threads=1`).
+//! account (`scripts/test-account.sh`, `.github/workflows/accounts.yml`) or of
+//! a server in Docker (`scripts/test-servers.sh`). Without it, a `real_` test
+//! does nothing. Run one of them at a time for an account
+//! (`--test-threads=1`).
 //!
 //! A test never leaves its own folder: the engine gets it as the
 //! `remote_path` of the account, and `Remote` puts it before each path. The
@@ -148,6 +149,9 @@ struct Case {
     letter_case: bool,
     /// Koofr refuses a name with an emoji (error 400, December 2026).
     emoji: bool,
+    /// Nextcloud gives each name the NFC form. The next sync renames the
+    /// folder on this computer.
+    changes_form: bool,
 }
 
 type Scenario = fn(Case);
@@ -159,6 +163,7 @@ fn local(kind: Online, scenario: Scenario) {
         trash: kind != Online::Sftp,
         letter_case: kind == Online::OneDrive || cfg!(target_os = "linux"),
         emoji: true,
+        changes_form: false,
     });
 }
 
@@ -172,9 +177,10 @@ fn real(provider: &str, scenario: Scenario) {
     scenario(Case {
         d: Drive::real(provider, &config),
         times: provider != "mega",
-        trash: provider != "koofr",
+        trash: matches!(provider, "onedrive" | "mega"),
         letter_case: true,
         emoji: provider != "koofr",
+        changes_form: provider == "nextcloud",
     });
 }
 
@@ -207,6 +213,24 @@ macro_rules! scenarios {
             $(#[test]
             fn $name() {
                 super::real("koofr", super::$name);
+            })+
+        }
+        mod real_nextcloud {
+            $(#[test]
+            fn $name() {
+                super::real("nextcloud", super::$name);
+            })+
+        }
+        mod real_sftp {
+            $(#[test]
+            fn $name() {
+                super::real("sftp", super::$name);
+            })+
+        }
+        mod real_s3 {
+            $(#[test]
+            fn $name() {
+                super::real("s3", super::$name);
             })+
         }
     };
@@ -335,6 +359,7 @@ fn special_names(case: Case) {
         mut d,
         letter_case,
         emoji,
+        changes_form,
         ..
     } = case;
     let names = [
@@ -370,6 +395,10 @@ fn special_names(case: Case) {
     assert_eq!(online[renamed], "old");
     assert_eq!(online["Docs/Caf\u{e9}/nfd.txt"], "nfd");
     assert_eq!(online.len(), 6);
+    if changes_form {
+        d.sync().ok();
+        assert_eq!((d.here(), d.online()), (online.clone(), online));
+    }
     d.check_settled();
 }
 

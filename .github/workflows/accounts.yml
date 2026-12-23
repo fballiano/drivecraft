@@ -1,6 +1,7 @@
 name: Real accounts
 
-# The scenarios of crates/core/tests/sync/accounts.rs with real test accounts.
+# The scenarios of crates/core/tests/sync/accounts.rs with real servers, and with
+# real test accounts.
 # scripts/test-account.sh saves the sign-in of an account as a secret. The
 # sign-in of OneDrive ends after 90 days: run the script again before that.
 #
@@ -19,6 +20,28 @@ permissions:
   contents: read
 
 jobs:
+  # Real servers in Docker (scripts/test-servers.sh). They need no secret, so
+  # they also run for a pull request from a fork.
+  server:
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [nextcloud, sftp, s3]
+    name: ${{ matrix.server }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test with the server
+        env:
+          SERVER: ${{ matrix.server }}
+        run: scripts/test-servers.sh "$SERVER"
+
   account:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
