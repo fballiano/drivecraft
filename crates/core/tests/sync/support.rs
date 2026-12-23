@@ -49,6 +49,8 @@ pub struct Drive {
     /// The folder in a real account that is the online side, in place of the
     /// folder `online`.
     remote: Option<Remote>,
+    /// The disk image with the online side.
+    image: Option<PathBuf>,
     host: Option<Host>,
     server: Option<Server>,
     /// The time of the start: the ages of all files count from here.
@@ -104,6 +106,43 @@ impl Drive {
     pub fn new(kind: Online, change: impl FnOnce(&mut Account)) -> Drive {
         let root = test_folder();
         let online = root.join("online");
+        fs::create_dir_all(&online).unwrap();
+        Drive::on(root, online, kind, change)
+    }
+
+    /// The same, but the disk of the online side sees the letter case, as a
+    /// server on Linux. The disk of this computer does not.
+    #[cfg(target_os = "macos")]
+    pub fn new_on_a_disk_with_letter_case(
+        kind: Online,
+        change: impl FnOnce(&mut Account),
+    ) -> Drive {
+        let root = test_folder();
+        let (image, disk) = (root.join("disk.sparseimage"), root.join("disk"));
+        let hdiutil = |args: &[&str]| {
+            let output = Process::new("hdiutil").args(args).output().unwrap();
+            assert!(output.status.success(), "{output:?}");
+        };
+        let (image, folder) = (image.to_str().unwrap(), disk.to_str().unwrap());
+        let kind_of_disk = ["-type", "SPARSE", "-fs", "Case-sensitive APFS"];
+        let create = ["create", "-size", "60m", "-volname", "online"];
+        hdiutil(&[&create[..], &kind_of_disk, &[image]].concat());
+        hdiutil(&["attach", image, "-nobrowse", "-mountpoint", folder]);
+        // Not the root of the disk: macOS writes its own files there.
+        let mut drive = Drive::on(root, disk.join("online"), kind, change);
+        drive.image = Some(disk);
+        drive
+    }
+
+    fn on(
+        root: PathBuf,
+        online: PathBuf,
+        kind: Online,
+        change: impl FnOnce(&mut Account),
+    ) -> Drive {
+        for dir in ["P", "Docs"] {
+            fs::create_dir_all(online.join(dir)).unwrap();
+        }
         let server = Server::start(kind, &root, &online);
         let remote = match &server {
             None => format!(
@@ -116,6 +155,7 @@ impl Drive {
         let config = format!("[{}]\n{remote}", kind.id());
         let mut drive = Drive::with(root, kind.id(), &config, change);
         drive.server = server;
+        drive.online = online;
         drive
     }
 
@@ -147,7 +187,8 @@ impl Drive {
         };
         change(&mut account);
         let config = root.join("config/drivecraft");
-        fs::create_dir_all(&config).unwrap();
+        // It can have the sign-in of a real account.
+        drivecraft_core::settings::create_private_dir(&config).unwrap();
         fs::write(config.join("rclone.conf"), remote).unwrap();
         let settings = Settings {
             accounts: vec![account.clone()],
@@ -163,6 +204,7 @@ impl Drive {
             root,
             online,
             remote: None,
+            image: None,
             host: None,
             server: None,
             now: SystemTime::now(),
@@ -256,8 +298,14 @@ impl Drive {
         };
         let folder = self.root.join("download");
         remote.download(&folder);
-        let files = tree(&folder);
+        let mut files = tree(&folder);
         fs::remove_dir_all(folder).unwrap();
+        // The disk here can have one file for two names online.
+        let names = remote.names();
+        if names.len() != files.len() {
+            let text = |name: &String| (nfc(name), remote.read(name));
+            files = names.iter().map(text).collect();
+        }
         files
     }
 
@@ -525,6 +573,13 @@ impl Drop for Drive {
             server.stop();
         }
         let failed = std::thread::panicking();
+        if let Some(disk) = &self.image {
+            if failed {
+                println!("online: {:#?}", self.online());
+            }
+            let detach = ["detach", "-force", disk.to_str().unwrap()];
+            let _ = Process::new("hdiutil").args(detach).output();
+        }
         // The folder in the account goes, and the test folder of a failed test
         // keeps no sign-in.
         let real = self.remote.take().is_some();

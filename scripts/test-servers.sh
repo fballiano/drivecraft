@@ -4,11 +4,20 @@
 #
 #   scripts/test-servers.sh                      # all, at the same time
 #   scripts/test-servers.sh nextcloud|sftp|s3    # one
+#   scripts/test-servers.sh unpack <file> <server>  # with the test program of
+#                                      # scripts/test-accounts.sh pack (CI)
 #
 # Each server is new and empty, listens only on this computer, and goes at the
 # end. The passwords are made for one run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+program=
+if [ "${1:-}" = unpack ]; then
+  tar -xzf "$2"
+  program=$(cat test-program-path)
+  shift 2
+fi
 
 if [ $# -eq 0 ]; then
   cargo test --locked --quiet -p drivecraft-core --test sync --no-run
@@ -53,8 +62,9 @@ bundle_dirs() {
   cargo build --locked --quiet -p drivecraft-rclone-bundle --message-format=json |
     sed -n 's/.*"out_dir":"\([^"]*rclone-bundle[^"]*\)".*/\1/p'
 }
-bundle=$(bundle_dirs | tail -1)
-bundled=$(find "$bundle" -name rclone -type f | head -1)
+bundle=target/debug/build
+[ -n "$program" ] || bundle=$(bundle_dirs | tail -1)
+bundled=$(find "$bundle" -path '*rclone-bundle*' -name rclone -type f | head -1)
 [ -x "$bundled" ] || fail "The bundled rclone is missing."
 start() {
   # start <port in the container> <arguments of docker run>...
@@ -130,5 +140,11 @@ echo "Server $server: $(docker inspect -f '{{.Config.Image}}' "$container") is r
 
 name=DRIVECRAFT_TEST_ACCOUNT_$(echo "$server" | tr '[:lower:]' '[:upper:]')
 export "$name=$(cat "$work/rclone.conf")"
-cargo test --locked --quiet -p drivecraft-core --test sync -- \
-  "accounts::real_${server}::" --format pretty || fail "A scenario failed."
+run() {
+  if [ -n "$program" ]; then
+    "$program" "$@"
+  else
+    cargo test --locked --quiet -p drivecraft-core --test sync -- "$@"
+  fi
+}
+run "accounts::real_${server}::" --format pretty || fail "A scenario failed."

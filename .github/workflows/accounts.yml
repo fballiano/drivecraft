@@ -1,98 +1,61 @@
 name: Real accounts
 
-# The scenarios of crates/core/tests/sync/accounts.rs with real servers, and with
-# real test accounts.
+# The scenarios of crates/core/tests/sync/accounts.rs with real test accounts,
+# on one system: the letter case and the Unicode form of a name depend on the
+# system and on the provider. The build workflow calls it after the build of
+# that system, and gives it the test program.
+#
 # scripts/test-account.sh saves the sign-in of an account as a secret. The
 # sign-in of OneDrive ends after 90 days: run the script again before that.
-#
-# A pull request from a fork gets no secrets, so it does not run here.
 
 on:
-  schedule:
-    - cron: "41 3 * * 1"
-  workflow_dispatch:
-  pull_request:
-    # Not for a change of the documentation only.
-    paths-ignore:
-      - "**.md"
+  workflow_call:
+    inputs:
+      # The name of the build, for its test program.
+      name:
+        required: true
+        type: string
+      os:
+        required: true
+        type: string
+      # A JSON list. Each entry is one job, with one or more providers.
+      providers:
+        required: true
+        type: string
+    # Only these, not the keys of a release.
+    secrets:
+      TEST_ACCOUNT_ONEDRIVE:
+      TEST_ACCOUNT_KOOFR:
+      TEST_ACCOUNT_MEGA:
 
 permissions:
   contents: read
 
-# A new push stops the older run of the same pull request. Other runs can use
-# the same account at the same time: each test has its own folder there, and the
-# folder of a stopped test goes after one day.
-concurrency:
-  group: accounts-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
-
 jobs:
-  # Real servers in Docker (scripts/test-servers.sh). They need no secret, so
-  # they also run for a pull request from a fork.
-  server:
+  test:
+    name: ${{ matrix.providers }}
     strategy:
       fail-fast: false
       matrix:
-        server: [nextcloud, sftp, s3]
-    name: ${{ matrix.server }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Test with the server
-        env:
-          SERVER: ${{ matrix.server }}
-        run: scripts/test-servers.sh "$SERVER"
-
-  account:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - provider: onedrive
-            secret: TEST_ACCOUNT_ONEDRIVE
-          - provider: mega
-            secret: TEST_ACCOUNT_MEGA
-          - provider: koofr
-            secret: TEST_ACCOUNT_KOOFR
-    name: ${{ matrix.provider }}
-    runs-on: ubuntu-latest
+        providers: ${{ fromJSON(inputs.providers) }}
+    # The same system as the build: the program has the paths of its folder.
+    runs-on: ${{ inputs.os }}
     timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     steps:
-      - name: Look for the test account
-        id: account
-        env:
-          ACCOUNT: ${{ secrets[matrix.secret] }}
-        run: |
-          if [ -n "$ACCOUNT" ]; then
-            echo "there=true" >>"$GITHUB_OUTPUT"
-          else
-            echo "::warning::No secret ${{ matrix.secret }}: nothing was tested with a real account."
-          fi
       - uses: actions/checkout@v7
-        if: steps.account.outputs.there
-      - name: Install Rust
-        if: steps.account.outputs.there
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-      - uses: Swatinem/rust-cache@v2
-        if: steps.account.outputs.there
-      - name: Build the tests
-        if: steps.account.outputs.there
-        run: cargo test --locked -p drivecraft-core --test sync --no-run
-      - name: Test with the account
-        if: steps.account.outputs.there
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-program-${{ inputs.name }}
+      - name: Test
+        # Each job gets only the accounts that it tests.
         env:
-          ACCOUNT: ${{ secrets[matrix.secret] }}
-          PROVIDER: ${{ matrix.provider }}
+          PROVIDERS: ${{ matrix.providers }}
+          TEST_ACCOUNT_ONEDRIVE: ${{ contains(matrix.providers, 'onedrive') && secrets.TEST_ACCOUNT_ONEDRIVE || '' }}
+          TEST_ACCOUNT_KOOFR: ${{ contains(matrix.providers, 'koofr') && secrets.TEST_ACCOUNT_KOOFR || '' }}
+          TEST_ACCOUNT_MEGA: ${{ contains(matrix.providers, 'mega') && secrets.TEST_ACCOUNT_MEGA || '' }}
         run: |
-          export "DRIVECRAFT_TEST_ACCOUNT_${PROVIDER^^}=$ACCOUNT"
-          unset ACCOUNT
-          cargo test --locked -p drivecraft-core --test sync -- "accounts::real_${PROVIDER}::" --test-threads=1
+          read -r -a providers <<< "$PROVIDERS"
+          scripts/test-accounts.sh unpack test-program.tar.gz "${providers[@]}"

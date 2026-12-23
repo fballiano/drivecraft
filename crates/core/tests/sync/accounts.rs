@@ -2,8 +2,8 @@
 //! sign-in is there, with a real account.
 //!
 //! `DRIVECRAFT_TEST_ACCOUNT_<PROVIDER>` has the rclone configuration of a test
-//! account (`scripts/test-account.sh`, `.github/workflows/accounts.yml`) or of
-//! a server in Docker (`scripts/test-servers.sh`). Without it, a `real_` test
+//! account (`scripts/test-account.sh`, `scripts/test-accounts.sh`) or of a
+//! server in Docker (`scripts/test-servers.sh`). Without it, a `real_` test
 //! does nothing. Run one of them at a time for an account
 //! (`--test-threads=1`).
 //!
@@ -12,9 +12,10 @@
 //! folder `drivecraft-ci` must be there. It shows that this is a test account.
 
 use std::fs;
+use std::hash::{BuildHasher, RandomState};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command as Process, Stdio};
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use drivecraft_core::koofr;
@@ -30,14 +31,14 @@ const DAY: u64 = 24 * 60 * 60;
 /// The folder of one test in a real account, through the bundled rclone.
 pub struct Remote {
     provider: String,
-    /// The folder in the account: `drivecraft-ci/run-<time>-<process>-<number>`.
+    /// The folder in the account: `drivecraft-ci/run-<time>-<random>`. Tests on
+    /// several computers use one account at the same time.
     pub folder: String,
     config: PathBuf,
 }
 
 impl Remote {
     pub fn new(provider: &str, config: &str, root: &Path) -> Remote {
-        static NEXT: AtomicU32 = AtomicU32::new(0);
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
         let now = now.as_secs();
         // A copy of its own: the engine renews the token in the other one.
@@ -45,10 +46,11 @@ impl Remote {
         drivecraft_core::settings::create_private_dir(&dir).unwrap();
         let file = dir.join("rclone.conf");
         fs::write(&file, config).unwrap();
-        let next = NEXT.fetch_add(1, Ordering::Relaxed);
+        // The keys of a new `RandomState` are random.
+        let random = RandomState::new().hash_one(std::process::id());
         let remote = Remote {
             provider: provider.into(),
-            folder: format!("{PARENT}/run-{now}-{}-{next}", std::process::id()),
+            folder: format!("{PARENT}/run-{now}-{random:016x}"),
             config: file,
         };
         // The folders of runs that stopped before their end.
@@ -57,13 +59,28 @@ impl Remote {
             if is_old_run(old, now) {
                 // Another test can remove it at the same time.
                 let old = format!("{provider}:{PARENT}/{old}");
-                let _ = remote.command(&["purge", &old]).output();
+                remote.purge(&old);
             }
         }
         for folder in ["P", "Docs"] {
             remote.rclone(&["mkdir", &remote.path(folder)]);
         }
         remote
+    }
+
+    /// A failure is no failure of the test, but CI shows it: the next run tries
+    /// again after one day.
+    fn purge(&self, folder: &str) {
+        let done = self.command(&["purge", folder]).output();
+        if !done.is_ok_and(|output| output.status.success()) {
+            // Not `println!`: the output of a test that passes does not show.
+            let mut err = std::io::stderr();
+            let _ = writeln!(
+                err,
+                "::warning::Cannot delete a test folder of {}.",
+                self.provider
+            );
+        }
     }
 
     fn path(&self, path: &str) -> String {
@@ -88,6 +105,16 @@ impl Remote {
     pub fn download(&self, to: &Path) {
         fs::create_dir_all(to).unwrap();
         self.rclone(&["copy", &self.path(""), to.to_str().unwrap()]);
+    }
+
+    /// The names of all files, as the provider has them.
+    pub fn names(&self) -> Vec<String> {
+        let names = self.rclone(&["lsf", "-R", "--files-only", &self.path("")]);
+        names.lines().map(String::from).collect()
+    }
+
+    pub fn read(&self, path: &str) -> String {
+        self.rclone(&["cat", &self.path(path)])
     }
 
     pub fn delete(&self, path: &str) {
@@ -125,7 +152,7 @@ impl Remote {
 impl Drop for Remote {
     fn drop(&mut self) {
         // Also after a failure. The next run removes what stays.
-        let _ = self.command(&["purge", &self.path("")]).output();
+        self.purge(&self.path(""));
         let _ = fs::remove_file(&self.config);
     }
 }
@@ -157,6 +184,8 @@ struct Case {
     /// The online side handles a new letter case as it says. A local server on
     /// macOS or Windows does not: its disk has one file for both names.
     letter_case: bool,
+    /// The online side can have `a.txt` and `A.txt` in one folder.
+    two_names: bool,
     /// The provider accepts a name with an emoji (`known_limits`).
     emoji: bool,
     /// The provider gives each name the NFC form (`known_limits`).
@@ -166,11 +195,15 @@ struct Case {
 type Scenario = fn(Case);
 
 fn local(kind: Online, scenario: Scenario) {
+    let d = Drive::new(kind, |_| {});
+    // The local server has the letter case of the disk.
+    let two_names = !drivecraft_core::ondemand::ignores_letter_case(&d.online_path(""));
     scenario(Case {
-        d: Drive::new(kind, |_| {}),
+        d,
         times: kind != Online::Mega,
         trash: kind != Online::Sftp,
-        letter_case: kind == Online::OneDrive || cfg!(target_os = "linux"),
+        letter_case: kind == Online::OneDrive || two_names,
+        two_names,
         emoji: true,
         changes_form: false,
     });
@@ -188,6 +221,7 @@ fn real(provider: &str, scenario: Scenario) {
         times: provider != "mega",
         trash: matches!(provider, "onedrive" | "mega"),
         letter_case: true,
+        two_names: !matches!(provider, "onedrive" | "koofr"),
         emoji: provider != "koofr",
         changes_form: matches!(provider, "koofr" | "nextcloud"),
     });
@@ -252,6 +286,7 @@ scenarios!(
     many_changes_ask,
     special_names,
     a_full_resync,
+    two_names_online,
     known_limits,
 );
 
@@ -410,6 +445,44 @@ fn special_names(case: Case) {
         d.sync().ok();
         assert_eq!((d.here(), d.online()), (online.clone(), online));
     }
+    d.check_settled();
+}
+
+/// Two files online whose names differ only in the letter case. macOS and
+/// Windows can have only one of them. No version may be lost online.
+fn two_names_online(
+    Case {
+        mut d, two_names, ..
+    }: Case,
+) {
+    let files = [("Docs/a.txt", "small"), ("P/a.txt", "small")];
+    d.put_all_online(&files, 10_000);
+    d.put_online("Docs/x.txt", "x", 10_000);
+    d.first_sync();
+    d.put_online("Docs/A.txt", "CAPITAL", 5_000);
+    d.put_online("P/A.txt", "CAPITAL", 5_000);
+    let before = d.online();
+    // Without this check, the test passes and tests nothing.
+    assert_eq!(before.len() == 5, two_names, "two names: {before:?}");
+    if !two_names {
+        return; // The provider has one file for both names.
+    }
+    let texts = |d: &Drive| {
+        let mut texts: Vec<_> = d.online().into_iter().collect();
+        texts.sort();
+        texts
+    };
+    let wanted = texts(&d);
+    for _ in 0..3 {
+        d.sync();
+        println!(
+            "HERE {:?} PH {:?} ONLINE {:?}",
+            d.here(),
+            d.placeholders(),
+            d.online()
+        );
+    }
+    assert_eq!(texts(&d), wanted, "changed online");
     d.check_settled();
 }
 
