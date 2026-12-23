@@ -15,8 +15,14 @@ cd "$(dirname "$0")/.."
 
 build() {
   # "Executable tests/sync/main.rs (target/debug/…/sync-1a2b)"
-  cargo test --locked "$@" --test sync --no-run --color never 2>&1 | tee /dev/stderr |
-    sed -n 's/.*Executable .*(\(.*\)).*/\1/p' | tr '\\' '/' | tail -1
+  local output result=0
+  output=$(mktemp)
+  # Not "tee /dev/stderr": Git Bash on Windows does not have it in CI.
+  cargo test --locked "$@" --test sync --no-run --color never >"$output" 2>&1 || result=$?
+  cat "$output" >&2
+  sed -n 's/.*Executable .*(\(.*\)).*/\1/p' "$output" | tr '\\' '/' | tail -1
+  rm "$output"
+  return "$result"
 }
 case "${1:-}" in
   pack)
