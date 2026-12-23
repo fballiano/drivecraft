@@ -1,13 +1,22 @@
 name: Real accounts
 
 # The scenarios of crates/core/tests/sync/accounts.rs with real test accounts,
-# each week and by hand: a provider can change without a change here. For a
-# pull request, the build jobs run them on each system (build.yml).
+# on each system: the letter case and the Unicode form of a name depend on the
+# system and on the provider.
+#
+# The build workflow starts these jobs after its builds. They also run each
+# week, because a provider can change without a change here.
 #
 # scripts/test-account.sh saves the sign-in of an account as a secret. The
 # sign-in of OneDrive ends after 90 days: run the script again before that.
 
 on:
+  workflow_call:
+    # Only these, not the keys of a release.
+    secrets:
+      TEST_ACCOUNT_ONEDRIVE:
+      TEST_ACCOUNT_KOOFR:
+      TEST_ACCOUNT_MEGA:
   schedule:
     - cron: "41 3 * * 1"
   workflow_dispatch:
@@ -16,9 +25,25 @@ permissions:
   contents: read
 
 jobs:
-  accounts:
-    runs-on: ubuntu-latest
+  test:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # MEGA only on Linux, until it is clear why two runs at the same time
+        # with one session failed. macOS runners are rare: one job for all.
+        include:
+          - { name: onedrive linux, os: ubuntu-latest, providers: onedrive }
+          - { name: koofr linux, os: ubuntu-latest, providers: koofr }
+          - { name: mega linux, os: ubuntu-latest, providers: mega }
+          - { name: onedrive windows, os: windows-latest, providers: onedrive }
+          - { name: koofr windows, os: windows-latest, providers: koofr }
+          - { name: onedrive + koofr macos, os: macos-latest, providers: onedrive koofr }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust
@@ -26,11 +51,14 @@ jobs:
           rustup toolchain install stable --profile minimal
           rustup default stable
       - uses: Swatinem/rust-cache@v2
-      - name: Install Linux libraries
-        run: scripts/ci-apt.sh libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
-      - name: Test with the accounts
+        with:
+          shared-key: accounts-${{ matrix.os }}
+      - name: Test
         env:
+          PROVIDERS: ${{ matrix.providers }}
           TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
           TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
           TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
-        run: scripts/test-accounts.sh onedrive koofr mega
+        run: |
+          read -r -a providers <<< "$PROVIDERS"
+          scripts/test-accounts.sh "${providers[@]}"

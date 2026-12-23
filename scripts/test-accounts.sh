@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-cargo test --locked --workspace --test sync --no-run
+cargo test --locked -p drivecraft-core --test sync --no-run
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
 running=()
@@ -20,7 +20,7 @@ for provider in "$@"; do
   fi
   (
     export "DRIVECRAFT_$name=${!name}"
-    cargo test --locked --workspace --test sync -- \
+    cargo test --locked -p drivecraft-core --test sync -- \
       "accounts::real_${provider}::" --test-threads=1 >"$logs/$provider" 2>&1 &&
       touch "$logs/$provider.ok"
   ) &

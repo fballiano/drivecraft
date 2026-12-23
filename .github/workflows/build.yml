@@ -231,20 +231,20 @@ jobs:
           name: drivecraft-${{ matrix.name }}
           path: dist/*
           if-no-files-found: error
-      # With the test program of the step "Test". Last, so that the packages are
-      # there also when a provider has a problem. A release does not wait for
-      # it. A pull request from a fork gets no secrets.
-      #
-      # MEGA only on Linux: runs at the same time disturb each other there.
-      - name: Test with real accounts
-        if: matrix.test && !startsWith(github.ref, 'refs/tags/')
-          && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        timeout-minutes: 30
-        env:
-          TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
-          TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
-          TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
-        run: scripts/test-accounts.sh onedrive koofr ${{ matrix.fmt && 'mega' || '' }}
+
+  # One job for each provider and system. A release does not wait for them: a
+  # provider can have a problem. A pull request from a fork gets no secrets.
+  accounts:
+    name: Real accounts
+    needs: build
+    if: >-
+      !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+    uses: ./.github/workflows/accounts.yml
+    secrets:
+      TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
+      TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
+      TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
 
   # An installer for winget, made from the Windows zip files.
   windows-installer:
