@@ -48,6 +48,8 @@ pub enum Cmd {
     SignOut(String, Vec<String>),
     /// Sign out, and keep the folder.
     SignOutKeep(String),
+    /// Another folder for the account.
+    SetFolder(String, PathBuf),
 }
 
 impl From<Cmd> for Command {
@@ -76,6 +78,11 @@ impl From<Cmd> for Command {
                 account,
                 path,
                 keep,
+            },
+            Cmd::SetFolder(account, local_dir) => Command::UpdateAccount {
+                account,
+                name: String::new(),
+                local_dir,
             },
             Cmd::SignOutKeep(account) => Command::RemoveAccount {
                 account,
@@ -108,8 +115,7 @@ pub enum Ev {
     /// Files that a sync changed: the kind and the path.
     Changed(Vec<(String, String)>),
     /// The number of accounts after a change of the settings.
-    /// The number of accounts, and the folders on demand of all of them.
-    Accounts(usize, BTreeSet<String>),
+    Accounts(usize),
 }
 
 fn event(ev: Event) -> Option<Ev> {
@@ -127,10 +133,7 @@ fn event(ev: Event) -> Option<Ev> {
                 .map(|c| (format!("{:?}", c.kind), c.path))
                 .collect(),
         ),
-        Event::Settings(s) => {
-            let folders = s.accounts.iter().flat_map(|a| a.online_only.clone());
-            Ev::Accounts(s.accounts.len(), folders.collect())
-        }
+        Event::Settings(s) => Ev::Accounts(s.accounts.len()),
         _ => return None,
     })
 }

@@ -763,7 +763,6 @@ impl Account {
             self.pending_free.insert(String::new());
         } else {
             self.pending_free.remove("");
-            self.pending_changes.retain(|p| p.contains('/'));
         }
         true
     }
@@ -795,7 +794,6 @@ impl Account {
             };
             self.pending_free.retain(|p| !inside(p));
             self.pending_deletes.retain(|p| !inside(p));
-            self.pending_changes.retain(|p| !inside(p));
             return;
         }
         if !keep && self.online_only.contains(path) {

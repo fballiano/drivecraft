@@ -434,7 +434,9 @@ struct Runtime {
     lock_released: bool,
     /// The changes that the user confirmed (`Command::ConfirmChanges`), until
     /// a sync succeeds.
-    approved_changes: BTreeSet<String>,
+    approved_changes: HashMap<String, FileChanges>,
+    /// The changes of the last question (`Engine::hold_many_changes`).
+    asked_changes: HashMap<String, FileChanges>,
     /// True after a failed `job/status` request, until a sync succeeds or
     /// rclone starts again: the job can still run without a lock file that
     /// DriveCraft sees, so no fast switch-off (`drop_unpins`) runs.
@@ -456,7 +458,8 @@ impl Runtime {
             last_ok: true,
             new_folders: None,
             lock_released: false,
-            approved_changes: BTreeSet::new(),
+            approved_changes: HashMap::new(),
+            asked_changes: HashMap::new(),
             job_lost: false,
             requested: false,
             downloaded: Vec::new(),
@@ -554,6 +557,28 @@ impl RunningSync {
         }
     }
 }
+
+/// What happened to a file on one side since the last sync.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SideChange {
+    Same,
+    Changed,
+    Gone,
+}
+
+impl SideChange {
+    /// `same` is None for a file that is not there.
+    fn of(same: Option<bool>) -> SideChange {
+        match same {
+            Some(true) => SideChange::Same,
+            Some(false) => SideChange::Changed,
+            None => SideChange::Gone,
+        }
+    }
+}
+
+/// The changes here and online.
+type FileChanges = (SideChange, SideChange);
 
 /// A download of a placeholder that runs in the background (`_async`).
 struct Download {
@@ -984,8 +1009,9 @@ impl Engine {
                 if let Some(a) = self.settings.account_mut(&account)
                     && let Some(r) = self.runtimes.get_mut(&account)
                 {
-                    // Another file asks again.
-                    r.approved_changes = paths;
+                    // Another file, or another change, asks again.
+                    r.approved_changes = r.asked_changes.clone();
+                    r.approved_changes.retain(|p, _| paths.contains(p));
                     // Also after a sync that runs now: it did not see the answer.
                     r.requested = true;
                     a.pending_changes.clear();
@@ -3184,8 +3210,8 @@ impl Engine {
             return Ok(());
         };
         // A new account can get the same ID, and must not get these files.
-        restore_replaced(&account)?;
-        self.deleted_to_trash(id);
+        let wait = t("Wait until the sync of this account is complete, then sign out.");
+        self.empty_backup_folders(&account, wait.into())?;
         let trashed = trash_folder && account.local_dir.exists();
         if trashed {
             // The same checks as before each sync: never the home folder,
@@ -3423,10 +3449,18 @@ impl Engine {
             }
             check_local_dir(&local_dir, &home(), &others)?;
             self.settings.check_not_accounts_folder(&local_dir)?;
+            let wait = t("Wait until the sync is complete, then change the folder.");
+            self.empty_backup_folders(&account, wait.into())?;
+            // The changes that wait for an answer were in the old folder.
+            let file = OnDemand::file(id);
+            let mut state = OnDemand::load(&file)?;
+            state.held_lines = Default::default();
+            state.save(&file)?;
             // The old folder stays as it is. The next sync fills the new folder.
             if let Some(a) = self.settings.account_mut(id) {
                 a.local_dir = local_dir.clone();
                 a.local_only.clear();
+                a.pending_changes.clear();
                 a.needs_resync = true;
             }
             self.forget_files(id);
@@ -3763,10 +3797,15 @@ impl Engine {
         let roots = a.ondemand_roots();
         if roots.is_empty() {
             if !state.is_empty() {
-                state = OnDemand::default();
+                state = OnDemand {
+                    held_lines: std::mem::take(&mut state.held_lines),
+                    ..Default::default()
+                };
                 state.save(&file)?;
             }
-            return Ok(state.exclude_rules());
+            self.hold_many_changes(a, &mut state, &[], Vec::new(), 0)?;
+            state.save(&file)?;
+            return Ok(self.waiting_rules(&a.id));
         }
         state.keep_roots(&roots);
         // The user deleted nothing in a folder that is missing. This is saved
@@ -3801,7 +3840,7 @@ impl Engine {
         }
         let found = state.detect(&a.local_dir, &roots);
         if !found.is_empty() {
-            self.apply_found(a, &mut state, found);
+            self.apply_found(a, &mut state, found, false);
             state.save(&file)?;
         }
         let a = self
@@ -3825,8 +3864,9 @@ impl Engine {
         };
         // bisync does not ask before a delete, so the deletes in the folders
         // on demand follow the rules of the placeholders.
+        let mut deleted = 0;
         if last.difference(&here).next().is_some() {
-            self.delete_without_bisync(&a, &mut state, &last, &here)?;
+            deleted = self.delete_without_bisync(&a, &mut state, &last, &here)?;
             state.save(&file)?;
         }
         let a = self.settings.account(&a.id).cloned().unwrap_or(a);
@@ -3863,6 +3903,7 @@ impl Engine {
         }
         let mut done = HashSet::new();
         let mut versions: Vec<(String, Version)> = Vec::new();
+        let mut not_listed: Vec<String> = Vec::new();
         while let Some(folder) = queue.pop_front() {
             let open = folder.is_empty() || state.is_open(&folder);
             if !done.insert(nfc(&folder)) || !open || (!folder.is_empty() && waits(&folder)) {
@@ -3880,6 +3921,7 @@ impl Engine {
                             &[("folder", &folder), ("error", &format!("{e:#}"))],
                         ),
                     );
+                    not_listed.push(folder);
                     continue;
                 }
             };
@@ -3955,7 +3997,7 @@ impl Engine {
                 }
             }
         }
-        self.hold_many_changes(&a, &mut state, &versions)?;
+        self.hold_many_changes(&a, &mut state, &versions, not_listed, deleted)?;
         // The versions of the files that are only online, for their delete.
         for (path, version) in versions {
             if let Some(name) = state.online_files.iter().find(|p| nfc(p) == path) {
@@ -3972,14 +4014,16 @@ impl Engine {
                 rules.extend(ondemand::folder_rules(folder));
             }
         }
-        if let Some(a) = self.settings.account(&a.id) {
-            rules.extend(
-                a.pending_changes
-                    .iter()
-                    .flat_map(|p| ondemand::file_rules(p)),
-            );
-        }
+        rules.extend(self.waiting_rules(&a.id));
         Ok(rules)
+    }
+
+    /// The exclude rules of the files that wait for the answer about many
+    /// changes.
+    fn waiting_rules(&self, id: &str) -> Vec<String> {
+        let waiting = self.settings.account(id).map(|a| &a.pending_changes);
+        let waiting = waiting.into_iter().flatten();
+        waiting.flat_map(|p| ondemand::file_rules(p)).collect()
     }
 
     /// The files (NFC) that were on this computer after the last successful
@@ -4136,8 +4180,10 @@ impl Engine {
         a: &Account,
         state: &mut OnDemand,
         online: &[(String, Version)],
+        mut not_listed: Vec<String>,
+        deleted: usize,
     ) -> Result<()> {
-        let [mut listed_here, mut listed_online] = listed_files(a);
+        let [mut listed_here, mut listed_online] = last_files_known(a);
         // The lines that no list has (`keep_undecided`).
         for (listed, held) in [
             (&mut listed_here, &state.held_lines[0]),
@@ -4147,31 +4193,88 @@ impl Engine {
                 listed.entry(path).or_insert(version);
             }
         }
-        let online: HashMap<&String, SizeTime> = online
+        let mut online: HashMap<String, SizeTime> = online
             .iter()
-            .filter_map(|(p, v)| Some((p, size_time(v)?)))
+            .filter_map(|(p, v)| Some((p.clone(), size_time(v)?)))
             .collect();
+        // A folder that goes from on demand to on is no answer: its files
+        // still wait.
+        let waits_in_on = |p: &str| {
+            a.pending_changes.contains(p) && a.is_synced_path(p) && !a.is_on_demand_file(p)
+        };
+        let waiting = a.pending_changes.iter().filter(|p| waits_in_on(p));
+        let folders: BTreeSet<&str> = waiting.map(|p| ondemand::parent(p)).collect();
+        for folder in folders {
+            let entries = match self.list_entries(a, folder) {
+                Err(_) if !self.is_gone_online(a, folder) => {
+                    not_listed.push(folder.to_string());
+                    continue;
+                }
+                entries => entries.unwrap_or_default(),
+            };
+            for entry in entries {
+                if let Some(version) = entry.version.filter(|_| !entry.is_dir) {
+                    let path = match folder {
+                        "" => entry.name,
+                        folder => format!("{folder}/{}", entry.name),
+                    };
+                    online.insert(nfc(&path), version);
+                }
+            }
+        }
         let only_online: HashSet<String> = state.online_files.iter().map(|p| nfc(p)).collect();
         let known = listed_here
             .iter()
-            .filter(|(p, _)| a.is_on_demand_file(p) && !only_online.contains(*p));
-        let (mut count, mut changes) = (0, BTreeSet::new());
+            .filter(|(p, _)| a.is_on_demand_file(p) || waits_in_on(p))
+            .filter(|(p, _)| !only_online.contains(*p));
+        let provider = abilities(a);
+        let asked = self.runtimes.get(&a.id).map(|r| r.asked_changes.clone());
+        let asked = asked.unwrap_or_default();
+        let (mut count, mut changes) = (deleted, HashMap::new());
         for (path, last) in known {
             count += 1;
             let here = ondemand::stamp(&a.local_dir, path).and_then(|s| s.version());
-            let same_here = here.is_some_and(|now| !reconcile::changed_here(now, *last));
-            let same_online = online.get(path).zip(listed_online.get(path));
-            let same_online = same_online
-                .is_some_and(|(now, last)| !reconcile::changed_online(*now, *last, abilities(a)));
-            if !same_here || !same_online {
-                changes.insert(path.clone());
+            let online = online.get(path).copied();
+            // A sync that failed already sent this change.
+            let sent = here
+                .zip(online)
+                .is_some_and(|(a, b)| reconcile::same_size_and_time(a, b));
+            if sent && !provider.computer_wins {
+                continue;
+            }
+            let same_here = |now| !reconcile::changed_here(now, *last);
+            let same_online = |now| {
+                let last = listed_online.get(path);
+                last.is_some_and(|last| !reconcile::changed_online(now, *last, provider))
+            };
+            let mut change = (
+                SideChange::of(here.map(same_here)),
+                SideChange::of(online.map(same_online)),
+            );
+            let unknown = |f: &String| {
+                ondemand::parent(path) == nfc(f)
+                    || (!f.is_empty() && settings::is_strictly_under(path, &nfc(f)))
+            };
+            if online.is_none() && not_listed.iter().any(unknown) {
+                // Without a listing, the last answer about this side stays.
+                let last = asked.get(path).map(|(_, online)| *online);
+                change.1 = last.unwrap_or(SideChange::Changed);
+            }
+            if change != (SideChange::Same, SideChange::Same) {
+                changes.insert(path.clone(), change);
             }
         }
-        let approved = self.runtimes.get(&a.id).map(|r| r.approved_changes.clone());
-        let many = changes.len() > DELETE_LIMIT
-            && changes.len() * 2 > count
-            && !changes.is_subset(&approved.unwrap_or_default());
-        let held = if many { changes } else { BTreeSet::new() };
+        let runtime = self.runtimes.get_mut(&a.id);
+        let approved = runtime.is_some_and(|r| {
+            let approved = |(p, change)| r.approved_changes.get(p) == Some(change);
+            let approved = changes.iter().all(approved);
+            r.asked_changes = changes.clone();
+            approved
+        });
+        // A question stays until the answer, also when fewer files are left.
+        let waits = changes.keys().any(|p| a.pending_changes.contains(p));
+        let many = !approved && (waits || many_changes(changes.len() + deleted, count));
+        let held: BTreeSet<String> = changes.into_keys().filter(|_| many).collect();
         if many && held != a.pending_changes {
             self.log(
                 Some(&a.id),
@@ -4209,8 +4312,11 @@ impl Engine {
         let Some(a) = self.settings.account(id) else {
             return false;
         };
+        // The user approved these files (`Command::ConfirmChanges`).
+        let approved = self.runtimes.get(id).map(|r| &r.approved_changes);
+        let approved = |p: &String| approved.is_some_and(|a| a.contains_key(p));
         let [here, online] = listed_files(a).map(|mut files| {
-            files.retain(|p, _| !a.is_on_demand_file(p));
+            files.retain(|p, _| !a.is_on_demand_file(p) && !approved(p));
             files
         });
         if here.len() <= DELETE_LIMIT && online.len() <= DELETE_LIMIT {
@@ -4235,6 +4341,20 @@ impl Engine {
             missing * 2 <= last.len() && same
         };
         fine(&here, &now_here) && fine(&online, &now_online)
+    }
+
+    /// Before the account goes or gets another folder: no file of this folder
+    /// waits for its next sync, and no lost job adds one.
+    fn empty_backup_folders(&mut self, a: &Account, wait: String) -> Result<()> {
+        if self.runtimes.get(&a.id).is_some_and(|r| r.job_lost) {
+            if self.sync.is_some() {
+                bail!(wait);
+            }
+            self.restart_rclone();
+        }
+        restore_replaced(a)?;
+        self.deleted_to_trash(&a.id);
+        Ok(())
     }
 
     /// After a successful sync: the local files that bisync deleted wait in
@@ -4580,9 +4700,9 @@ impl Engine {
         state: &mut OnDemand,
         last: &HashSet<String>,
         here: &HashSet<String>,
-    ) -> Result<()> {
+    ) -> Result<usize> {
         if self.locked(a) {
-            return Ok(());
+            return Ok(0);
         }
         let [_, listed] = listed_files(a);
         // A new letter case is a rename: for some providers, the old name is
@@ -4637,6 +4757,18 @@ impl Engine {
         state.save(&OnDemand::file(&a.id))?;
         // An error stops this sync (`remove_lines`).
         remove_from_listings(a, &gone)?;
+        // Changes at the same time count too (`hold_many_changes`).
+        let known = listed_here
+            .iter()
+            .filter(|(p, _)| a.is_on_demand_file(p) && !only_online(p));
+        let changed = |(p, last): &(&String, &SizeTime)| {
+            ondemand::stamp(&a.local_dir, p)
+                .and_then(|s| s.version())
+                .is_some_and(|now| reconcile::changed_here(now, **last))
+        };
+        let count = deleted.len();
+        let changes = known.clone().filter(changed).count() + count;
+        let ask = many_changes(changes, known.count());
         let found = deleted
             .into_keys()
             .map(|path| Found::Deleted {
@@ -4644,8 +4776,8 @@ impl Engine {
                 folder: false,
             })
             .collect();
-        self.apply_found(a, state, found);
-        Ok(())
+        self.apply_found(a, state, found, ask);
+        Ok(count)
     }
 
     /// The rclone path of `path` in the account, for a call that takes only
@@ -4670,7 +4802,7 @@ impl Engine {
     /// renames and moves at once; a removed suffix downloads the file; deletes
     /// at once only for a few files on a provider with an online trash, else
     /// after a question (`Account::pending_deletes`).
-    fn apply_found(&mut self, a: &Account, state: &mut OnDemand, found: Vec<Found>) {
+    fn apply_found(&mut self, a: &Account, state: &mut OnDemand, found: Vec<Found>, ask: bool) {
         let mut deletes = Vec::new();
         for f in found {
             match f {
@@ -4696,7 +4828,8 @@ impl Engine {
             return;
         }
         let backend = crate::providers::provider(&a.provider).map_or("", |p| p.backend);
-        let ask = !ondemand::has_online_trash(backend)
+        let ask = ask
+            || !ondemand::has_online_trash(backend)
             || !a.pending_deletes.is_empty()
             || deletes.len() > DELETE_LIMIT
             || deletes.iter().any(|(_, folder)| *folder);
@@ -5130,6 +5263,8 @@ impl Engine {
             return;
         };
         let file = OnDemand::file(&a.id);
+        let partial = ondemand::partial_path(&d.path);
+        let downloaded = ondemand::stamp(&a.local_dir, &partial).and_then(|s| s.version());
         let finished = result.and_then(|()| {
             ondemand::finish_download(&a.local_dir, &d.path).map_err(|e| e.to_string())?;
             // The rule goes: the next sync finds the file on both sides, the
@@ -5150,6 +5285,8 @@ impl Engine {
                     tf("\"{file}\" is now on this computer.", &[("file", &d.path)]),
                 );
                 if let Some(lines) = self.listing_lines(&a, &d)
+                    // An edit just after the download is a change.
+                    && ondemand::stamp(&a.local_dir, &d.path).and_then(|s| s.version()) == downloaded
                     && let Some(r) = self.runtimes.get_mut(&a.id)
                 {
                     r.downloaded.push(lines);
@@ -6008,7 +6145,16 @@ impl Engine {
                 .sync
                 .as_ref()
                 .is_some_and(|s| s.uploads == Uploads::Done);
-            if !uploaded && let Some(job) = self.upload_before_resync(&a, &synced)? {
+            let upload = match uploaded {
+                true => None,
+                false => self.upload_before_resync(&a, &synced).inspect_err(|_| {
+                    // rclone can have started the job anyway.
+                    if let Some(r) = self.runtimes.get_mut(&id) {
+                        r.job_lost = true;
+                    }
+                })?,
+            };
+            if let Some(job) = upload {
                 // `poll_job` starts the resync after it.
                 if let Some(sync) = self.sync.as_mut() {
                     sync.job = job;
@@ -6094,9 +6240,7 @@ impl Engine {
             params["_config"]["IgnoreTimes"] = json!(true);
         }
         let mut exclude = no_download;
-        if !a.online_only.is_empty() || a.root_on_demand {
-            exclude.extend(ondemand_rules);
-        }
+        exclude.extend(ondemand_rules);
         if !exclude.is_empty() {
             // Through the rc API, these rules come before the rules of the
             // filter file (tested with v1.76.0), so `+ /folder/**` does not
@@ -7182,12 +7326,17 @@ fn restore_replaced(a: &Account) -> Result<()> {
     if !dir.is_dir() {
         return Ok(());
     }
+    let session = session_name(&a.local_dir, &a.remote_fs());
+    let lists = crate::listings::exist(&Settings::bisync_dir(), &session);
+    let [listed, _] = last_files_known(a);
     for path in Snapshot::take(&a.id, &dir, |_| true).files.into_keys() {
         if ondemand::local_kind(&a.local_dir, &path) != Local::Missing {
             continue;
         }
         let from = ondemand::disk_path(&dir, &path);
-        if ondemand::put_back(&from, &a.local_dir, &path).is_err() {
+        // Without a line, the sync that deleted it was complete.
+        let deleted = lists && !listed.contains_key(&nfc(&path));
+        if deleted || ondemand::put_back(&from, &a.local_dir, &path).is_err() {
             move_to_trash(&from).map_err(|e| {
                 anyhow::anyhow!(tf(
                     "Cannot move \"{file}\" to the Trash: {error}",
@@ -7215,6 +7364,12 @@ fn lock_expired(lock: &Path) -> bool {
     let v = serde_json::from_str::<Value>(&text).unwrap_or_default();
     let expires = v["TimeExpires"].as_str().and_then(|t| t.parse().ok());
     expires.is_some_and(|t: jiff::Timestamp| t < jiff::Timestamp::now())
+}
+
+/// More than `DELETE_LIMIT` files, and more than half of them: a program can
+/// have damaged the files, so DriveCraft asks.
+fn many_changes(changes: usize, files: usize) -> bool {
+    changes > DELETE_LIMIT && changes * 2 > files
 }
 
 /// The conflict suffix for bisync, whose numbers start at 1 for each file.
@@ -7779,7 +7934,8 @@ mod tests {
             last_ok: true,
             new_folders: None,
             lock_released: false,
-            approved_changes: BTreeSet::new(),
+            approved_changes: HashMap::new(),
+            asked_changes: HashMap::new(),
             job_lost: false,
             requested: false,
             downloaded: Vec::new(),

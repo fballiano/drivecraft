@@ -161,9 +161,11 @@ fn mega_the_upload_before_a_full_resync_does_not_block() {
     d.forget_events();
     let start = std::time::Instant::now();
     d.send(Cmd::SetOnlineOnly(id, "Off".into()));
-    d.wait("answer", |ev| {
-        matches!(ev, crate::host::Ev::Accounts(_, on) if on.contains("Off")).then_some(())
-    });
+    // The engine saves the settings when it handles the command.
+    while !d.saved_account().online_only.contains("Off") {
+        assert!(start.elapsed().as_secs() < 30, "no answer");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     assert!(start.elapsed().as_millis() < 1_500, "{:?}", start.elapsed());
     d.wait_sync().ok();
     assert!(d.online()["Docs/a.txt"] == new, "the change is online");

@@ -151,7 +151,8 @@ fn a_stop_before_the_trash() {
     d.check_settled();
 }
 
-/// The folder goes on while the question about many changes waits.
+/// The folder goes on while the question about many changes waits. That is no
+/// answer: the changes still wait. After the answer, they sync.
 #[test]
 fn on_demand_to_on_while_many_changes_wait() {
     let mut d = Drive::new(Online::OneDrive, |_| {});
@@ -164,21 +165,85 @@ fn on_demand_to_on_while_many_changes_wait() {
         d.put_online(file, "edited online", 100);
     }
     d.sync().ok();
-    assert_eq!(d.saved_account().pending_changes.len(), 25);
     let id = d.id();
-    d.send(Cmd::SetKeep(id, "P".into(), true));
-    d.sync();
-    d.sync().ok();
-    assert!(d.saved_account().pending_changes.is_empty());
+    d.send(Cmd::SetKeep(id.clone(), "P".into(), true));
+    for _ in 0..2 {
+        d.sync().ok();
+        assert_eq!(d.saved_account().pending_changes.len(), 25);
+        assert!(d.here().values().all(|t| t == "old"), "no answer yet");
+    }
+    let waiting = d.saved_account().pending_changes;
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
     assert_eq!(d.here().len(), 25, "no conflict copies: {:?}", d.here());
-    assert!(d.online().values().all(|t| t == "edited online"));
+    assert!(d.here().values().all(|t| t == "edited online"));
+    assert!(d.saved_account().pending_changes.is_empty());
     d.check_settled();
+}
+
+/// The user reads the question about changed files, and then the files are
+/// deleted online. The answer was not about a delete, so the question comes
+/// again.
+#[test]
+fn an_answer_about_changes_is_no_answer_about_deletes() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    let files: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
+    for file in &files {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    for file in &files {
+        d.put_online(file, "edited online", 100);
+    }
+    d.sync().ok();
+    for file in &files {
+        d.delete_online(file);
+    }
+    let (id, waiting) = (d.id(), d.saved_account().pending_changes);
+    d.sync_after(Cmd::ConfirmChanges(id.clone(), waiting)).ok();
+    assert_eq!(d.here().len(), 25, "deleted without a question");
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    assert!(d.here().is_empty() && d.online().is_empty());
+    assert_eq!(d.trash().len(), 25);
+    d.check_settled();
+}
+
+/// A sync stopped, and then the account gets another folder: the files that
+/// bisync moved away go back to the old folder, not to the new one.
+#[test]
+fn a_new_account_folder_after_a_stop() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    for file in ["P/a.txt", "Docs/x.txt", "Docs/y.txt"] {
+        d.put_online(file, file, 10_000);
+    }
+    d.ready(&["P/a.txt"]);
+    let replaced = d.data_path("replaced-onedrive");
+    fs::create_dir_all(replaced.join("Docs")).unwrap();
+    fs::rename(d.here_path("Docs/x.txt"), replaced.join("Docs/x.txt")).unwrap();
+    d.delete_online("Docs/x.txt");
+    let new = d.here_path("").with_file_name("Another folder");
+    fs::create_dir_all(&new).unwrap();
+    let id = d.id();
+    d.send(Cmd::SetFolder(id, new.clone()));
+    d.sync().ok();
+    assert!(
+        d.here_path("Docs/x.txt").exists(),
+        "it is not in the old folder"
+    );
+    assert!(
+        !d.online().contains_key("Docs/x.txt"),
+        "it came back online"
+    );
+    assert!(new.join("Docs/y.txt").exists() && !new.join("Docs/x.txt").exists());
 }
 
 /// The user confirmed many changes, and that sync failed. The backups need the
 /// lines of these files too: else each file counts as new.
+#[cfg(unix)]
 #[test]
 fn a_failed_sync_after_the_answer_about_many_changes() {
+    use std::os::unix::fs::PermissionsExt;
     let mut d = Drive::new(Online::OneDrive, |_| {});
     let files: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
     for file in &files {
@@ -192,13 +257,14 @@ fn a_failed_sync_after_the_answer_about_many_changes() {
     let waiting = d.saved_account().pending_changes;
     assert_eq!(waiting.len(), 25);
     d.sync().ok();
-    // The online side does not answer.
-    let (online, away) = (d.online_path(""), d.data_path("away"));
-    fs::rename(&online, &away).unwrap();
+    // The online side refuses the uploads.
+    let folder = d.online_path("P");
+    let writable = |mode| fs::set_permissions(&folder, PermissionsExt::from_mode(mode)).unwrap();
+    writable(0o555);
     let id = d.id();
     let failed = d.sync_after(Cmd::ConfirmChanges(id.clone(), waiting.clone()));
     assert!(!failed.ok, "{failed:?}");
-    fs::rename(&away, &online).unwrap();
+    writable(0o755);
     if d.list_path("path1", "lst").exists() {
         let old = SIDES.map(|s| fs::read_to_string(d.list_path(s, "lst-old")).unwrap());
         fail(&d, Some(&old));
@@ -256,9 +322,7 @@ fn a_sign_out_after_a_stop() {
     let id = d.id();
     d.forget_events();
     d.send(Cmd::SignOutKeep(id));
-    d.wait("sign-out", |ev| {
-        matches!(ev, Ev::Accounts(0, _)).then_some(())
-    });
+    d.wait("sign-out", |ev| matches!(ev, Ev::Accounts(0)).then_some(()));
     assert_eq!(d.here()["Docs/x.txt"], "Docs/x.txt");
     assert_eq!(d.trash().into_values().collect::<Vec<_>>(), ["P/a.txt"]);
     assert!(!replaced.exists() && !deleted.exists());
@@ -337,4 +401,64 @@ fn many_changes_wait_while_the_lists_are_put_aside() {
     assert_eq!(d.here().len(), 25, "no conflict copies: {:?}", d.here());
     assert!(d.online().values().all(|t| t == "edited here"));
     d.check_settled();
+}
+
+/// The sync was complete, but the backup folder of bisync stayed (for example,
+/// another program had a file open). A deleted file has no line in the lists,
+/// so it goes to the Trash and does not come back.
+#[test]
+fn the_backup_folder_stays_after_a_complete_sync() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("P/a.txt", "deleted online", 10_000);
+    d.put_online("P/b.txt", "old", 10_000);
+    d.ready(&["P/a.txt", "P/b.txt"]);
+    d.delete_online("P/a.txt");
+    d.sync().ok();
+    let replaced = d.data_path("replaced-onedrive");
+    fs::create_dir_all(replaced.join("P")).unwrap();
+    fs::remove_dir_all(d.data_path("../../Trash")).unwrap();
+    fs::write(replaced.join("P/a.txt"), "deleted online").unwrap();
+    d.sync().ok();
+    d.sync().ok();
+    d.check(&[("P/b.txt", "old")], &[]);
+    assert_eq!(
+        d.trash().into_values().collect::<Vec<_>>(),
+        ["deleted online"]
+    );
+    d.check_settled();
+}
+
+/// Many files change here at the same time: some are deleted, and some are
+/// edited. Each part alone is small, but together they need an answer.
+#[test]
+fn many_changes_of_two_kinds() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    let files: Vec<String> = (0..30).map(|i| format!("P/m{i:02}.txt")).collect();
+    for file in &files {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    let (deleted, edited) = files.split_at(15);
+    for (gone, edit) in deleted.iter().zip(edited) {
+        d.delete_here(gone);
+        d.put_here(edit, "edited here", 100);
+    }
+    for _ in 0..2 {
+        d.sync().ok();
+        assert_eq!(d.online().len(), 30, "deleted without an answer");
+        assert!(d.online().values().all(|t| t == "old"), "no answer yet");
+        assert_eq!(d.pending_deletes().len(), 15);
+        assert_eq!(d.saved_account().pending_changes.len(), 15);
+    }
+    let (id, waiting) = (d.id(), d.saved_account().pending_changes);
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    assert_eq!(
+        d.online().values().filter(|t| *t == "edited here").count(),
+        15
+    );
+    let waiting = d.pending_deletes();
+    d.answer(waiting, true);
+    d.sync().ok();
+    assert_eq!(d.online().len(), 15);
+    assert_eq!(d.here(), d.online());
 }
