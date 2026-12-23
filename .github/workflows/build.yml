@@ -64,45 +64,14 @@ jobs:
   # Each job also lints and tests (`test`): macOS runners are rare, so there
   # is no job only for that. One macOS job builds both Macs: the arm64
   # runner builds x86_64 too. `targets` and `names` are pairs, in order.
-  build-macos:
-    name: Build macos
-    uses: ./.github/workflows/build-system.yml
-    with:
-      name: macos
-      os: macos-latest
-      targets: aarch64-apple-darwin x86_64-apple-darwin
-      names: macos-arm64 macos-x64
-      test: true
-    secrets:
-      DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
-      DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
-      NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
-      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
-      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
-
-  build-windows-x64:
-    name: Build windows-x64
-    uses: ./.github/workflows/build-system.yml
-    with:
-      name: windows-x64
-      os: windows-latest
-      targets: x86_64-pc-windows-msvc
-      names: windows-x64
-      test: true
-
-  build-windows-arm64:
-    name: Build windows-arm64
-    uses: ./.github/workflows/build-system.yml
-    with:
-      name: windows-arm64
-      os: windows-11-arm
-      targets: aarch64-pc-windows-msvc
-      names: windows-arm64
-
+  # For each system: the build, and then the tests with real accounts. GitHub
+  # shows the jobs in this order. A release does not wait for the accounts: a
+  # provider can have a problem. A pull request from a fork gets no secrets.
+  #
   # The oldest Ubuntu LTS with standard support: the binary needs the glibc of
   # the build system or newer, and the AppImage catalog tests on that release.
   build-linux-x64:
-    name: Build linux-x64
+    name: linux-x64
     uses: ./.github/workflows/build-system.yml
     with:
       name: linux-x64
@@ -112,23 +81,10 @@ jobs:
       test: true
       fmt: true
 
-  build-linux-arm64:
-    name: Build linux-arm64
-    uses: ./.github/workflows/build-system.yml
-    with:
-      name: linux-arm64
-      os: ubuntu-22.04-arm
-      targets: aarch64-unknown-linux-gnu
-      names: linux-arm64
-
-  # The tests with real accounts, after the build of the same system. A release
-  # does not wait for them: a provider can have a problem. A pull request from a
-  # fork gets no secrets.
-  #
   # MEGA only on Linux, until it is clear why two runs at the same time with one
   # session failed.
   accounts-linux:
-    name: Accounts linux-x64
+    name: linux-x64 accounts
     needs: build-linux-x64
     if: >-
       !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
@@ -143,8 +99,18 @@ jobs:
       TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
       TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
 
+  build-windows-x64:
+    name: windows-x64
+    uses: ./.github/workflows/build-system.yml
+    with:
+      name: windows-x64
+      os: windows-latest
+      targets: x86_64-pc-windows-msvc
+      names: windows-x64
+      test: true
+
   accounts-windows:
-    name: Accounts windows-x64
+    name: windows-x64 accounts
     needs: build-windows-x64
     if: >-
       !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
@@ -159,9 +125,25 @@ jobs:
       TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
       TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
 
+  build-macos:
+    name: macos
+    uses: ./.github/workflows/build-system.yml
+    with:
+      name: macos
+      os: macos-latest
+      targets: aarch64-apple-darwin x86_64-apple-darwin
+      names: macos-arm64 macos-x64
+      test: true
+    secrets:
+      DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+      DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+      NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+
   # One job for both: macOS runners are rare.
   accounts-macos:
-    name: Accounts macos
+    name: macos accounts
     needs: build-macos
     if: >-
       !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
@@ -175,6 +157,24 @@ jobs:
       TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
       TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
       TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
+
+  build-linux-arm64:
+    name: linux-arm64
+    uses: ./.github/workflows/build-system.yml
+    with:
+      name: linux-arm64
+      os: ubuntu-22.04-arm
+      targets: aarch64-unknown-linux-gnu
+      names: linux-arm64
+
+  build-windows-arm64:
+    name: windows-arm64
+    uses: ./.github/workflows/build-system.yml
+    with:
+      name: windows-arm64
+      os: windows-11-arm
+      targets: aarch64-pc-windows-msvc
+      names: windows-arm64
 
   # An installer for winget, made from the Windows zip files.
   windows-installer:
