@@ -81,8 +81,6 @@ jobs:
       test: true
       fmt: true
 
-  # MEGA only on Linux, until it is clear why two runs at the same time with one
-  # session failed.
   accounts-linux:
     name: linux-x64 accounts
     needs: build-linux-x64
@@ -119,7 +117,7 @@ jobs:
     with:
       name: windows-x64
       os: windows-latest
-      providers: '["onedrive", "koofr"]'
+      providers: '["onedrive", "koofr", "mega"]'
     secrets:
       TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
       TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
@@ -141,7 +139,7 @@ jobs:
       NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
       NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
 
-  # One job for both: macOS runners are rare.
+  # One job for all: macOS runners are rare.
   accounts-macos:
     name: macos accounts
     needs: build-macos
@@ -152,7 +150,7 @@ jobs:
     with:
       name: macos
       os: macos-latest
-      providers: '["onedrive koofr"]'
+      providers: '["onedrive koofr mega"]'
     secrets:
       TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
       TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
