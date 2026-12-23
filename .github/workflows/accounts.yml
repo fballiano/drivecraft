@@ -1,58 +1,54 @@
 name: Real accounts
 
 # The scenarios of crates/core/tests/sync/accounts.rs with real test accounts,
-# on each system: the letter case and the Unicode form of a name depend on the
-# system and on the provider.
-#
-# The build workflow starts these jobs. They also run each week, because a
-# provider can change without a change here.
+# on one system: the letter case and the Unicode form of a name depend on the
+# system and on the provider. The build workflow calls it after the build of
+# that system, and gives it the test program.
 #
 # scripts/test-account.sh saves the sign-in of an account as a secret. The
 # sign-in of OneDrive ends after 90 days: run the script again before that.
 
 on:
   workflow_call:
+    inputs:
+      # The name of the build, for its test program.
+      name:
+        required: true
+        type: string
+      os:
+        required: true
+        type: string
+      # A JSON list. Each entry is one job, with one or more providers.
+      providers:
+        required: true
+        type: string
     # Only these, not the keys of a release.
     secrets:
       TEST_ACCOUNT_ONEDRIVE:
       TEST_ACCOUNT_KOOFR:
       TEST_ACCOUNT_MEGA:
-  schedule:
-    - cron: "41 3 * * 1"
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   test:
-    name: ${{ matrix.name }}
+    name: ${{ matrix.providers }}
     strategy:
       fail-fast: false
       matrix:
-        # MEGA only on Linux, until it is clear why two runs at the same time
-        # with one session failed. macOS runners are rare: one job for all.
-        include:
-          - { name: onedrive linux, os: ubuntu-latest, providers: onedrive }
-          - { name: koofr linux, os: ubuntu-latest, providers: koofr }
-          - { name: mega linux, os: ubuntu-latest, providers: mega }
-          - { name: onedrive windows, os: windows-latest, providers: onedrive }
-          - { name: koofr windows, os: windows-latest, providers: koofr }
-          - { name: onedrive + koofr macos, os: macos-latest, providers: onedrive koofr }
-    runs-on: ${{ matrix.os }}
+        providers: ${{ fromJSON(inputs.providers) }}
+    # The same system as the build: the program has the paths of its folder.
+    runs-on: ${{ inputs.os }}
     timeout-minutes: 45
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v8
         with:
-          shared-key: accounts-${{ matrix.os }}
+          name: test-program-${{ inputs.name }}
       - name: Test
         env:
           PROVIDERS: ${{ matrix.providers }}
@@ -61,4 +57,4 @@ jobs:
           TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
         run: |
           read -r -a providers <<< "$PROVIDERS"
-          scripts/test-accounts.sh "${providers[@]}"
+          scripts/test-accounts.sh unpack test-program.tar.gz "${providers[@]}"
