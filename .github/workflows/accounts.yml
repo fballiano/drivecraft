@@ -11,9 +11,9 @@ on:
     - cron: "41 3 * * 1"
   workflow_dispatch:
   pull_request:
-    paths:
-      - .github/workflows/accounts.yml
-      - crates/core/tests/sync/accounts.rs
+    # Not for a change of the documentation only.
+    paths-ignore:
+      - "**.md"
 
 permissions:
   contents: read
@@ -32,7 +32,8 @@ jobs:
           - provider: koofr
             secret: TEST_ACCOUNT_KOOFR
     name: ${{ matrix.provider }}
-    # One run at a time for an account.
+    # One run at a time for an account. GitHub keeps only the newest run that
+    # waits, and cancels an older one: start that job again by hand.
     concurrency:
       group: account-${{ matrix.provider }}
       cancel-in-progress: false
