@@ -2,9 +2,10 @@
 //! sign-in is there, with a real account.
 //!
 //! `DRIVECRAFT_TEST_ACCOUNT_<PROVIDER>` has the rclone configuration of a test
-//! account (`scripts/test-account.sh`, `scripts/test-accounts.sh`).
-//! Without it, a `real_` test does nothing. Run one of them at a time for an
-//! account (`--test-threads=1`).
+//! account (`scripts/test-account.sh`, `scripts/test-accounts.sh`) or of a
+//! server in Docker (`scripts/test-servers.sh`). Without it, a `real_` test
+//! does nothing. Run one of them at a time for a real account
+//! (`--test-threads=1`): a provider limits the requests.
 //!
 //! A test never leaves its own folder: the engine gets it as the
 //! `remote_path` of the account, and `Remote` puts it before each path. The
@@ -218,7 +219,7 @@ fn real(provider: &str, scenario: Scenario) {
     scenario(Case {
         d: Drive::real(provider, &config),
         times: provider != "mega",
-        trash: provider != "koofr",
+        trash: matches!(provider, "onedrive" | "mega"),
         letter_case: true,
         two_names: !matches!(provider, "onedrive" | "koofr"),
         emoji: provider != "koofr",
@@ -255,6 +256,24 @@ macro_rules! scenarios {
             $(#[test]
             fn $name() {
                 super::real("koofr", super::$name);
+            })+
+        }
+        mod real_nextcloud {
+            $(#[test]
+            fn $name() {
+                super::real("nextcloud", super::$name);
+            })+
+        }
+        mod real_sftp {
+            $(#[test]
+            fn $name() {
+                super::real("sftp", super::$name);
+            })+
+        }
+        mod real_s3 {
+            $(#[test]
+            fn $name() {
+                super::real("s3", super::$name);
             })+
         }
     };
