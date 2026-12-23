@@ -589,6 +589,8 @@ struct Engine {
     /// as soon as no sync runs.
     restart_rclone: bool,
     rclone_started: Instant,
+    /// rclone does not start any more (`Engine::new_rclone`).
+    stopped: bool,
     last_folder_check: Instant,
     /// The account that signs out after its last sync, and moves its folder
     /// to the Trash. See `Command::RemoveAccount`.
@@ -769,6 +771,7 @@ impl Engine {
             runtimes,
             restart_rclone: false,
             rclone_started: Instant::now(),
+            stopped: false,
             last_folder_check: Instant::now(),
             removing: None,
             removing_seen: Vec::new(),
@@ -820,6 +823,9 @@ impl Engine {
                 Err(RecvTimeoutError::Timeout) => {}
             }
             self.tick();
+            if self.stopped {
+                break; // `Event::Fatal`.
+            }
         }
         if let Some(sync) = &self.sync {
             let _ = self.rc.call("job/stop", json!({ "jobid": sync.job }));
@@ -3622,8 +3628,8 @@ impl Engine {
         }
     }
 
-    /// Stops rclone and starts a new one. False when it does not start: the
-    /// engine then stops.
+    /// Stops rclone and starts a new one. False when it does not start: `tick`
+    /// tries again, and after `MAX_RCLONE_EXITS` failures the engine stops.
     fn new_rclone(&mut self) -> bool {
         self.restart_rclone = false;
         self.rc.stop();
@@ -3645,7 +3651,16 @@ impl Engine {
                 true
             }
             Err(e) => {
-                self.emit.send(Event::Fatal(format!("{e:#}")));
+                self.rclone_exits
+                    .retain(|t| t.elapsed() < RCLONE_EXIT_WINDOW);
+                self.rclone_exits.push(Instant::now());
+                if self.rclone_exits.len() > MAX_RCLONE_EXITS {
+                    self.emit.send(Event::Fatal(format!("{e:#}")));
+                    self.stopped = true;
+                } else {
+                    self.error(None, format!("{e:#}"));
+                    self.restart_rclone = true;
+                }
                 false
             }
         }
@@ -6431,12 +6446,13 @@ impl Engine {
                 .is_none_or(|a| a.awaiting_selection || a.needs_sign_in)
             {
                 self.removing = None;
-            } else if self.signs_in_again(&id) || self.waits_for_download(&id) {
-                return; // It waits for the end of the sign-in or download.
-            } else {
+            } else if self.signs_in_again(&id) {
+                return; // It waits for the end of the sign-in.
+            } else if !self.waits_for_download(&id) {
                 self.start_sync(&id);
                 return;
             }
+            // Else the other accounts sync until the download ends.
         }
         let interval = Duration::from_secs(self.settings.sync_interval_minutes.max(1) * 60);
         let due = next_due(&self.settings.accounts, &self.runtimes, interval, |id| {
@@ -6463,12 +6479,43 @@ impl Engine {
     /// does not clear it. For a large account that is much data, so only a sync
     /// with local changes does it, and a sync with an old rclone.
     fn needs_new_rclone(&self, id: &str) -> bool {
-        let Some(a) = self.settings.account(id).filter(|a| keeps_tree(a)) else {
-            return false;
+        self.settings.account(id).is_some_and(|a| {
+            keeps_tree(a)
+                && (self.rclone_started.elapsed() >= MAX_TREE_AGE || self.has_local_changes(a))
+        })
+    }
+
+    /// True when the next sync can change something online: a file, a
+    /// placeholder, or a selection that changed here. It compares with the
+    /// lists of bisync, not with the snapshot for Activity (`last_files`): that
+    /// one also has an edit during the last sync, which did not upload yet.
+    fn has_local_changes(&self, a: &Account) -> bool {
+        if a.needs_resync || a.has_pending() || !a.pending_free.is_empty() {
+            return true;
+        }
+        let [listed, _] = listed_files(a);
+        let syncs = |path: &str| {
+            self.has_line(a, path)
+                && !a.no_download.contains(path)
+                && !a.pending_changes.contains(path)
         };
-        let last = self.runtimes.get(id).and_then(|r| r.last_files.as_ref());
-        self.rclone_started.elapsed() >= MAX_TREE_AGE
-            || last.is_none_or(|last| last.files != take_files(a).files)
+        let files = take_files(a).files;
+        let files: HashMap<String, _> = files.into_iter().map(|(p, s)| (nfc(&p), s)).collect();
+        let changed = files.iter().any(|(path, (size, secs, nanos))| {
+            let time = jiff::Timestamp::new(*secs, *nanos as i32);
+            syncs(path)
+                && match (listed.get(path), time) {
+                    (Some(last), Ok(time)) => reconcile::changed_here((*size, time), *last),
+                    _ => true,
+                }
+        });
+        changed
+            || listed.keys().any(|p| syncs(p) && !files.contains_key(p))
+            || OnDemand::load(&OnDemand::file(&a.id)).map_or(true, |state| {
+                let placeholder = |p: &String| format!("{p}{}", ondemand::SUFFIX);
+                let mut entries = state.online_files.iter().chain(&state.closed_folders);
+                entries.any(|p| ondemand::file_id(&a.local_dir, &placeholder(p)).is_none())
+            })
     }
 
     /// True while a download runs that a new rclone for this account would

@@ -633,7 +633,10 @@ fn mega_an_edit_during_the_upload_before_a_resync() {
     d.put_here("Docs/a.txt", "six", 50);
     assert!(d.online()["Docs/big.txt"] != new, "the upload ended");
     d.wait_sync().ok();
+    // The edit during the sync is a local change for the next one.
+    let before = d.host().rclone_pid();
     d.sync().ok();
+    assert_ne!(d.host().rclone_pid(), before);
     assert_eq!(d.online()["Docs/a.txt"], "six");
     assert!(d.online()["Docs/big.txt"] == new);
     d.check_settled();
@@ -1076,6 +1079,35 @@ fn mega_reads_the_file_tree_again_before_an_upload() {
         d.sync().ok();
         d.check_settled();
     }
+}
+
+/// The same for the other local changes: a deleted placeholder, and a folder
+/// with files that the user switches on.
+#[test]
+fn mega_other_local_changes_get_a_new_rclone() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    for file in ["P/a.txt", "P/b.txt", "Docs/c.txt", "Off/d.txt"] {
+        d.put_online(file, "old", 10_000);
+    }
+    d.first_sync();
+    d.sync().ok();
+    let mut last = d.host().rclone_pid();
+    d.sync().ok();
+    assert_eq!(d.host().rclone_pid(), last, "no change");
+    fs::remove_file(d.here_path("P/a.txt.drivecraft")).unwrap();
+    d.sync().ok();
+    assert_ne!(d.host().rclone_pid(), last, "a deleted placeholder");
+    assert!(!d.online().contains_key("P/a.txt"));
+    d.sync().ok();
+    last = d.host().rclone_pid();
+    d.put_here("Off/new.txt", "new", 100);
+    let id = d.id();
+    d.sync_after(Cmd::SetKeep(id, "Off".into(), true)).ok();
+    assert_ne!(d.host().rclone_pid(), last, "a folder with files");
+    d.sync().ok();
+    assert_eq!(d.online()["Off/new.txt"], "new");
+    assert_eq!(d.here()["Off/d.txt"], "old");
+    d.check_settled();
 }
 
 /// A sync of MEGA waits for the end of a running download, and then starts.
