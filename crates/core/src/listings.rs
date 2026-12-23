@@ -238,8 +238,7 @@ pub fn lines_of(dir: &Path, session: &str, paths: &HashSet<String>) -> [Vec<Stri
 /// count as a delete, so bisync does not stop at its limit (`--max-delete`).
 /// Does nothing when the lists do not exist or have no such line.
 ///
-/// When only the backups exist (`prior`), the result goes in the `.lst`
-/// files, as `recover` does, and the backups do not change.
+/// The backups change too, before the lists (`remove_lines_where`).
 ///
 /// After an error, do not start a bisync: a file with a line in the path2
 /// list only counts as deleted online, and bisync then deletes or overwrites
@@ -265,33 +264,52 @@ pub fn remove_lines_where(
     session: &str,
     leaves: impl Fn(&str) -> bool,
 ) -> std::io::Result<()> {
-    let from = prior(dir, session);
-    let mut texts = Vec::new();
-    for file in &from {
-        match fs::read_to_string(file) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-            text => texts.push(text?),
-        }
-    }
-    let kept: Vec<String> = texts
-        .iter()
-        .map(|text| {
-            text.split_inclusive('\n')
+    // After a failed or stopped sync, bisync reads the backups (`recover`):
+    // a line that is only there would be a delete.
+    for ext in ["lst-old", "lst"] {
+        let file = |side: &str| dir.join(format!("{session}.{side}.{ext}"));
+        for file in [file("path2"), file("path1")] {
+            let text = match fs::read_to_string(&file) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                text => text?,
+            };
+            let kept: String = text
+                .split_inclusive('\n')
                 .filter(|line| {
                     // A slash at the end shows that the line is a folder.
                     let end = if line.starts_with('d') { "/" } else { "" };
                     line_path(line.trim_end()).is_none_or(|p| !leaves(&(p + end)))
                 })
-                .collect()
-        })
-        .collect();
-    if kept == texts {
-        return Ok(());
-    }
-    for (side, text) in ["path1", "path2"].iter().zip(&kept).rev() {
-        craft_atomic::atomic_write(&dir.join(format!("{session}.{side}.lst")), text.as_bytes())?;
+                .collect();
+            if kept != text {
+                craft_atomic::atomic_write(&file, kept.as_bytes())?;
+            }
+        }
     }
     Ok(())
+}
+
+/// After a critical error, only the backups can exist (`prior`). They become
+/// the lists, as `recover` does, so that lines can go into them.
+pub fn restore(dir: &Path, session: &str) -> std::io::Result<()> {
+    let from = prior(dir, session);
+    for (side, from) in ["path2", "path1"].iter().zip(from.iter().rev()) {
+        let list = dir.join(format!("{session}.{side}.lst"));
+        if *from != list && from.exists() {
+            craft_atomic::atomic_write(&list, &fs::read(from)?)?;
+        }
+    }
+    Ok(())
+}
+
+/// The files of the last sync, as `entries` of each side. After a critical
+/// error without backups, these are the lists that bisync put aside: they are
+/// too old for a sync, but they tell which version changed.
+pub fn last_entries(dir: &Path, session: &str) -> [HashMap<String, (u64, jiff::Timestamp)>; 2] {
+    if aborted(dir, session) {
+        return ["path1", "path2"].map(|s| entries(&dir.join(format!("{session}.{s}.lst-err"))));
+    }
+    prior(dir, session).map(|list| entries(&list))
 }
 
 /// The name of a Go-quoted name (`strconv.Quote`) without its quotes. None
@@ -450,8 +468,12 @@ mod tests {
             [file("path1.lst-old"), file("path2.lst-old")]
         );
         remove_lines(&dir, "a", &paths, true).unwrap();
+        for side in ["path1", "path2"] {
+            assert_eq!(read(&format!("{side}.lst-old")), kept, "the backups too");
+            assert!(!file(&format!("{side}.lst")).exists());
+        }
+        restore(&dir, "a").unwrap();
         assert_eq!((read("path1.lst"), read("path2.lst")), (kept.clone(), kept));
-        assert_eq!(read("path1.lst-old"), full, "the backups stay");
         assert_eq!(prior(&dir, "a"), [file("path1.lst"), file("path2.lst")]);
 
         let other_case = ["docs/A.txt".to_string()].into();

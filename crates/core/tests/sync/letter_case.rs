@@ -344,3 +344,19 @@ fn a_new_letter_case_and_an_older_conflict_copy() {
         }
     });
 }
+
+/// Linux: two files that differ only in the letter case are here, and one of
+/// them is deleted online. The other one must not change.
+#[cfg(target_os = "linux")]
+#[test]
+fn one_of_two_names_is_deleted_online() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("P/a.txt", "small", 10_000);
+    d.put_online("P/A.txt", "large!", 10_000);
+    d.ready(&["P/a.txt", "P/A.txt"]);
+    d.delete_online("P/a.txt");
+    d.sync().ok();
+    d.check(&[("P/A.txt", "large!")], &[]);
+    assert_eq!(d.trash().into_values().collect::<Vec<_>>(), ["small"]);
+    d.check_settled();
+}

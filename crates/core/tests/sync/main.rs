@@ -11,6 +11,7 @@ mod support;
 mod update;
 
 mod all_changed;
+mod failures;
 mod folders;
 mod generated;
 mod interrupted;

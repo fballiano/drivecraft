@@ -865,6 +865,33 @@ pub fn remove_old_partial(local_dir: &Path, path: &str) {
     }
 }
 
+/// Moves the file `from` to its path in the account, also from another disk,
+/// and makes its folder again. It never goes through a link, and never
+/// replaces a file.
+pub fn put_back(from: &Path, local_dir: &Path, path: &str) -> Result<()> {
+    let form = disk_forms(path).swap_remove(0);
+    if link_on_path(local_dir, &form) || !local_dir.is_dir() {
+        return Err(ErrorKind::NotFound.into());
+    }
+    let to = local_dir.join(&form);
+    if let Some(folder) = to.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    if fs::rename(from, &to).is_ok() {
+        return Ok(());
+    }
+    // Another disk. The time stays: a new time would be a change.
+    let modified = fs::metadata(from)?.modified()?;
+    let partial = local_dir.join(partial_path(&form));
+    fs::copy(from, &partial)?;
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&partial)?
+        .set_modified(modified)?;
+    fs::rename(&partial, &to)?;
+    fs::remove_file(from)
+}
+
 /// Gives an open folder its known name back when only the letter case is new
 /// on the disk. For bisync, a new letter case of a folder is a delete.
 pub fn keep_letter_case(local_dir: &Path, folder: &str) -> Result<()> {

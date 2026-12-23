@@ -216,6 +216,20 @@ impl Drive {
         tree(&self.root.join("Trash"))
     }
 
+    /// With `true`, no file can go to the Trash: a file is in its place.
+    pub fn block_trash(&self, block: bool) {
+        let trash = self.root.join("Trash");
+        match block {
+            true => fs::write(trash, "").unwrap(),
+            false => fs::remove_file(trash).unwrap(),
+        }
+    }
+
+    /// A path in the data folder of DriveCraft.
+    pub fn data_path(&self, name: &str) -> PathBuf {
+        self.root.join("data/drivecraft").join(name)
+    }
+
     /// Checks both sides: `both` are the real files here and online,
     /// `only_online` have a placeholder here. No other file exists.
     #[track_caller]
