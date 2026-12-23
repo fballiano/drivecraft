@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use crate::host::{Cmd, Ev};
+use crate::host::{Cmd, Ev, kill};
 use crate::support::{Drive, Online};
 
 const SIDES: [&str; 2] = ["path1", "path2"];
@@ -1145,41 +1145,49 @@ fn a_mega_sync_waits_for_a_download() {
 }
 
 /// The new rclone for MEGA does not start (it cannot write its session file).
-/// DriveCraft tries again, and the sync comes later. After too many failures,
-/// the engine stops: no sync runs behind the error page.
+/// Only that sync fails: the old rclone still runs, and the next sync works.
 #[test]
 fn a_new_rclone_does_not_start() {
-    std::thread::scope(|scope| {
-        for recovers in [true, false] {
-            scope.spawn(move || {
-                let mut d = Drive::new(Online::Mega, |_| {});
-                d.put_online("Docs/a.txt", "old", 10_000);
-                d.first_sync();
-                let session = d.settings_path("rclone-session.json");
-                fs::remove_file(&session).unwrap();
-                fs::create_dir_all(session.join("in the way")).unwrap();
-                d.put_here("Docs/a.txt", "edited", 100);
-                let id = d.id();
-                d.forget_events();
-                d.send(Cmd::Sync(id));
-                if recovers {
-                    d.wait("error", |e| matches!(e, Ev::Error(_)).then_some(()));
-                    std::thread::sleep(std::time::Duration::from_secs(3));
-                } else {
-                    d.wait("fatal error", |e| matches!(e, Ev::Fatal(_)).then_some(()));
-                }
-                fs::remove_dir_all(&session).unwrap();
-                if recovers {
-                    d.wait_sync().ok();
-                    assert_eq!(d.online()["Docs/a.txt"], "edited");
-                    d.sync().ok();
-                    d.check_settled();
-                } else {
-                    std::thread::sleep(std::time::Duration::from_secs(8));
-                    assert_eq!(d.online()["Docs/a.txt"], "old");
-                    assert_eq!(d.host().rclone_pid(), None);
-                }
-            });
-        }
-    });
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("Docs/a.txt", "old", 10_000);
+    d.first_sync();
+    let session = d.settings_path("rclone-session-next.json");
+    fs::create_dir_all(session.join("in the way")).unwrap();
+    let old = d.host().rclone_pid();
+    d.put_here("Docs/a.txt", "edited", 100);
+    let synced = d.sync();
+    assert!(!synced.ok, "{synced:?}");
+    assert_eq!(d.online()["Docs/a.txt"], "old");
+    assert!(old.is_some());
+    assert_eq!(d.host().rclone_pid(), old);
+    fs::remove_dir_all(&session).unwrap();
+    d.sync().ok();
+    assert_ne!(d.host().rclone_pid(), old);
+    assert!(!session.exists());
+    assert_eq!(d.online()["Docs/a.txt"], "edited");
+    d.sync().ok();
+    d.check_settled();
+}
+
+/// rclone stops too often, and DriveCraft shows its error page. Behind it, a
+/// sync of MEGA must not start a new rclone.
+#[test]
+fn no_sync_runs_after_a_fatal_error() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("Docs/a.txt", "old", 10_000);
+    d.first_sync();
+    for _ in 0..3 {
+        kill(d.host().rclone_pid().unwrap());
+        // DriveCraft starts it again, and syncs.
+        d.wait_sync().ok();
+    }
+    d.forget_events();
+    kill(d.host().rclone_pid().unwrap());
+    d.wait("fatal error", |e| matches!(e, Ev::Fatal(_)).then_some(()));
+    d.put_here("Docs/a.txt", "edited", 100);
+    let id = d.id();
+    d.send(Cmd::Sync(id));
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    assert_eq!(d.online()["Docs/a.txt"], "old");
+    assert_eq!(d.host().rclone_pid(), None);
 }

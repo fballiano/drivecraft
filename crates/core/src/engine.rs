@@ -589,12 +589,7 @@ struct Engine {
     /// as soon as no sync runs.
     restart_rclone: bool,
     rclone_started: Instant,
-    /// The time of the next try, after rclone did not start.
-    restart_after: Option<Instant>,
-    /// A sign-in could not remove its password from the rclone file, for
-    /// example because rclone did not run. `tick` does it.
-    password_left: bool,
-    /// rclone does not start any more (`Engine::new_rclone`).
+    /// True after `Event::Fatal`: no sync runs behind the error page.
     stopped: bool,
     last_folder_check: Instant,
     /// The account that signs out after its last sync, and moves its folder
@@ -628,8 +623,6 @@ const UPDATE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 /// `MAX_RCLONE_EXITS` times in `RCLONE_EXIT_WINDOW`.
 const MAX_RCLONE_EXITS: usize = 3;
 const RCLONE_EXIT_WINDOW: Duration = Duration::from_secs(10 * 60);
-/// The pause before the next try when rclone does not start.
-const RCLONE_START_PAUSE: Duration = Duration::from_secs(5);
 
 /// The rclone options that select the drive of a remote (OneDrive, kDrive).
 const KEPT_OPTIONS: &[&str] = &["drive_id", "drive_type"];
@@ -709,6 +702,7 @@ impl Engine {
         let private = make_private(&config);
         crate::settings::create_private_dir(&Settings::data_dir())?;
         let move_listings = !Settings::bisync_dir().exists();
+        crate::rclone::stop_previous(&Settings::next_session_file());
         let rc = Rclone::start(
             &binary,
             &config,
@@ -779,8 +773,6 @@ impl Engine {
             restart_rclone: false,
             rclone_started: Instant::now(),
             stopped: false,
-            restart_after: None,
-            password_left: false,
             last_folder_check: Instant::now(),
             removing: None,
             removing_seen: Vec::new(),
@@ -2864,7 +2856,6 @@ impl Engine {
             "config/unset",
             json!({ "name": run.id, "keys": run.forget }),
         ) {
-            self.password_left = true;
             self.error(
                 None,
                 tf(
@@ -3631,50 +3622,49 @@ impl Engine {
     /// Starts rclone again with the options of the settings, and then syncs all
     /// accounts. Only call it while no sync runs.
     fn restart_rclone(&mut self) {
-        if self.new_rclone() {
-            for r in self.runtimes.values_mut() {
-                r.last_sync = None;
-            }
-        }
-    }
-
-    /// Stops rclone and starts a new one. False when it does not start: `tick`
-    /// tries again, and after `MAX_RCLONE_EXITS` failures the engine stops.
-    fn new_rclone(&mut self) -> bool {
         self.restart_rclone = false;
         self.rc.stop();
-        match Rclone::start(
-            &self.binary,
-            &Settings::rclone_config_file(),
-            &Settings::rclone_cache_dir(),
-            &Settings::log_file(),
-            &Settings::session_file(),
-            &rclone_env(&self.settings),
-        ) {
+        match self.start_rclone(&Settings::session_file()) {
             Ok(rc) => {
                 self.rc = rc;
                 self.rclone_started = Instant::now();
                 // The old rclone and its jobs stopped.
                 for r in self.runtimes.values_mut() {
+                    r.last_sync = None;
                     r.job_lost = false;
                 }
-                true
             }
             Err(e) => {
-                self.rclone_exits
-                    .retain(|t| t.elapsed() < RCLONE_EXIT_WINDOW);
-                self.rclone_exits.push(Instant::now());
-                if self.rclone_exits.len() > MAX_RCLONE_EXITS {
-                    self.emit.send(Event::Fatal(format!("{e:#}")));
-                    self.stopped = true;
-                } else {
-                    self.error(None, format!("{e:#}"));
-                    self.restart_rclone = true;
-                    self.restart_after = Some(Instant::now() + RCLONE_START_PAUSE);
-                }
-                false
+                self.emit.send(Event::Fatal(format!("{e:#}")));
+                self.stopped = true;
             }
         }
+    }
+
+    /// A new rclone takes the place of the running one, which stops only when
+    /// the new one answers. After an error, the old one still runs. Only call
+    /// it while no sync and no download runs.
+    fn new_rclone(&mut self) -> Result<()> {
+        let mut rc = self.start_rclone(&Settings::next_session_file())?;
+        self.rc.stop();
+        rc.move_session_file(&Settings::session_file());
+        self.rc = rc;
+        self.rclone_started = Instant::now();
+        for r in self.runtimes.values_mut() {
+            r.job_lost = false;
+        }
+        Ok(())
+    }
+
+    fn start_rclone(&self, session_file: &Path) -> Result<Rclone> {
+        Rclone::start(
+            &self.binary,
+            &Settings::rclone_config_file(),
+            &Settings::rclone_cache_dir(),
+            &Settings::log_file(),
+            session_file,
+            &rclone_env(&self.settings),
+        )
     }
 
     fn refresh_about_all(&mut self) {
@@ -6445,15 +6435,8 @@ impl Engine {
             return;
         }
         if self.restart_rclone {
-            if self.restart_after.is_none_or(|t| Instant::now() >= t) {
-                self.restart_after = None;
-                self.restart_rclone();
-            }
+            self.restart_rclone();
             return;
-        }
-        if self.password_left && self.signing_in.is_none() {
-            self.password_left = false;
-            self.forget_stale_passwords();
         }
         if self.last_folder_check.elapsed() >= Duration::from_secs(5) {
             self.check_all_local_folders();
@@ -6514,15 +6497,11 @@ impl Engine {
         if a.needs_resync || a.has_pending() || !a.pending_free.is_empty() {
             return true;
         }
-        let [mut listed, _] = listed_files(a);
+        let [listed, _] = listed_files(a);
         // The lists get the lines of these downloads when the sync starts.
         let downloaded = self.runtimes.get(&a.id).map(|r| r.downloaded.iter());
-        for (here, _) in downloaded.into_iter().flatten() {
-            for (path, version) in crate::listings::entries_of(here) {
-                // As `listings::add_lines`: a line that exists stays.
-                listed.entry(path).or_insert(version);
-            }
-        }
+        let lines = downloaded.into_iter().flatten().map(|(here, _)| here);
+        let listed = crate::listings::with_lines(listed, lines);
         let syncs = |path: &str| {
             self.has_line(a, path)
                 && !a.no_download.contains(path)
@@ -6568,7 +6547,15 @@ impl Engine {
         if a.needs_sign_in || self.signs_in_again(id) || self.waits_for_download(id) {
             return; // It waits for `Command::SignInAgain`, or for an end.
         }
-        if self.needs_new_rclone(id) && !self.new_rclone() {
+        if self.needs_new_rclone(id)
+            && let Err(e) = self.new_rclone()
+        {
+            // Only this sync fails. The next one tries again.
+            if let Some(r) = self.runtimes.get_mut(id) {
+                r.requested = false;
+                r.last_sync = Some(Instant::now());
+            }
+            self.finish(id, false, format!("{e:#}"));
             return;
         }
         let Some(a) = self.settings.account(id) else {

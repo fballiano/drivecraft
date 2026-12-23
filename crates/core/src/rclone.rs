@@ -338,6 +338,14 @@ impl Rclone {
         self.client.call(method, params)
     }
 
+    /// Moves the session file. If that fails, the old path stays: DriveCraft
+    /// looks at both paths at its next start.
+    pub fn move_session_file(&mut self, to: &Path) {
+        if fs::rename(&self.session_file, to).is_ok() {
+            self.session_file = to.to_path_buf();
+        }
+    }
+
     /// The process ID of rclone.
     pub fn pid(&self) -> u32 {
         self.child.id()
@@ -393,7 +401,7 @@ impl Drop for Rclone {
 }
 
 /// Stops an rclone that a previous DriveCraft run did not stop.
-fn stop_previous(session_file: &Path) {
+pub fn stop_previous(session_file: &Path) {
     let Ok(data) = fs::read(session_file) else {
         return;
     };

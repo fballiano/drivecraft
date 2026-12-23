@@ -239,6 +239,17 @@ pub fn entries_of(text: &str) -> HashMap<String, (u64, jiff::Timestamp)> {
     out
 }
 
+/// The entries of a list after `add_lines`: an entry that exists stays.
+pub fn with_lines<'a>(
+    mut entries: HashMap<String, (u64, jiff::Timestamp)>,
+    lines: impl Iterator<Item = &'a String>,
+) -> HashMap<String, (u64, jiff::Timestamp)> {
+    for (path, version) in lines.flat_map(|line| entries_of(line)) {
+        entries.entry(path).or_insert(version);
+    }
+    entries
+}
+
 /// The folders in a bisync file list, in the NFC form.
 pub fn folders(file: &Path) -> HashSet<String> {
     let text = fs::read_to_string(file).unwrap_or_default();
@@ -950,6 +961,22 @@ mod tests {
             vec!["home_me_DriveCraft_MEGA..mega_2_.path1.lst"]
         );
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_new_line_does_not_replace_an_entry() {
+        let line = |path: &str, size: u64| {
+            format!("- {size:>8} - - 2026-01-01T00:00:00.000000000+0000 \"{path}\"")
+        };
+        let lines = [line("a.txt", 2), line("b.txt", 3)];
+        let entries = with_lines(entries_of(&line("a.txt", 1)), lines.iter());
+        assert_eq!((entries["a.txt"].0, entries["b.txt"].0), (1, 3));
+        // The same as in the list.
+        let file = std::env::temp_dir().join(format!("drivecraft-lines-{}", std::process::id()));
+        fs::write(&file, line("a.txt", 1) + "\n").unwrap();
+        add_lines(&file, &lines).unwrap();
+        assert_eq!(super::entries(&file), entries);
+        fs::remove_file(&file).unwrap();
     }
 
     #[test]

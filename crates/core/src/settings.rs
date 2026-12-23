@@ -493,6 +493,12 @@ impl Settings {
         Self::dir().join("rclone-session.json")
     }
 
+    /// The session file of an rclone that takes the place of the running one
+    /// (`Engine::new_rclone`), until the old one stopped.
+    pub fn next_session_file() -> PathBuf {
+        Self::dir().join("rclone-session-next.json")
+    }
+
     /// The list of the synced local files of one account after its last sync.
     pub fn snapshot_file(account: &str) -> PathBuf {
         Self::dir().join(format!("snapshot-{account}.json"))
