@@ -5926,12 +5926,19 @@ impl Engine {
             remove_from_listings(&a, state.online_files.iter().chain(&a.pending_changes))?;
         }
         let mut files_before = take_files(&a);
+        // The files that bisync sees: no version of the other ones changes.
+        let no_download: HashSet<String> = a.no_download.iter().map(|p| nfc(p)).collect();
+        let mut synced = files_before.clone();
+        synced.files.retain(|p, _| {
+            let key = nfc(p);
+            self.has_line(&a, &key) && !no_download.contains(&key)
+        });
         let (mut conflicts, mut online) = if resync && !new_folder {
             let uploaded = self
                 .sync
                 .as_ref()
                 .is_some_and(|s| s.uploads == Uploads::Done);
-            if !uploaded && let Some(job) = self.upload_before_resync(&a, &files_before)? {
+            if !uploaded && let Some(job) = self.upload_before_resync(&a, &synced)? {
                 // `poll_job` starts the resync after it.
                 if let Some(sync) = self.sync.as_mut() {
                     sync.job = job;
@@ -5940,11 +5947,11 @@ impl Engine {
                 }
                 return Ok(());
             }
-            self.lost_in_resync(&a, &files_before)?
+            self.lost_in_resync(&a, &synced)?
         } else {
             Default::default()
         };
-        self.letter_case_conflicts(&a, &files_before, &mut conflicts, &mut online)?;
+        self.letter_case_conflicts(&a, &synced, &mut conflicts, &mut online)?;
         if !conflicts.is_empty() {
             self.give_conflict_names(&a, &conflicts, &online)?;
             files_before = take_files(&a);

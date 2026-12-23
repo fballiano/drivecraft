@@ -52,3 +52,20 @@ fn a_full_resync_keeps_all_versions() {
     d.sync_after(Cmd::Resync(id)).ok();
     check(d, true);
 }
+
+/// A file that DriveCraft does not sync stays as it is in a full resync, also
+/// when the two versions are different.
+#[test]
+fn a_full_resync_leaves_a_blocked_file() {
+    let mut d = Drive::new(Online::OneDrive, |a| {
+        a.blocked_files.insert("Docs/tool.exe".into());
+    });
+    d.put_online("Docs/a.txt", "old", 10_000);
+    d.first_sync();
+    d.put_online("Docs/tool.exe", "online", 90_000);
+    d.put_here("Docs/tool.exe", "here", 100);
+    let before = (d.here(), d.online());
+    let id = d.id();
+    d.sync_after(Cmd::Resync(id)).ok();
+    assert_eq!((d.here(), d.online()), before);
+}
