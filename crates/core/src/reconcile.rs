@@ -145,6 +145,11 @@ pub fn changed_online(now: SizeTime, last: SizeTime, provider: Abilities) -> boo
     now.0 != last.0 || !(provider.computer_wins || same_second(now.1, last.1))
 }
 
+/// The same size and time on both sides.
+pub fn same_size_and_time(a: SizeTime, b: SizeTime) -> bool {
+    a.0 == b.0 && same_second(a.1, b.1)
+}
+
 /// True when `a` is newer than `b` for a provider with a precision of up to
 /// one second.
 fn newer(a: SizeTime, b: SizeTime) -> bool {

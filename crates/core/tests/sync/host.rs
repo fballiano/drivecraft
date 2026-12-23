@@ -46,6 +46,8 @@ pub enum Cmd {
     SetRootOnDemand(String, bool),
     ResolveConflict(String, String, Option<String>),
     SignOut(String, Vec<String>),
+    /// Sign out, and keep the folder.
+    SignOutKeep(String),
 }
 
 impl From<Cmd> for Command {
@@ -74,6 +76,11 @@ impl From<Cmd> for Command {
                 account,
                 path,
                 keep,
+            },
+            Cmd::SignOutKeep(account) => Command::RemoveAccount {
+                account,
+                trash_folder: false,
+                only_here: Vec::new(),
             },
             Cmd::SignOut(account, only_here) => Command::RemoveAccount {
                 account,

@@ -501,6 +501,8 @@ struct RunningSync {
     phase: Phase,
     /// The local files when the running job started.
     files_before: Option<Snapshot>,
+    /// The account when the running job started.
+    account_before: Option<Account>,
     /// True when this sync already reported the local changes (uploads).
     uploads_reported: bool,
     /// The number of files that this sync changed.
@@ -538,6 +540,7 @@ impl RunningSync {
             job: 0,
             phase: Phase::Main { resync: false },
             files_before: None,
+            account_before: None,
             uploads_reported: false,
             changed_count: 0,
             live_seen: HashSet::new(),
@@ -3180,6 +3183,9 @@ impl Engine {
         let Some(account) = self.settings.account(id).cloned() else {
             return Ok(());
         };
+        // A new account can get the same ID, and must not get these files.
+        restore_replaced(&account)?;
+        self.deleted_to_trash(id);
         let trashed = trash_folder && account.local_dir.exists();
         if trashed {
             // The same checks as before each sync: never the home folder,
@@ -3511,15 +3517,18 @@ impl Engine {
         let session = session_name(&a.local_dir, &a.remote_fs());
         let lost = self.runtimes.get(id).is_some_and(|r| r.job_lost);
         let ours = self.rc.pid();
-        lock_pid(&Settings::bisync_dir().join(format!("{session}.lck"))).is_some_and(|pid| {
-            pid.is_none_or(|pid| {
-                if pid == ours {
-                    !lost
-                } else {
-                    !process_runs(pid)
-                }
+        let lock = Settings::bisync_dir().join(format!("{session}.lck"));
+        // bisync ignores an expired lock, also when a process has the ID.
+        lock_expired(&lock)
+            || lock_pid(&lock).is_some_and(|pid| {
+                pid.is_none_or(|pid| {
+                    if pid == ours {
+                        !lost
+                    } else {
+                        !process_runs(pid)
+                    }
+                })
             })
-        })
     }
 
     /// True while a bisync of the account can read and write its lists.
@@ -4081,11 +4090,7 @@ impl Engine {
             session_name(&a.local_dir, &a.remote_fs()),
         );
         if !state.held_lines.iter().all(Vec::is_empty) {
-            let list = |side: &str| dir.join(format!("{session}.{side}.lst"));
-            if crate::listings::exist(&dir, &session) {
-                crate::listings::add_lines(&list("path2"), &state.held_lines[1])?;
-                crate::listings::add_lines(&list("path1"), &state.held_lines[0])?;
-            }
+            crate::listings::add_lines_everywhere(&dir, &session, &state.held_lines)?;
             state.held_lines = Default::default();
             state.save(&file)?;
         }
@@ -4223,6 +4228,15 @@ impl Engine {
     fn replaced_to_trash(&self, a: &Account) {
         let (from, to) = (replaced_dir(&a.id), deleted_dir(&a.id));
         if from.is_dir() {
+            // Not a file outside the folders on demand, and not the old
+            // version of a file that bisync replaced with the one online.
+            for path in Snapshot::take(&a.id, &from, |_| true).files.into_keys() {
+                let deleted = a.is_on_demand_file(&path)
+                    && ondemand::local_kind(&a.local_dir, &path) == Local::Missing;
+                if !deleted {
+                    let _ = fs::remove_file(ondemand::disk_path(&from, &path));
+                }
+            }
             let free = (0..).map(|n| to.join(n.to_string())).find(|p| !p.exists());
             let moved = fs::create_dir_all(&to)
                 .and_then(|()| fs::rename(&from, free.unwrap_or_else(|| to.join("last"))));
@@ -4230,26 +4244,18 @@ impl Engine {
                 self.error(Some(&a.id), format!("{}: {e}", from.display()));
             }
         }
-        self.deleted_to_trash(a);
+        self.deleted_to_trash(&a.id);
     }
 
-    /// The files that bisync deleted here go to the Trash, in the folders on
-    /// demand. The old version of a file that is still here goes: bisync
-    /// replaced it with the version online. After an error, the next sync
-    /// tries again.
-    fn deleted_to_trash(&self, a: &Account) {
-        let dir = deleted_dir(&a.id);
+    /// The files that `replaced_to_trash` left go to the Trash, whatever is at
+    /// their path now. After an error, the next sync tries again.
+    fn deleted_to_trash(&self, id: &str) {
+        let dir = deleted_dir(id);
         for sync in fs::read_dir(&dir).into_iter().flatten().flatten() {
-            for path in Snapshot::take(&a.id, &sync.path(), |_| true)
-                .files
-                .into_keys()
-            {
-                let deleted = a.is_on_demand_file(&path)
-                    && ondemand::local_kind(&a.local_dir, &path) == Local::Missing;
-                if deleted && let Err(e) = move_to_trash(&ondemand::disk_path(&sync.path(), &path))
-                {
+            for path in Snapshot::take(id, &sync.path(), |_| true).files.into_keys() {
+                if let Err(e) = move_to_trash(&ondemand::disk_path(&sync.path(), &path)) {
                     self.error(
-                        Some(&a.id),
+                        Some(id),
                         tf(
                             "Cannot move \"{file}\" to the Trash: {error}",
                             &[("file", &path), ("error", &format!("{e:#}"))],
@@ -4293,7 +4299,7 @@ impl Engine {
         let entries: Vec<_> = entries.flatten().collect();
         let name_here = |e: &fs::DirEntry| nfc(&ondemand::synced_name(&e.file_name()).0);
         // Two files here: the other one keeps its name and its content.
-        let names_here: HashSet<String> = entries.iter().map(name_here).collect();
+        let mut names_here: HashSet<String> = entries.iter().map(name_here).collect();
         for entry in entries {
             let (old, _) = ondemand::synced_name(&entry.file_name());
             if names.contains(&nfc(&old)) || !entry.file_type().is_ok_and(|t| t.is_file()) {
@@ -4305,9 +4311,11 @@ impl Engine {
             if let (Some(new), None) = (same.next(), same.next())
                 && !names_here.contains(&nfc(&new.name))
                 && listed_files(a)[1].contains_key(&nfc(&path(&old)))
-                && let Err(e) = ondemand::rename_here(&a.local_dir, &path(&old), &path(&new.name))
             {
-                self.error(Some(&a.id), format!("{old}: {e}"));
+                names_here.insert(nfc(&new.name));
+                if let Err(e) = ondemand::rename_here(&a.local_dir, &path(&old), &path(&new.name)) {
+                    self.error(Some(&a.id), format!("{old}: {e}"));
+                }
             }
         }
     }
@@ -4349,6 +4357,8 @@ impl Engine {
         let session = session_name(&a.local_dir, &a.remote_fs());
         let first =
             !crate::listings::exist(&dir, &session) && !crate::listings::aborted(&dir, &session);
+        // Then the lists are older than the changes that the failed sync sent.
+        let old_lists = crate::listings::aborted(&dir, &session);
         if first || provider.computer_wins {
             return Ok(Default::default());
         }
@@ -4406,7 +4416,12 @@ impl Engine {
             };
             let safe =
                 reconcile::before_resync(here, *online, last, provider) == BeforeResync::Nothing;
-            if !safe && self.same_hash(a, name, stamp)?.0 != Some(true) {
+            if safe {
+                continue;
+            }
+            let same = self.same_hash(a, name, stamp)?.0;
+            let sent = || old_lists && reconcile::same_size_and_time(here, *online);
+            if !same.unwrap_or_else(sent) {
                 out.push(name.clone());
             }
         }
@@ -5917,7 +5932,7 @@ impl Engine {
             };
             crate::handover::prepare(&files, &rules, |p| self.has_line(&a, p), Vec::new())?;
         }
-        self.deleted_to_trash(&a);
+        self.deleted_to_trash(&id);
         let resync = resync || !(locked || crate::listings::exist(&dir, &session));
         // A bisync that stopped with a critical error (for example a revoked
         // key) put its file lists aside. Without them, bisync only says
@@ -6095,6 +6110,7 @@ impl Engine {
             sync.job = job;
             sync.phase = phase;
             sync.files_before = Some(files_before);
+            sync.account_before = Some(a);
         }
         let text = if resync {
             t("Preparing a full sync…")
@@ -6478,7 +6494,9 @@ impl Engine {
         }
         self.report_changes();
         if let Some(a) = self.settings.account(&id).cloned() {
-            self.replaced_to_trash(&a);
+            // The user can change the folders during the sync.
+            let before = self.sync.as_mut().and_then(|s| s.account_before.take());
+            self.replaced_to_trash(&before.unwrap_or(a));
         }
         match phase {
             Phase::Pre => {
@@ -7169,6 +7187,15 @@ fn lock_pid(lock: &Path) -> Option<Option<u32>> {
     let text = fs::read_to_string(lock).ok()?;
     let v = serde_json::from_str::<Value>(&text).ok();
     Some(v.and_then(|v| v["PID"].as_str()?.parse().ok()))
+}
+
+/// True when the time of a bisync lock file is over. A bisync that runs renews
+/// it.
+fn lock_expired(lock: &Path) -> bool {
+    let text = fs::read_to_string(lock).unwrap_or_default();
+    let v = serde_json::from_str::<Value>(&text).unwrap_or_default();
+    let expires = v["TimeExpires"].as_str().and_then(|t| t.parse().ok());
+    expires.is_some_and(|t: jiff::Timestamp| t < jiff::Timestamp::now())
 }
 
 /// The conflict suffix for bisync, whose numbers start at 1 for each file.

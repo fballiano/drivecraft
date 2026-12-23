@@ -174,3 +174,138 @@ fn on_demand_to_on_while_many_changes_wait() {
     assert!(d.online().values().all(|t| t == "edited online"));
     d.check_settled();
 }
+
+/// The user confirmed many changes, and that sync failed. The backups need the
+/// lines of these files too: else each file counts as new.
+#[test]
+fn a_failed_sync_after_the_answer_about_many_changes() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    let files: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
+    for file in &files {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    for file in &files {
+        d.put_here(file, "edited here", 100);
+    }
+    d.sync().ok();
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    d.sync().ok();
+    // The online side does not answer.
+    let (online, away) = (d.online_path(""), d.data_path("away"));
+    fs::rename(&online, &away).unwrap();
+    let id = d.id();
+    let failed = d.sync_after(Cmd::ConfirmChanges(id.clone(), waiting.clone()));
+    assert!(!failed.ok, "{failed:?}");
+    fs::rename(&away, &online).unwrap();
+    if d.list_path("path1", "lst").exists() {
+        let old = SIDES.map(|s| fs::read_to_string(d.list_path(s, "lst-old")).unwrap());
+        fail(&d, Some(&old));
+    }
+    d.sync_after(Cmd::ConfirmChanges(id, waiting));
+    d.sync().ok();
+    assert_eq!(d.here().len(), 25, "no conflict copies: {:?}", d.here());
+    assert!(d.online().values().all(|t| t == "edited here"));
+    d.check_settled();
+}
+
+/// A lock file that expired, with the ID of a process that runs now: bisync
+/// starts, so the checks of DriveCraft must run too. SFTP has no online trash.
+#[test]
+fn an_expired_lock_with_the_id_of_another_process() {
+    let mut d = Drive::new(Online::Sftp, |_| {});
+    for file in ["P/a.txt", "P/b.txt", "P/c.txt"] {
+        d.put_online(file, "old", 10_000);
+    }
+    d.ready(&["P/a.txt", "P/b.txt", "P/c.txt"]);
+    let list = d.list_path("path1", "lst");
+    let lock = list.to_string_lossy().replace(".path1.lst", ".lck");
+    let text = format!(
+        r#"{{"Session":"","PID":"{}","TimeRenewed":"2026-01-01T00:00:00Z","TimeExpires":"2026-01-01T00:02:00Z"}}"#,
+        std::process::id()
+    );
+    fs::write(lock, text).unwrap();
+    d.delete_here("P/a.txt");
+    d.sync().ok();
+    assert!(
+        d.online().contains_key("P/a.txt"),
+        "deleted without a question"
+    );
+    assert_eq!(d.pending_deletes(), ["P/a.txt".to_string()].into());
+}
+
+/// A sync stopped, and then the user signs out: no file waits for the next
+/// account with the same ID.
+#[test]
+fn a_sign_out_after_a_stop() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    for file in ["P/a.txt", "Docs/x.txt"] {
+        d.put_online(file, file, 10_000);
+    }
+    d.ready(&["P/a.txt"]);
+    let replaced = d.data_path("replaced-onedrive");
+    let deleted = d.data_path("deleted-onedrive");
+    for (file, to) in [
+        ("Docs/x.txt", replaced.join("Docs/x.txt")),
+        ("P/a.txt", deleted.join("0/P/a.txt")),
+    ] {
+        fs::create_dir_all(to.parent().unwrap()).unwrap();
+        fs::rename(d.here_path(file), to).unwrap();
+    }
+    let id = d.id();
+    d.forget_events();
+    d.send(Cmd::SignOutKeep(id));
+    d.wait("sign-out", |ev| matches!(ev, Ev::Accounts(0)).then_some(()));
+    assert_eq!(d.here()["Docs/x.txt"], "Docs/x.txt");
+    assert_eq!(d.trash().into_values().collect::<Vec<_>>(), ["P/a.txt"]);
+    assert!(!replaced.exists() && !deleted.exists());
+}
+
+/// A deleted file waits for the Trash, and the state of its path changes.
+#[test]
+fn the_trash_after_a_change_at_the_same_path() {
+    std::thread::scope(|scope| {
+        for new_file in [true, false] {
+            scope.spawn(move || {
+                let mut d = Drive::new(Online::OneDrive, |_| {});
+                d.put_online("P/a.txt", "old", 10_000);
+                d.put_online("P/b.txt", "other", 10_000);
+                d.ready(&["P/a.txt", "P/b.txt"]);
+                d.block_trash(true);
+                d.delete_online("P/a.txt");
+                d.sync();
+                d.block_trash(false);
+                if new_file {
+                    d.put_here("P/a.txt", "new", 100);
+                    d.sync().ok();
+                } else {
+                    let id = d.id();
+                    d.send(Cmd::SetKeep(id, "P".into(), true));
+                    d.sync().ok();
+                }
+                assert_eq!(d.trash().into_values().collect::<Vec<_>>(), ["old"]);
+                assert_eq!(d.online().contains_key("P/a.txt"), new_file);
+                d.check_settled();
+            });
+        }
+    });
+}
+
+/// The failed sync uploaded a change, and the lists are older than it. Without
+/// hashes, the same size and time on both sides is no conflict.
+#[test]
+fn an_upload_before_the_lists_were_put_aside() {
+    let mut d = Drive::new(Online::Sftp, |_| {});
+    d.put_online("P/a.txt", "old", 10_000);
+    d.put_online("Docs/b.txt", "old", 10_000);
+    d.ready(&["P/a.txt"]);
+    for file in ["P/a.txt", "Docs/b.txt"] {
+        d.put_here(file, "edited", 100);
+        d.put_online(file, "edited", 100);
+    }
+    fail(&d, None);
+    d.sync().ok();
+    d.check(&[("P/a.txt", "edited"), ("Docs/b.txt", "edited")], &[]);
+    d.check_settled();
+}

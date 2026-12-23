@@ -360,3 +360,26 @@ fn one_of_two_names_is_deleted_online() {
     assert_eq!(d.trash().into_values().collect::<Vec<_>>(), ["small"]);
     d.check_settled();
 }
+
+/// Linux: two files that differ only in the letter case are here, and online a
+/// third form takes their place. Only one of them can get the new name.
+#[cfg(target_os = "linux")]
+#[test]
+fn two_names_get_one_new_name_online() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("P/a.txt", "first", 10_000);
+    d.put_online("P/a.TXT", "second!", 10_000);
+    d.ready(&["P/a.txt", "P/a.TXT"]);
+    d.delete_online("P/a.txt");
+    d.delete_online("P/a.TXT");
+    d.put_online("P/A.TXT", "third online", 100);
+    d.sync().ok();
+    let all: Vec<String> = d
+        .trash()
+        .into_values()
+        .chain(d.here().into_values())
+        .collect();
+    let kept = |text: &str| all.iter().any(|t| t == text);
+    assert!(kept("first") && kept("second!"), "one is gone: {all:?}");
+    d.check_settled();
+}

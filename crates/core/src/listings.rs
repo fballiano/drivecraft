@@ -115,6 +115,23 @@ pub fn listing_line(size: u64, time: jiff::Timestamp, path: &str) -> Option<Stri
     ))
 }
 
+/// Adds the lines of each side (path1, path2) to the lists and to their
+/// backups, which bisync reads after a failed sync.
+pub fn add_lines_everywhere(
+    dir: &Path,
+    session: &str,
+    lines: &[Vec<String>; 2],
+) -> std::io::Result<()> {
+    for ext in ["lst-old", "lst"] {
+        let [here, online] = ["path1", "path2"].map(|s| dir.join(format!("{session}.{s}.{ext}")));
+        if here.exists() && online.exists() {
+            add_lines(&online, &lines[1])?;
+            add_lines(&here, &lines[0])?;
+        }
+    }
+    Ok(())
+}
+
 /// Adds `lines` (from `listing_line`) to the bisync file list `file`. A path
 /// that the list has already keeps its line. Writes nothing when the list
 /// does not exist. Returns the number of added lines.
