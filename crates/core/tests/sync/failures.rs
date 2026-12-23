@@ -131,6 +131,28 @@ fn a_stop_after_a_delete_online() {
     assert!(!replaced.exists());
 }
 
+/// The same stop, and a program then writes a new file at the path. The old
+/// content still goes to the Trash.
+#[test]
+fn a_new_file_after_a_stop() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("P/a.txt", "old", 10_000);
+    d.put_online("P/b.txt", "b", 10_000);
+    d.ready(&["P/a.txt", "P/b.txt"]);
+    d.take_host().quit();
+    let replaced = d.data_path("replaced-onedrive");
+    fs::create_dir_all(replaced.join("P")).unwrap();
+    fs::rename(d.here_path("P/a.txt"), replaced.join("P/a.txt")).unwrap();
+    d.delete_online("P/a.txt");
+    d.put_here("P/a.txt", "another file", 10);
+    d.start_engine(&[]);
+    d.wait_sync().ok();
+    d.sync().ok();
+    assert_eq!(d.trash().into_values().collect::<Vec<_>>(), ["old"]);
+    assert_eq!(d.online()["P/a.txt"], "another file");
+    d.check_settled();
+}
+
 /// The sync was complete, but DriveCraft stopped before it moved the deleted
 /// file to the Trash. The file must not come back online.
 #[test]

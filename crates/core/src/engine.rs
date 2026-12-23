@@ -7565,8 +7565,9 @@ fn deleted_dir(account: &str) -> PathBuf {
 /// After a stop in the middle of a sync, the files that bisync moved to its
 /// backup folder come back, when nothing is at their path: bisync did not
 /// write the new version yet. The next bisync then does it again. A file that
-/// cannot come back goes to the Trash. An error stops the sync, because bisync
-/// would use the folder again.
+/// cannot come back goes to the Trash. So does a file on demand with another
+/// file at its path: that one is perhaps not the new version from bisync. An
+/// error stops the sync, because bisync would use the folder again.
 fn restore_replaced(a: &Account) -> Result<()> {
     let dir = replaced_dir(&a.id);
     if !dir.is_dir() {
@@ -7576,13 +7577,14 @@ fn restore_replaced(a: &Account) -> Result<()> {
     let lists = crate::listings::exist(&Settings::bisync_dir(), &session);
     let [listed, _] = last_files_known(a);
     for path in Snapshot::take(&a.id, &dir, |_| true).files.into_keys() {
-        if ondemand::local_kind(&a.local_dir, &path) != Local::Missing {
+        let free = ondemand::local_kind(&a.local_dir, &path) == Local::Missing;
+        if !free && !a.is_on_demand_file(&path) {
             continue;
         }
         let from = ondemand::disk_path(&dir, &path);
         // Without a line, the sync that deleted it was complete.
         let deleted = lists && !listed.contains_key(&nfc(&path));
-        if deleted || ondemand::put_back(&from, &a.local_dir, &path).is_err() {
+        if !free || deleted || ondemand::put_back(&from, &a.local_dir, &path).is_err() {
             move_to_trash(&from).map_err(|e| {
                 anyhow::anyhow!(tf(
                     "Cannot move \"{file}\" to the Trash: {error}",

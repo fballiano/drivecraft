@@ -1401,15 +1401,17 @@ pub fn finish_download(local_dir: &Path, path: &str) -> Result<()> {
     if existing_name(&dir, &name).is_some() {
         return Err(ErrorKind::AlreadyExists.into());
     }
-    let partial = format!(".{name}{PARTIAL}{SUFFIX}");
+    // rclone made it with its own name: on Windows, only the end of the
+    // complete name changes.
+    let (_, partial) = open_parent(local_dir, &partial_path(path))?;
     dir.rename(&partial, &dir, &name)?;
     remove_placeholder(local_dir, path)
 }
 
 /// Removes a download that did not complete. A missing file is no error.
 pub fn remove_partial(local_dir: &Path, path: &str) {
-    if let Ok((dir, name)) = open_parent(local_dir, path) {
-        let _ = dir.remove_file(format!(".{name}{PARTIAL}{SUFFIX}"));
+    if let Ok((dir, partial)) = open_parent(local_dir, &partial_path(path)) {
+        let _ = dir.remove_file(partial);
     }
 }
 
@@ -2157,6 +2159,23 @@ mod tests {
             local_kind(&dir, &partial_path("Photos/a.jpg")),
             Local::Missing
         );
+    }
+
+    /// Windows cannot have a point or a space at the end of a name. The name
+    /// of the partial file has an ending, so there it stays.
+    #[test]
+    fn a_download_of_a_name_with_a_point_at_its_end() {
+        let dir = temp("point");
+        fs::create_dir_all(dir.join("P")).unwrap();
+        for path in ["P/notes.", "P/space ", "notes."] {
+            make_placeholder(&dir, path).unwrap();
+            fs::write(dir.join(partial_path(path)), b"online").unwrap();
+            finish_download(&dir, path).unwrap();
+            assert_eq!(fs::read(disk_path(&dir, path)).unwrap(), b"online");
+            fs::write(dir.join(partial_path(path)), b"stopped").unwrap();
+            remove_partial(&dir, path);
+            assert!(!dir.join(partial_path(path)).exists(), "{path}");
+        }
     }
 
     #[test]
