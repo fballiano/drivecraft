@@ -7,8 +7,9 @@
 #   scripts/test-account.sh mega
 #   scripts/test-account.sh koofr
 #
-# Use a new account that has no files of yours. Make the folder
-# "drivecraft-ci" in its root first: the script refuses an account without it.
+# Use a new account that has no files of yours. The script shows what is in the
+# account, asks if it is the test account, and makes the folder "drivecraft-ci".
+# The tests use only that folder.
 # No password goes to a file or to a command line in plain text, and the
 # script deletes its files at the end.
 set -euo pipefail
@@ -78,12 +79,20 @@ else
 fi
 
 echo "Checking the account..."
-"$rclone" lsf --dirs-only "$provider:" >"$work/folders" 2>"$work/error" || {
+"$rclone" lsf "$provider:" >"$work/files" 2>"$work/error" || {
   tail -2 "$work/error" >&2
   fail "The sign-in does not work."
 }
-grep -qx "drivecraft-ci/" "$work/folders" ||
-  fail "The account has no folder \"drivecraft-ci\". Is it the test account?"
+if ! grep -qx "drivecraft-ci/" "$work/files"; then
+  echo "The account has $(wc -l <"$work/files" | tr -d ' ') files and folders in its root:"
+  head -20 "$work/files" | sed 's/^/  /'
+  read -rp "Is this the new test account, with no files of yours? [y/N] " answer
+  [ "$answer" = y ] || [ "$answer" = Y ] || fail "Stopped."
+  "$rclone" mkdir "$provider:drivecraft-ci" 2>"$work/error" || {
+    tail -2 "$work/error" >&2
+    fail "Cannot make the folder \"drivecraft-ci\"."
+  }
+fi
 if [ "$provider" = mega ]; then
   # Only the session stays, as in DriveCraft: no password in GitHub.
   grep -q "^session_id = ." "$RCLONE_CONFIG" || fail "MEGA gave no session."
