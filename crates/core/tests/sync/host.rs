@@ -283,6 +283,12 @@ impl Host {
         v["pid"].as_u64().map(|pid| pid as u32)
     }
 
+    /// True while rclone copies a file.
+    pub fn transfers(&self) -> bool {
+        let stats = self.rclone_call("core/stats");
+        stats.is_some_and(|s| s["transferring"].as_array().is_some_and(|t| !t.is_empty()))
+    }
+
     fn rclone_call(&self, method: &str) -> Option<serde_json::Value> {
         use base64::Engine as _;
         let session: serde_json::Value =

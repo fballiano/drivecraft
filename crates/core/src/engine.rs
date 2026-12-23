@@ -527,9 +527,9 @@ struct RunningSync {
     forced: bool,
     /// True while the job is the one of `Engine::upload_before_resync`.
     uploading: bool,
-    /// The files that it uploaded. More can come: the user can answer the
-    /// question about many changes in that time.
-    uploaded: HashSet<String>,
+    /// The versions that it uploaded. More can come in that time: the user
+    /// edits a file, or answers the question about many changes.
+    uploaded: HashMap<String, SizeTime>,
 }
 
 impl RunningSync {
@@ -550,7 +550,7 @@ impl RunningSync {
             transfer_limit: false,
             forced: false,
             uploading: false,
-            uploaded: HashSet::new(),
+            uploaded: HashMap::new(),
         }
     }
 }
@@ -4073,21 +4073,21 @@ impl Engine {
         &self,
         a: &Account,
         files: &Snapshot,
-    ) -> Result<Option<(i64, Vec<String>)>> {
+        done: &HashMap<String, SizeTime>,
+    ) -> Result<Option<(i64, HashMap<String, SizeTime>)>> {
         let [listed_here, _] = last_files_known(a);
         if !abilities(a).computer_wins || listed_here.is_empty() {
             return Ok(None);
         }
-        let changed = files.files.keys().filter(|path| {
-            let now = ondemand::stamp(&a.local_dir, path).and_then(|s| s.version());
-            listed_here
-                .get(&nfc(path))
-                .zip(now)
-                .is_some_and(|(last, now)| now.0 == last.0 && reconcile::changed_here(now, *last))
+        let changed = files.files.keys().filter_map(|path| {
+            let now = ondemand::stamp(&a.local_dir, path)?.version()?;
+            let last = listed_here.get(&nfc(path))?;
+            let changed = now.0 == last.0 && reconcile::changed_here(now, *last);
+            (changed && done.get(path) != Some(&now)).then(|| (path.clone(), now))
         });
-        let changed: Vec<String> = changed.cloned().collect();
+        let changed: HashMap<String, SizeTime> = changed.collect();
         let rules: Vec<String> = changed
-            .iter()
+            .keys()
             .flat_map(|p| ondemand::file_rules(p))
             .collect();
         if rules.is_empty() {
@@ -4263,7 +4263,8 @@ impl Engine {
             }
             // A sync that failed can have sent an approved change already.
             let same = |(a, b)| reconcile::same_size_and_time(a, b);
-            if let Some(answer) = approved.get(path)
+            if change != (SideChange::Same, SideChange::Same)
+                && let Some(answer) = approved.get(path)
                 && here.zip(online).is_some_and(same)
             {
                 change = *answer;
@@ -6150,16 +6151,15 @@ impl Engine {
         });
         let (mut conflicts, mut online) = if resync && !new_folder {
             let done = self.sync.as_ref().map(|s| s.uploaded.clone());
-            let mut files = synced.clone();
-            files
-                .files
-                .retain(|p, _| !done.as_ref().is_some_and(|d| d.contains(p)));
-            let upload = self.upload_before_resync(&a, &files).inspect_err(|_| {
-                // rclone can have started the job anyway.
-                if let Some(r) = self.runtimes.get_mut(&id) {
-                    r.job_lost = true;
-                }
-            })?;
+            let done = done.unwrap_or_default();
+            let upload = self
+                .upload_before_resync(&a, &synced, &done)
+                .inspect_err(|_| {
+                    // rclone can have started the job anyway.
+                    if let Some(r) = self.runtimes.get_mut(&id) {
+                        r.job_lost = true;
+                    }
+                })?;
             if let Some((job, paths)) = upload {
                 // `poll_job` starts the resync after it.
                 if let Some(sync) = self.sync.as_mut() {

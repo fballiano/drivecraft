@@ -157,7 +157,7 @@ fn mega_the_upload_before_a_full_resync_does_not_block() {
     d.put_here("Docs/a.txt", &new, 100);
     let id = d.id();
     d.send(Cmd::Resync(id.clone()));
-    std::thread::sleep(std::time::Duration::from_secs(1));
+    d.wait_transfer();
     d.forget_events();
     let start = std::time::Instant::now();
     d.send(Cmd::SetOnlineOnly(id, "Off".into()));

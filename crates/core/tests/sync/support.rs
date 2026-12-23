@@ -346,6 +346,24 @@ impl Drive {
         self.sync_after(Cmd::Sync(id))
     }
 
+    /// Waits until rclone copies a file.
+    pub fn wait_transfer(&mut self) {
+        let start = std::time::Instant::now();
+        while !self.host().transfers() {
+            assert!(start.elapsed().as_secs() < 60, "no transfer");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    /// Waits until the engine handled an answer about many changes.
+    pub fn wait_answer(&self) {
+        let start = std::time::Instant::now();
+        while !self.saved_account().pending_changes.is_empty() {
+            assert!(start.elapsed().as_secs() < 60, "no answer");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
     /// The next `wait` sees only later events.
     pub fn forget_events(&mut self) {
         let mut events = Vec::new();

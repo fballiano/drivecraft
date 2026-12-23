@@ -530,11 +530,77 @@ fn mega_an_answer_during_the_upload_before_a_resync() {
     d.put_here("Docs/big.txt", &"b".repeat(1_500_000), 100);
     let id = d.id();
     d.send(Cmd::Resync(id.clone()));
-    std::thread::sleep(std::time::Duration::from_secs(1));
-    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    d.wait_transfer();
+    d.forget_events();
+    d.send(Cmd::ConfirmChanges(id, waiting));
+    d.wait_answer();
+    let big = &d.online()["Docs/big.txt"];
+    assert!(*big != d.here()["Docs/big.txt"], "the upload ended before");
+    d.wait_sync().ok();
     d.sync().ok();
     for file in &files {
         assert_eq!(d.online()[file], "new", "{file}");
     }
+    d.check_settled();
+}
+
+/// MEGA: a file that uploaded before a full resync changes again during the
+/// upload of a large file, and keeps its size.
+#[test]
+fn mega_an_edit_during_the_upload_before_a_resync() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    let (old, new) = ("a".repeat(1_500_000), "b".repeat(1_500_000));
+    d.put_online("Docs/a.txt", "one", 10_000);
+    d.put_online("Docs/big.txt", &old, 10_000);
+    d.first_sync();
+    d.take_host().quit();
+    d.start_engine(&[("RCLONE_BWLIMIT", "300k")]);
+    d.wait_sync().ok();
+    d.put_here("Docs/a.txt", "two", 200);
+    d.put_here("Docs/big.txt", &new, 100);
+    let id = d.id();
+    d.forget_events();
+    d.send(Cmd::Resync(id));
+    while d.online()["Docs/a.txt"] != "two" {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    d.put_here("Docs/a.txt", "six", 50);
+    assert!(d.online()["Docs/big.txt"] != new, "the upload ended");
+    d.wait_sync().ok();
+    d.sync().ok();
+    assert_eq!(d.online()["Docs/a.txt"], "six");
+    assert!(d.online()["Docs/big.txt"] == new);
+    d.check_settled();
+}
+
+/// The approved changes are online, and another sync starts at once. They are
+/// no changes any more, so one new edit gives no question.
+#[test]
+fn one_edit_after_an_answer() {
+    let (mut d, files) = many_files(Online::OneDrive, &[("RCLONE_BWLIMIT", "300k")]);
+    d.put_online("P/z.txt", "old", 10_000);
+    d.sync().ok();
+    d.download(&["P/z.txt"]);
+    d.sync().ok();
+    for file in &files {
+        d.put_here(file, "edited here", 100);
+    }
+    d.sync().ok();
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    d.put_here("Docs/big.txt", &"b".repeat(1_500_000), 100);
+    let id = d.id();
+    d.forget_events();
+    d.send(Cmd::ConfirmChanges(id.clone(), waiting));
+    d.wait_transfer();
+    d.put_here("P/z.txt", "one edit", 50);
+    d.send(Cmd::Sync(id));
+    d.wait_sync().ok();
+    d.wait_sync().ok();
+    assert!(
+        d.saved_account().pending_changes.is_empty(),
+        "a new question"
+    );
+    assert_eq!(d.online()["P/z.txt"], "one edit");
     d.check_settled();
 }
