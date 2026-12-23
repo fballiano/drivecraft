@@ -2,7 +2,7 @@
 //! sign-in is there, with a real account.
 //!
 //! `DRIVECRAFT_TEST_ACCOUNT_<PROVIDER>` has the rclone configuration of a test
-//! account (`scripts/test-account.sh`, `.github/workflows/accounts.yml`).
+//! account (`scripts/test-account.sh`, `scripts/test-accounts.sh`).
 //! Without it, a `real_` test does nothing. Run one of them at a time for an
 //! account (`--test-threads=1`).
 //!
