@@ -359,9 +359,10 @@ impl OnDemand {
                 .cloned()
         };
         let mut missing: Vec<(String, bool, FileId)> = Vec::new();
-        // The entries with another real file or folder at their path: they can
-        // only count as moved.
+        // The entries with another real file, folder, or placeholder at their
+        // path: they can only count as moved.
         let mut replaced: HashSet<String> = HashSet::new();
+        let known: HashSet<&FileId> = self.ids.values().collect();
         for (path, id) in &self.ids {
             let Some(root) = root_of(path) else { continue };
             let root_here = if root.is_empty() {
@@ -405,7 +406,12 @@ impl OnDemand {
             } else {
                 file_id(local_dir, &format!("{path}{SUFFIX}"))
             };
-            if here.is_none() {
+            // The placeholder of another entry has this name now.
+            let taken = !open && here.is_some_and(|here| here != *id && known.contains(&here));
+            if taken {
+                replaced.insert(path.clone());
+            }
+            if here.is_none() || taken {
                 missing.push((path.clone(), folder, *id));
             }
         }
@@ -425,10 +431,16 @@ impl OnDemand {
             let found = index.get(&id).filter(|(_, is_dir)| *is_dir == open);
             if replaced.contains(&path) {
                 // A known placeholder at the new path has its own entry: a
-                // file system can use an inode number again.
+                // file system can use an inode number again. But with another
+                // ID in that entry, its placeholder moved or went too.
+                let free = |to: &str| {
+                    let mut ids = self.ids.iter().filter(|(p, _)| nfc(p) == nfc(to));
+                    self.placeholder(to).is_none() || ids.next().is_some_and(|(_, i)| *i != id)
+                };
                 if let Some(to) = found.and_then(|(rel, _)| rel.strip_suffix(SUFFIX))
                     && !to.is_empty()
-                    && self.placeholder(to).is_none()
+                    && nfc(to) != key
+                    && free(to)
                 {
                     out.push(Found::Moved {
                         from: path.clone(),
@@ -470,7 +482,7 @@ impl OnDemand {
                 done.push(key);
             }
         }
-        out
+        in_order(out)
     }
 
     /// The exclude rules for `_filter` of bisync: the placeholders, and each
@@ -585,6 +597,39 @@ impl OnDemand {
         }
         Ok(())
     }
+}
+
+/// Puts the renames in an order that works online: a name must be free before
+/// another entry gets it. When names change places, no order works: the check
+/// of the target then stops these renames (`Engine::move_online`).
+fn in_order(found: Vec<Found>) -> Vec<Found> {
+    let paths = |f: &Found| match f {
+        Found::Moved { from, to, .. } | Found::Unsuffixed { from, to } => (nfc(from), nfc(to)),
+        Found::Deleted { path, .. } => (nfc(path), String::new()),
+    };
+    let is_move = |f: &Found| !matches!(f, Found::Deleted { .. });
+    let moves = found.iter().filter(|f| is_move(f));
+    let mut used: HashSet<String> = moves.map(|f| paths(f).0).collect();
+    let mut queue: std::collections::VecDeque<Found> = found.into();
+    let mut out = Vec::new();
+    // The entries that wait since the last one that did not.
+    let mut waited = 0;
+    while let Some(next) = queue.pop_front() {
+        let (from, to) = paths(&next);
+        let mut names = std::iter::successors(Some(to.as_str()), |p| Some(parent(p)))
+            .take_while(|p| !p.is_empty());
+        if waited < queue.len() && names.any(|name| name != from && used.contains(name)) {
+            waited += 1;
+            queue.push_back(next);
+            continue;
+        }
+        waited = 0;
+        if is_move(&next) {
+            used.remove(&from);
+        }
+        out.push(next);
+    }
+    out
 }
 
 /// The filter rules for the file `path`, one for each Unicode form.

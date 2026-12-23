@@ -474,3 +474,82 @@ fn a_rename_that_cannot_upload_keeps_the_old_file() {
     assert_eq!(d.online()["P/new.txt"], "a");
     assert!(!d.online().contains_key("P/a.txt") && d.pending_deletes().is_empty());
 }
+
+/// Placeholders get new names, and a name that became free goes to another
+/// one. All renames go online. The names sort in the wrong order, so the order
+/// of the renames counts. Found by seed 190078.
+#[test]
+fn a_placeholder_gets_a_name_that_became_free() {
+    let chains: [&[&str]; 3] = [
+        &["b.txt", "one", "two"],
+        &["a.txt", "b.txt", "one", "two", "zero"],
+        &["two", "one", "b.txt", "a.new"],
+    ];
+    std::thread::scope(|scope| {
+        for online in [Online::OneDrive, Online::Mega, Online::Sftp] {
+            for chain in chains {
+                scope.spawn(move || chain_of_renames(online, chain));
+            }
+        }
+    });
+}
+
+/// Each name of `chain` goes to the next one. The last name is free.
+fn chain_of_renames(online: Online, chain: &[&str]) {
+    let mut d = Drive::new(online, |_| {});
+    let old = [
+        ("a.txt", "", "a"),
+        ("b.txt", "", "b"),
+        ("one", "/s.txt", "1"),
+        ("two", "/s.txt", "2"),
+        ("real.txt", "", "real"),
+    ];
+    let used = |name: &str| chain[..chain.len() - 1].contains(&name) || name == "real.txt";
+    for (name, file, text) in old.into_iter().filter(|(name, ..)| used(name)) {
+        d.put_online(&format!("P/{name}{file}"), text, 10_000);
+    }
+    d.ready(&["P/real.txt"]);
+    for names in chain.windows(2).rev() {
+        let path = |name: &str| d.here_path(&format!("P/{name}.drivecraft"));
+        fs::rename(path(names[0]), path(names[1])).unwrap();
+    }
+    d.sync().ok();
+    for names in chain.windows(2) {
+        let (_, file, text) = old.iter().find(|(name, ..)| *name == names[0]).unwrap();
+        let path = format!("P/{}{file}", names[1]);
+        let now = d.online().get(&path).cloned();
+        assert_eq!(now.as_deref(), Some(*text), "{online:?} {chain:?} {path}");
+    }
+    assert_eq!(d.online().len(), chain.len());
+    assert_eq!(d.placeholders().len(), chain.len() - 1);
+    d.check_settled();
+}
+
+/// Two placeholders change places. No order of the renames works, so nothing
+/// changes online, and the placeholders get their names back.
+#[test]
+fn two_placeholders_change_places() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("P/a.txt", "a", 10_000);
+    d.put_online("P/dir/s.txt", "s", 10_000);
+    d.first_sync();
+    let (before, here) = (d.online(), d.placeholders());
+    let path = |name: &str| d.here_path(&format!("P/{name}.drivecraft"));
+    for (from, to) in [("a.txt", "x"), ("dir", "a.txt"), ("x", "dir")] {
+        fs::rename(path(from), path(to)).unwrap();
+    }
+    let synced = d.sync().ok();
+    assert_eq!(
+        synced
+            .errors()
+            .iter()
+            .filter(|e| e.contains("exists"))
+            .count(),
+        2
+    );
+    assert_eq!(d.online(), before);
+    assert_eq!(d.placeholders(), here);
+    d.check_settled();
+    d.download(&["P/a.txt"]);
+    assert_eq!(d.here()["P/a.txt"], "a");
+}
