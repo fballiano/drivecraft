@@ -589,6 +589,11 @@ struct Engine {
     /// as soon as no sync runs.
     restart_rclone: bool,
     rclone_started: Instant,
+    /// The time of the next try, after rclone did not start.
+    restart_after: Option<Instant>,
+    /// A sign-in could not remove its password from the rclone file, for
+    /// example because rclone did not run. `tick` does it.
+    password_left: bool,
     /// rclone does not start any more (`Engine::new_rclone`).
     stopped: bool,
     last_folder_check: Instant,
@@ -623,6 +628,8 @@ const UPDATE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 /// `MAX_RCLONE_EXITS` times in `RCLONE_EXIT_WINDOW`.
 const MAX_RCLONE_EXITS: usize = 3;
 const RCLONE_EXIT_WINDOW: Duration = Duration::from_secs(10 * 60);
+/// The pause before the next try when rclone does not start.
+const RCLONE_START_PAUSE: Duration = Duration::from_secs(5);
 
 /// The rclone options that select the drive of a remote (OneDrive, kDrive).
 const KEPT_OPTIONS: &[&str] = &["drive_id", "drive_type"];
@@ -772,6 +779,8 @@ impl Engine {
             restart_rclone: false,
             rclone_started: Instant::now(),
             stopped: false,
+            restart_after: None,
+            password_left: false,
             last_folder_check: Instant::now(),
             removing: None,
             removing_seen: Vec::new(),
@@ -2855,6 +2864,7 @@ impl Engine {
             "config/unset",
             json!({ "name": run.id, "keys": run.forget }),
         ) {
+            self.password_left = true;
             self.error(
                 None,
                 tf(
@@ -3507,8 +3517,7 @@ impl Engine {
     /// Finds an rclone that stopped by itself, and starts it again (after
     /// the running sync fails), or stops the engine when it stops too often.
     fn check_rclone(&mut self) {
-        // After too many stops, the engine reported a fatal error once.
-        if self.restart_rclone || self.rclone_exits.len() > MAX_RCLONE_EXITS {
+        if self.restart_rclone {
             return;
         }
         let Some(status) = self.rc.exited() else {
@@ -3530,6 +3539,7 @@ impl Engine {
                     ("file", &log.display().to_string()),
                 ],
             )));
+            self.stopped = true;
             return;
         }
         self.error(
@@ -3660,6 +3670,7 @@ impl Engine {
                 } else {
                     self.error(None, format!("{e:#}"));
                     self.restart_rclone = true;
+                    self.restart_after = Some(Instant::now() + RCLONE_START_PAUSE);
                 }
                 false
             }
@@ -6431,8 +6442,15 @@ impl Engine {
             return;
         }
         if self.restart_rclone {
-            self.restart_rclone();
+            if self.restart_after.is_none_or(|t| Instant::now() >= t) {
+                self.restart_after = None;
+                self.restart_rclone();
+            }
             return;
+        }
+        if self.password_left && self.signing_in.is_none() {
+            self.password_left = false;
+            self.forget_stale_passwords();
         }
         if self.last_folder_check.elapsed() >= Duration::from_secs(5) {
             self.check_all_local_folders();
@@ -6493,7 +6511,12 @@ impl Engine {
         if a.needs_resync || a.has_pending() || !a.pending_free.is_empty() {
             return true;
         }
-        let [listed, _] = listed_files(a);
+        let [mut listed, _] = listed_files(a);
+        // The lists get the lines of these downloads when the sync starts.
+        let downloaded = self.runtimes.get(&a.id).map(|r| r.downloaded.iter());
+        for (here, _) in downloaded.into_iter().flatten() {
+            listed.extend(crate::listings::entries_of(here));
+        }
         let syncs = |path: &str| {
             self.has_line(a, path)
                 && !a.no_download.contains(path)
@@ -6513,8 +6536,10 @@ impl Engine {
             || listed.keys().any(|p| syncs(p) && !files.contains_key(p))
             || OnDemand::load(&OnDemand::file(&a.id)).map_or(true, |state| {
                 let placeholder = |p: &String| format!("{p}{}", ondemand::SUFFIX);
-                let mut entries = state.online_files.iter().chain(&state.closed_folders);
-                entries.any(|p| ondemand::file_id(&a.local_dir, &placeholder(p)).is_none())
+                let entries = state.online_files.iter().chain(&state.closed_folders);
+                let open = state.open_folders.iter().filter(|p| !p.is_empty());
+                let mut paths = entries.map(placeholder).chain(open.cloned());
+                paths.any(|p| ondemand::file_id(&a.local_dir, &p).is_none())
             })
     }
 

@@ -1075,8 +1075,8 @@ fn mega_reads_the_file_tree_again_before_an_upload() {
         let third = d.host().rclone_pid();
         assert_eq!(second != third, new, "{kind:?}: a delete");
         d.download(&["P/a.txt"]);
-        assert_eq!(d.host().rclone_pid(), third, "{kind:?}: a download");
         d.sync().ok();
+        assert_eq!(d.host().rclone_pid(), third, "{kind:?}: a download");
         d.check_settled();
     }
 }
@@ -1098,6 +1098,21 @@ fn mega_other_local_changes_get_a_new_rclone() {
     d.sync().ok();
     assert_ne!(d.host().rclone_pid(), last, "a deleted placeholder");
     assert!(!d.online().contains_key("P/a.txt"));
+    // An empty folder that the user opened gets another name.
+    fs::create_dir_all(d.online_path("P/open")).unwrap();
+    d.sync().ok();
+    let folder = d.here_path("P/open.drivecraft");
+    d.send(Cmd::Open(folder));
+    d.sync().ok();
+    d.sync().ok();
+    assert!(d.here_path("P/open").is_dir());
+    last = d.host().rclone_pid();
+    d.sync().ok();
+    assert_eq!(d.host().rclone_pid(), last, "an open folder");
+    fs::rename(d.here_path("P/open"), d.here_path("P/renamed")).unwrap();
+    d.sync().ok();
+    assert_ne!(d.host().rclone_pid(), last, "a renamed folder");
+    assert!(d.online_path("P/renamed").is_dir());
     d.sync().ok();
     last = d.host().rclone_pid();
     d.put_here("Off/new.txt", "new", 100);
@@ -1127,4 +1142,44 @@ fn a_mega_sync_waits_for_a_download() {
     d.sync_after(Cmd::Sync(id)).ok();
     assert_eq!(d.here()["P/big.bin"].len(), 4_000_000);
     d.check_settled();
+}
+
+/// The new rclone for MEGA does not start (it cannot write its session file).
+/// DriveCraft tries again, and the sync comes later. After too many failures,
+/// the engine stops: no sync runs behind the error page.
+#[test]
+fn a_new_rclone_does_not_start() {
+    std::thread::scope(|scope| {
+        for recovers in [true, false] {
+            scope.spawn(move || {
+                let mut d = Drive::new(Online::Mega, |_| {});
+                d.put_online("Docs/a.txt", "old", 10_000);
+                d.first_sync();
+                let session = d.settings_path("rclone-session.json");
+                fs::remove_file(&session).unwrap();
+                fs::create_dir_all(session.join("in the way")).unwrap();
+                d.put_here("Docs/a.txt", "edited", 100);
+                let id = d.id();
+                d.forget_events();
+                d.send(Cmd::Sync(id));
+                if recovers {
+                    d.wait("error", |e| matches!(e, Ev::Error(_)).then_some(()));
+                    std::thread::sleep(std::time::Duration::from_secs(3));
+                } else {
+                    d.wait("fatal error", |e| matches!(e, Ev::Fatal(_)).then_some(()));
+                }
+                fs::remove_dir_all(&session).unwrap();
+                if recovers {
+                    d.wait_sync().ok();
+                    assert_eq!(d.online()["Docs/a.txt"], "edited");
+                    d.sync().ok();
+                    d.check_settled();
+                } else {
+                    std::thread::sleep(std::time::Duration::from_secs(8));
+                    assert_eq!(d.online()["Docs/a.txt"], "old");
+                    assert_eq!(d.host().rclone_pid(), None);
+                }
+            });
+        }
+    });
 }
