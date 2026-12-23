@@ -11,6 +11,7 @@ use std::time::{Duration, SystemTime};
 use drivecraft_core::settings::nfc;
 use drivecraft_core::{Account, Settings};
 
+use crate::accounts::Remote;
 use crate::host::{Cmd, Ev, Host, MARKER};
 
 /// What the online side can do.
@@ -45,6 +46,11 @@ pub struct Drive {
     pub account: Account,
     root: PathBuf,
     online: PathBuf,
+    /// The folder in a real account that is the online side, in place of the
+    /// folder `online`.
+    remote: Option<Remote>,
+    /// The disk image with the online side.
+    image: Option<PathBuf>,
     host: Option<Host>,
     server: Option<Server>,
     /// The time of the start: the ages of all files count from here.
@@ -100,23 +106,44 @@ impl Drive {
     pub fn new(kind: Online, change: impl FnOnce(&mut Account)) -> Drive {
         let root = test_folder();
         let online = root.join("online");
-        for dir in ["online/P", "online/Docs", "empty", "DriveCraft/Acc"] {
-            fs::create_dir_all(root.join(dir)).unwrap();
+        fs::create_dir_all(&online).unwrap();
+        Drive::on(root, online, kind, change)
+    }
+
+    /// The same, but the disk of the online side sees the letter case, as a
+    /// server on Linux. The disk of this computer does not.
+    #[cfg(target_os = "macos")]
+    pub fn new_on_a_disk_with_letter_case(
+        kind: Online,
+        change: impl FnOnce(&mut Account),
+    ) -> Drive {
+        let root = test_folder();
+        let (image, disk) = (root.join("disk.sparseimage"), root.join("disk"));
+        let hdiutil = |args: &[&str]| {
+            let output = Process::new("hdiutil").args(args).output().unwrap();
+            assert!(output.status.success(), "{output:?}");
+        };
+        let (image, folder) = (image.to_str().unwrap(), disk.to_str().unwrap());
+        let kind_of_disk = ["-type", "SPARSE", "-fs", "Case-sensitive APFS"];
+        let create = ["create", "-size", "60m", "-volname", "online"];
+        hdiutil(&[&create[..], &kind_of_disk, &[image]].concat());
+        hdiutil(&["attach", image, "-nobrowse", "-mountpoint", folder]);
+        // Not the root of the disk: macOS writes its own files there.
+        let mut drive = Drive::on(root, disk.join("online"), kind, change);
+        drive.image = Some(disk);
+        drive
+    }
+
+    fn on(
+        root: PathBuf,
+        online: PathBuf,
+        kind: Online,
+        change: impl FnOnce(&mut Account),
+    ) -> Drive {
+        for dir in ["P", "Docs"] {
+            fs::create_dir_all(online.join(dir)).unwrap();
         }
         let server = Server::start(kind, &root, &online);
-        let mut account = Account {
-            id: kind.id().into(),
-            name: "Acc".into(),
-            provider: kind.id().into(),
-            local_dir: root.join("DriveCraft/Acc"),
-            online_only: ["P".to_string()].into(),
-            pinned: ["Docs".to_string()].into(),
-            awaiting_selection: true,
-            ..Default::default()
-        };
-        change(&mut account);
-        let config = root.join("config/drivecraft");
-        fs::create_dir_all(&config).unwrap();
         let remote = match &server {
             None => format!(
                 "type = union\nupstreams = \"{}\" \"{}:ro\"\n",
@@ -125,11 +152,44 @@ impl Drive {
             ),
             Some(server) => server.remote.clone(),
         };
-        fs::write(
-            config.join("rclone.conf"),
-            format!("[{}]\n{remote}", kind.id()),
-        )
-        .unwrap();
+        let config = format!("[{}]\n{remote}", kind.id());
+        let mut drive = Drive::with(root, kind.id(), &config, change);
+        drive.server = server;
+        drive.online = online;
+        drive
+    }
+
+    /// The same with a new folder in a real account as the online side.
+    pub fn real(provider: &str, config: &str) -> Drive {
+        let root = test_folder();
+        let remote = Remote::new(provider, config, &root);
+        let mut drive = Drive::with(root, provider, config, |a| {
+            a.remote_path = remote.folder.clone();
+        });
+        drive.remote = Some(remote);
+        drive
+    }
+
+    fn with(root: PathBuf, id: &str, remote: &str, change: impl FnOnce(&mut Account)) -> Drive {
+        let online = root.join("online");
+        for dir in ["online/P", "online/Docs", "empty", "DriveCraft/Acc"] {
+            fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        let mut account = Account {
+            id: id.into(),
+            name: "Acc".into(),
+            provider: id.into(),
+            local_dir: root.join("DriveCraft/Acc"),
+            online_only: ["P".to_string()].into(),
+            pinned: ["Docs".to_string()].into(),
+            awaiting_selection: true,
+            ..Default::default()
+        };
+        change(&mut account);
+        let config = root.join("config/drivecraft");
+        // It can have the sign-in of a real account.
+        drivecraft_core::settings::create_private_dir(&config).unwrap();
+        fs::write(config.join("rclone.conf"), remote).unwrap();
         let settings = Settings {
             accounts: vec![account.clone()],
             ..Default::default()
@@ -143,12 +203,19 @@ impl Drive {
             account,
             root,
             online,
+            remote: None,
+            image: None,
             host: None,
-            server,
+            server: None,
             now: SystemTime::now(),
             events: Vec::new(),
             quiet: false,
         }
+    }
+
+    /// The folder in a real account.
+    pub fn remote(&self) -> Option<&Remote> {
+        self.remote.as_ref()
     }
 
     // ----- files -----
@@ -168,7 +235,22 @@ impl Drive {
     }
 
     pub fn put_online(&self, path: &str, text: &str, age: i64) {
-        write(&self.online_path(path), text, self.time(age));
+        self.put_all_online(&[(path, text)], age);
+    }
+
+    /// Writes many files online, with one upload for a real account.
+    pub fn put_all_online(&self, files: &[(&str, &str)], age: i64) {
+        let folder = match &self.remote {
+            Some(_) => self.root.join("upload"),
+            None => self.online.clone(),
+        };
+        for (path, text) in files {
+            write(&folder.join(path), text, self.time(age));
+        }
+        if let Some(remote) = &self.remote {
+            remote.upload(&folder);
+            fs::remove_dir_all(folder).unwrap();
+        }
     }
 
     pub fn time(&self, age: i64) -> SystemTime {
@@ -185,7 +267,10 @@ impl Drive {
     }
 
     pub fn delete_online(&self, path: &str) {
-        fs::remove_file(self.online_path(path)).unwrap();
+        match &self.remote {
+            Some(remote) => remote.delete(path),
+            None => fs::remove_file(self.online_path(path)).unwrap(),
+        }
     }
 
     /// The real files on this computer.
@@ -208,7 +293,20 @@ impl Drive {
     }
 
     pub fn online(&self) -> Files {
-        tree(&self.online)
+        let Some(remote) = &self.remote else {
+            return tree(&self.online);
+        };
+        let folder = self.root.join("download");
+        remote.download(&folder);
+        let mut files = tree(&folder);
+        fs::remove_dir_all(folder).unwrap();
+        // The disk here can have one file for two names online.
+        let names = remote.names();
+        if names.len() != files.len() {
+            let text = |name: &String| (nfc(name), remote.read(name));
+            files = names.iter().map(text).collect();
+        }
+        files
     }
 
     /// The files in the Trash of the test.
@@ -290,7 +388,11 @@ impl Drive {
 
     pub fn start_engine(&mut self, env: &[(&str, &str)]) {
         assert!(self.host.is_none());
-        self.host = Some(Host::start(&self.root, env));
+        let mut host = Host::start(&self.root, env);
+        if self.remote.is_some() {
+            host.timeout = Duration::from_secs(600);
+        }
+        self.host = Some(host);
     }
 
     pub fn host(&mut self) -> &mut Host {
@@ -470,7 +572,28 @@ impl Drop for Drive {
         if let Some(server) = &mut self.server {
             server.stop();
         }
-        if std::thread::panicking() {
+        let failed = std::thread::panicking();
+        if let Some(disk) = &self.image {
+            if failed {
+                println!("online: {:#?}", self.online());
+            }
+            let detach = ["detach", "-force", disk.to_str().unwrap()];
+            let _ = Process::new("hdiutil").args(detach).output();
+        }
+        // The folder in the account goes, and the test folder of a failed test
+        // keeps no sign-in.
+        let real = self.remote.take().is_some();
+        if real {
+            let _ = fs::remove_file(self.settings_path("rclone.conf"));
+        }
+        if failed && real {
+            println!(
+                "here: {:#?}\nplaceholders: {:#?}\nThe test folder stays: {}",
+                self.here(),
+                self.placeholders(),
+                self.root.display()
+            );
+        } else if failed {
             println!(
                 "here: {:#?}\nplaceholders: {:#?}\nonline: {:#?}\nThe test folder stays: {}",
                 self.here(),

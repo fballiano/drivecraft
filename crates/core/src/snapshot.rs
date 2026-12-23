@@ -68,6 +68,16 @@ pub fn is_junk(name: &str) -> bool {
 }
 
 impl Snapshot {
+    /// The files in the folder `from` are in the folder `to` now.
+    pub fn rename_folder(&mut self, from: &str, to: &str) {
+        let files = std::mem::take(&mut self.files).into_iter();
+        let renamed = |path: String| match path.strip_prefix(from) {
+            Some(rest) if rest.starts_with('/') => format!("{to}{rest}"),
+            _ => path,
+        };
+        self.files = files.map(|(path, stamp)| (renamed(path), stamp)).collect();
+    }
+
     /// Lists the files under `local_dir` for which `include` is true.
     /// Symbolic links and system files are not listed (rclone skips them too).
     pub fn take(remote: &str, local_dir: &Path, include: impl Fn(&str) -> bool) -> Snapshot {

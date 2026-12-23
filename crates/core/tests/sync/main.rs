@@ -10,6 +10,7 @@ mod host;
 mod support;
 mod update;
 
+mod accounts;
 mod all_changed;
 mod failures;
 mod folders;

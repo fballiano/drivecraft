@@ -246,6 +246,72 @@ pub fn folders(file: &Path) -> HashSet<String> {
     lines.filter_map(line_path).collect()
 }
 
+/// Gives the folder `from` the name `to` in all lists of a session, also in
+/// the paths in it. Both are the exact names, with their Unicode form. Gives
+/// the lists that changed, with their old text, for `undo_rename`. After an error,
+/// no list is changed.
+pub fn rename_folder(
+    dir: &Path,
+    session: &str,
+    from: &str,
+    to: &str,
+) -> std::io::Result<Vec<(PathBuf, String)>> {
+    let to = to.replace('\\', "\\\\").replace('"', "\\\"");
+    let renamed = |line: &str| {
+        let (fields, path) = line.split_once(" \"")?;
+        let rest = after_name(path, from)?;
+        rest.starts_with(['/', '"'])
+            .then(|| format!("{fields} \"{to}{rest}"))
+    };
+    let mut changes = Vec::new();
+    for side in ["path2", "path1"] {
+        for ext in ["lst-old", "lst"] {
+            let file = dir.join(format!("{session}.{side}.{ext}"));
+            let text = match fs::read_to_string(&file) {
+                Ok(text) => text,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(e) => return Err(e),
+            };
+            let new: String = text
+                .split_inclusive('\n')
+                .map(|l| renamed(l).unwrap_or_else(|| l.to_string()))
+                .collect();
+            if new != text {
+                changes.push((file, text, new));
+            }
+        }
+    }
+    let mut old = Vec::new();
+    for (file, text, new) in changes {
+        if let Err(e) = craft_atomic::atomic_write(&file, new.as_bytes()) {
+            undo_rename(&old)?;
+            return Err(e);
+        }
+        old.push((file, text));
+    }
+    Ok(old)
+}
+
+/// Writes the old text of the lists that `rename_folder` changed.
+pub fn undo_rename(old: &[(PathBuf, String)]) -> std::io::Result<()> {
+    for (file, text) in old {
+        craft_atomic::atomic_write(file, text.as_bytes())?;
+    }
+    Ok(())
+}
+
+/// The rest of the Go-quoted text `quoted` after `name`, still quoted. Go
+/// writes some characters as an escape, for example `\u00a0`. None when the
+/// text does not start with `name`.
+fn after_name<'a>(quoted: &'a str, name: &str) -> Option<&'a str> {
+    let ends = quoted.char_indices().map(|(i, c)| i + c.len_utf8());
+    std::iter::once(0)
+        .chain(ends)
+        .take_while(|end| *end <= name.len() * 10)
+        .find(|end| unquote(&quoted[..*end]).as_deref() == Some(name))
+        .map(|end| &quoted[end..])
+}
+
 /// The path of a line of a bisync file list, in the NFC form.
 fn line_path(line: &str) -> Option<String> {
     if line.starts_with('#') {
@@ -883,6 +949,54 @@ mod tests {
             names(&dir),
             vec!["home_me_DriveCraft_MEGA..mega_2_.path1.lst"]
         );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_folder_gets_another_name_in_the_lists() {
+        let dir =
+            std::env::temp_dir().join(format!("drivecraft-times-{}-name", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let line = |path: &str| format!("-        1 - - 2026-01-01T00:00:00.0+0000 \"{path}\"\n");
+        let text = |cafe: &str| {
+            ["", "/a.txt", "/Sub/b.txt", "s/c.txt", ".txt"]
+                .map(|rest| {
+                    let own = matches!(rest, "" | "/a.txt" | "/Sub/b.txt");
+                    let name = if own { cafe } else { "Cafe\u{301}" };
+                    line(&format!("Docs/{name}{rest}"))
+                })
+                .concat()
+                + &line("Cafe\u{301}/d.txt")
+        };
+        for file in ["s.path1.lst", "s.path2.lst", "s.path2.lst-old"] {
+            fs::write(dir.join(file), text("Cafe\u{301}")).unwrap();
+        }
+        let old = rename_folder(&dir, "s", "Docs/Cafe\u{301}", "Docs/Caf\u{e9}").unwrap();
+        for file in ["s.path1.lst", "s.path2.lst", "s.path2.lst-old"] {
+            let now = fs::read_to_string(dir.join(file)).unwrap();
+            assert_eq!(now, text("Caf\u{e9}"), "{file}");
+        }
+        assert!(!dir.join("s.path1.lst-old").exists());
+        // The rename on the disk failed.
+        undo_rename(&old).unwrap();
+        for file in ["s.path1.lst", "s.path2.lst", "s.path2.lst-old"] {
+            let now = fs::read_to_string(dir.join(file)).unwrap();
+            assert_eq!(now, text("Cafe\u{301}"), "{file}");
+        }
+        // Go writes a no-break space as an escape.
+        let list = dir.join("s.path1.lst");
+        fs::write(&list, line("Cafe\u{301}\\u00a0x/a\\u00a0b.txt")).unwrap();
+        rename_folder(&dir, "s", "Cafe\u{301}\u{a0}x", "Caf\u{e9}\u{a0}x").unwrap();
+        let now = fs::read_to_string(&list).unwrap();
+        assert_eq!(now, line("Caf\u{e9}\u{a0}x/a\\u00a0b.txt"));
+        // A list that DriveCraft cannot read: no list changes.
+        fs::write(&list, line("Cafe\u{301}/a.txt")).unwrap();
+        fs::write(dir.join("s.path2.lst"), line("Cafe\u{301}/a.txt")).unwrap();
+        fs::remove_file(&list).unwrap();
+        fs::create_dir(&list).unwrap();
+        assert!(rename_folder(&dir, "s", "Cafe\u{301}", "Caf\u{e9}").is_err());
+        let now = fs::read_to_string(dir.join("s.path2.lst")).unwrap();
+        assert_eq!(now, line("Cafe\u{301}/a.txt"));
         fs::remove_dir_all(&dir).unwrap();
     }
 

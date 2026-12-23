@@ -383,6 +383,7 @@ unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	"{file}" finns nu på den här datorn.
 	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" finns bara online, men en fil med det här namnet finns på den här datorn. DriveCraft ger den lokala filen ett konfliktnamn och synkroniserar den.
+	"{file}" stays only online. This computer already has "{other}", and only the letter case of the two names is different. To sync both, rename one of them online.	"{file}" finns bara kvar online. Den här datorn har redan "{other}", och bara stora och små bokstäver i de två namnen skiljer sig. Byt namn på en av dem online för att synkronisera båda.
 	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Det går inte att lista "{folder}" online, så dess platshållare förblir oförändrade: {error}
 	Cannot open {file}: {error}	Det går inte att öppna {file}: {error}
 	Cannot remove the placeholders of {folder}: {error}	Det går inte att ta bort platshållarna i {folder}: {error}

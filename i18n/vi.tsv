@@ -383,6 +383,7 @@ unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	"{file}" giờ đã có trên máy tính này.
 	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" chỉ có trực tuyến, nhưng trên máy tính này có một tệp cùng tên. DriveCraft đặt cho tệp cục bộ một tên xung đột và đồng bộ tệp đó.
+	"{file}" stays only online. This computer already has "{other}", and only the letter case of the two names is different. To sync both, rename one of them online.	"{file}" chỉ được giữ trực tuyến. Máy tính này đã có "{other}", và hai tên chỉ khác nhau ở chữ hoa và chữ thường. Để đồng bộ cả hai, hãy đổi tên một mục trên mạng.
 	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Không thể liệt kê "{folder}" trực tuyến, nên các tệp giữ chỗ của thư mục vẫn giữ nguyên: {error}
 	Cannot open {file}: {error}	Không thể mở {file}: {error}
 	Cannot remove the placeholders of {folder}: {error}	Không thể xóa các tệp giữ chỗ của {folder}: {error}

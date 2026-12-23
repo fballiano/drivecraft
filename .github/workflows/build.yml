@@ -43,6 +43,9 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+  # Each week: a provider can change without a change here (accounts.yml).
+  schedule:
+    - cron: "41 3 * * 1"
 
 permissions:
   contents: read
@@ -61,181 +64,112 @@ jobs:
   # Each job also lints and tests (`test`): macOS runners are rare, so there
   # is no job only for that. One macOS job builds both Macs: the arm64
   # runner builds x86_64 too. `targets` and `names` are pairs, in order.
-  build:
-    name: Build ${{ matrix.name }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macos
-            os: macos-latest
-            targets: aarch64-apple-darwin x86_64-apple-darwin
-            names: macos-arm64 macos-x64
-            test: true
-          - name: windows-x64
-            os: windows-latest
-            targets: x86_64-pc-windows-msvc
-            names: windows-x64
-            test: true
-          - name: windows-arm64
-            os: windows-11-arm
-            targets: aarch64-pc-windows-msvc
-            names: windows-arm64
-          # The oldest Ubuntu LTS with standard support: the binary needs the
-          # glibc of the build system or newer, and the AppImage catalog tests
-          # on that release.
-          - name: linux-x64
-            os: ubuntu-22.04
-            targets: x86_64-unknown-linux-gnu
-            names: linux-x64
-            test: true
-            fmt: true
-          - name: linux-arm64
-            os: ubuntu-22.04-arm
-            targets: aarch64-unknown-linux-gnu
-            names: linux-arm64
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
-    env:
-      TARGETS: ${{ matrix.targets }}
-      NAMES: ${{ matrix.names }}
-      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-      SIGN: ${{ contains(matrix.targets, 'apple-darwin') && vars.APPLE_TEAM_ID != '' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Linux libraries
-        if: runner.os == 'Linux'
-        run: |
-          # appimagetool (scripts/package.sh) needs file. The AppImage
-          # brings libxkbcommon-x11.
-          scripts/ci-apt.sh libxkbcommon-dev libxkbcommon-x11-0 libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev file
-      - name: Install rustup and clang (Windows on Arm)
-        if: matrix.targets == 'aarch64-pc-windows-msvc'
-        run: |
-          if ! command -v rustup >/dev/null; then
-            curl -sSfL -o "$RUNNER_TEMP/rustup-init.exe" https://static.rust-lang.org/rustup/dist/aarch64-pc-windows-msvc/rustup-init.exe
-            "$RUNNER_TEMP/rustup-init.exe" -y --profile minimal --default-toolchain none
-            echo "$USERPROFILE/.cargo/bin" >> "$GITHUB_PATH"
-          fi
-          # ring needs clang for this target.
-          if ! command -v clang >/dev/null; then
-            choco install llvm -y --no-progress
-            echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
-          fi
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal --component rustfmt,clippy
-          rustup default stable
-          for target in $TARGETS; do rustup target add "$target"; done
-      # The runner image is in the key: a cache from another Ubuntu release
-      # gave "can't find crate" errors.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.name }}-${{ matrix.os }}
-      # The same on each system: one job is enough.
-      - name: Check the format
-        if: matrix.fmt
-        run: cargo fmt --all --check
-      - name: Lint
-        if: matrix.test
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Test
-        if: matrix.test
-        run: cargo test --workspace --locked
-      # A keychain of its own, for this run only.
-      - name: Import the Developer ID certificate
-        if: env.SIGN == 'true'
-        env:
-          P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
-          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
-        run: |
-          if [ -z "$P12_BASE64" ]; then
-            echo "::error::DEVELOPER_ID_P12_BASE64 is not set. See the top of this file."
-            exit 1
-          fi
-          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
-          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
-          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security import "$RUNNER_TEMP/developer-id.p12" -k "$KEYCHAIN" \
-            -P "$P12_PASSWORD" -T /usr/bin/codesign
-          rm "$RUNNER_TEMP/developer-id.p12"
-          security set-key-partition-list -S apple-tool:,apple: -s \
-            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
-          read -r -a existing <<< "$(security list-keychains -d user | tr -d '"' | xargs)"
-          security list-keychains -d user -s "$KEYCHAIN" "${existing[@]}"
-          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" \
-            | awk "/Developer ID Application: .*\\($TEAM_ID\\)/ {print \$2; exit}")"
-          if [ -z "$IDENTITY" ]; then
-            echo "::error::The .p12 has no Developer ID Application identity of team $TEAM_ID."
-            exit 1
-          fi
-          echo "MACOS_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
-          echo "MACOS_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
-      - name: Package
-        run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            version="${GITHUB_REF_NAME#v}"
-          else
-            base=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-            version="$base-dev.${GITHUB_SHA::7}"
-          fi
-          read -r -a targets <<< "$TARGETS"
-          read -r -a names <<< "$NAMES"
-          for i in "${!targets[@]}"; do
-            scripts/package.sh "${targets[$i]}" "${names[$i]}" "$version"
-          done
-      - name: Check the signature
-        if: env.SIGN == 'true'
-        run: |
-          for NAME in $NAMES; do
-          APP="target/package.noindex/$NAME/DriveCraft.app"
-          for binary in "$APP/Contents/MacOS/"*; do
-            echo "== $binary"
-            details="$(codesign -dvv "$binary" 2>&1)"
-            echo "$details" | grep -E "Authority=Developer ID Application|TeamIdentifier|flags|Timestamp"
-            echo "$details" | grep -q "TeamIdentifier=$TEAM_ID" \
-              || { echo "::error::$binary is not signed by team $TEAM_ID"; exit 1; }
-            echo "$details" | grep -q "(runtime)" \
-              || { echo "::error::$binary has no hardened runtime"; exit 1; }
-            echo "$details" | grep -q "^Timestamp=" \
-              || { echo "::error::$binary has no secure timestamp"; exit 1; }
-          done
-          done
-      # Both apps at the same time: Apple takes minutes for each.
-      - name: Notarize
-        if: env.SIGN == 'true'
-        env:
-          NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
-          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
-          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
-        run: |
-          read -r -a targets <<< "$TARGETS"
-          read -r -a names <<< "$NAMES"
-          pids=()
-          for i in "${!targets[@]}"; do
-            NAME=${names[$i]}
-            scripts/notarize.sh "target/package.noindex/$NAME/DriveCraft.app" dist/DriveCraft-*-"$NAME".zip \
-              "$(ls dist/DriveCraft-*-macos-"${targets[$i]%%-*}".dmg)" &
-            pids+=($!)
-          done
-          status=0
-          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-          exit $status
-      - uses: actions/upload-artifact@v7
-        with:
-          name: drivecraft-${{ matrix.name }}
-          path: dist/*
-          if-no-files-found: error
+  # For each system: the build, and then the tests with real accounts. GitHub
+  # shows the jobs in this order. A release does not wait for the accounts: a
+  # provider can have a problem. A pull request from a fork gets no secrets.
+  #
+  # The oldest Ubuntu LTS with standard support: the binary needs the glibc of
+  # the build system or newer, and the AppImage catalog tests on that release.
+  build-linux-x64:
+    name: linux-x64
+    uses: ./.github/workflows/build-system.yml
+    with:
+      name: linux-x64
+      os: ubuntu-22.04
+      targets: x86_64-unknown-linux-gnu
+      names: linux-x64
+      test: true
+      fmt: true
+
+  accounts-linux:
+    name: linux-x64 accounts
+    needs: build-linux-x64
+    if: >-
+      !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+    uses: ./.github/workflows/accounts.yml
+    with:
+      name: linux-x64
+      os: ubuntu-22.04
+      providers: '["onedrive", "koofr", "mega"]'
+    secrets:
+      TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
+      TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
+      TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
+
+  build-windows-x64:
+    name: windows-x64
+    uses: ./.github/workflows/build-system.yml
+    with:
+      name: windows-x64
+      os: windows-latest
+      targets: x86_64-pc-windows-msvc
+      names: windows-x64
+      test: true
+
+  accounts-windows:
+    name: windows-x64 accounts
+    needs: build-windows-x64
+    if: >-
+      !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+    uses: ./.github/workflows/accounts.yml
+    with:
+      name: windows-x64
+      os: windows-latest
+      providers: '["onedrive", "koofr", "mega"]'
+    secrets:
+      TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
+      TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
+      TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
+
+  build-macos:
+    name: macos
+    uses: ./.github/workflows/build-system.yml
+    with:
+      name: macos
+      os: macos-latest
+      targets: aarch64-apple-darwin x86_64-apple-darwin
+      names: macos-arm64 macos-x64
+      test: true
+      # In the build job: macOS runners are rare, and a job of its own waits for
+      # a second one.
+      accounts: >-
+        ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
+        || github.event.pull_request.head.repo.full_name == github.repository)
+        && 'onedrive koofr mega' || '' }}
+    secrets:
+      DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+      DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+      NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+      TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
+      TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
+      TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
+
+  build-linux-arm64:
+    name: linux-arm64
+    uses: ./.github/workflows/build-system.yml
+    with:
+      name: linux-arm64
+      os: ubuntu-22.04-arm
+      targets: aarch64-unknown-linux-gnu
+      names: linux-arm64
+
+  build-windows-arm64:
+    name: windows-arm64
+    uses: ./.github/workflows/build-system.yml
+    with:
+      name: windows-arm64
+      os: windows-11-arm
+      targets: aarch64-pc-windows-msvc
+      names: windows-arm64
 
   # An installer for winget, made from the Windows zip files.
   windows-installer:
     name: Windows installers
-    needs: build
+    needs: [build-windows-x64, build-windows-arm64]
     runs-on: windows-latest
     defaults:
       run:
@@ -314,7 +248,7 @@ jobs:
   # Builds and checks the AUR package with the Linux package of this run.
   aur-check:
     name: AUR package (check)
-    needs: build
+    needs: build-linux-x64
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -352,7 +286,7 @@ jobs:
   # the tray item over D-Bus, as a panel does.
   tray-test:
     name: Linux tray icon (test)
-    needs: build
+    needs: build-linux-x64
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -378,7 +312,7 @@ jobs:
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, windows-installer, aur-check, tray-test]
+    needs: [build-macos, build-windows-x64, build-windows-arm64, build-linux-x64, build-linux-arm64, windows-installer, aur-check, tray-test]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

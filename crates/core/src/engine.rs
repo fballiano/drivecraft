@@ -3940,6 +3940,8 @@ impl Engine {
         let mut done = HashSet::new();
         let mut versions: Vec<(String, Version)> = Vec::new();
         let mut not_listed: Vec<String> = Vec::new();
+        let one_name = ondemand::ignores_letter_case(&a.local_dir);
+        let mut left_out = a.same_names.clone();
         while let Some(folder) = queue.pop_front() {
             let open = folder.is_empty() || state.is_open(&folder);
             if !done.insert(nfc(&folder)) || !open || (!folder.is_empty() && waits(&folder)) {
@@ -3960,6 +3962,10 @@ impl Engine {
                     not_listed.push(folder);
                     continue;
                 }
+            };
+            let listed = match one_name {
+                true => self.without_same_names(&a, &folder, listed, &mut left_out),
+                false => listed,
             };
             self.remove_old_partials(&a, &folder);
             self.follow_letter_case(&a, &folder, &listed);
@@ -4033,6 +4039,12 @@ impl Engine {
                 }
             }
         }
+        // An entry of these would have the ID of the other placeholder: a
+        // delete here would delete both online.
+        for path in &left_out {
+            state.forget(path.trim_end_matches('/'));
+        }
+        self.set_same_names(&a, left_out)?;
         let checked = self.hold_many_changes(&a, &mut state, &versions, not_listed, deleted);
         // The versions of the files that are only online, for their delete.
         for (path, version) in versions {
@@ -4111,11 +4123,252 @@ impl Engine {
     }
 
     /// The exclude rules of the files that wait for the answer about many
-    /// changes.
+    /// changes, and of the files that this computer cannot have
+    /// (`Account::same_names`).
     fn waiting_rules(&self, id: &str) -> Vec<String> {
-        let waiting = self.settings.account(id).map(|a| &a.pending_changes);
-        let waiting = waiting.into_iter().flatten();
-        waiting.flat_map(|p| ondemand::file_rules(p)).collect()
+        let Some(a) = self.settings.account(id) else {
+            return Vec::new();
+        };
+        let paths = a.pending_changes.iter().chain(&a.same_names);
+        paths
+            .flat_map(|p| match p.strip_suffix('/') {
+                Some(folder) => ondemand::folder_rules(folder),
+                None => ondemand::file_rules(p),
+            })
+            .collect()
+    }
+
+    /// Two online files whose names differ only in the letter case, on a
+    /// computer that has one file for both names. bisync takes them as two
+    /// files: it downloads both to the same file, and then one version
+    /// overwrites the other one online, or each sync makes a new conflict copy
+    /// (tested with S3 and SFTP from a Mac). So only one of them syncs, and the
+    /// other one stays online (`Account::same_names`).
+    ///
+    /// The lists of the last sync show such files, so this needs no listing.
+    /// The local file can have the content of the wrong one: then it goes to
+    /// the Trash, and the right one downloads. A file that the user changed
+    /// since then gets a conflict name. `refresh_placeholders` does the same
+    /// for the folders on demand, from their listing.
+    fn find_same_names(&mut self, a: &Account) -> Result<()> {
+        if !ondemand::ignores_letter_case(&a.local_dir) {
+            return self.set_same_names(a, BTreeSet::new());
+        }
+        let on_demand = |p: &String| a.is_on_demand_file(p.trim_end_matches('/'));
+        let (mut left_out, mut known): (BTreeSet<String>, BTreeSet<String>) =
+            a.same_names.iter().cloned().partition(on_demand);
+        known.retain(|p| a.is_synced_path(p.trim_end_matches('/')));
+        let [_, listed] = listed_files(a);
+        // The entries online with the name of a known one, in any letter case:
+        // the lists do not have to show both.
+        let mut folders: HashMap<String, Vec<Listed>> = HashMap::new();
+        let mut names_online: BTreeSet<String> = BTreeSet::new();
+        for path in &known {
+            let path = path.trim_end_matches('/');
+            let folder = ondemand::parent(path);
+            if !folders.contains_key(folder) {
+                let entries = self.list_entries(a, folder).or_else(|e| {
+                    match format!("{e:#}").contains("directory not found") {
+                        true => Ok(Vec::new()),
+                        false => Err(e),
+                    }
+                })?;
+                folders.insert(folder.to_string(), entries);
+            }
+            for entry in &folders[folder] {
+                let end = if entry.is_dir { "/" } else { "" };
+                let name = match folder {
+                    "" => format!("{}{end}", nfc(&entry.name)),
+                    folder => format!("{folder}/{}{end}", nfc(&entry.name)),
+                };
+                if fold(name.trim_end_matches('/')) == fold(path) {
+                    names_online.insert(name);
+                }
+            }
+        }
+        // A known one stays out while the other one is online. It also stays out
+        // while the lists still have the other one: this sync deletes that file
+        // here, and with one file for both names, it would delete the new one.
+        for path in known.iter().filter(|p| names_online.contains(*p)) {
+            let bare = path.trim_end_matches('/');
+            let is_same = |other: &str| other != bare && fold(other) == fold(bare);
+            let online = names_online
+                .iter()
+                .any(|p| is_same(p.trim_end_matches('/')));
+            let in_lists = || {
+                let start = |p: &String| p.get(..bare.len()).map(str::to_string);
+                listed.keys().any(|p| match path.ends_with('/') {
+                    true => start(p).is_some_and(|s| is_same(&s) && p[s.len()..].starts_with('/')),
+                    false => is_same(p),
+                })
+            };
+            if (path.ends_with('/') && online) || (!online && in_lists()) {
+                left_out.insert(path.clone());
+            }
+        }
+        let files = names_online.iter().filter(|p| !p.ends_with('/'));
+        let mut groups = same_names(listed.keys().chain(files).filter(|p| !on_demand(p)));
+        groups.retain(|names| names.iter().all(|p| a.is_synced_path(p)));
+        // An error stops this sync: without the versions, a file can be lost.
+        let online = self.stat_online(a, groups.iter().flatten())?;
+        let version = |p: &String| size_time(&online.get(p)?.1);
+        let here: HashMap<String, String> = match groups.is_empty() {
+            true => HashMap::new(),
+            false => {
+                let files = take_files(a).files.into_keys();
+                files.map(|p| (fold(&p), nfc(&p))).collect()
+            }
+        };
+        let mut fix = Vec::new();
+        for mut names in groups {
+            names.retain(|p| online.contains_key(p));
+            if names.len() < 2 {
+                continue; // The other one is gone, or has another name.
+            }
+            // Without a local file: the one that synced until now, so that a
+            // delete here goes online.
+            let local = here.get(&fold(&names[0]));
+            let keep = local.filter(|p| names.contains(p));
+            let keep = keep.or_else(|| names.iter().find(|p| !known.contains(*p)));
+            let keep = keep.unwrap_or(&names[0]).clone();
+            let others: Vec<String> = names.iter().filter(|p| **p != keep).cloned().collect();
+            // The lists lose the others at the end, so a stop repeats this.
+            let new = others.iter().any(|p| listed.contains_key(p));
+            left_out.extend(others);
+            fix.push((names, keep, new));
+        }
+        // Saved before the lists change: after a stop, nothing else shows that
+        // these files must stay out.
+        self.set_same_names(a, left_out.clone())?;
+        for (names, keep, new) in fix {
+            let now = ondemand::stamp(&a.local_dir, &keep).and_then(|s| s.version());
+            let Some(now) = now.filter(|_| new) else {
+                continue;
+            };
+            let same = |p: &&String| {
+                version(p).is_some_and(|v| match abilities(a).computer_wins {
+                    true => v.0 == now.0,
+                    false => reconcile::same_size_and_time(v, now),
+                })
+            };
+            let copies: Vec<&String> = names.iter().filter(same).collect();
+            if copies == [&keep] {
+                continue;
+            }
+            // Without times, only the size is the same: an edit can have it too.
+            // The file is a copy when nothing changed it after the last sync.
+            let from_sync = || {
+                let last = self.runtimes.get(&a.id).and_then(|r| r.last_files.as_ref());
+                let stamp = |files: &Snapshot| {
+                    let mut files = files.files.iter();
+                    files.find(|(p, _)| nfc(p) == keep).map(|(_, s)| *s)
+                };
+                let last = last.and_then(stamp);
+                last.is_some() && last == stamp(&take_files(a))
+            };
+            let is_copy = !abilities(a).computer_wins || from_sync();
+            if copies.is_empty() || copies.contains(&&keep) || !is_copy {
+                let versions = names.iter().filter_map(|p| Some((p.clone(), version(p)?)));
+                self.give_conflict_names(a, std::slice::from_ref(&keep), &versions.collect())?;
+            } else {
+                // A copy of the other one, which stays online.
+                remove_from_listings(a, &names)?;
+                move_to_trash(&ondemand::disk_path(&a.local_dir, &keep))?;
+            }
+        }
+        remove_from_listings(a, &left_out)
+    }
+
+    /// Saves `Account::same_names`, and tells the user about each new one. An
+    /// error must stop the sync: after a restart, both files would sync.
+    fn set_same_names(&mut self, a: &Account, names: BTreeSet<String>) -> Result<()> {
+        let Some(account) = self.settings.account_mut(&a.id) else {
+            return Ok(());
+        };
+        if account.same_names == names {
+            return Ok(());
+        }
+        let old = std::mem::replace(&mut account.same_names, names.clone());
+        if let Err(e) = self.settings.save() {
+            if let Some(account) = self.settings.account_mut(&a.id) {
+                account.same_names = old;
+            }
+            anyhow::bail!(tf(
+                "Cannot save the settings: {error}",
+                &[("error", &format!("{e:#}"))],
+            ));
+        }
+        self.emit.send(Event::Settings(self.settings.clone()));
+        for path in names.difference(&old) {
+            let path = path.trim_end_matches('/');
+            let folder = ondemand::parent(path);
+            let here = ondemand::name_here(&a.local_dir, path)
+                .or_else(|| {
+                    let name = format!("{path}{}", ondemand::SUFFIX);
+                    let name = ondemand::name_here(&a.local_dir, &name)?;
+                    Some(name.strip_suffix(ondemand::SUFFIX)?.to_string())
+                })
+                .unwrap_or_else(|| path.rsplit('/').next().unwrap_or(path).to_string());
+            let here = match folder {
+                "" => here,
+                folder => format!("{folder}/{here}"),
+            };
+            self.error(
+                Some(&a.id),
+                tf(
+                    "\"{file}\" stays only online. This computer already has \"{other}\", and \
+                     only the letter case of the two names is different. To sync both, rename \
+                     one of them online.",
+                    &[("file", path), ("other", &here)],
+                ),
+            );
+        }
+        Ok(())
+    }
+
+    /// The entries of the open `folder` without the ones that this computer
+    /// cannot have, because another entry has the same name in another letter
+    /// case. The one that is here already stays. `left_out` gets the others.
+    fn without_same_names(
+        &self,
+        a: &Account,
+        folder: &str,
+        mut listed: Vec<Listed>,
+        left_out: &mut BTreeSet<String>,
+    ) -> Vec<Listed> {
+        let path = |name: &str| match folder {
+            "" => name.to_string(),
+            folder => format!("{folder}/{name}"),
+        };
+        left_out.retain(|p| ondemand::parent(p.trim_end_matches('/')) != folder);
+        let names: Vec<String> = listed.iter().map(|e| nfc(&e.name)).collect();
+        for group in same_names(names.iter()) {
+            let first = path(&group[0]);
+            let here = [String::new(), ondemand::SUFFIX.to_string()]
+                .iter()
+                .filter_map(|end| {
+                    let name = ondemand::name_here(&a.local_dir, &format!("{first}{end}"))?;
+                    Some(nfc(name.strip_suffix(end.as_str())?))
+                })
+                .find(|name| group.contains(name));
+            let known = |name: &&String| {
+                let path = path(name);
+                !a.same_names.contains(&path) && !a.same_names.contains(&format!("{path}/"))
+            };
+            let keep = here
+                .or_else(|| group.iter().find(known).cloned())
+                .unwrap_or_else(|| group[0].clone());
+            listed.retain(|e| {
+                let name = nfc(&e.name);
+                let stays = name == keep || !group.contains(&name);
+                if !stays {
+                    let end = if e.is_dir { "/" } else { "" };
+                    left_out.insert(format!("{}{end}", path(&name)));
+                }
+                stays
+            });
+        }
+        listed
     }
 
     /// The files (NFC) that were on this computer after the last successful
@@ -4696,9 +4949,16 @@ impl Engine {
     /// A folder that is new on both sides, with another letter case or Unicode
     /// form in its name, gets the name that it has online. With two names,
     /// rclone stops at each sync ("nil pointer dereference" with
-    /// `createEmptySrcDirs`, tested with v1.76.0). It lists only the folders
-    /// that hold a new folder.
-    fn name_new_folders(&self, a: &Account) {
+    /// `createEmptySrcDirs`, tested with v1.76.0).
+    ///
+    /// Nextcloud and Koofr give each name the NFC form. So a folder with an NFD
+    /// name (from a Mac) has another name online after its first sync, and
+    /// bisync stops ("bisync aborted"). It gets the name online too, also in
+    /// the lists: then nothing counts as deleted. The disk of a Mac sees one
+    /// name in both forms, and bisync works.
+    ///
+    /// It lists only the folders that hold a folder of these two kinds.
+    fn name_new_folders(&mut self, a: &Account) -> Result<()> {
         let session = session_name(&a.local_dir, &a.remote_fs());
         let [known_here, known_online] = crate::listings::prior(&Settings::bisync_dir(), &session)
             .map(|list| crate::listings::folders(&list));
@@ -4721,16 +4981,43 @@ impl Engine {
                 .collect();
             let is_new = |name: &&String| !known_here.contains(&nfc(&path(name)));
             // A parent folder that is not online gives an error: no name there.
-            let online = match names.iter().any(|n| is_new(&n)) {
+            let is_nfd = |name: &String| !cfg!(target_os = "macos") && nfc(name) != *name;
+            let entries = match names.iter().any(|n| is_new(&n) || is_nfd(n)) {
                 true => self.list_entries(a, &parent).unwrap_or_default(),
                 false => Vec::new(),
             };
-            let online: Vec<&String> = online
+            let is_online = |name: &str| entries.iter().any(|e| e.is_dir && e.name == name);
+            let online: Vec<&String> = entries
                 .iter()
                 .filter(|e| e.is_dir && !known_online.contains(&nfc(&path(&e.name))))
                 .map(|e| &e.name)
                 .collect();
             for name in &names {
+                let other = nfc(name);
+                if is_nfd(name) && is_online(&other) && !is_online(name) && !names.contains(&other)
+                {
+                    let (from, to) = (path(name), path(&other));
+                    // The lists first: after a stop, the next sync does it again.
+                    let dir = Settings::bisync_dir();
+                    let old = crate::listings::rename_folder(&dir, &session, &from, &to)?;
+                    match ondemand::rename_here(&a.local_dir, &from, &to) {
+                        Ok(()) => {
+                            // No change for Activity.
+                            if let Some(r) = self.runtimes.get_mut(&a.id)
+                                && let Some(last) = &mut r.last_files
+                            {
+                                last.rename_folder(&from, &to);
+                            }
+                            queue.push(to);
+                        }
+                        Err(e) => {
+                            // The lists must have the name that the disk has.
+                            crate::listings::undo_rename(&old)?;
+                            self.error(Some(&a.id), format!("{from}: {e}"));
+                        }
+                    }
+                    continue;
+                }
                 let mut same = online.iter().filter(|other| fold(other) == fold(name));
                 let mut name = name;
                 if is_new(&name)
@@ -4745,6 +5032,7 @@ impl Engine {
                 queue.push(path(name));
             }
         }
+        Ok(())
     }
 
     /// Adds to `conflicts` the local files that changed here, and whose name
@@ -4796,6 +5084,9 @@ impl Engine {
                 };
                 let key = nfc(&path);
                 online.insert(key.clone(), version);
+                if a.same_names.contains(&key) {
+                    continue; // It does not sync.
+                }
                 let changed = known
                     .get(&fold(&path))
                     .is_none_or(|last| reconcile::changed_online(version, **last, abilities(a)));
@@ -6339,8 +6630,14 @@ impl Engine {
         if !downloaded.is_empty() {
             self.add_downloads_to_listings(&a, &downloaded);
         }
+        let a = if locked {
+            a
+        } else {
+            self.find_same_names(&a)?;
+            self.settings.account(&id).cloned().unwrap_or(a)
+        };
         if !locked && !resync {
-            self.name_new_folders(&a);
+            self.name_new_folders(&a)?;
         }
         // The placeholders change before the sync, and their rules go in
         // `_filter`: bisync does not compare them with the last resync.
@@ -6936,6 +7233,17 @@ impl Engine {
                     ),
                 };
                 self.finish(&id, true, message);
+                // This sync downloaded two online files to one file here
+                // (`find_same_names`): the next one corrects it at once. Then
+                // the lists have only one of them, so this cannot repeat.
+                let one_file = self.settings.account(&id).is_some_and(|a| {
+                    let listed = &listed_files(a)[1];
+                    let on = listed.keys().filter(|p| !a.is_on_demand_file(p));
+                    !same_names(on).is_empty() && ondemand::ignores_letter_case(&a.local_dir)
+                });
+                if one_file {
+                    self.mark_due(&id);
+                }
             }
         }
     }
@@ -7663,6 +7971,16 @@ fn last_files_known(a: &Account) -> [HashMap<String, SizeTime>; 2] {
         }
     }
     files
+}
+
+/// The groups of `paths` whose names differ only in the letter case.
+fn same_names<'a>(paths: impl Iterator<Item = &'a String>) -> Vec<Vec<String>> {
+    let mut groups: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for path in paths {
+        groups.entry(fold(path)).or_default().insert(path.clone());
+    }
+    let groups = groups.into_values().filter(|names| names.len() > 1);
+    groups.map(|names| names.into_iter().collect()).collect()
 }
 
 /// What the provider of an account can do, for `reconcile`.

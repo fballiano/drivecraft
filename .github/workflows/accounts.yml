@@ -1,0 +1,61 @@
+name: Real accounts
+
+# The scenarios of crates/core/tests/sync/accounts.rs with real test accounts,
+# on one system: the letter case and the Unicode form of a name depend on the
+# system and on the provider. The build workflow calls it after the build of
+# that system, and gives it the test program.
+#
+# scripts/test-account.sh saves the sign-in of an account as a secret. The
+# sign-in of OneDrive ends after 90 days: run the script again before that.
+
+on:
+  workflow_call:
+    inputs:
+      # The name of the build, for its test program.
+      name:
+        required: true
+        type: string
+      os:
+        required: true
+        type: string
+      # A JSON list. Each entry is one job, with one or more providers.
+      providers:
+        required: true
+        type: string
+    # Only these, not the keys of a release.
+    secrets:
+      TEST_ACCOUNT_ONEDRIVE:
+      TEST_ACCOUNT_KOOFR:
+      TEST_ACCOUNT_MEGA:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.providers }}
+    strategy:
+      fail-fast: false
+      matrix:
+        providers: ${{ fromJSON(inputs.providers) }}
+    # The same system as the build: the program has the paths of its folder.
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-program-${{ inputs.name }}
+      - name: Test
+        # Each job gets only the accounts that it tests.
+        env:
+          PROVIDERS: ${{ matrix.providers }}
+          TEST_ACCOUNT_ONEDRIVE: ${{ contains(matrix.providers, 'onedrive') && secrets.TEST_ACCOUNT_ONEDRIVE || '' }}
+          TEST_ACCOUNT_KOOFR: ${{ contains(matrix.providers, 'koofr') && secrets.TEST_ACCOUNT_KOOFR || '' }}
+          TEST_ACCOUNT_MEGA: ${{ contains(matrix.providers, 'mega') && secrets.TEST_ACCOUNT_MEGA || '' }}
+        run: |
+          read -r -a providers <<< "$PROVIDERS"
+          scripts/test-accounts.sh unpack test-program.tar.gz "${providers[@]}"
