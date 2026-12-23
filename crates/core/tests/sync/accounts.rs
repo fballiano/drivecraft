@@ -11,9 +11,9 @@
 //! folder `drivecraft-ci` must be there. It shows that this is a test account.
 
 use std::fs;
+use std::hash::{BuildHasher, RandomState};
 use std::path::{Path, PathBuf};
 use std::process::{Command as Process, Stdio};
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use drivecraft_core::koofr;
@@ -29,14 +29,14 @@ const DAY: u64 = 24 * 60 * 60;
 /// The folder of one test in a real account, through the bundled rclone.
 pub struct Remote {
     provider: String,
-    /// The folder in the account: `drivecraft-ci/run-<time>-<process>-<number>`.
+    /// The folder in the account: `drivecraft-ci/run-<time>-<random>`. Tests on
+    /// several computers use one account at the same time.
     pub folder: String,
     config: PathBuf,
 }
 
 impl Remote {
     pub fn new(provider: &str, config: &str, root: &Path) -> Remote {
-        static NEXT: AtomicU32 = AtomicU32::new(0);
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
         let now = now.as_secs();
         // A copy of its own: the engine renews the token in the other one.
@@ -44,10 +44,11 @@ impl Remote {
         drivecraft_core::settings::create_private_dir(&dir).unwrap();
         let file = dir.join("rclone.conf");
         fs::write(&file, config).unwrap();
-        let next = NEXT.fetch_add(1, Ordering::Relaxed);
+        // The keys of a new `RandomState` are random.
+        let random = RandomState::new().hash_one(std::process::id());
         let remote = Remote {
             provider: provider.into(),
-            folder: format!("{PARENT}/run-{now}-{}-{next}", std::process::id()),
+            folder: format!("{PARENT}/run-{now}-{random:016x}"),
             config: file,
         };
         // The folders of runs that stopped before their end.
