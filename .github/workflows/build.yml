@@ -132,26 +132,18 @@ jobs:
       targets: aarch64-apple-darwin x86_64-apple-darwin
       names: macos-arm64 macos-x64
       test: true
+      # In the build job: macOS runners are rare, and a job of its own waits for
+      # a second one.
+      accounts: >-
+        ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
+        || github.event.pull_request.head.repo.full_name == github.repository)
+        && 'onedrive koofr mega' || '' }}
     secrets:
       DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
       DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
       NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
       NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
       NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
-
-  # One job for all: macOS runners are rare.
-  accounts-macos:
-    name: macos accounts
-    needs: build-macos
-    if: >-
-      !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
-      || github.event.pull_request.head.repo.full_name == github.repository)
-    uses: ./.github/workflows/accounts.yml
-    with:
-      name: macos
-      os: macos-latest
-      providers: '["onedrive koofr mega"]'
-    secrets:
       TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
       TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
       TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}

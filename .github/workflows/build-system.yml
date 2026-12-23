@@ -25,12 +25,20 @@ on:
       fmt:
         type: boolean
         default: false
+      # The providers to test with real accounts in this job. Empty: none, or a
+      # job of its own (accounts.yml).
+      accounts:
+        type: string
+        default: ''
     secrets:
       DEVELOPER_ID_P12_BASE64:
       DEVELOPER_ID_P12_PASSWORD:
       NOTARY_KEY_P8_BASE64:
       NOTARY_KEY_ID:
       NOTARY_ISSUER_ID:
+      TEST_ACCOUNT_ONEDRIVE:
+      TEST_ACCOUNT_KOOFR:
+      TEST_ACCOUNT_MEGA:
 
 permissions:
   contents: read
@@ -95,7 +103,7 @@ jobs:
         if: inputs.test
         run: scripts/test-accounts.sh pack test-program.tar.gz
       - uses: actions/upload-artifact@v7
-        if: inputs.test
+        if: inputs.test && inputs.accounts == ''
         with:
           name: test-program-${{ inputs.name }}
           path: test-program.tar.gz
@@ -188,3 +196,14 @@ jobs:
           name: drivecraft-${{ inputs.name }}
           path: dist/*
           if-no-files-found: error
+      # Last, so that the packages are there when a provider has a problem.
+      - name: Test with real accounts
+        if: inputs.accounts != ''
+        env:
+          PROVIDERS: ${{ inputs.accounts }}
+          TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
+          TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
+          TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
+        run: |
+          read -r -a providers <<< "$PROVIDERS"
+          scripts/test-accounts.sh unpack test-program.tar.gz "${providers[@]}"
