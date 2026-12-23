@@ -120,8 +120,18 @@ impl Drive {
         let root = test_folder();
         let (image, disk) = (root.join("disk.sparseimage"), root.join("disk"));
         let hdiutil = |args: &[&str]| {
-            let output = Process::new("hdiutil").args(args).output().unwrap();
-            assert!(output.status.success(), "{output:?}");
+            // macOS refuses some of many images at the same time.
+            static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+            for last in [false, false, false, false, true] {
+                let output = Process::new("hdiutil").args(args).output().unwrap();
+                if output.status.success() {
+                    return;
+                }
+                let error = String::from_utf8_lossy(&output.stderr);
+                assert!(!last && error.contains("Resource busy"), "{output:?}");
+                std::thread::sleep(Duration::from_secs(1));
+            }
         };
         let (image, folder) = (image.to_str().unwrap(), disk.to_str().unwrap());
         let kind_of_disk = ["-type", "SPARSE", "-fs", "Case-sensitive APFS"];

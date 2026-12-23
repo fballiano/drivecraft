@@ -6433,6 +6433,9 @@ impl Engine {
 
     fn tick(&mut self) {
         self.check_rclone();
+        if self.stopped {
+            return;
+        }
         self.check_update();
         if !self.downloads.is_empty() {
             self.poll_downloads();
@@ -6515,7 +6518,10 @@ impl Engine {
         // The lists get the lines of these downloads when the sync starts.
         let downloaded = self.runtimes.get(&a.id).map(|r| r.downloaded.iter());
         for (here, _) in downloaded.into_iter().flatten() {
-            listed.extend(crate::listings::entries_of(here));
+            for (path, version) in crate::listings::entries_of(here) {
+                // As `listings::add_lines`: a line that exists stays.
+                listed.entry(path).or_insert(version);
+            }
         }
         let syncs = |path: &str| {
             self.has_line(a, path)
