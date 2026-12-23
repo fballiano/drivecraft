@@ -33,9 +33,13 @@ gh auth status >/dev/null 2>&1 || {
   exit 1
 }
 echo "Preparing the bundled rclone..."
-rclone="$(cargo build --locked --quiet -p drivecraft-rclone-bundle --message-format=json |
-  sed -n 's/.*"out_dir":"\([^"]*rclone-bundle[^"]*\)".*/\1/p' | tail -1)"
-rclone="$(find "$rclone" -name rclone -type f | head -1)"
+# The bash of macOS (3.2) does not read quotes in "$(...)" correctly.
+bundle_dirs() {
+  cargo build --locked --quiet -p drivecraft-rclone-bundle --message-format=json |
+    sed -n 's/.*"out_dir":"\([^"]*rclone-bundle[^"]*\)".*/\1/p'
+}
+bundle=$(bundle_dirs | tail -1)
+rclone=$(find "$bundle" -name rclone -type f | head -1)
 [ -x "$rclone" ] || {
   echo "The bundled rclone is missing." >&2
   exit 1
