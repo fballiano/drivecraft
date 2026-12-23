@@ -256,8 +256,14 @@ impl Drive {
         };
         let folder = self.root.join("download");
         remote.download(&folder);
-        let files = tree(&folder);
+        let mut files = tree(&folder);
         fs::remove_dir_all(folder).unwrap();
+        // The disk here can have one file for two names online.
+        let names = remote.names();
+        if names.len() != files.len() {
+            let text = |name: &String| (nfc(name), remote.read(name));
+            files = names.iter().map(text).collect();
+        }
         files
     }
 

@@ -528,7 +528,9 @@ fn the_provider_changes_the_form_of_a_folder() {
                 fs::rename(path(nfd), path(nfc)).unwrap();
                 let first = format!("{root}/{nfc}/Sub {nfc}/0.txt");
                 d.put_here(&format!("{root}/{nfd}/Sub {nfd}/0.txt"), "edited", 100);
-                d.sync().ok();
+                let synced = d.sync().ok();
+                let sent = synced.changed("Uploaded");
+                assert!(sent.len() <= 2 && sent.contains(&first), "{sent:?}");
                 assert_eq!(d.here_path(&first).metadata().unwrap().len(), 6);
                 assert_eq!(d.online()[&first], "edited");
                 assert_eq!(d.here().len(), count + 2);

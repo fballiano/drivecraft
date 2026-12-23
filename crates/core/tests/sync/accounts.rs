@@ -89,6 +89,16 @@ impl Remote {
         self.rclone(&["copy", &self.path(""), to.to_str().unwrap()]);
     }
 
+    /// The names of all files, as the provider has them.
+    pub fn names(&self) -> Vec<String> {
+        let names = self.rclone(&["lsf", "-R", "--files-only", &self.path("")]);
+        names.lines().map(String::from).collect()
+    }
+
+    pub fn read(&self, path: &str) -> String {
+        self.rclone(&["cat", &self.path(path)])
+    }
+
     pub fn delete(&self, path: &str) {
         self.rclone(&["deletefile", &self.path(path)]);
     }

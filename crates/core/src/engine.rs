@@ -4705,7 +4705,7 @@ impl Engine {
     /// name in both forms, and bisync works.
     ///
     /// It lists only the folders that hold a folder of these two kinds.
-    fn name_new_folders(&self, a: &Account) {
+    fn name_new_folders(&mut self, a: &Account) {
         let session = session_name(&a.local_dir, &a.remote_fs());
         let [known_here, known_online] = crate::listings::prior(&Settings::bisync_dir(), &session)
             .map(|list| crate::listings::folders(&list));
@@ -4749,7 +4749,15 @@ impl Engine {
                     let renamed = crate::listings::rename_folder(&dir, &session, &from, &to)
                         .and_then(|()| ondemand::rename_here(&a.local_dir, &from, &to));
                     match renamed {
-                        Ok(()) => queue.push(to),
+                        Ok(()) => {
+                            // No change for Activity.
+                            if let Some(r) = self.runtimes.get_mut(&a.id)
+                                && let Some(last) = &mut r.last_files
+                            {
+                                last.rename_folder(&from, &to);
+                            }
+                            queue.push(to);
+                        }
                         Err(e) => self.error(Some(&a.id), format!("{from}: {e}")),
                     }
                     continue;
