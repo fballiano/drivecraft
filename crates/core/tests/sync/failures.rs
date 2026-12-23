@@ -858,7 +858,7 @@ fn an_open_folder_with_many_files_gets_another_form_online() {
     });
 }
 
-/// Linux: the name of the folder has the NFD form online. The question waits,
+/// Linux: the names of the folder and its subfolder have the NFD form online. The question waits,
 /// and the folder goes on.
 #[cfg(target_os = "linux")]
 #[test]
@@ -867,11 +867,23 @@ fn many_changes_in_a_folder_with_an_nfd_name() {
     let mut d = Drive::new(Online::OneDrive, |a| {
         a.online_only.insert(name.into());
     });
-    let files: Vec<String> = (0..25).map(|i| format!("{name}/m{i:02}.txt")).collect();
+    let sub = "de\u{301}tails";
+    let files: Vec<String> = (0..25)
+        .map(|i| match i % 2 {
+            0 => format!("{name}/m{i:02}.txt"),
+            _ => format!("{name}/{sub}/m{i:02}.txt"),
+        })
+        .collect();
     for file in &files {
         d.put_online(file, "old", 10_000);
     }
-    d.ready(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    d.first_sync();
+    d.send(Cmd::Open(d.here_path(&format!("{name}/{sub}.drivecraft"))));
+    d.wait("open folder", |ev| {
+        matches!(ev, Ev::Opened(_)).then_some(())
+    });
+    d.download(&files.iter().map(String::as_str).collect::<Vec<_>>());
+    d.sync().ok();
     for file in &files {
         d.put_online(file, "edited online", 100);
     }

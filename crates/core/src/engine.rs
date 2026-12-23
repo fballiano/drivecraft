@@ -3743,22 +3743,32 @@ impl Engine {
 
     /// The files and folders in `folder` online, for `ondemand::plan_folder`.
     fn list_entries(&self, a: &Account, folder: &str) -> Result<Vec<Listed>> {
-        let error = match self.list_exact(a, folder) {
-            Err(e) if !folder.is_empty() => e,
-            listed => return listed,
-        };
-        // The provider can have the name in the other Unicode form.
-        let (parent, name) = (ondemand::parent(folder), folder.rsplit('/').next());
-        let name = name.unwrap_or(folder);
-        let siblings = self.list_entries(a, parent).unwrap_or_default();
-        let other = siblings
-            .into_iter()
-            .find(|e| e.is_dir && e.name != name && nfc(&e.name) == nfc(name));
-        match (other, parent) {
-            (None, _) => Err(error),
-            (Some(e), "") => self.list_exact(a, &e.name),
-            (Some(e), parent) => self.list_exact(a, &format!("{parent}/{}", e.name)),
+        self.list_exact(a, folder).or_else(|error| {
+            match self.name_online(a, folder).filter(|name| name != folder) {
+                Some(name) => self.list_exact(a, &name),
+                None => Err(error),
+            }
+        })
+    }
+
+    /// The path of a folder as the provider has it: each part can have the
+    /// other Unicode form there.
+    fn name_online(&self, a: &Account, folder: &str) -> Option<String> {
+        if nfc(folder) == settings::nfd(folder) {
+            return None; // Only one form.
         }
+        let mut path = String::new();
+        for part in folder.split('/') {
+            let listed = self.list_exact(a, &path).ok()?;
+            let same = |e: &&Listed| e.is_dir && nfc(&e.name) == nfc(part);
+            let exact = listed.iter().filter(same).find(|e| e.name == part);
+            let name = &exact.or_else(|| listed.iter().find(same))?.name;
+            path = match path.as_str() {
+                "" => name.clone(),
+                parent => format!("{parent}/{name}"),
+            };
+        }
+        Some(path)
     }
 
     fn list_exact(&self, a: &Account, folder: &str) -> Result<Vec<Listed>> {
@@ -4892,8 +4902,8 @@ impl Engine {
         deletes.retain(|(p, _)| !a.pending_deletes.contains(p));
         // The user did not see a version that is new online, so it stays. A
         // name that is not online can be another file for the provider (`A.txt`
-        // for `a.txt`), so no delete goes there. After an error, the next sync
-        // looks again.
+        // for `a.txt`), so no delete goes there. After an error, nothing is
+        // deleted, and the placeholders come back.
         let files = deletes.iter().filter(|(_, folder)| !folder);
         let online = match self.stat_online(a, files.map(|(p, _)| p)) {
             Ok(online) => online,
