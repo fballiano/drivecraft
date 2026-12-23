@@ -146,6 +146,8 @@ struct Case {
     /// The online side handles a new letter case as it says. A local server on
     /// macOS or Windows does not: its disk has one file for both names.
     letter_case: bool,
+    /// Koofr refuses a name with an emoji (error 400, December 2026).
+    emoji: bool,
 }
 
 type Scenario = fn(Case);
@@ -156,6 +158,7 @@ fn local(kind: Online, scenario: Scenario) {
         times: kind != Online::Mega,
         trash: kind != Online::Sftp,
         letter_case: kind == Online::OneDrive || cfg!(target_os = "linux"),
+        emoji: true,
     });
 }
 
@@ -171,6 +174,7 @@ fn real(provider: &str, scenario: Scenario) {
         times: provider != "mega",
         trash: provider != "koofr",
         letter_case: true,
+        emoji: provider != "koofr",
     });
 }
 
@@ -328,14 +332,21 @@ fn many_changes_ask(Case { mut d, .. }: Case) {
 /// Names with other letters and characters, and a new letter case.
 fn special_names(case: Case) {
     let Case {
-        mut d, letter_case, ..
+        mut d,
+        letter_case,
+        emoji,
+        ..
     } = case;
     let names = [
         "Docs/Caf\u{e9} #1 & 50%.txt",
         "Docs/\u{65e5}\u{672c}\u{8a9e}.txt",
         "Docs/two  spaces/[x] 'q'.txt",
         "Docs/Upper.txt",
-        "P/\u{dc}ber \u{1f600}.txt",
+        if emoji {
+            "P/\u{dc}ber \u{1f600}.txt"
+        } else {
+            "P/\u{dc}ber.txt"
+        },
     ];
     let files = names.map(|name| (name, "old"));
     d.put_all_online(&files, 10_000);
