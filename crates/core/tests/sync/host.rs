@@ -193,6 +193,8 @@ pub struct Host {
     input: Option<ChildStdin>,
     events: Receiver<Ev>,
     session_file: PathBuf,
+    /// The longest time of one step.
+    pub timeout: Duration,
 }
 
 impl Host {
@@ -215,7 +217,8 @@ impl Host {
         // The user's own options of rclone must not change a test.
         for (name, _) in std::env::vars_os() {
             let name = name.to_string_lossy().into_owned();
-            if name.starts_with("RCLONE_") || name.starts_with("XDG_") {
+            let ours = ["RCLONE_", "XDG_", crate::accounts::SECRET];
+            if ours.iter().any(|start| name.starts_with(start)) {
                 command.env_remove(name);
             }
         }
@@ -236,6 +239,7 @@ impl Host {
             child,
             events,
             session_file: home.join("config/drivecraft/rclone-session.json"),
+            timeout: TIMEOUT,
         }
     }
 
@@ -253,7 +257,7 @@ impl Host {
         seen: &mut Vec<Ev>,
         mut wanted: impl FnMut(&Ev) -> Option<T>,
     ) -> T {
-        let deadline = Instant::now() + TIMEOUT;
+        let deadline = Instant::now() + self.timeout;
         loop {
             let left = deadline.saturating_duration_since(Instant::now());
             match self.events.recv_timeout(left) {

@@ -1,0 +1,72 @@
+name: Real accounts
+
+# The scenarios of crates/core/tests/sync/accounts.rs with real test accounts.
+# scripts/test-account.sh saves the sign-in of an account as a secret. The
+# sign-in of OneDrive ends after 90 days: run the script again before that.
+#
+# A pull request from a fork gets no secrets, so it does not run here.
+
+on:
+  schedule:
+    - cron: "41 3 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/accounts.yml
+      - crates/core/tests/sync/accounts.rs
+
+permissions:
+  contents: read
+
+jobs:
+  account:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: onedrive
+            secret: TEST_ACCOUNT_ONEDRIVE
+          - provider: mega
+            secret: TEST_ACCOUNT_MEGA
+          - provider: koofr
+            secret: TEST_ACCOUNT_KOOFR
+    name: ${{ matrix.provider }}
+    # One run at a time for an account.
+    concurrency:
+      group: account-${{ matrix.provider }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Look for the test account
+        id: account
+        env:
+          ACCOUNT: ${{ secrets[matrix.secret] }}
+        run: |
+          if [ -n "$ACCOUNT" ]; then
+            echo "there=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "::warning::No secret ${{ matrix.secret }}: nothing was tested with a real account."
+          fi
+      - uses: actions/checkout@v7
+        if: steps.account.outputs.there
+      - name: Install Rust
+        if: steps.account.outputs.there
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        if: steps.account.outputs.there
+      - name: Build the tests
+        if: steps.account.outputs.there
+        run: cargo test --locked -p drivecraft-core --test sync --no-run
+      - name: Test with the account
+        if: steps.account.outputs.there
+        env:
+          ACCOUNT: ${{ secrets[matrix.secret] }}
+          PROVIDER: ${{ matrix.provider }}
+        run: |
+          export "DRIVECRAFT_TEST_ACCOUNT_${PROVIDER^^}=$ACCOUNT"
+          unset ACCOUNT
+          cargo test --locked -p drivecraft-core --test sync -- "accounts::real_${PROVIDER}::" --test-threads=1

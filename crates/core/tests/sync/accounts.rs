@@ -1,0 +1,374 @@
+//! The main uses of an account, with a local test server and, when its
+//! sign-in is there, with a real account.
+//!
+//! `DRIVECRAFT_TEST_ACCOUNT_<PROVIDER>` has the rclone configuration of a test
+//! account (`scripts/test-account.sh`, `.github/workflows/accounts.yml`).
+//! Without it, a `real_` test does nothing. Run one of them at a time for an
+//! account (`--test-threads=1`).
+//!
+//! A test never leaves its own folder: the engine gets it as the
+//! `remote_path` of the account, and `Remote` puts it before each path. The
+//! folder `drivecraft-ci` must be there. It shows that this is a test account.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command as Process, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::host::Cmd;
+use crate::support::{Drive, Online};
+
+/// The start of the names of the variables with a sign-in.
+pub const SECRET: &str = "DRIVECRAFT_TEST_ACCOUNT_";
+const PARENT: &str = "drivecraft-ci";
+const DAY: u64 = 24 * 60 * 60;
+
+/// The folder of one test in a real account, through the bundled rclone.
+pub struct Remote {
+    provider: String,
+    /// The folder in the account: `drivecraft-ci/run-<time>-<process>-<number>`.
+    pub folder: String,
+    config: PathBuf,
+}
+
+impl Remote {
+    pub fn new(provider: &str, config: &str, root: &Path) -> Remote {
+        static NEXT: AtomicU32 = AtomicU32::new(0);
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+        let now = now.as_secs();
+        // A copy of its own: the engine renews the token in the other one.
+        let dir = root.join("account");
+        drivecraft_core::settings::create_private_dir(&dir).unwrap();
+        let file = dir.join("rclone.conf");
+        fs::write(&file, config).unwrap();
+        let next = NEXT.fetch_add(1, Ordering::Relaxed);
+        let remote = Remote {
+            provider: provider.into(),
+            folder: format!("{PARENT}/run-{now}-{}-{next}", std::process::id()),
+            config: file,
+        };
+        // The folders of runs that stopped before their end.
+        let folders = remote.rclone(&["lsf", "--dirs-only", &format!("{provider}:{PARENT}")]);
+        for old in folders.lines().map(|line| line.trim_end_matches('/')) {
+            if is_old_run(old, now) {
+                // Another test can remove it at the same time.
+                let old = format!("{provider}:{PARENT}/{old}");
+                let _ = remote.command(&["purge", &old]).output();
+            }
+        }
+        for folder in ["P", "Docs"] {
+            remote.rclone(&["mkdir", &remote.path(folder)]);
+        }
+        remote
+    }
+
+    fn path(&self, path: &str) -> String {
+        format!("{}:{}/{path}", self.provider, self.folder)
+    }
+
+    /// Uploads all files in `from`. A provider without times does not see a
+    /// change that keeps the size, so each file goes.
+    pub fn upload(&self, from: &Path) {
+        let from = from.to_str().unwrap();
+        self.rclone(&["copy", "--ignore-times", from, &self.path("")]);
+    }
+
+    pub fn download(&self, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        self.rclone(&["copy", &self.path(""), to.to_str().unwrap()]);
+    }
+
+    pub fn delete(&self, path: &str) {
+        self.rclone(&["deletefile", &self.path(path)]);
+    }
+
+    fn rclone(&self, args: &[&str]) -> String {
+        let output = self.command(args).output().unwrap();
+        assert!(
+            output.status.success(),
+            "rclone {}: {}",
+            args[0],
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap()
+    }
+
+    fn command(&self, args: &[&str]) -> Process {
+        let mut command = Process::new(drivecraft_rclone_bundle::path());
+        for (name, _) in std::env::vars_os() {
+            let name = name.to_string_lossy().into_owned();
+            if name.starts_with("RCLONE_") || name.starts_with(SECRET) {
+                command.env_remove(name);
+            }
+        }
+        command
+            .args(args)
+            .arg("--config")
+            .arg(&self.config)
+            .stdin(Stdio::null());
+        command
+    }
+}
+
+impl Drop for Remote {
+    fn drop(&mut self) {
+        // Also after a failure. The next run removes what stays.
+        let _ = self.command(&["purge", &self.path("")]).output();
+        let _ = fs::remove_file(&self.config);
+    }
+}
+
+/// True for the folder of a test that started more than one day ago.
+fn is_old_run(folder: &str, now: u64) -> bool {
+    let time = folder.strip_prefix("run-").and_then(|r| r.split_once('-'));
+    time.and_then(|(time, _)| time.parse::<u64>().ok())
+        .is_some_and(|time| time.saturating_add(DAY) < now)
+}
+
+#[test]
+fn only_old_runs_go() {
+    let now = 10 * DAY;
+    assert!(is_old_run("run-100-7-0", now));
+    let recent = format!("run-{}-7-0", now - 100);
+    for other in [&recent, "run-x-7-0", "run-100", "Photos", "", "100-7-0"] {
+        assert!(!is_old_run(other, now), "{other}");
+    }
+}
+
+/// What a scenario must know about its account.
+struct Case {
+    d: Drive,
+    /// The provider gives times: the newer version keeps the name.
+    times: bool,
+    /// Deletes go online without a question.
+    trash: bool,
+    /// The online side handles a new letter case as it says. A local server on
+    /// macOS or Windows does not: its disk has one file for both names.
+    letter_case: bool,
+}
+
+type Scenario = fn(Case);
+
+fn local(kind: Online, scenario: Scenario) {
+    scenario(Case {
+        d: Drive::new(kind, |_| {}),
+        times: kind != Online::Mega,
+        trash: kind != Online::Sftp,
+        letter_case: kind == Online::OneDrive || cfg!(target_os = "linux"),
+    });
+}
+
+fn real(provider: &str, scenario: Scenario) {
+    let name = format!("{SECRET}{}", provider.to_uppercase());
+    let config = std::env::var(&name).unwrap_or_default();
+    if config.trim().is_empty() {
+        println!("{name} is not set: no test with a real account");
+        return;
+    }
+    scenario(Case {
+        d: Drive::real(provider, &config),
+        times: provider != "mega",
+        trash: provider != "koofr",
+        letter_case: true,
+    });
+}
+
+macro_rules! scenarios {
+    ($($name:ident),+ $(,)?) => {
+        mod local {
+            use super::Online;
+            $(#[test]
+            fn $name() {
+                std::thread::scope(|scope| {
+                    for kind in [Online::OneDrive, Online::Mega, Online::Sftp] {
+                        scope.spawn(move || super::local(kind, super::$name));
+                    }
+                });
+            })+
+        }
+        mod real_onedrive {
+            $(#[test]
+            fn $name() {
+                super::real("onedrive", super::$name);
+            })+
+        }
+        mod real_mega {
+            $(#[test]
+            fn $name() {
+                super::real("mega", super::$name);
+            })+
+        }
+        mod real_koofr {
+            $(#[test]
+            fn $name() {
+                super::real("koofr", super::$name);
+            })+
+        }
+    };
+}
+
+scenarios!(
+    changes_in_both_directions,
+    both_sides_change,
+    placeholders,
+    many_changes_ask,
+    special_names,
+    a_full_resync,
+);
+
+/// New files, edits, and deletes, in a folder that is on.
+fn changes_in_both_directions(Case { mut d, .. }: Case) {
+    let old = ["a", "b", "c", "d", "e"].map(|name| format!("Docs/{name}.txt"));
+    let files: Vec<(&str, &str)> = old.iter().map(|p| (p.as_str(), "old")).collect();
+    d.put_all_online(&files, 10_000);
+    d.first_sync();
+    d.check(&files, &[]);
+    d.put_here("Docs/a.txt", "edited here", 100);
+    d.put_here("Docs/new/here.txt", "new here", 100);
+    d.delete_here("Docs/b.txt");
+    d.put_all_online(
+        &[
+            ("Docs/c.txt", "edited online"),
+            ("Docs/new/online.txt", "new online"),
+        ],
+        100,
+    );
+    d.delete_online("Docs/d.txt");
+    d.sync().ok();
+    d.check(
+        &[
+            ("Docs/a.txt", "edited here"),
+            ("Docs/c.txt", "edited online"),
+            ("Docs/e.txt", "old"),
+            ("Docs/new/here.txt", "new here"),
+            ("Docs/new/online.txt", "new online"),
+        ],
+        &[],
+    );
+    d.check_settled();
+}
+
+/// Both versions stay. The newer one keeps the name. Without times, both get a
+/// conflict name.
+fn both_sides_change(Case { mut d, times, .. }: Case) {
+    d.put_all_online(&[("Docs/a.txt", "old"), ("Docs/b.txt", "old")], 10_000);
+    d.first_sync();
+    d.put_here("Docs/a.txt", "here, older", 2_000);
+    d.put_online("Docs/a.txt", "online, newer version", 100);
+    d.sync().ok();
+    d.check_versions("Docs/a.txt", &["here, older", "online, newer version"]);
+    let keeps = times.then_some("online, newer version");
+    assert_eq!(d.here().get("Docs/a.txt").map(String::as_str), keeps);
+    d.check_settled();
+}
+
+/// Files on demand: a download, an edit, a rename, and deletes on each side.
+fn placeholders(Case { mut d, trash, .. }: Case) {
+    let old = ["a", "b", "c", "d", "sub/e"].map(|name| format!("P/{name}.txt"));
+    let files: Vec<(&str, &str)> = old.iter().map(|p| (p.as_str(), "old")).collect();
+    d.put_all_online(&files, 10_000);
+    d.first_sync();
+    assert_eq!(d.here().len(), 0);
+    let names = ["P/a.txt", "P/b.txt", "P/c.txt", "P/d.txt", "P/sub"];
+    assert!(d.placeholders().iter().eq(names.iter()));
+    d.download(&["P/a.txt", "P/b.txt"]);
+    d.sync().ok();
+    d.put_here("P/a.txt", "edited here", 100);
+    d.delete_online("P/b.txt");
+    fs::remove_file(d.here_path("P/c.txt.drivecraft")).unwrap();
+    let path = |name: &str| d.here_path(&format!("P/{name}.drivecraft"));
+    fs::rename(path("d.txt"), path("renamed.txt")).unwrap();
+    d.sync().ok();
+    let waiting = d.pending_deletes();
+    assert_eq!(waiting.is_empty(), trash, "{waiting:?}");
+    if !trash {
+        d.answer(waiting, true);
+    }
+    let online = d.online();
+    let online: Vec<(&str, &str)> = online.iter().map(|(p, t)| (&**p, &**t)).collect();
+    let wanted = [
+        ("P/a.txt", "edited here"),
+        ("P/renamed.txt", "old"),
+        ("P/sub/e.txt", "old"),
+    ];
+    assert_eq!(online, wanted);
+    assert_eq!(d.trash().into_values().collect::<Vec<_>>(), ["old"]);
+    d.check_settled();
+    // The local copy goes, and the file stays online.
+    let id = d.id();
+    d.sync_after(Cmd::FreeUp(id, "P".into())).ok();
+    d.sync().ok();
+    assert_eq!(d.here().len(), 0);
+    assert_eq!(d.online()["P/a.txt"], "edited here");
+}
+
+/// Most of many downloaded files change: DriveCraft asks first.
+fn many_changes_ask(Case { mut d, .. }: Case) {
+    let names: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let files: Vec<(&str, &str)> = names.iter().map(|p| (*p, "old")).collect();
+    d.put_all_online(&files, 10_000);
+    d.ready(&names);
+    for name in &names {
+        d.put_here(name, "edited here", 100);
+    }
+    d.sync().ok();
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    assert!(d.online().values().all(|t| t == "old"), "no answer yet");
+    let id = d.id();
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    let online = d.online();
+    assert_eq!(online.len(), 25);
+    assert!(online.values().all(|t| t == "edited here"), "{online:?}");
+    d.check_settled();
+}
+
+/// Names with other letters and characters, and a new letter case.
+fn special_names(case: Case) {
+    let Case {
+        mut d, letter_case, ..
+    } = case;
+    let names = [
+        "Docs/Caf\u{e9} #1 & 50%.txt",
+        "Docs/\u{65e5}\u{672c}\u{8a9e}.txt",
+        "Docs/two  spaces/[x] 'q'.txt",
+        "Docs/Upper.txt",
+        "P/\u{dc}ber \u{1f600}.txt",
+    ];
+    let files = names.map(|name| (name, "old"));
+    d.put_all_online(&files, 10_000);
+    d.first_sync();
+    d.download(&[names[4]]);
+    d.sync().ok();
+    d.check(&files, &[]);
+    for name in &names[..3] {
+        d.put_here(name, "edited here", 100);
+    }
+    let renamed = if letter_case {
+        "Docs/upper.txt"
+    } else {
+        names[3]
+    };
+    fs::rename(d.here_path(names[3]), d.here_path(renamed)).unwrap();
+    d.put_here("Docs/Cafe\u{301}/nfd.txt", "nfd", 100);
+    d.sync().ok();
+    let online = d.online();
+    assert_eq!(online, d.here());
+    assert_eq!(online[renamed], "old");
+    assert_eq!(online["Docs/Caf\u{e9}/nfd.txt"], "nfd");
+    assert_eq!(online.len(), 6);
+    d.check_settled();
+}
+
+/// A full resync keeps an edit of the same size (issue #48).
+fn a_full_resync(Case { mut d, .. }: Case) {
+    d.put_all_online(&[("Docs/a.txt", "one"), ("Docs/b.txt", "bbb")], 10_000);
+    d.first_sync();
+    d.put_here("Docs/a.txt", "two", 100);
+    let id = d.id();
+    d.sync_after(Cmd::Resync(id)).ok();
+    d.check(&[("Docs/a.txt", "two"), ("Docs/b.txt", "bbb")], &[]);
+    d.check_settled();
+}
