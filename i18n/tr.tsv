@@ -383,6 +383,7 @@ unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	"{file}" artık bu bilgisayarda.
 	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" yalnızca çevrimiçi, ancak bu bilgisayarda bu adda bir dosya var. DriveCraft yerel dosyaya bir çakışma adı verir ve onu eşitler.
+	"{file}" stays only online. This computer already has "{other}", and only the letter case of the two names is different. To sync both, rename one of them online.	"{file}" yalnızca çevrimiçi kalır. Bu bilgisayarda "{other}" zaten var ve iki ad yalnızca büyük/küçük harf bakımından farklı. İkisini de eşitlemek için birini çevrimiçi olarak yeniden adlandırın.
 	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	"{folder}" çevrimiçi listelenemiyor, bu yüzden yer tutucuları olduğu gibi kalıyor: {error}
 	Cannot open {file}: {error}	{file} açılamıyor: {error}
 	Cannot remove the placeholders of {folder}: {error}	{folder} klasörünün yer tutucuları kaldırılamıyor: {error}

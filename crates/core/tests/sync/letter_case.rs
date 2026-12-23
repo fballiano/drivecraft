@@ -541,3 +541,107 @@ fn the_provider_changes_the_form_of_a_folder() {
         }
     });
 }
+
+/// Two files online whose names differ only in the letter case, and a disk
+/// here that has one file for both. One version was overwritten online, or each
+/// sync made a new conflict copy.
+#[cfg(target_os = "macos")]
+#[test]
+fn two_names_online_and_one_file_here() {
+    std::thread::scope(|scope| {
+        for online in [Online::Mega, Online::Sftp] {
+            for edit in [None, Some("edited here")] {
+                for same_size in [false, true] {
+                    scope.spawn(move || two_names(online, edit, same_size));
+                }
+            }
+        }
+    });
+}
+
+#[cfg(target_os = "macos")]
+fn two_names(online: Online, edit: Option<&str>, same_size: bool) {
+    let capital = if same_size { "SMALL" } else { "CAPITAL" };
+    let mut d = Drive::new_on_a_disk_with_letter_case(online, |_| {});
+    d.put_online("Docs/a.txt", "small", 10_000);
+    d.put_online("Docs/x.txt", "x", 10_000);
+    d.first_sync();
+    d.put_online("Docs/A.txt", capital, 5_000);
+    d.sync().ok();
+    // The next sync starts by itself, and corrects the file here.
+    if let Some(text) = edit {
+        d.put_here("Docs/a.txt", text, 100);
+    }
+    d.sync().ok();
+    d.sync().ok();
+    d.sync().ok();
+    let files = d.online();
+    assert_eq!(files["Docs/a.txt"], "small", "{files:?}");
+    assert_eq!(files["Docs/A.txt"], capital, "{files:?}");
+    if let Some(text) = edit {
+        assert!(files.values().any(|t| t == text), "{files:?}");
+    }
+    assert_eq!(d.here()["Docs/a.txt"], "small");
+    let names = d.saved_account().same_names;
+    assert_eq!(names, ["Docs/A.txt".to_string()].into());
+    d.check_settled();
+    // An edit goes to the right one.
+    d.put_here("Docs/a.txt", "edit of small", 50);
+    d.sync().ok();
+    assert_eq!(d.online()["Docs/a.txt"], "edit of small");
+    assert_eq!(d.online()["Docs/A.txt"], capital);
+    // The user renames the other one online: both sync.
+    fs::rename(d.online_path("Docs/A.txt"), d.online_path("Docs/other.txt")).unwrap();
+    d.sync().ok();
+    d.sync().ok();
+    assert_eq!(d.here()["Docs/other.txt"], capital);
+    assert_eq!(d.saved_account().same_names, [].into());
+    assert_eq!(d.here(), d.online());
+    d.check_settled();
+}
+
+/// The same on demand, for files and folders: only one of the two has a
+/// placeholder, and a delete of that one must not delete the other one online.
+#[cfg(target_os = "macos")]
+#[test]
+fn two_names_on_demand_and_one_placeholder() {
+    std::thread::scope(|scope| {
+        for online in [Online::Mega, Online::Sftp] {
+            scope.spawn(move || {
+                let mut d = Drive::new_on_a_disk_with_letter_case(online, |_| {});
+                d.put_online("P/a.txt", "small", 10_000);
+                d.put_online("P/dir/s.txt", "dir", 10_000);
+                d.first_sync();
+                d.put_online("P/A.txt", "CAPITAL", 5_000);
+                d.put_online("P/DIR/s.txt", "DIR", 5_000);
+                d.sync().ok();
+                let (a, dir) = ("P/a.txt".to_string(), "P/dir".to_string());
+                assert_eq!(d.placeholders(), [a.clone(), dir.clone()].into());
+                let names = d.saved_account().same_names;
+                assert_eq!(names, ["P/A.txt", "P/DIR/"].map(String::from).into());
+                d.check_settled();
+                d.download(&["P/a.txt"]);
+                assert_eq!(d.here()["P/a.txt"], "small");
+                d.sync().ok();
+                d.put_here("P/a.txt", "edited", 100);
+                d.sync().ok();
+                assert_eq!(d.online()["P/a.txt"], "edited");
+                d.delete_here("P/a.txt");
+                fs::remove_file(d.here_path("P/dir.drivecraft")).unwrap();
+                d.sync().ok();
+                let waiting = d.pending_deletes();
+                assert!(waiting.iter().all(|p| *p == a || *p == dir), "{waiting:?}");
+                d.answer(waiting, true);
+                let left = [("P/A.txt", "CAPITAL"), ("P/DIR/s.txt", "DIR")];
+                let left = left.map(|(p, t)| (p.to_string(), t.to_string()));
+                assert_eq!(d.online(), left.into());
+                // The other ones have the names now.
+                d.sync().ok();
+                let names = ["P/A.txt", "P/DIR"].map(String::from);
+                assert_eq!(d.placeholders(), names.into());
+                assert_eq!(d.saved_account().same_names, [].into());
+                d.check_settled();
+            });
+        }
+    });
+}

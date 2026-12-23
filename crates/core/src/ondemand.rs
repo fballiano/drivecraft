@@ -882,6 +882,39 @@ pub(crate) fn disk_forms(path: &str) -> Vec<String> {
     forms
 }
 
+/// True when the disk has one file for two names that differ only in the letter
+/// case, as macOS and Windows have. It looks at the folder itself, with its
+/// name in the other letter case.
+pub fn ignores_letter_case(folder: &Path) -> bool {
+    let known = || !cfg!(target_os = "linux");
+    let Some(name) = folder.file_name().and_then(|n| n.to_str()) else {
+        return known();
+    };
+    let other = match name.to_uppercase() {
+        upper if upper != name => upper,
+        _ => name.to_lowercase(),
+    };
+    if other == name {
+        return known(); // No letters.
+    }
+    match (id_of(folder), id_of(&folder.with_file_name(other))) {
+        (Some(this), Some(other)) => this == other,
+        (Some(_), None) => false,
+        _ => known(),
+    }
+}
+
+/// The name of the entry on the disk for `path`, with its letter case. None
+/// when nothing is there.
+pub fn name_here(local_dir: &Path, path: &str) -> Option<String> {
+    let name = path.rsplit('/').next()?;
+    let entries = fs::read_dir(disk_path(local_dir, parent(path))).ok()?;
+    let names = entries.flatten().map(|e| synced_name(&e.file_name()).0);
+    let same: Vec<String> = names.filter(|n| fold(n) == fold(name)).collect();
+    let exact = same.iter().find(|n| nfc(n) == nfc(name));
+    exact.or(same.first()).cloned()
+}
+
 /// The path of an existing entry on the disk.
 pub fn disk_path(local_dir: &Path, path: &str) -> PathBuf {
     let forms = disk_forms(path);

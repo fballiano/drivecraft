@@ -383,6 +383,7 @@ unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	„{file}“ je nyní v tomto počítači.
 	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	„{file}“ je jen online, ale v tomto počítači je soubor se stejným názvem. DriveCraft dá místnímu souboru název konfliktu a synchronizuje ho.
+	"{file}" stays only online. This computer already has "{other}", and only the letter case of the two names is different. To sync both, rename one of them online.	"{file}" zůstává jen online. V tomto počítači už je "{other}" a názvy se liší jen velikostí písmen. Chcete-li synchronizovat obě položky, jednu z nich online přejmenujte.
 	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Složku „{folder}“ nelze vypsat online, a proto její zástupné soubory zůstávají beze změny: {error}
 	Cannot open {file}: {error}	Nelze otevřít {file}: {error}
 	Cannot remove the placeholders of {folder}: {error}	Nelze odstranit zástupné soubory složky {folder}: {error}

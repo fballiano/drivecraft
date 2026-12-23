@@ -383,6 +383,7 @@ unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
 	"{file}" is now on this computer.	"{file}" ahora está en este equipo.
 	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" está solo en línea, pero hay un archivo con este nombre en este equipo. DriveCraft le da al archivo local un nombre de conflicto y lo sincroniza.
+	"{file}" stays only online. This computer already has "{other}", and only the letter case of the two names is different. To sync both, rename one of them online.	"{file}" se queda solo en línea. Este ordenador ya tiene "{other}", y los dos nombres solo se diferencian en las mayúsculas y minúsculas. Para sincronizar ambos, cambia el nombre de uno de ellos en línea.
 	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	No se puede listar "{folder}" en línea, así que sus marcadores de posición no cambian: {error}
 	Cannot open {file}: {error}	No se puede abrir {file}: {error}
 	Cannot remove the placeholders of {folder}: {error}	No se pueden quitar los marcadores de posición de {folder}: {error}

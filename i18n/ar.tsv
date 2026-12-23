@@ -330,6 +330,7 @@
 	"{file}" is now "{target}" online too.	أصبح اسم "{file}" عبر الإنترنت أيضاً "{target}".
 	"{file}" is now on this computer.	أصبح "{file}" الآن على هذا الكمبيوتر.
 	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" موجود على الإنترنت فقط، لكن يوجد ملف بهذا الاسم على هذا الكمبيوتر. سيمنح DriveCraft الملف المحلي اسم تعارض، ثم يزامنه.
+	"{file}" stays only online. This computer already has "{other}", and only the letter case of the two names is different. To sync both, rename one of them online.	يبقى "{file}" على الإنترنت فقط. يوجد "{other}" على هذا الحاسوب بالفعل، ولا يختلف الاسمان إلا في حالة الأحرف. لمزامنة كليهما، أعد تسمية أحدهما على الإنترنت.
 	"{file}" stays on this computer, because DriveCraft cannot compare it with the online file: {error}	سيبقى "{file}" على هذا الكمبيوتر، لأن DriveCraft لا يستطيع مقارنته بالملف الموجود على الإنترنت: {error}
 	"{file}" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.	سيبقى "{file}" على هذا الكمبيوتر، لأن مجلده لا يستخدم الملفات عند الطلب. اضبط المجلد على "عند الطلب" أولاً.
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" مجلد. لتنزيل جميع ملفاته، اضبطه على "تشغيل" في DriveCraft.

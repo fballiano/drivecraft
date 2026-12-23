@@ -128,6 +128,11 @@ pub struct Account {
     /// this list again before each sync (`plan_no_download`). Its rules go in
     /// `_filter`, not in the filter file: a change needs no resync.
     pub no_download: BTreeSet<String>,
+    /// The online files and folders (with a slash at the end) that this
+    /// computer cannot have, because another one has the same name in another
+    /// letter case (`a.txt` and `A.txt`). They do not sync
+    /// (`Engine::find_same_names`).
+    pub same_names: BTreeSet<String>,
     /// The top-level folders that the provider does not let rclone read,
     /// for example the Personal Vault of OneDrive (issue #26). Each sync
     /// stopped at them. DriveCraft switched them off; the folder list shows
@@ -177,6 +182,7 @@ impl Default for Account {
             blocked_files: BTreeSet::new(),
             skipped_files: BTreeSet::new(),
             no_download: BTreeSet::new(),
+            same_names: BTreeSet::new(),
             unreadable: BTreeSet::new(),
             needs_sign_in: false,
             remote_user: String::new(),

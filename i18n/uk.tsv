@@ -383,6 +383,7 @@ unit	{n} MB	{n} МБ
 unit	{n} TB	{n} ТБ
 	"{file}" is now on this computer.	«{file}» тепер на цьому комп’ютері.
 	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	«{file}» лише в хмарі, але на цьому комп’ютері є файл із такою назвою. DriveCraft дає локальному файлу назву конфлікту й синхронізує його.
+	"{file}" stays only online. This computer already has "{other}", and only the letter case of the two names is different. To sync both, rename one of them online.	"{file}" залишається лише онлайн. На цьому комп’ютері вже є "{other}", а дві назви відрізняються лише регістром літер. Щоб синхронізувати обидва елементи, перейменуйте один із них онлайн.
 	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Не вдається отримати вміст папки «{folder}» у хмарі, тому її файли-заповнювачі не змінюються: {error}
 	Cannot open {file}: {error}	Не вдається відкрити {file}: {error}
 	Cannot remove the placeholders of {folder}: {error}	Не вдається видалити файли-заповнювачі папки {folder}: {error}

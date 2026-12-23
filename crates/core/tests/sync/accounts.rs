@@ -244,6 +244,7 @@ scenarios!(
     many_changes_ask,
     special_names,
     a_full_resync,
+    two_names_online,
     known_limits,
 );
 
@@ -402,6 +403,38 @@ fn special_names(case: Case) {
         d.sync().ok();
         assert_eq!((d.here(), d.online()), (online.clone(), online));
     }
+    d.check_settled();
+}
+
+/// Two files online whose names differ only in the letter case. macOS and
+/// Windows can have only one of them. No version may be lost online.
+fn two_names_online(Case { mut d, .. }: Case) {
+    let files = [("Docs/a.txt", "small"), ("P/a.txt", "small")];
+    d.put_all_online(&files, 10_000);
+    d.put_online("Docs/x.txt", "x", 10_000);
+    d.first_sync();
+    d.put_online("Docs/A.txt", "CAPITAL", 5_000);
+    d.put_online("P/A.txt", "CAPITAL", 5_000);
+    let before = d.online();
+    if before.len() < 5 {
+        return; // The provider has one file for both names.
+    }
+    let texts = |d: &Drive| {
+        let mut texts: Vec<_> = d.online().into_iter().collect();
+        texts.sort();
+        texts
+    };
+    let wanted = texts(&d);
+    for _ in 0..3 {
+        d.sync();
+        println!(
+            "HERE {:?} PH {:?} ONLINE {:?}",
+            d.here(),
+            d.placeholders(),
+            d.online()
+        );
+    }
+    assert_eq!(texts(&d), wanted, "changed online");
     d.check_settled();
 }
 
