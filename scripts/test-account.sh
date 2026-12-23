@@ -39,7 +39,7 @@ bundle_dirs() {
     sed -n 's/.*"out_dir":"\([^"]*rclone-bundle[^"]*\)".*/\1/p'
 }
 bundle=$(bundle_dirs | tail -1)
-rclone=$(find "$bundle" -name rclone -type f | head -1)
+rclone=$(find "$bundle" -type f \( -name rclone -o -name rclone.exe \) | head -1)
 [ -x "$rclone" ] || {
   echo "The bundled rclone is missing." >&2
   exit 1

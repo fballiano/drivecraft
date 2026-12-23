@@ -4,6 +4,8 @@
 
 use std::fs;
 
+#[cfg(target_os = "macos")]
+use crate::host::Cmd;
 use crate::support::{Drive, Online};
 
 fn drive() -> Drive {
@@ -644,4 +646,87 @@ fn two_names_on_demand_and_one_placeholder() {
             });
         }
     });
+}
+
+/// The file or folder that syncs goes away. The other one takes its place, and
+/// no sync deletes it online.
+#[cfg(target_os = "macos")]
+#[test]
+fn two_names_online_and_the_first_one_goes_away() {
+    std::thread::scope(|scope| {
+        for online in [Online::Mega, Online::Sftp] {
+            for here in [false, true] {
+                scope.spawn(move || {
+                    let mut d = Drive::new_on_a_disk_with_letter_case(online, |_| {});
+                    d.put_online("Docs/a.txt", "small", 10_000);
+                    d.put_online("Docs/x.txt", "x", 10_000);
+                    d.put_online("Docs/y.txt", "y", 10_000);
+                    d.first_sync();
+                    d.put_online("Docs/A.txt", "CAPITAL", 5_000);
+                    for _ in 0..3 {
+                        d.sync().ok();
+                    }
+                    assert_eq!(d.here()["Docs/a.txt"], "small");
+                    if here {
+                        d.delete_here("Docs/a.txt");
+                    } else {
+                        fs::rename(d.online_path("Docs/a.txt"), d.online_path("Docs/b.txt"))
+                            .unwrap();
+                    }
+                    for _ in 0..3 {
+                        d.sync().ok();
+                        assert_eq!(d.online()["Docs/A.txt"], "CAPITAL");
+                    }
+                    assert!(!d.online().contains_key("Docs/a.txt"), "{:?}", d.online());
+                    assert_eq!(d.here(), d.online());
+                    assert_eq!(d.saved_account().same_names, [].into());
+                    d.check_settled();
+                });
+            }
+        }
+    });
+}
+
+/// A folder that stays online because of its name, and then its parent folder
+/// changes from On demand to On. It must sync when the other one is gone.
+#[cfg(target_os = "macos")]
+#[test]
+fn two_folders_online_and_the_parent_changes_to_on() {
+    std::thread::scope(|scope| {
+        for online in [Online::Mega, Online::Sftp] {
+            scope.spawn(move || {
+                let mut d = Drive::new_on_a_disk_with_letter_case(online, |_| {});
+                d.put_online("P/dir/s.txt", "dir", 10_000);
+                d.put_online("P/x.txt", "x", 10_000);
+                d.first_sync();
+                d.put_online("P/DIR/s.txt", "DIR", 5_000);
+                d.sync().ok();
+                let names = ["P/DIR/".to_string()].into();
+                assert_eq!(d.saved_account().same_names, names);
+                let id = d.id();
+                d.send(Cmd::SetKeep(id, "P".into(), true));
+                d.sync().ok();
+                assert_eq!(d.saved_account().same_names, names);
+                assert_eq!(d.here()["P/dir/s.txt"], "dir");
+                fs::rename(d.online_path("P/dir"), d.online_path("P/other")).unwrap();
+                for _ in 0..3 {
+                    d.sync().ok();
+                    assert_eq!(d.online()["P/DIR/s.txt"], "DIR");
+                }
+                assert_eq!(d.saved_account().same_names, [].into());
+                assert_eq!(d.here(), d.online());
+                d.check_settled();
+            });
+        }
+    });
+}
+
+/// An edit here with the size of the other file is no copy of it: it does not
+/// go to the Trash. MEGA has no times.
+#[cfg(target_os = "macos")]
+#[test]
+fn two_names_online_and_an_edit_of_the_same_size() {
+    for online in [Online::Mega, Online::Sftp] {
+        two_names(online, Some("CHANGED"), false);
+    }
 }

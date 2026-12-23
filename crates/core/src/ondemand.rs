@@ -883,25 +883,30 @@ pub(crate) fn disk_forms(path: &str) -> Vec<String> {
 }
 
 /// True when the disk has one file for two names that differ only in the letter
-/// case, as macOS and Windows have. It looks at the folder itself, with its
-/// name in the other letter case.
+/// case, as macOS and Windows have. It asks the disk about an entry in `folder`,
+/// not about the folder: that can be a different disk.
 pub fn ignores_letter_case(folder: &Path) -> bool {
-    let known = || !cfg!(target_os = "linux");
-    let Some(name) = folder.file_name().and_then(|n| n.to_str()) else {
-        return known();
+    let same = |name: &str| {
+        let other = match name.to_uppercase() {
+            upper if upper != name => upper,
+            _ => name.to_lowercase(),
+        };
+        let this = id_of(&folder.join(name)).filter(|_| other != name)?;
+        Some(id_of(&folder.join(other)) == Some(this))
     };
-    let other = match name.to_uppercase() {
-        upper if upper != name => upper,
-        _ => name.to_lowercase(),
-    };
-    if other == name {
-        return known(); // No letters.
+    let entries = fs::read_dir(folder).into_iter().flatten().flatten();
+    if let Some(same) = entries.filter_map(|e| same(e.file_name().to_str()?)).next() {
+        return same;
     }
-    match (id_of(folder), id_of(&folder.with_file_name(other))) {
-        (Some(this), Some(other)) => this == other,
-        (Some(_), None) => false,
-        _ => known(),
+    // No entry with letters. A name that never syncs (`is_partial`).
+    let name = format!(".letter-case{PARTIAL}{SUFFIX}");
+    let file = folder.join(&name);
+    let made = fs::File::create_new(&file).is_ok();
+    let same = same(&name);
+    if made {
+        let _ = fs::remove_file(&file);
     }
+    same.unwrap_or(!cfg!(target_os = "linux"))
 }
 
 /// The name of the entry on the disk for `path`, with its letter case. None

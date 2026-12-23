@@ -57,13 +57,25 @@ impl Remote {
             if is_old_run(old, now) {
                 // Another test can remove it at the same time.
                 let old = format!("{provider}:{PARENT}/{old}");
-                let _ = remote.command(&["purge", &old]).output();
+                remote.purge(&old);
             }
         }
         for folder in ["P", "Docs"] {
             remote.rclone(&["mkdir", &remote.path(folder)]);
         }
         remote
+    }
+
+    /// A failure is no failure of the test, but CI shows it: the next run tries
+    /// again after one day.
+    fn purge(&self, folder: &str) {
+        let done = self.command(&["purge", folder]).output();
+        if !done.is_ok_and(|output| output.status.success()) {
+            println!(
+                "::warning::Cannot delete a test folder of {}.",
+                self.provider
+            );
+        }
     }
 
     fn path(&self, path: &str) -> String {
@@ -135,7 +147,7 @@ impl Remote {
 impl Drop for Remote {
     fn drop(&mut self) {
         // Also after a failure. The next run removes what stays.
-        let _ = self.command(&["purge", &self.path("")]).output();
+        self.purge(&self.path(""));
         let _ = fs::remove_file(&self.config);
     }
 }
@@ -167,6 +179,8 @@ struct Case {
     /// The online side handles a new letter case as it says. A local server on
     /// macOS or Windows does not: its disk has one file for both names.
     letter_case: bool,
+    /// The online side can have `a.txt` and `A.txt` in one folder.
+    two_names: bool,
     /// The provider accepts a name with an emoji (`known_limits`).
     emoji: bool,
     /// The provider gives each name the NFC form (`known_limits`).
@@ -181,6 +195,7 @@ fn local(kind: Online, scenario: Scenario) {
         times: kind != Online::Mega,
         trash: kind != Online::Sftp,
         letter_case: kind == Online::OneDrive || cfg!(target_os = "linux"),
+        two_names: cfg!(target_os = "linux"),
         emoji: true,
         changes_form: false,
     });
@@ -198,6 +213,7 @@ fn real(provider: &str, scenario: Scenario) {
         times: provider != "mega",
         trash: provider != "koofr",
         letter_case: true,
+        two_names: !matches!(provider, "onedrive" | "koofr"),
         emoji: provider != "koofr",
         changes_form: matches!(provider, "koofr" | "nextcloud"),
     });
@@ -408,7 +424,11 @@ fn special_names(case: Case) {
 
 /// Two files online whose names differ only in the letter case. macOS and
 /// Windows can have only one of them. No version may be lost online.
-fn two_names_online(Case { mut d, .. }: Case) {
+fn two_names_online(
+    Case {
+        mut d, two_names, ..
+    }: Case,
+) {
     let files = [("Docs/a.txt", "small"), ("P/a.txt", "small")];
     d.put_all_online(&files, 10_000);
     d.put_online("Docs/x.txt", "x", 10_000);
@@ -416,7 +436,9 @@ fn two_names_online(Case { mut d, .. }: Case) {
     d.put_online("Docs/A.txt", "CAPITAL", 5_000);
     d.put_online("P/A.txt", "CAPITAL", 5_000);
     let before = d.online();
-    if before.len() < 5 {
+    // Without this check, the test passes and tests nothing.
+    assert_eq!(before.len() == 5, two_names, "two names: {before:?}");
+    if !two_names {
         return; // The provider has one file for both names.
     }
     let texts = |d: &Drive| {

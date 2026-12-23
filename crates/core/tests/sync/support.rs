@@ -187,7 +187,8 @@ impl Drive {
         };
         change(&mut account);
         let config = root.join("config/drivecraft");
-        fs::create_dir_all(&config).unwrap();
+        // It can have the sign-in of a real account.
+        drivecraft_core::settings::create_private_dir(&config).unwrap();
         fs::write(config.join("rclone.conf"), remote).unwrap();
         let settings = Settings {
             accounts: vec![account.clone()],

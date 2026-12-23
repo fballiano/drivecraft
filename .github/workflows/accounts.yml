@@ -50,11 +50,12 @@ jobs:
         with:
           name: test-program-${{ inputs.name }}
       - name: Test
+        # Each job gets only the accounts that it tests.
         env:
           PROVIDERS: ${{ matrix.providers }}
-          TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
-          TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
-          TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
+          TEST_ACCOUNT_ONEDRIVE: ${{ contains(matrix.providers, 'onedrive') && secrets.TEST_ACCOUNT_ONEDRIVE || '' }}
+          TEST_ACCOUNT_KOOFR: ${{ contains(matrix.providers, 'koofr') && secrets.TEST_ACCOUNT_KOOFR || '' }}
+          TEST_ACCOUNT_MEGA: ${{ contains(matrix.providers, 'mega') && secrets.TEST_ACCOUNT_MEGA || '' }}
         run: |
           read -r -a providers <<< "$PROVIDERS"
           scripts/test-accounts.sh unpack test-program.tar.gz "${providers[@]}"
