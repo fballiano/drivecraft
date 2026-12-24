@@ -1251,6 +1251,48 @@ fn another_mega_account_does_not_wait() {
     assert_eq!(d.here()["P/big.bin"].len(), 20_000_000);
 }
 
+/// The user cancels a sign-in again after rclone wrote another drive. With
+/// that drive, the next sync deletes the local copies.
+#[cfg(unix)]
+#[test]
+fn a_cancelled_sign_in_keeps_the_drive() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::time::{Duration, Instant};
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.first_sync();
+    drop(d.take_host());
+    let id = d.add_onedrive("old-drive");
+    // No browser opens: these programs only show that rclone waits for it.
+    let bin = d.settings_path("bin");
+    let opened = d.settings_path("opened");
+    fs::create_dir(&bin).unwrap();
+    for name in ["open", "xdg-open", "x-www-browser", "www-browser"] {
+        let file = bin.join(name);
+        fs::write(&file, format!("#!/bin/sh\n: > '{}'\n", opened.display())).unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+    d.start_engine(&[("PATH", &path)]);
+    d.send(Cmd::SignInAgain(id));
+    let wait = |what: &str, done: &dyn Fn() -> bool| {
+        let end = Instant::now() + Duration::from_secs(30);
+        while !done() {
+            assert!(Instant::now() < end, "no end: {what}");
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    };
+    wait("rclone waits for the browser", &|| opened.exists());
+    // As `config reconnect` does just before its end.
+    let conf = d.settings_path("rclone.conf");
+    let text = fs::read_to_string(&conf).unwrap();
+    assert!(text.contains("old-drive"));
+    fs::write(&conf, text.replace("old-drive", "other-drive")).unwrap();
+    d.send(Cmd::CancelSignIn);
+    wait("the old drive is back", &|| {
+        fs::read_to_string(&conf).unwrap().contains("old-drive")
+    });
+}
+
 /// The new rclone for MEGA does not start (it cannot write its session file).
 /// Only that sync fails: the old rclone still runs, and the next sync works.
 #[test]

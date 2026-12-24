@@ -51,6 +51,8 @@ pub enum Cmd {
     SignOutKeep(String),
     /// Another folder for the account.
     SetFolder(String, PathBuf),
+    SignInAgain(String),
+    CancelSignIn,
 }
 
 impl From<Cmd> for Command {
@@ -58,6 +60,8 @@ impl From<Cmd> for Command {
         match cmd {
             Cmd::Confirm(id) => Command::ConfirmSelection(id),
             Cmd::Sync(id) => Command::SyncAccount(id),
+            Cmd::SignInAgain(id) => Command::SignInAgain(id),
+            Cmd::CancelSignIn => Command::CancelSignIn,
             Cmd::Resync(id) => Command::ForceResync(id),
             Cmd::Download(files) => Command::DownloadFiles(files),
             Cmd::Open(file) => Command::OpenPlaceholder(file),
