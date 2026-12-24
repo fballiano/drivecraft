@@ -88,6 +88,19 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.31.0" date="2026-12-24">
+      <description>
+        <ul>
+          <li>New provider: Koofr. You sign in with an app password that you make on the Koofr website.</li>
+          <li>Files on demand: when you delete a downloaded file, DriveCraft deletes it online too. If the provider has no online trash, DriveCraft asks first.</li>
+          <li>Files on demand: the sync does not stop any more when most of the downloaded files change. DriveCraft asks before it syncs many changes or deletes at the same time.</li>
+          <li>When a file changes on both sides, both versions stay in more cases, also after a full resync.</li>
+          <li>MEGA: a sync does not overwrite a newer file online because of an old file list.</li>
+          <li>Two online files whose names differ only in the letter case do not overwrite each other any more. One of them syncs, and DriveCraft shows a message about the other one.</li>
+          <li>"Sign in again" always keeps the drive of the account, also after a cancel or a crash.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.30.0" date="2026-12-21">
       <description>
         <ul>
