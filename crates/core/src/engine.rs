@@ -6051,6 +6051,7 @@ impl Engine {
             &home(),
             &self.settings.other_account_dirs(&id),
         )?;
+        check_drive(&a)?;
         let target = rel
             .strip_suffix(ondemand::SUFFIX)
             .filter(|_| ondemand::local_kind(&a.local_dir, &rel) == Local::Placeholder)

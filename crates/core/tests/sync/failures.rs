@@ -1459,6 +1459,7 @@ fn an_account_with_an_open_drive_does_nothing_online() {
     let mut d = Drive::new(Online::OneDrive, |_| {});
     d.put_online("P/a.txt", "a", 10_000);
     d.put_online("P/sub/x.txt", "x", 10_000);
+    d.put_online("P/other/y.txt", "y", 10_000);
     d.put_online("Docs/b.txt", "b", 10_000);
     d.first_sync();
     d.sync().ok();
@@ -1479,9 +1480,12 @@ fn an_account_with_an_open_drive_does_nothing_online() {
     let id = d.id();
     d.send(Cmd::Sync(id.clone()));
     let file = d.here_path("P/a.txt.drivecraft");
+    let folder = d.here_path("P/other.drivecraft");
+    assert!(folder.exists());
     for cmd in [
         Cmd::ConfirmDeletes(id, waiting, true),
         Cmd::Download(vec![file]),
+        Cmd::Open(folder),
     ] {
         d.send(cmd);
         d.wait("the refusal", |e| match e {
