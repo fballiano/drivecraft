@@ -1250,6 +1250,35 @@ fn the_folder_stays_while_a_sign_out_waits() {
     assert_eq!(d.online()["Docs/b.txt"], "edited");
 }
 
+/// Two accounts sign out, one just after the other. The second request does
+/// not replace the first one.
+#[test]
+fn two_accounts_sign_out() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("Docs/b.txt", "b", 10_000);
+    d.put_online("Second/Docs/x.txt", "x", 10_000);
+    d.first_sync();
+    drop(d.take_host());
+    let (second, folder) = d.add_account("Second");
+    d.start_engine(&[]);
+    d.wait_sync().ok();
+    d.wait_sync().ok();
+    d.sync_after(Cmd::Sync(second.clone())).ok();
+    let first = d.id();
+    let old = d.here_path("");
+    d.put_here("Docs/b.txt", "edited", 100);
+    fs::write(folder.join("Docs/x.txt"), "edited too").unwrap();
+    d.send(Cmd::SignOut(first, vec![]));
+    d.send(Cmd::SignOut(second, vec![]));
+    d.wait("end of both sign-outs", |ev| {
+        matches!(ev, Ev::Accounts(0)).then_some(())
+    });
+    assert!(!old.exists());
+    assert!(!folder.exists());
+    assert_eq!(d.online()["Docs/b.txt"], "edited");
+    assert_eq!(d.online()["Second/Docs/x.txt"], "edited too");
+}
+
 /// Only the account that needs a new rclone waits for the download. Another
 /// MEGA account without a local change syncs in that time.
 #[test]

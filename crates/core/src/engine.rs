@@ -598,13 +598,9 @@ struct Engine {
     /// True after `Event::Fatal`: no sync runs behind the error page.
     stopped: bool,
     last_folder_check: Instant,
-    /// The account that signs out after its last sync, and moves its folder
-    /// to the Trash. See `Command::RemoveAccount`.
-    removing: Option<String>,
-    /// The `only_here` folders of the sign-out of `removing`. Only that
-    /// sign-out sets them, so a command for another account cannot change
-    /// them.
-    removing_seen: Vec<String>,
+    /// The accounts that sign out with the folder to the Trash, in the order
+    /// of the requests. Each one waits for its last sync.
+    removing: Vec<Removal>,
     /// The sign-in that runs. Only one runs at a time.
     signing_in: Option<SignInRun>,
     /// When rclone stopped by itself, in the last `RCLONE_EXIT_WINDOW`.
@@ -631,6 +627,13 @@ const KEPT_OPTIONS: &[&str] = &["drive_id", "drive_type"];
 
 /// The rclone options of the OAuth app of the user (`SignIn::OwnClient`).
 const CLIENT_OPTIONS: [&str; 2] = ["client_id", "client_secret"];
+
+/// A sign-out that moves the folder of the account to the Trash.
+struct Removal {
+    account: String,
+    /// The folders that the sign-out window listed as only on this computer.
+    seen: Vec<String>,
+}
 
 /// A drive in `SignInStep::Choose`, with the rclone options that select it:
 /// `drive_id` (kDrive), and also `drive_type` (OneDrive).
@@ -771,8 +774,7 @@ impl Engine {
             silent_since: None,
             stopped: false,
             last_folder_check: Instant::now(),
-            removing: None,
-            removing_seen: Vec::new(),
+            removing: Vec::new(),
             signing_in: None,
             rclone_exits: Vec::new(),
             refused_types: HashMap::new(),
@@ -3233,8 +3235,12 @@ impl Engine {
             }
             return self.remove_account(id, true, &only_here);
         }
-        self.removing = Some(id.to_string());
-        self.removing_seen = only_here;
+        // A second request for the account has a newer list.
+        self.removing.retain(|r| r.account != id);
+        self.removing.push(Removal {
+            account: id.to_string(),
+            seen: only_here,
+        });
         self.log(
             Some(id),
             tf(
@@ -3489,7 +3495,7 @@ impl Engine {
         // Also a sign-out that waits for its last sync: the user saw this
         // folder, and no other one goes to the Trash.
         let syncing = self.sync.as_ref().is_some_and(|s| s.account == id)
-            || self.removing.as_deref() == Some(id);
+            || self.removing.iter().any(|r| r.account == id);
         let Some(account) = self.settings.account(id).cloned() else {
             return Ok(());
         };
@@ -6510,22 +6516,22 @@ impl Engine {
             self.check_all_local_folders();
         }
         // An account that signs out syncs first, before the others.
-        if let Some(id) = self.removing.clone() {
-            // start_sync does nothing for these, so do not wait for ever.
-            if self
-                .settings
-                .account(&id)
-                .is_none_or(|a| a.awaiting_selection || a.needs_sign_in)
-            {
-                self.removing = None;
-            } else if self.signs_in_again(&id) {
-                return; // It waits for the end of the sign-in.
-            } else if !self.waits_for_rclone(&id) {
-                self.start_sync(&id);
-                return;
-            }
-            // Else the other accounts sync until the download or job ends.
+        // start_sync does nothing for these, so do not wait for ever.
+        let settings = &self.settings;
+        self.removing.retain(|r| {
+            let a = settings.account(&r.account);
+            a.is_some_and(|a| !a.awaiting_selection && !a.needs_sign_in)
+        });
+        let ids = || self.removing.iter().map(|r| &r.account);
+        let ready = ids().find(|id| !self.signs_in_again(id) && !self.waits_for_rclone(id));
+        if let Some(id) = ready.cloned() {
+            self.start_sync(&id);
+            return;
         }
+        if ids().any(|id| self.signs_in_again(id)) {
+            return; // It waits for the end of the sign-in.
+        }
+        // Else the other accounts sync until the download or job ends.
         let interval = Duration::from_secs(self.settings.sync_interval_minutes.max(1) * 60);
         let due = next_due(&self.settings.accounts, &self.runtimes, interval, |id| {
             self.signs_in_again(id) || self.waits_for_rclone(id)
@@ -7868,9 +7874,8 @@ impl Engine {
             message,
         });
         self.emit.send(Event::Settings(self.settings.clone()));
-        if self.removing.as_deref() == Some(id) {
-            self.removing = None;
-            let seen = std::mem::take(&mut self.removing_seen);
+        if let Some(i) = self.removing.iter().position(|r| r.account == id) {
+            let seen = self.removing.remove(i).seen;
             let name = self
                 .settings
                 .account(id)
