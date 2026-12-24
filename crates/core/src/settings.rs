@@ -1,6 +1,6 @@
 //! User settings and the selective sync rules.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -152,6 +152,12 @@ pub struct Account {
     /// account. For Koofr, it is the email: a sign-in again changes only the
     /// app password. Empty for the other providers.
     pub remote_user: String,
+    /// The rclone options of the drive of the account (`engine::KEPT_OPTIONS`),
+    /// from the start of a sign-in again until they are back in `rclone.conf`.
+    /// `config reconnect` can write another drive, and bisync would then
+    /// delete the local copies. They are here so that a stop of DriveCraft
+    /// does not lose them. Else empty.
+    pub kept_drive: BTreeMap<String, String>,
     /// The files that changed on this computer and online, whose versions
     /// all stay until the user chooses one (`Command::ResolveConflict`).
     /// `prune_conflicts` removes a conflict when fewer than two versions
@@ -186,6 +192,7 @@ impl Default for Account {
             unreadable: BTreeSet::new(),
             needs_sign_in: false,
             remote_user: String::new(),
+            kept_drive: BTreeMap::new(),
             conflicts: Vec::new(),
         }
     }

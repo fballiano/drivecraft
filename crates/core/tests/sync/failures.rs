@@ -1251,13 +1251,21 @@ fn another_mega_account_does_not_wait() {
     assert_eq!(d.here()["P/big.bin"].len(), 20_000_000);
 }
 
-/// The user cancels a sign-in again after rclone wrote another drive. With
+/// A sign-in again does not end, but rclone wrote another drive before. With
 /// that drive, the next sync deletes the local copies.
 #[cfg(unix)]
 #[test]
-fn a_cancelled_sign_in_keeps_the_drive() {
+fn a_sign_in_that_does_not_end_keeps_the_drive() {
     use std::os::unix::fs::PermissionsExt;
+    use std::process::Command;
     use std::time::{Duration, Instant};
+    fn wait(what: &str, done: impl Fn() -> bool) {
+        let end = Instant::now() + Duration::from_secs(30);
+        while !done() {
+            assert!(Instant::now() < end, "no end: {what}");
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
     let mut d = Drive::new(Online::OneDrive, |_| {});
     d.first_sync();
     drop(d.take_host());
@@ -1272,25 +1280,43 @@ fn a_cancelled_sign_in_keeps_the_drive() {
         fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
     }
     let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
-    d.start_engine(&[("PATH", &path)]);
-    d.send(Cmd::SignInAgain(id));
-    let wait = |what: &str, done: &dyn Fn() -> bool| {
-        let end = Instant::now() + Duration::from_secs(30);
-        while !done() {
-            assert!(Instant::now() < end, "no end: {what}");
-            std::thread::sleep(Duration::from_millis(100));
-        }
-    };
-    wait("rclone waits for the browser", &|| opened.exists());
-    // As `config reconnect` does just before its end.
     let conf = d.settings_path("rclone.conf");
-    let text = fs::read_to_string(&conf).unwrap();
-    assert!(text.contains("old-drive"));
-    fs::write(&conf, text.replace("old-drive", "other-drive")).unwrap();
-    d.send(Cmd::CancelSignIn);
-    wait("the old drive is back", &|| {
-        fs::read_to_string(&conf).unwrap().contains("old-drive")
-    });
+    let has = |drive: &str| fs::read_to_string(&conf).unwrap().contains(drive);
+    // The rclone of the sign-in, of this test only.
+    let sign_in = format!("{}.*config reconnect", conf.display());
+    let runs = || {
+        let found = Command::new("pgrep").args(["-f", &sign_in]).output();
+        !found.unwrap().stdout.is_empty()
+    };
+    for end in ["cancel", "quit", "crash"] {
+        d.start_engine(&[("PATH", &path)]);
+        d.send(Cmd::SignInAgain(id.clone()));
+        wait("rclone waits for the browser", || opened.exists());
+        fs::remove_file(&opened).unwrap();
+        assert!(runs(), "{end}");
+        // As `config reconnect` does just before its end.
+        let text = fs::read_to_string(&conf).unwrap();
+        assert!(text.contains("old-drive"), "{end}");
+        fs::write(&conf, text.replace("old-drive", "other-drive")).unwrap();
+        match end {
+            "cancel" => {
+                d.send(Cmd::CancelSignIn);
+                wait("the old drive is back", || has("old-drive"));
+                d.take_host().quit();
+            }
+            "quit" => d.take_host().quit(),
+            _ => {
+                d.take_host().crash();
+                let stop = Command::new("pkill").args(["-f", &sign_in]).status();
+                assert!(stop.unwrap().success());
+                assert!(has("other-drive"));
+                d.start_engine(&[]);
+                wait("the old drive is back", || has("old-drive"));
+            }
+        }
+        assert!(has("old-drive"), "{end}");
+        wait("the rclone of the sign-in stops", || !runs());
+    }
 }
 
 /// The new rclone for MEGA does not start (it cannot write its session file).

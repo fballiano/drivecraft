@@ -607,10 +607,6 @@ struct Engine {
     removing_seen: Vec<String>,
     /// The sign-in that runs. Only one runs at a time.
     signing_in: Option<SignInRun>,
-    /// The drive options that a sign-in again could not write back
-    /// (`keep_drive`), for each account. The next sign-in again restores
-    /// them, not the drive that `config reconnect` selected.
-    lost_drives: HashMap<String, Vec<(&'static str, String)>>,
     /// When rclone stopped by itself, in the last `RCLONE_EXIT_WINDOW`.
     rclone_exits: Vec<Instant>,
     /// The result of the test of each file type (`koofr::refusal`), by the
@@ -667,12 +663,6 @@ struct SignInRun {
     /// sign-in as a different user must not change it: bisync would see
     /// different files and delete the local copies.
     webdav_url: Option<String>,
-    /// The drive options of an account that signs in again in the browser,
-    /// with their values before the sign-in. `config reconnect` answers
-    /// the drive question again with the first drive of the list (OneDrive
-    /// for work or school can have more). A different drive makes bisync
-    /// see different files and delete the local copies.
-    kept: Vec<(&'static str, String)>,
     /// The drives in `SignInStep::Choose`, while the sign-in waits for the
     /// choice of the user. Else empty.
     drives: Vec<DriveChoice>,
@@ -784,7 +774,6 @@ impl Engine {
             removing: None,
             removing_seen: Vec::new(),
             signing_in: None,
-            lost_drives: HashMap::new(),
             rclone_exits: Vec::new(),
             refused_types: HashMap::new(),
             update_wanted: crate::update::wanted(),
@@ -822,6 +811,16 @@ impl Engine {
             self.save();
         }
         self.forget_stale_passwords();
+        // A sign-in again that a stop of DriveCraft ended.
+        let ids: Vec<String> = self
+            .settings
+            .accounts
+            .iter()
+            .map(|a| a.id.clone())
+            .collect();
+        for id in ids {
+            let _ = self.keep_drive(&id); // The account then needs a sign-in.
+        }
         self.refresh_about_all();
         self.check_all_local_folders();
         loop {
@@ -832,23 +831,34 @@ impl Engine {
             }
             self.tick();
             if self.stopped {
-                // `Event::Fatal`. The result of a sign-in comes first: a failed
-                // sign-in again protects the drive of its account.
-                self.cancel_sign_in();
-                if self.signing_in.is_none() {
-                    break;
-                }
+                break; // `Event::Fatal`.
             }
         }
+        if self.stopped && !self.downloads.is_empty() {
+            self.poll_downloads(); // They fail: the placeholders stay.
+        }
+        self.end_sign_in(&rx);
         if let Some(sync) = &self.sync {
             let _ = self.rc.call("job/stop", json!({ "jobid": sync.job }));
         }
-        // Nobody gets the result of a sign-in in the browser any more: its
-        // thread stops its rclone.
-        if let Some(stop) = self.signing_in.as_ref().and_then(|r| r.stop.as_ref()) {
-            stop.store(true, Ordering::Relaxed);
-        }
         // Dropping `self.rc` stops rclone.
+    }
+
+    /// Cancels a sign-in at the end of the engine, and handles its result: the
+    /// thread of a sign-in in the browser stops its rclone, a new account
+    /// leaves no remote, and an old account keeps its drive.
+    fn end_sign_in(&mut self, rx: &Receiver<Command>) {
+        self.cancel_sign_in();
+        let end = Instant::now() + SIGN_IN_END;
+        while self.signing_in.as_ref().is_some_and(|r| r.stop.is_some()) {
+            match rx.recv_timeout(end.saturating_duration_since(Instant::now())) {
+                Ok(cmd @ (Command::BrowserSignInResult(_) | Command::LoginFlowResult(_))) => {
+                    self.handle(cmd)
+                }
+                Ok(_) => {}
+                Err(_) => break,
+            }
+        }
     }
 
     fn handle(&mut self, cmd: Command) {
@@ -1152,7 +1162,6 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1294,7 +1303,6 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1322,14 +1330,20 @@ impl Engine {
             return self.login_flow(run, server);
         }
         // Without the drive of the account, the reconnect could select
-        // another drive (`SignInRun::kept`).
-        run.kept = match self.lost_drives.get(id) {
-            Some(kept) => kept.clone(),
-            None => match self.rc.call("config/get", json!({ "name": id })) {
-                Ok(remote) => KEPT_OPTIONS
-                    .iter()
-                    .filter_map(|&k| remote[k].as_str().map(|v| (k, v.to_string())))
-                    .collect(),
+        // another drive (`Account::kept_drive`). An older sign-in that did not
+        // end can have left the drive there: rclone can have another one.
+        if account.kept_drive.is_empty() {
+            match self.rc.call("config/get", json!({ "name": id })) {
+                Ok(remote) => {
+                    let kept = KEPT_OPTIONS
+                        .iter()
+                        .filter_map(|&k| Some((k.to_string(), remote[k].as_str()?.to_string())))
+                        .collect();
+                    if let Some(a) = self.settings.account_mut(id) {
+                        a.kept_drive = kept;
+                        self.save();
+                    }
+                }
                 Err(e) => {
                     self.error(
                         Some(id),
@@ -1340,8 +1354,8 @@ impl Engine {
                     );
                     return;
                 }
-            },
-        };
+            }
+        }
         if let Some(client) = client {
             // The old app and its token come back if the sign-in fails
             // (`restore_keys`): a token works only with the app that got it.
@@ -1484,7 +1498,6 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1689,7 +1702,6 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1866,7 +1878,6 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
             drives: Vec::new(),
             remote_path: remote_path.clone(),
             old_keys: Vec::new(),
@@ -2366,7 +2377,6 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
             drives: Vec::new(),
             remote_path,
             old_keys,
@@ -2543,7 +2553,7 @@ impl Engine {
             self.restore_keys(&run);
             // rclone can have written another drive before it stopped. The
             // error of the sign-in is the one that the user sees.
-            let _ = self.keep_drive(&run);
+            let _ = self.keep_drive(&run.id);
             self.forget_password(&run);
             self.error(
                 Some(&run.id),
@@ -2602,7 +2612,7 @@ impl Engine {
             return self.sign_in_failed(e);
         }
         // A new kDrive or OneDrive account needs its drive first. A sign-in
-        // again keeps the drive of the account (`SignInRun::kept`).
+        // again keeps the drive of the account (`Account::kept_drive`).
         if !run.again && matches!(run.provider.as_str(), "kdrive" | "onedrive") {
             return self.find_drives(run);
         }
@@ -2794,7 +2804,7 @@ impl Engine {
         if run.restart && self.sync.is_none() {
             self.restart_rclone();
         }
-        if let Err(e) = self.keep_drive(&run) {
+        if let Err(e) = self.keep_drive(&run.id) {
             self.forget_password(&run);
             self.error(
                 Some(&run.id),
@@ -2840,35 +2850,48 @@ impl Engine {
     }
 
     /// Writes back the drive options that `config reconnect` changed
-    /// (`SignInRun::kept`). After an error, the remote can use another drive:
-    /// no sync until a sign-in again restores the drive.
-    fn keep_drive(&mut self, run: &SignInRun) -> Result<()> {
-        let kept = self.write_kept_options(run);
-        if kept.is_err() {
-            self.lost_drives.insert(run.id.clone(), run.kept.clone());
-            if let Some(a) = self.settings.account_mut(&run.id) {
-                a.needs_sign_in = true;
-                self.save();
+    /// (`Account::kept_drive`). After an error, the remote can use another
+    /// drive: no sync until a sign-in again restores the drive.
+    fn keep_drive(&mut self, id: &str) -> Result<()> {
+        let kept = self.write_kept_drive(id);
+        if let Some(a) = self.settings.account_mut(id) {
+            match kept {
+                Ok(()) if a.kept_drive.is_empty() => return kept,
+                Ok(()) => a.kept_drive.clear(),
+                Err(_) => a.needs_sign_in = true,
             }
+            self.save();
         }
         kept
     }
 
-    fn write_kept_options(&mut self, run: &SignInRun) -> Result<()> {
-        if run.kept.is_empty() {
+    fn write_kept_drive(&self, id: &str) -> Result<()> {
+        let kept = self.settings.account(id).map(|a| a.kept_drive.clone());
+        let Some(kept) = kept.filter(|k| !k.is_empty()) else {
+            return Ok(());
+        };
+        let file = Settings::rclone_config_file();
+        // rclone reports no error when it cannot save its file, so its answer
+        // proves nothing. None: the file is encrypted.
+        let on_disk = || -> Result<bool> {
+            let section = crate::rclone::config_section(&fs::read_to_string(&file)?, id);
+            Ok(section.is_none_or(|s| crate::rclone::has_options(&s, &kept)))
+        };
+        let remote = self.rc.call("config/get", json!({ "name": id }))?;
+        let in_memory = kept.iter().all(|(k, v)| remote[k].as_str() == Some(v));
+        if in_memory && on_disk()? {
             return Ok(());
         }
-        let remote = self.rc.call("config/get", json!({ "name": run.id }))?;
-        let changed: Vec<(&str, String)> = run
-            .kept
-            .iter()
-            .filter(|(k, v)| remote[*k].as_str() != Some(v.as_str()))
-            .map(|(k, v)| (*k, v.clone()))
-            .collect();
-        if !changed.is_empty() {
-            self.set_options(&run.id, &changed)?;
+        let options: Vec<(&str, String)> =
+            kept.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
+        self.set_options(id, &options)?;
+        if !on_disk()? {
+            let file = file.display().to_string();
+            bail!(tf(
+                "cannot write {file}: {error}",
+                &[("file", &file), ("error", "drive_id")]
+            ));
         }
-        self.lost_drives.remove(&run.id);
         Ok(())
     }
 
@@ -8525,6 +8548,10 @@ fn has_drive(remote: &Value) -> bool {
 /// (for example behind a proxy) shows "Finish the sign-in" forever.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
+/// The time that the engine waits at its end for a sign-in in the browser to
+/// stop. Its thread looks each half second (`wait_for_sign_in`).
+const SIGN_IN_END: Duration = Duration::from_secs(3);
+
 /// rclone can exit with success after a config error. If rclone still
 /// runs this long after an error, DriveCraft stops it.
 const CONFIG_ERROR_GRACE: Duration = Duration::from_secs(10);
@@ -8811,7 +8838,7 @@ mod tests {
         assert!(may_find_drive_after_error("onedrive", false, false));
         // The user cancelled.
         assert!(!may_find_drive_after_error("onedrive", false, true));
-        // A sign-in again keeps its drive (`SignInRun::kept`).
+        // A sign-in again keeps its drive (`Account::kept_drive`).
         assert!(!may_find_drive_after_error("onedrive", true, false));
         // Other providers.
         assert!(!may_find_drive_after_error("dropbox", false, false));

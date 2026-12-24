@@ -534,6 +534,7 @@ impl Drive {
 
     /// A OneDrive account with the drive `drive`, without a session. It never
     /// syncs. The engine must not run. Gives its ID.
+    #[cfg(unix)] // The case that needs it replaces the browser.
     pub fn add_onedrive(&mut self, drive: &str) -> String {
         let id = "onedrive-test".to_string();
         let conf = self.settings_path("rclone.conf");

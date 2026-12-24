@@ -1,5 +1,6 @@
 //! Starts `rclone rcd` and sends requests to its remote control API.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::net::TcpListener;
@@ -478,6 +479,14 @@ pub fn config_section(text: &str, name: &str) -> Option<String> {
     Some(out)
 }
 
+/// True when the section (`config_section`) has each option with its value.
+pub fn has_options(section: &str, options: &BTreeMap<String, String>) -> bool {
+    options.iter().all(|(name, value)| {
+        let mut lines = section.lines().filter_map(|l| l.split_once('='));
+        lines.any(|(k, v)| k.trim() == name && v.trim() == value)
+    })
+}
+
 /// Writes a file that only the current user can read.
 pub fn write_private(path: &Path, data: &[u8]) -> Result<()> {
     let mut options = fs::OpenOptions::new();
@@ -522,6 +531,16 @@ mod tests {
     use super::*;
 
     #[cfg(unix)]
+    #[test]
+    fn a_section_has_the_options() {
+        let text = "[a]\ndrive_id = old\ndrive_type = business\n\n[b]\ndrive_id = other\n";
+        let options = |id: &str| BTreeMap::from([("drive_id".to_string(), id.to_string())]);
+        let section = config_section(text, "a").unwrap();
+        assert!(has_options(&section, &options("old")));
+        assert!(!has_options(&section, &options("other")));
+        assert!(!has_options(&section, &options("ol")));
+    }
+
     #[test]
     fn make_private_removes_the_access_of_others() {
         use std::os::unix::fs::PermissionsExt;
