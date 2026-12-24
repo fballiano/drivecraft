@@ -3486,7 +3486,10 @@ impl Engine {
 
     fn update_account(&mut self, id: &str, name: String, local_dir: PathBuf) -> Result<()> {
         let others = self.settings.other_account_dirs(id);
-        let syncing = self.sync.as_ref().is_some_and(|s| s.account == id);
+        // Also a sign-out that waits for its last sync: the user saw this
+        // folder, and no other one goes to the Trash.
+        let syncing = self.sync.as_ref().is_some_and(|s| s.account == id)
+            || self.removing.as_deref() == Some(id);
         let Some(account) = self.settings.account(id).cloned() else {
             return Ok(());
         };

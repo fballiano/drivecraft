@@ -1215,6 +1215,41 @@ fn a_mega_sync_waits_for_a_download() {
     d.check_settled();
 }
 
+/// The last sync before a sign-out waits for a download. The folder of the
+/// account cannot change then: another folder would go to the Trash.
+#[test]
+fn the_folder_stays_while_a_sign_out_waits() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("P/big.bin", &"x".repeat(20_000_000), 10_000);
+    d.put_online("Docs/b.txt", "b", 10_000);
+    d.first_sync();
+    drop(d.take_host());
+    d.start_engine(&[("RCLONE_BWLIMIT", "200k")]);
+    d.sync().ok();
+    let id = d.id();
+    let old = d.here_path("");
+    let other = old.with_file_name("Other");
+    fs::create_dir(&other).unwrap();
+    d.put_here("Docs/b.txt", "edited", 100);
+    let file = d.here_path("P/big.bin.drivecraft");
+    d.send(Cmd::Download(vec![file]));
+    d.send(Cmd::SignOut(id.clone(), vec![]));
+    d.send(Cmd::SetFolder(id, other.clone()));
+    d.wait("the refusal", |ev| match ev {
+        Ev::Error(e) => e
+            .starts_with("Wait until the sync is complete")
+            .then_some(()),
+        _ => None,
+    });
+    d.host().lift_transfer_limit();
+    d.wait("end of the sign-out", |ev| {
+        matches!(ev, Ev::Accounts(0)).then_some(())
+    });
+    assert!(other.exists());
+    assert!(!old.exists());
+    assert_eq!(d.online()["Docs/b.txt"], "edited");
+}
+
 /// Only the account that needs a new rclone waits for the download. Another
 /// MEGA account without a local change syncs in that time.
 #[test]
