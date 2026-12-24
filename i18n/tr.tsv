@@ -485,3 +485,12 @@ unit	{n} TB	{n} TB
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{name} hesabında dosyalarınızdan {n} tanesi aynı anda değişti veya silindi|{name} hesabında dosyalarınızdan {n} tanesi aynı anda değişti veya silindi
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Bu değişiklikleri siz yaptıysanız eşitleyin. Yapmadıysanız bir program dosyalarınıza zarar vermiş olabilir: önce onlara bakın. Yeni dosyalar ve diğer tüm dosyalar her zamanki gibi eşitlenir.
 	I made these changes: sync them	Bu değişiklikleri ben yaptım: eşitle
+	About DriveCraft	DriveCraft hakkında
+	About	Hakkında
+	Contributors	Katkıda bulunanlar
+	Licenses	Lisanslar
+	An open source client for your cloud storage, written in Rust.	Bulut depolamanız için Rust ile yazılmış açık kaynaklı bir istemci.
+	Website	Web sitesi
+	Report a problem	Sorun bildir
+	Sponsor	Destek ol
+	All contributors on GitHub	GitHub'daki tüm katkıda bulunanlar

@@ -485,3 +485,12 @@ unit	{n} TB	{n} TB
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} af dine filer blev ændret eller slettet på samme tid i {name}|{n} af dine filer blev ændret eller slettet på samme tid i {name}
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Hvis du har lavet disse ændringer, så synkroniser dem. Hvis ikke, kan et program have beskadiget dine filer: se på dem først. Nye filer og alle andre filer synkroniseres som normalt.
 	I made these changes: sync them	Jeg har lavet disse ændringer: synkroniser dem
+	About DriveCraft	Om DriveCraft
+	About	Om
+	Contributors	Bidragydere
+	Licenses	Licenser
+	An open source client for your cloud storage, written in Rust.	En open source-klient til dit cloudlager, skrevet i Rust.
+	Website	Websted
+	Report a problem	Rapportér et problem
+	Sponsor	Støt projektet
+	All contributors on GitHub	Alle bidragydere på GitHub

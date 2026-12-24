@@ -485,3 +485,12 @@ unit	{n} TB	{n} ت.ب
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	لم يتغيّر أو يُحذف أي من ملفاتك ({n}) في الوقت نفسه في {name}|تغيّر أو حُذف ملف واحد ({n}) من ملفاتك في الوقت نفسه في {name}|تغيّر أو حُذف ملفان ({n}) من ملفاتك في الوقت نفسه في {name}|تغيّرت أو حُذفت {n} من ملفاتك في الوقت نفسه في {name}|تغيّر أو حُذف {n} من ملفاتك في الوقت نفسه في {name}|تغيّر أو حُذف {n} من ملفاتك في الوقت نفسه في {name}
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	إذا أجريت هذه التغييرات بنفسك، فزامنها. وإلا فربما أتلف برنامج ملفاتك: انظر إليها أولاً. تتم مزامنة الملفات الجديدة وجميع الملفات الأخرى كالمعتاد.
 	I made these changes: sync them	أنا أجريت هذه التغييرات: زامنها
+	About DriveCraft	حول DriveCraft
+	About	حول
+	Contributors	المساهمون
+	Licenses	التراخيص
+	An open source client for your cloud storage, written in Rust.	عميل مفتوح المصدر لتخزينك السحابي، مكتوب بلغة Rust.
+	Website	الموقع الإلكتروني
+	Report a problem	الإبلاغ عن مشكلة
+	Sponsor	ادعم المشروع
+	All contributors on GitHub	جميع المساهمين على GitHub

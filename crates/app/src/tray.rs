@@ -1,7 +1,8 @@
 //! The tray icon (the menu bar icon on macOS).
 //!
 //! - A left click opens the DriveCraft window, or hides it when it is in front.
-//! - A right click shows a menu: status, Sync now, Open DriveCraft folder, Quit.
+//! - A right click shows a menu: status, Sync now, Open DriveCraft folder,
+//!   About DriveCraft, Quit.
 //!
 //! macOS and Windows use the `tray-icon` crate. Linux uses `ksni`: a
 //! StatusNotifierItem on D-Bus, without GTK. KDE Plasma, Cinnamon, XFCE,
@@ -27,6 +28,8 @@ pub enum TrayAction {
     Open,
     SyncNow,
     OpenDrive,
+    /// Show the window with the About dialog.
+    About,
     Quit,
 }
 
@@ -108,6 +111,7 @@ mod imp {
         let status = MenuItem::with_id("status", t("Starting…"), false, None);
         let sync = item("sync", later("Sync now"));
         let drive = item("drive", later("Open DriveCraft folder"));
+        let about = item("about", later("About DriveCraft"));
         let quit = item("quit", later("Quit DriveCraft"));
         let menu = Menu::new();
         menu.append_items(&[
@@ -117,6 +121,7 @@ mod imp {
             &sync.0,
             &drive.0,
             &PredefinedMenuItem::separator(),
+            &about.0,
             &quit.0,
         ])
         .map_err(|e| e.to_string())?;
@@ -149,6 +154,7 @@ mod imp {
                 "open" => TrayAction::Open,
                 "sync" => TrayAction::SyncNow,
                 "drive" => TrayAction::OpenDrive,
+                "about" => TrayAction::About,
                 "quit" => TrayAction::Quit,
                 _ => return,
             };
@@ -159,7 +165,7 @@ mod imp {
         Ok(Tray {
             icon,
             status,
-            items: vec![open, sync, drive, quit],
+            items: vec![open, sync, drive, about, quit],
             shown: None,
             language: i18n::language(),
         })
@@ -292,6 +298,7 @@ mod imp {
                 item(t("Sync now"), TrayAction::SyncNow),
                 item(t("Open DriveCraft folder"), TrayAction::OpenDrive),
                 MenuItem::Separator,
+                item(t("About DriveCraft"), TrayAction::About),
                 item(t("Quit DriveCraft"), TrayAction::Quit),
             ]
         }

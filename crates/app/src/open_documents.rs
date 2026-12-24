@@ -16,6 +16,7 @@
 //! Service is only a menu item: macOS runs DriveCraft when the user clicks
 //! it, and it adds no process in the background.
 
+use std::cell::OnceCell;
 use std::ffi::c_void;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -29,6 +30,13 @@ use crate::instance::FileAction;
 
 /// The files that macOS gave DriveCraft, with their actions, until `take`.
 static OPENED: Mutex<Vec<(FileAction, PathBuf)>> = Mutex::new(Vec::new());
+
+thread_local! {
+    /// The handler, on the main thread. It lives as long as the app.
+    static HANDLER: OnceCell<Retained<Handler>> = const { OnceCell::new() };
+    /// What the About item of the application menu does (`on_about`).
+    static ON_ABOUT: OnceCell<Box<dyn Fn()>> = const { OnceCell::new() };
+}
 
 fn add(action: FileAction, files: Vec<PathBuf>) {
     if let Ok(mut opened) = OPENED.lock() {
@@ -89,6 +97,16 @@ define_class!(
             _error: *mut *mut AnyObject,
         ) {
             add(FileAction::Download, unsafe { files_of_pasteboard(pasteboard) });
+        }
+
+        /// The About item of the application menu (`on_about`).
+        #[unsafe(method(showAbout:))]
+        fn show_about(&self, _sender: *mut AnyObject) {
+            ON_ABOUT.with(|f| {
+                if let Some(f) = f.get() {
+                    f();
+                }
+            });
         }
     }
 );
@@ -203,7 +221,57 @@ pub fn install() {
         ];
     }
     // The handler lives as long as the app.
-    std::mem::forget(handler);
+    HANDLER.with(|h| {
+        let _ = h.set(handler);
+    });
+}
+
+/// Makes the About item of the application menu call `f`. winit makes that
+/// menu at the end of the launch, and its item opens the standard panel of
+/// macOS. Call it on the main thread, after the launch.
+pub fn on_about(f: impl Fn() + 'static) {
+    if MainThreadMarker::new().is_none() {
+        return;
+    }
+    ON_ABOUT.with(|about| {
+        let _ = about.set(Box::new(f));
+    });
+    HANDLER.with(|handler| {
+        let Some(handler) = handler.get() else {
+            return;
+        };
+        // SAFETY: on the main thread. Each menu is checked for nil, and each
+        // index is in its menu. A menu item does not retain its target, but
+        // the handler lives as long as the app.
+        unsafe {
+            let none: *mut AnyObject = std::ptr::null_mut();
+            let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+            let bar: *mut AnyObject = msg_send![app, mainMenu];
+            if bar.is_null() {
+                return;
+            }
+            let count: isize = msg_send![bar, numberOfItems];
+            if count == 0 {
+                return;
+            }
+            let first: *mut AnyObject = msg_send![bar, itemAtIndex: 0isize];
+            let menu: *mut AnyObject = msg_send![first, submenu];
+            if menu.is_null() {
+                return;
+            }
+            let index: isize = msg_send![
+                menu,
+                indexOfItemWithTarget: none,
+                andAction: sel!(orderFrontStandardAboutPanel:)
+            ];
+            if index < 0 {
+                return;
+            }
+            let item: *mut AnyObject = msg_send![menu, itemAtIndex: index];
+            let _: () = msg_send![item, setTarget: &**handler];
+            let _: () = msg_send![item, setAction: sel!(showAbout:)];
+        }
+    });
 }
 
 /// Hides DriveCraft, so macOS gives the focus back to the app before it

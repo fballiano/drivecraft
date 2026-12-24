@@ -4,6 +4,7 @@
 // A release build on Windows opens no console window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod about;
 mod art;
 mod autostart;
 mod bidi;
@@ -452,6 +453,8 @@ struct App {
     /// The account that waits for a second click on "Sign out".
     /// The sign-out dialog, while it is open.
     sign_out: Option<SignOut>,
+    /// The tab of the About dialog, while it is open.
+    about: Option<about::AboutTab>,
     /// The account whose conflict window is open (`Account::conflicts`).
     conflicts_open: Option<String>,
     /// A provider that needs a value before the sign-in, and the value.
@@ -516,6 +519,14 @@ impl App {
         let Some(tx) = self.tray_tx.take() else {
             return;
         };
+        #[cfg(target_os = "macos")]
+        {
+            let (tx, wake) = (tx.clone(), self.wake.callback());
+            open_documents::on_about(move || {
+                let _ = tx.send(TrayAction::About);
+                wake();
+            });
+        }
         match tray::create(self.wake.callback(), tx) {
             Ok(t) => self.tray = Some(t),
             Err(e) => eprintln!("No tray icon: {e}"),
@@ -604,6 +615,7 @@ impl App {
             form_interval: 10,
             form_name: None,
             sign_out: None,
+            about: None,
             conflicts_open: None,
             add_field: None,
             show_request: None,
@@ -1076,6 +1088,10 @@ impl App {
             match action {
                 TrayAction::Toggle if self.window_in_front(ctx) => self.hide_window(ctx),
                 TrayAction::Toggle | TrayAction::Open => self.show_window(ctx),
+                TrayAction::About => {
+                    self.about = Some(about::AboutTab::About);
+                    self.show_window(ctx);
+                }
                 TrayAction::Quit => {
                     self.quitting = true;
                     ctx.send_viewport_cmd(ViewportCommand::Close);
@@ -1112,7 +1128,7 @@ impl App {
                     open_in_file_manager(&dir);
                 }
             }
-            TrayAction::Toggle | TrayAction::Open | TrayAction::Quit => {}
+            TrayAction::Toggle | TrayAction::Open | TrayAction::About | TrayAction::Quit => {}
         }
     }
 
@@ -1161,6 +1177,7 @@ impl App {
         } else {
             pages::main_layout(self, ui);
         }
+        about::dialog(self, ui);
     }
 
     fn set_appearance(&mut self, ctx: &egui::Context, a: Appearance) {
@@ -1182,6 +1199,10 @@ impl App {
             while let Ok(action) = self.tray_rx.try_recv() {
                 match action {
                     TrayAction::Toggle | TrayAction::Open => open = true,
+                    TrayAction::About => {
+                        self.about = Some(about::AboutTab::About);
+                        open = true;
+                    }
                     TrayAction::Quit => {
                         self.quitting = true;
                         // A normal exit: the backend did not crash.
@@ -1570,6 +1591,15 @@ mod preview {
     }
 
     /// Two accounts: "Personal" syncs, "Work" waits for its folder selection.
+    /// The tabs of the About dialog.
+    fn about_demos() -> [(&'static str, about::AboutTab); 3] {
+        [
+            ("about", about::AboutTab::About),
+            ("about-contributors", about::AboutTab::Contributors),
+            ("about-licenses", about::AboutTab::Licenses),
+        ]
+    }
+
     fn demo_app(page: Page) -> App {
         let (engine, _events) = EngineHandle::detached();
         let (_tx, rx) = channel();
@@ -1883,6 +1913,25 @@ mod preview {
         image.save(dir.join(format!("{name}.png"))).unwrap();
     }
 
+    /// About in the tray menu opens the dialog, not only the window: with a
+    /// window, and without one (Wayland, after a close).
+    #[test]
+    fn about_in_the_tray_opens_the_dialog() {
+        let (tx, rx) = channel();
+        let mut app = demo_app(Page::Overview);
+        app.tray_rx = rx;
+        app.window_visible = false;
+        tx.send(TrayAction::About).unwrap();
+        app.handle_tray(&egui::Context::default());
+        assert_eq!(app.about, Some(about::AboutTab::About));
+        assert!(app.window_visible);
+
+        app.about = None;
+        tx.send(TrayAction::About).unwrap();
+        assert!(app.run_without_window(), "a new window opens");
+        assert_eq!(app.about, Some(about::AboutTab::About));
+    }
+
     /// Issue #7: on the welcome page, an open sign-in form is lower than
     /// the window. The mouse wheel must bring its buttons into view.
     #[test]
@@ -2084,6 +2133,11 @@ mod preview {
                 hidden: Vec::new(),
             });
             shoot("account-sign-out", confirm, dark);
+            for (name, tab) in about_demos() {
+                let mut about = demo_app(Page::Settings);
+                about.about = Some(tab);
+                shoot(name, about, dark);
+            }
             shoot(
                 "account-first-sync",
                 demo_app(Page::Account("onedrive-2".into())),
@@ -2341,6 +2395,9 @@ mod preview {
                 shoot("overview-conflicts", demo_conflicts(false), width);
                 shoot("overview-conflict-window", demo_conflicts(true), width);
                 shoot("settings", demo_app(Page::Settings), width);
+                let mut about = demo_app(Page::Settings);
+                about.about = Some(about::AboutTab::About);
+                shoot("about", about, width);
                 let mut busy = demo_app(Page::Activity);
                 busy.syncing = Some(Syncing {
                     account: "onedrive".into(),
