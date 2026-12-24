@@ -2515,6 +2515,9 @@ impl Engine {
         self.emit.send(Event::SignIn(SignInStep::Idle));
         if run.again {
             self.restore_keys(&run);
+            // rclone can have written another drive before it stopped. The
+            // error of the sign-in is the one that the user sees.
+            let _ = self.keep_drive(&run);
             self.forget_password(&run);
             self.error(
                 Some(&run.id),
@@ -2766,13 +2769,6 @@ impl Engine {
             self.restart_rclone();
         }
         if let Err(e) = self.keep_drive(&run) {
-            // The remote can use another drive now: no sync until a sign-in
-            // again restores the drive.
-            self.lost_drives.insert(run.id.clone(), run.kept.clone());
-            if let Some(a) = self.settings.account_mut(&run.id) {
-                a.needs_sign_in = true;
-                self.save();
-            }
             self.forget_password(&run);
             self.error(
                 Some(&run.id),
@@ -2818,8 +2814,21 @@ impl Engine {
     }
 
     /// Writes back the drive options that `config reconnect` changed
-    /// (`SignInRun::kept`).
+    /// (`SignInRun::kept`). After an error, the remote can use another drive:
+    /// no sync until a sign-in again restores the drive.
     fn keep_drive(&mut self, run: &SignInRun) -> Result<()> {
+        let kept = self.write_kept_options(run);
+        if kept.is_err() {
+            self.lost_drives.insert(run.id.clone(), run.kept.clone());
+            if let Some(a) = self.settings.account_mut(&run.id) {
+                a.needs_sign_in = true;
+                self.save();
+            }
+        }
+        kept
+    }
+
+    fn write_kept_options(&mut self, run: &SignInRun) -> Result<()> {
         if run.kept.is_empty() {
             return Ok(());
         }
