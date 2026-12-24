@@ -244,9 +244,14 @@ impl Host {
     }
 
     pub fn send(&mut self, cmd: Cmd) {
+        self.try_send(cmd).unwrap();
+    }
+
+    /// An error when the engine process ended.
+    pub fn try_send(&mut self, cmd: Cmd) -> std::io::Result<()> {
         let input = self.input.as_mut().unwrap();
-        writeln!(input, "{}", serde_json::to_string(&cmd).unwrap()).unwrap();
-        input.flush().unwrap();
+        writeln!(input, "{}", serde_json::to_string(&cmd).unwrap())?;
+        input.flush()
     }
 
     /// Waits for an event for which `wanted` gives a value. `seen` gets all

@@ -25,6 +25,11 @@ fn fail(d: &Drive, old: Option<&[String; 2]>) {
     }
 }
 
+/// The process ID of rclone. An rclone that does not answer is no new one.
+fn pid(d: &mut Drive) -> u32 {
+    d.host().rclone_pid().expect("rclone answers")
+}
+
 /// The backups still have the lines of the files that DriveCraft freed.
 #[test]
 fn a_failed_sync_after_keep_only_online() {
@@ -634,9 +639,9 @@ fn mega_an_edit_during_the_upload_before_a_resync() {
     assert!(d.online()["Docs/big.txt"] != new, "the upload ended");
     d.wait_sync().ok();
     // The edit during the sync is a local change for the next one.
-    let before = d.host().rclone_pid();
+    let before = pid(&mut d);
     d.sync().ok();
-    assert_ne!(d.host().rclone_pid(), before);
+    assert_ne!(pid(&mut d), before);
     assert_eq!(d.online()["Docs/a.txt"], "six");
     assert!(d.online()["Docs/big.txt"] == new);
     d.check_settled();
@@ -1061,22 +1066,22 @@ fn mega_reads_the_file_tree_again_before_an_upload() {
         d.put_online("Docs/b.txt", "b", 10_000);
         d.first_sync();
         d.sync().ok();
-        let first = d.host().rclone_pid();
+        let first = pid(&mut d);
         d.put_online("Docs/c.txt", "c", 5_000);
         d.sync().ok();
-        assert_eq!(d.host().rclone_pid(), first, "{kind:?}: no local change");
+        assert_eq!(pid(&mut d), first, "{kind:?}: no local change");
         d.put_here("Docs/b.txt", "edited", 100);
         d.sync().ok();
-        let second = d.host().rclone_pid();
+        let second = pid(&mut d);
         assert_eq!(first != second, new, "{kind:?}: an edit");
         assert_eq!(d.online()["Docs/b.txt"], "edited");
         d.delete_here("Docs/c.txt");
         d.sync().ok();
-        let third = d.host().rclone_pid();
+        let third = pid(&mut d);
         assert_eq!(second != third, new, "{kind:?}: a delete");
         d.download(&["P/a.txt"]);
         d.sync().ok();
-        assert_eq!(d.host().rclone_pid(), third, "{kind:?}: a download");
+        assert_eq!(pid(&mut d), third, "{kind:?}: a download");
         d.check_settled();
     }
 }
@@ -1092,24 +1097,24 @@ fn mega_other_local_changes_get_a_new_rclone() {
     d.put_online("P/e.txt", "e", 10_000);
     d.first_sync();
     d.sync().ok();
-    let mut last = d.host().rclone_pid();
+    let mut last = pid(&mut d);
     d.sync().ok();
-    assert_eq!(d.host().rclone_pid(), last, "no change");
+    assert_eq!(pid(&mut d), last, "no change");
     fs::remove_file(d.here_path("P/a.txt.drivecraft")).unwrap();
     d.sync().ok();
-    assert_ne!(d.host().rclone_pid(), last, "a deleted placeholder");
+    assert_ne!(pid(&mut d), last, "a deleted placeholder");
     assert!(!d.online().contains_key("P/a.txt"));
     d.sync().ok();
     // Two placeholders change places. Nothing changes online, but DriveCraft
     // must see that with the current tree.
-    last = d.host().rclone_pid();
+    last = pid(&mut d);
     let path = |name: &str| d.here_path(&format!("P/{name}.txt.drivecraft"));
     let (b, e, other) = (path("b"), path("e"), path("other"));
     fs::rename(&b, &other).unwrap();
     fs::rename(&e, &b).unwrap();
     fs::rename(&other, &e).unwrap();
     d.sync().ok();
-    assert_ne!(d.host().rclone_pid(), last, "two placeholders");
+    assert_ne!(pid(&mut d), last, "two placeholders");
     assert_eq!(d.online()["P/e.txt"], "e");
     // An empty folder that the user opened gets another name.
     fs::create_dir_all(d.online_path("P/open")).unwrap();
@@ -1119,36 +1124,64 @@ fn mega_other_local_changes_get_a_new_rclone() {
     d.sync().ok();
     d.sync().ok();
     assert!(d.here_path("P/open").is_dir());
-    last = d.host().rclone_pid();
+    last = pid(&mut d);
     d.sync().ok();
-    assert_eq!(d.host().rclone_pid(), last, "an open folder");
+    assert_eq!(pid(&mut d), last, "an open folder");
     fs::rename(d.here_path("P/open"), d.here_path("P/renamed")).unwrap();
     d.sync().ok();
-    assert_ne!(d.host().rclone_pid(), last, "a renamed folder");
+    assert_ne!(pid(&mut d), last, "a renamed folder");
     assert!(d.online_path("P/renamed").is_dir());
     d.sync().ok();
-    last = d.host().rclone_pid();
+    last = pid(&mut d);
     // Empty folders.
     fs::create_dir(d.here_path("Docs/empty")).unwrap();
     d.sync().ok();
-    assert_ne!(d.host().rclone_pid(), last, "a new empty folder");
+    assert_ne!(pid(&mut d), last, "a new empty folder");
     assert!(d.online_path("Docs/empty").is_dir());
-    last = d.host().rclone_pid();
+    last = pid(&mut d);
     d.sync().ok();
-    assert_eq!(d.host().rclone_pid(), last, "the same empty folder");
+    assert_eq!(pid(&mut d), last, "the same empty folder");
     fs::remove_dir(d.here_path("Docs/empty")).unwrap();
     d.sync().ok();
-    assert_ne!(d.host().rclone_pid(), last, "a deleted empty folder");
+    assert_ne!(pid(&mut d), last, "a deleted empty folder");
     assert!(!d.online_path("Docs/empty").exists());
     d.sync().ok();
-    last = d.host().rclone_pid();
+    last = pid(&mut d);
     d.put_here("Off/new.txt", "new", 100);
     let id = d.id();
     d.sync_after(Cmd::SetKeep(id, "Off".into(), true)).ok();
-    assert_ne!(d.host().rclone_pid(), last, "a folder with files");
+    assert_ne!(pid(&mut d), last, "a folder with files");
     d.sync().ok();
     assert_eq!(d.online()["Off/new.txt"], "new");
     assert_eq!(d.here()["Off/d.txt"], "old");
+    d.check_settled();
+}
+
+/// Only a folder in a folder syncs. Without a change, rclone stays.
+#[test]
+fn mega_a_selected_folder_in_a_folder() {
+    let mut d = Drive::new(Online::Mega, |a| {
+        a.pinned = ["Docs/sub".to_string()].into();
+        a.online_only = [].into();
+    });
+    d.put_online("Docs/sub/a.txt", "a", 10_000);
+    d.put_online("Docs/other/b.txt", "b", 10_000);
+    d.first_sync();
+    d.sync().ok();
+    let last = pid(&mut d);
+    d.sync().ok();
+    assert_eq!(pid(&mut d), last, "no change");
+    // An empty folder in a folder whose name has two Unicode forms.
+    let folder = "Docs/sub/Caf\u{e9}/Re\u{301}sume\u{301}";
+    fs::create_dir_all(d.here_path(folder)).unwrap();
+    d.sync().ok();
+    d.sync().ok();
+    d.sync().ok();
+    let last = pid(&mut d);
+    fs::create_dir(d.here_path(folder).join("new")).unwrap();
+    d.sync().ok();
+    assert_ne!(pid(&mut d), last, "a new folder");
+    d.sync().ok();
     d.check_settled();
 }
 
@@ -1180,16 +1213,15 @@ fn a_new_rclone_does_not_start() {
     d.first_sync();
     let session = d.settings_path("rclone-session-next.json");
     fs::create_dir_all(session.join("in the way")).unwrap();
-    let old = d.host().rclone_pid();
+    let old = pid(&mut d);
     d.put_here("Docs/a.txt", "edited", 100);
     let synced = d.sync();
     assert!(!synced.ok, "{synced:?}");
     assert_eq!(d.online()["Docs/a.txt"], "old");
-    assert!(old.is_some());
-    assert_eq!(d.host().rclone_pid(), old);
+    assert_eq!(pid(&mut d), old);
     fs::remove_dir_all(&session).unwrap();
     d.sync().ok();
-    assert_ne!(d.host().rclone_pid(), old);
+    assert_ne!(pid(&mut d), old);
     assert!(!session.exists());
     assert_eq!(d.online()["Docs/a.txt"], "edited");
     d.sync().ok();
@@ -1239,15 +1271,15 @@ fn mega_deletes_after_the_answer_get_a_new_rclone() {
     let waiting = d.saved_account().pending_changes;
     assert_eq!(waiting.len(), 25);
     d.sync().ok();
-    let last = d.host().rclone_pid();
+    let last = pid(&mut d);
     d.sync().ok();
-    assert_eq!(d.host().rclone_pid(), last, "it waits");
+    assert_eq!(pid(&mut d), last, "it waits");
     for name in &names {
         d.delete_here(name);
     }
     let id = d.id();
     d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
-    assert_ne!(d.host().rclone_pid(), last);
+    assert_ne!(pid(&mut d), last);
 }
 
 /// rclone stops too often, and DriveCraft shows its error page. Behind it, a
@@ -1267,7 +1299,8 @@ fn no_sync_runs_after_a_fatal_error() {
     d.wait("fatal error", |e| matches!(e, Ev::Fatal(_)).then_some(()));
     d.put_here("Docs/a.txt", "edited", 100);
     let id = d.id();
-    d.send(Cmd::Sync(id));
+    // The engine can have ended already.
+    let _ = d.host().try_send(Cmd::Sync(id));
     std::thread::sleep(std::time::Duration::from_secs(3));
     assert_eq!(d.online()["Docs/a.txt"], "old");
     assert_eq!(d.host().rclone_pid(), None);

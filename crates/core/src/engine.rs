@@ -589,6 +589,9 @@ struct Engine {
     /// as soon as no sync runs.
     restart_rclone: bool,
     rclone_started: Instant,
+    /// Until then, no new rclone takes the place of this one
+    /// (`Engine::rclone_is_busy`).
+    busy_until: Option<Instant>,
     /// True after `Event::Fatal`: no sync runs behind the error page.
     stopped: bool,
     last_folder_check: Instant,
@@ -772,6 +775,7 @@ impl Engine {
             runtimes,
             restart_rclone: false,
             rclone_started: Instant::now(),
+            busy_until: None,
             stopped: false,
             last_folder_check: Instant::now(),
             removing: None,
@@ -6544,15 +6548,22 @@ impl Engine {
     }
 
     /// True while something runs that a new rclone for this account would stop:
-    /// a download, or a sync whose state DriveCraft lost (`Runtime::job_lost`).
+    /// a download, or another job (`rclone_is_busy`).
     fn waits_for_rclone(&self, id: &str) -> bool {
-        if !self.settings.account(id).is_some_and(keeps_tree) {
-            return false;
-        }
-        let lost = || self.runtimes.values().any(|r| r.job_lost);
+        let busy = self.busy_until.is_some_and(|t| Instant::now() < t);
+        (busy || !self.downloads.is_empty()) && self.settings.account(id).is_some_and(keeps_tree)
+    }
+
+    /// Asks rclone for running jobs, just before a new one takes its place. No
+    /// sync runs then, but DriveCraft can have lost a job (`Runtime::job_lost`,
+    /// or a download with an error). The accounts that need a new rclone wait
+    /// for some seconds, and the others sync.
+    fn rclone_is_busy(&mut self) -> bool {
         // After an error, rclone does not answer: a new one is right.
-        let jobs = || self.rc.call("job/list", json!({}));
-        !self.downloads.is_empty() || (lost() && jobs().is_ok_and(|v| other_jobs_run(&v)))
+        let jobs = self.rc.call("job/list", json!({}));
+        let busy = jobs.is_ok_and(|v| other_jobs_run(&v));
+        self.busy_until = busy.then(|| Instant::now() + BUSY_PAUSE);
+        busy
     }
 
     /// True when a folder is new here, or gone, since the last sync. bisync
@@ -6561,11 +6572,20 @@ impl Engine {
         let session = session_name(&a.local_dir, &a.remote_fs());
         let [list, _] = crate::listings::prior(&Settings::bisync_dir(), &session);
         let mut listed = crate::listings::folders(&list);
-        let mut queue = vec![String::new()];
-        while let Some(parent) = queue.pop() {
-            let entries = fs::read_dir(ondemand::disk_path(&a.local_dir, &parent));
+        // A selected folder can be in a folder that does not sync.
+        let leads_to_one = |path: &str| {
+            let mut selected = a.pinned.iter().chain(&a.online_only);
+            selected.any(|p| {
+                nfc(p)
+                    .strip_prefix(path)
+                    .is_some_and(|r| r.starts_with('/'))
+            })
+        };
+        // The path on the disk, with its exact names, and the NFC form.
+        let mut queue = vec![(a.local_dir.clone(), String::new())];
+        while let Some((dir, parent)) = queue.pop() {
             // `file_type` does not follow a link.
-            let entries = entries.into_iter().flatten().flatten();
+            let entries = fs::read_dir(dir).into_iter().flatten().flatten();
             for entry in entries.filter(|e| e.file_type().is_ok_and(|t| t.is_dir())) {
                 let (name, syncs) = ondemand::synced_name(&entry.file_name());
                 let path = match parent.as_str() {
@@ -6576,7 +6596,9 @@ impl Engine {
                     if !listed.remove(&path) {
                         return true;
                     }
-                    queue.push(path);
+                    queue.push((entry.path(), path));
+                } else if leads_to_one(&path) {
+                    queue.push((entry.path(), path));
                 }
             }
         }
@@ -6596,16 +6618,19 @@ impl Engine {
         if a.needs_sign_in || self.signs_in_again(id) || self.waits_for_rclone(id) {
             return; // It waits for `Command::SignInAgain`, or for an end.
         }
-        if self.needs_new_rclone(id)
-            && let Err(e) = self.new_rclone()
-        {
-            // Only this sync fails. The next one tries again.
-            if let Some(r) = self.runtimes.get_mut(id) {
-                r.requested = false;
-                r.last_sync = Some(Instant::now());
+        if self.needs_new_rclone(id) {
+            if self.rclone_is_busy() {
+                return; // The account stays due.
             }
-            self.finish(id, false, format!("{e:#}"));
-            return;
+            if let Err(e) = self.new_rclone() {
+                // Only this sync fails. The next one tries again.
+                if let Some(r) = self.runtimes.get_mut(id) {
+                    r.requested = false;
+                    r.last_sync = Some(Instant::now());
+                }
+                self.finish(id, false, format!("{e:#}"));
+                return;
+            }
         }
         let Some(a) = self.settings.account(id) else {
             return;
@@ -8131,6 +8156,10 @@ fn last_files_known(a: &Account) -> [HashMap<String, SizeTime>; 2] {
 /// The age of an rclone that gets a new start before a sync of MEGA, also
 /// without local changes (`Engine::needs_new_rclone`).
 const MAX_TREE_AGE: Duration = Duration::from_secs(6 * 60 * 60);
+
+/// The pause before DriveCraft asks a busy rclone again
+/// (`Engine::rclone_is_busy`).
+const BUSY_PAUSE: Duration = Duration::from_secs(5);
 
 /// True when more than this `job/list` runs: rclone lists the question too.
 fn other_jobs_run(jobs: &Value) -> bool {
