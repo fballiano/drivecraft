@@ -1128,6 +1128,20 @@ fn mega_other_local_changes_get_a_new_rclone() {
     assert!(d.online_path("P/renamed").is_dir());
     d.sync().ok();
     last = d.host().rclone_pid();
+    // Empty folders.
+    fs::create_dir(d.here_path("Docs/empty")).unwrap();
+    d.sync().ok();
+    assert_ne!(d.host().rclone_pid(), last, "a new empty folder");
+    assert!(d.online_path("Docs/empty").is_dir());
+    last = d.host().rclone_pid();
+    d.sync().ok();
+    assert_eq!(d.host().rclone_pid(), last, "the same empty folder");
+    fs::remove_dir(d.here_path("Docs/empty")).unwrap();
+    d.sync().ok();
+    assert_ne!(d.host().rclone_pid(), last, "a deleted empty folder");
+    assert!(!d.online_path("Docs/empty").exists());
+    d.sync().ok();
+    last = d.host().rclone_pid();
     d.put_here("Off/new.txt", "new", 100);
     let id = d.id();
     d.sync_after(Cmd::SetKeep(id, "Off".into(), true)).ok();

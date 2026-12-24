@@ -6457,15 +6457,15 @@ impl Engine {
                 self.removing = None;
             } else if self.signs_in_again(&id) {
                 return; // It waits for the end of the sign-in.
-            } else if !self.waits_for_download(&id) {
+            } else if !self.waits_for_rclone(&id) {
                 self.start_sync(&id);
                 return;
             }
-            // Else the other accounts sync until the download ends.
+            // Else the other accounts sync until the download or job ends.
         }
         let interval = Duration::from_secs(self.settings.sync_interval_minutes.max(1) * 60);
         let due = next_due(&self.settings.accounts, &self.runtimes, interval, |id| {
-            self.signs_in_again(id) || self.waits_for_download(id)
+            self.signs_in_again(id) || self.waits_for_rclone(id)
         });
         if let Some(id) = due.map(|a| a.id.clone()) {
             self.start_sync(&id);
@@ -6527,23 +6527,60 @@ impl Engine {
                     _ => true,
                 }
         });
-        changed || listed.keys().any(|p| syncs(p) && !files.contains_key(p)) || {
-            let placeholder = |p: &String| (p.clone(), format!("{p}{}", ondemand::SUFFIX));
-            let entries = state.online_files.iter().chain(&state.closed_folders);
-            let open = state.open_folders.iter().filter(|p| !p.is_empty());
-            let open = open.map(|p| (p.clone(), p.clone()));
-            // Another ID: two entries changed places.
-            entries.map(placeholder).chain(open).any(|(path, here)| {
-                let id = ondemand::file_id(&a.local_dir, &here);
-                id.is_none() || state.ids.get(&path).is_some_and(|known| id != Some(*known))
-            })
-        }
+        changed
+            || listed.keys().any(|p| syncs(p) && !files.contains_key(p))
+            || self.has_changed_folders(a)
+            || {
+                let placeholder = |p: &String| (p.clone(), format!("{p}{}", ondemand::SUFFIX));
+                let entries = state.online_files.iter().chain(&state.closed_folders);
+                let open = state.open_folders.iter().filter(|p| !p.is_empty());
+                let open = open.map(|p| (p.clone(), p.clone()));
+                // Another ID: two entries changed places.
+                entries.map(placeholder).chain(open).any(|(path, here)| {
+                    let id = ondemand::file_id(&a.local_dir, &here);
+                    id.is_none() || state.ids.get(&path).is_some_and(|known| id != Some(*known))
+                })
+            }
     }
 
-    /// True while a download runs that a new rclone for this account would
-    /// stop.
-    fn waits_for_download(&self, id: &str) -> bool {
-        !self.downloads.is_empty() && self.settings.account(id).is_some_and(keeps_tree)
+    /// True while something runs that a new rclone for this account would stop:
+    /// a download, or a sync whose state DriveCraft lost (`Runtime::job_lost`).
+    fn waits_for_rclone(&self, id: &str) -> bool {
+        if !self.settings.account(id).is_some_and(keeps_tree) {
+            return false;
+        }
+        let lost = || self.runtimes.values().any(|r| r.job_lost);
+        // After an error, rclone does not answer: a new one is right.
+        let jobs = || self.rc.call("job/list", json!({}));
+        !self.downloads.is_empty() || (lost() && jobs().is_ok_and(|v| other_jobs_run(&v)))
+    }
+
+    /// True when a folder is new here, or gone, since the last sync. bisync
+    /// makes and deletes empty folders online too.
+    fn has_changed_folders(&self, a: &Account) -> bool {
+        let session = session_name(&a.local_dir, &a.remote_fs());
+        let [list, _] = crate::listings::prior(&Settings::bisync_dir(), &session);
+        let mut listed = crate::listings::folders(&list);
+        let mut queue = vec![String::new()];
+        while let Some(parent) = queue.pop() {
+            let entries = fs::read_dir(ondemand::disk_path(&a.local_dir, &parent));
+            // `file_type` does not follow a link.
+            let entries = entries.into_iter().flatten().flatten();
+            for entry in entries.filter(|e| e.file_type().is_ok_and(|t| t.is_dir())) {
+                let (name, syncs) = ondemand::synced_name(&entry.file_name());
+                let path = match parent.as_str() {
+                    "" => nfc(&name),
+                    parent => format!("{parent}/{}", nfc(&name)),
+                };
+                if syncs && self.has_line(a, &format!("{path}/")) {
+                    if !listed.remove(&path) {
+                        return true;
+                    }
+                    queue.push(path);
+                }
+            }
+        }
+        listed.iter().any(|p| self.has_line(a, &format!("{p}/")))
     }
 
     fn start_sync(&mut self, id: &str) {
@@ -6556,7 +6593,7 @@ impl Engine {
         if a.awaiting_selection {
             return; // The first sync waits for `Command::ConfirmSelection`.
         }
-        if a.needs_sign_in || self.signs_in_again(id) || self.waits_for_download(id) {
+        if a.needs_sign_in || self.signs_in_again(id) || self.waits_for_rclone(id) {
             return; // It waits for `Command::SignInAgain`, or for an end.
         }
         if self.needs_new_rclone(id)
@@ -8095,6 +8132,13 @@ fn last_files_known(a: &Account) -> [HashMap<String, SizeTime>; 2] {
 /// without local changes (`Engine::needs_new_rclone`).
 const MAX_TREE_AGE: Duration = Duration::from_secs(6 * 60 * 60);
 
+/// True when more than this `job/list` runs: rclone lists the question too.
+fn other_jobs_run(jobs: &Value) -> bool {
+    jobs["runningIds"]
+        .as_array()
+        .is_some_and(|ids| ids.len() > 1)
+}
+
 /// True when rclone keeps the online files of this account in memory.
 fn keeps_tree(a: &Account) -> bool {
     a.provider == "mega"
@@ -8627,6 +8671,15 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_question_about_jobs_is_a_job_too() {
+        // The answers of rclone v1.76.0 with a running copy, and after it.
+        let running = json!({ "jobids": [1, 2, 3], "runningIds": [1, 3] });
+        assert!(other_jobs_run(&running));
+        let ended = json!({ "finishedIds": [1, 2, 3], "runningIds": [4] });
+        assert!(!other_jobs_run(&ended));
+    }
 
     /// The runtime of an account that synced `ago` before now.
     fn synced(ago: Duration) -> Runtime {
