@@ -1215,6 +1215,41 @@ fn a_mega_sync_waits_for_a_download() {
     d.check_settled();
 }
 
+/// Only the account that needs a new rclone waits for the download. Another
+/// MEGA account without a local change syncs in that time.
+#[test]
+fn another_mega_account_does_not_wait() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("P/big.bin", &"x".repeat(4_000_000), 10_000);
+    d.put_online("Docs/b.txt", "b", 10_000);
+    d.put_online("Second/Docs/x.txt", "x", 10_000);
+    d.first_sync();
+    drop(d.take_host());
+    let (second, folder) = d.add_account("Second");
+    // The download needs about eight seconds.
+    d.start_engine(&[("RCLONE_BWLIMIT", "500k")]);
+    d.wait_sync().ok();
+    d.wait_sync().ok();
+    d.sync().ok();
+    assert!(folder.join("Docs/x.txt").exists());
+    let first = d.id();
+    d.sync_after(Cmd::Sync(second.clone())).ok();
+    d.forget_events();
+    let file = d.here_path("P/big.bin.drivecraft");
+    d.send(Cmd::Download(vec![file]));
+    d.put_here("Docs/b.txt", "edited", 100);
+    d.put_online("Second/Docs/y.txt", "y", 100);
+    d.send(Cmd::Sync(first));
+    d.send(Cmd::Sync(second));
+    d.wait_sync().ok();
+    assert!(folder.join("Docs/y.txt").exists());
+    assert_eq!(d.online()["Docs/b.txt"], "b");
+    assert!(!d.here().contains_key("P/big.bin"), "the download ended");
+    d.wait_sync().ok();
+    assert_eq!(d.online()["Docs/b.txt"], "edited");
+    assert_eq!(d.here()["P/big.bin"].len(), 4_000_000);
+}
+
 /// The new rclone for MEGA does not start (it cannot write its session file).
 /// Only that sync fails: the old rclone still runs, and the next sync works.
 #[test]

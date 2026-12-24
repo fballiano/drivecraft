@@ -506,6 +506,32 @@ impl Drive {
         self.wait_sync()
     }
 
+    /// A second account on the same server, for its folder `folder`. The engine
+    /// must not run. Gives its ID and its local folder.
+    pub fn add_account(&mut self, folder: &str) -> (String, PathBuf) {
+        let id = format!("{}2", self.account.id);
+        let conf = self.settings_path("rclone.conf");
+        let text = fs::read_to_string(&conf).unwrap();
+        let section = drivecraft_core::rclone::config_section(&text, &self.account.id).unwrap();
+        let header = format!("[{}]", self.account.id);
+        let second = section.replacen(&header, &format!("[{id}]"), 1);
+        fs::write(&conf, format!("{text}\n{second}")).unwrap();
+        let file = self.settings_path("settings.toml");
+        let mut settings: Settings = toml::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+        let local_dir = self.root.join("DriveCraft/Second");
+        settings.accounts.push(Account {
+            id: id.clone(),
+            name: "Second".into(),
+            provider: self.account.provider.clone(),
+            local_dir: local_dir.clone(),
+            remote_path: folder.into(),
+            pinned: ["Docs".to_string()].into(),
+            ..Default::default()
+        });
+        fs::write(&file, toml::to_string(&settings).unwrap()).unwrap();
+        (id, local_dir)
+    }
+
     /// Starts the engine and makes the first sync.
     pub fn first_sync(&mut self) {
         self.start_engine(&[]);

@@ -353,6 +353,11 @@ impl Rclone {
         self.client.call(method, params)
     }
 
+    /// The same with a time limit of two seconds: the engine waits for it.
+    pub fn quick_call(&self, method: &str, params: Value) -> Result<Value> {
+        self.quick.call(method, params)
+    }
+
     pub fn session_file(&self) -> &Path {
         &self.session_file
     }

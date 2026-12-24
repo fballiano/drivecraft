@@ -6564,7 +6564,7 @@ impl Engine {
     /// error). Only for an account that needs a new rclone now.
     fn rclone_is_busy(&mut self, id: &str) -> bool {
         let busy = !self.downloads.is_empty()
-            || match self.rc.call("job/list", json!({})) {
+            || match self.rc.quick_call("job/list", json!({})) {
                 Ok(jobs) => {
                     self.silent_since = None;
                     other_jobs_run(&jobs)
