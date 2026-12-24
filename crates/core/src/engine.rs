@@ -823,15 +823,14 @@ impl Engine {
             self.save();
         }
         self.forget_stale_passwords();
-        // A sign-in again that a stop of DriveCraft ended.
-        let ids: Vec<String> = self
-            .settings
-            .accounts
-            .iter()
-            .map(|a| a.id.clone())
-            .collect();
-        for id in ids {
-            let _ = self.keep_drive(&id); // The account then needs a sign-in.
+        // DriveCraft crashed during a sign-in again. The rclone of that sign-in
+        // can still run and write another drive at any time, so the account
+        // waits for a new sign-in, which writes the old drive back.
+        let open = |a: &&mut Account| !a.kept_drive.is_empty() && !a.needs_sign_in;
+        let open: Vec<_> = self.settings.accounts.iter_mut().filter(open).collect();
+        if !open.is_empty() {
+            open.into_iter().for_each(|a| a.needs_sign_in = true);
+            self.save();
         }
         self.refresh_about_all();
         self.check_all_local_folders();
@@ -2852,6 +2851,7 @@ impl Engine {
             return;
         };
         a.needs_sign_in = false;
+        a.kept_drive.clear();
         if !run.remote_user.is_empty() {
             a.remote_user = run.remote_user.clone();
         }
@@ -2875,7 +2875,8 @@ impl Engine {
         let kept = self.write_kept_drive(id);
         if let Some(a) = self.settings.account_mut(id) {
             match kept {
-                Ok(()) if a.kept_drive.is_empty() => return kept,
+                // Until a sign-in is complete, they stay (`sign_in_accepted`).
+                Ok(()) if a.kept_drive.is_empty() || a.needs_sign_in => return kept,
                 Ok(()) => a.kept_drive.clear(),
                 Err(_) => a.needs_sign_in = true,
             }

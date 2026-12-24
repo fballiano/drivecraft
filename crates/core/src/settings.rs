@@ -153,7 +153,8 @@ pub struct Account {
     /// app password. Empty for the other providers.
     pub remote_user: String,
     /// The rclone options of the drive of the account (`engine::KEPT_OPTIONS`),
-    /// from the start of a sign-in again until they are back in `rclone.conf`.
+    /// from the start of a sign-in again until they are back in `rclone.conf`,
+    /// and while the account needs a sign-in.
     /// `config reconnect` can write another drive, and bisync would then
     /// delete the local copies. They are here so that a stop of DriveCraft
     /// does not lose them. Else empty.

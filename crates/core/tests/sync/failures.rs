@@ -1315,12 +1315,28 @@ fn another_mega_account_does_not_wait() {
     assert_eq!(d.here()["P/big.bin"].len(), 20_000_000);
 }
 
+/// No browser opens in a test: these programs only show that rclone waits for
+/// it. Gives the `PATH` for the engine, and the file that they make.
+#[cfg(unix)]
+fn no_browser(d: &Drive) -> (String, std::path::PathBuf) {
+    use std::os::unix::fs::PermissionsExt;
+    let bin = d.settings_path("bin");
+    let opened = d.settings_path("opened");
+    fs::create_dir(&bin).unwrap();
+    for name in ["open", "xdg-open", "x-www-browser", "www-browser"] {
+        let file = bin.join(name);
+        fs::write(&file, format!("#!/bin/sh\n: > '{}'\n", opened.display())).unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path = std::env::var("PATH").unwrap();
+    (format!("{}:{path}", bin.display()), opened)
+}
+
 /// A sign-in again does not end, but rclone wrote another drive before. With
 /// that drive, the next sync deletes the local copies.
 #[cfg(unix)]
 #[test]
 fn a_sign_in_that_does_not_end_keeps_the_drive() {
-    use std::os::unix::fs::PermissionsExt;
     use std::process::Command;
     use std::time::{Duration, Instant};
     fn wait(what: &str, done: impl Fn() -> bool) {
@@ -1334,16 +1350,12 @@ fn a_sign_in_that_does_not_end_keeps_the_drive() {
     d.first_sync();
     drop(d.take_host());
     let id = d.add_onedrive("old-drive");
-    // No browser opens: these programs only show that rclone waits for it.
-    let bin = d.settings_path("bin");
-    let opened = d.settings_path("opened");
-    fs::create_dir(&bin).unwrap();
-    for name in ["open", "xdg-open", "x-www-browser", "www-browser"] {
-        let file = bin.join(name);
-        fs::write(&file, format!("#!/bin/sh\n: > '{}'\n", opened.display())).unwrap();
-        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+    let (path, opened) = no_browser(&d);
+    let env = [
+        ("PATH", path.as_str()),
+        ("HTTPS_PROXY", "http://127.0.0.1:9"),
+        ("NO_PROXY", "127.0.0.1,localhost"),
+    ];
     let conf = d.settings_path("rclone.conf");
     let has = |drive: &str| fs::read_to_string(&conf).unwrap().contains(drive);
     // The rclone of the sign-in, of this test only.
@@ -1355,7 +1367,7 @@ fn a_sign_in_that_does_not_end_keeps_the_drive() {
     // Without the old drive on the disk, no sign-in starts.
     let settings = d.settings_path("settings.toml");
     let text = fs::read_to_string(&settings).unwrap();
-    d.start_engine(&[("PATH", &path)]);
+    d.start_engine(&env);
     d.sync().ok(); // The engine writes nothing more by itself.
     fs::remove_file(&settings).unwrap();
     fs::create_dir(&settings).unwrap();
@@ -1369,7 +1381,10 @@ fn a_sign_in_that_does_not_end_keeps_the_drive() {
     fs::remove_dir(&settings).unwrap();
     fs::write(&settings, text).unwrap();
     for end in ["cancel", "quit", "crash"] {
-        d.start_engine(&[("PATH", &path)]);
+        // rclone can still use the account: only a crash changes that.
+        let text = fs::read_to_string(&settings).unwrap();
+        assert!(!text.contains("needs_sign_in = true"), "{end}");
+        d.start_engine(&env);
         d.send(Cmd::SignInAgain(id.clone()));
         wait("rclone waits for the browser", || opened.exists());
         fs::remove_file(&opened).unwrap();
@@ -1390,13 +1405,51 @@ fn a_sign_in_that_does_not_end_keeps_the_drive() {
                 let stop = Command::new("pkill").args(["-f", &sign_in]).status();
                 assert!(stop.unwrap().success());
                 assert!(has("other-drive"));
-                d.start_engine(&[]);
+                // That rclone could still write: no sync before a new sign-in,
+                // which knows the old drive.
+                d.start_engine(&env);
+                d.sync().ok();
+                let text = fs::read_to_string(&settings).unwrap();
+                assert!(text.contains("old-drive"), "still saved");
+                assert!(text.contains("needs_sign_in = true"));
+                d.send(Cmd::SignInAgain(id.clone()));
+                wait("rclone waits for the browser", || opened.exists());
+                fs::remove_file(&opened).unwrap();
+                d.send(Cmd::CancelSignIn);
                 wait("the old drive is back", || has("old-drive"));
+                d.take_host().quit();
             }
         }
         assert!(has("old-drive"), "{end}");
         wait("the rclone of the sign-in stops", || !runs());
     }
+    // A sign-out waits for the sign-in. When that fails and the account needs
+    // a new one, the sign-out ends with a message, and the folder stays.
+    let folder = d.here_path("").with_file_name("Work");
+    fs::create_dir_all(&folder).unwrap();
+    let text = fs::read_to_string(&settings).unwrap();
+    let mut new: drivecraft_core::settings::Settings = toml::from_str(&text).unwrap();
+    let work = new.accounts.iter_mut().find(|a| a.id == id).unwrap();
+    work.awaiting_selection = false;
+    work.needs_sign_in = false;
+    work.kept_drive.clear();
+    fs::write(&settings, toml::to_string(&new).unwrap()).unwrap();
+    d.start_engine(&env);
+    d.send(Cmd::SignInAgain(id.clone()));
+    d.send(Cmd::SignOut(id.clone(), vec![]));
+    wait("rclone waits for the browser", || opened.exists());
+    // rclone cannot write the drive back.
+    let text = fs::read_to_string(&conf).unwrap();
+    let section = drivecraft_core::rclone::config_section(&text, &id).unwrap();
+    fs::write(&conf, text.replace(section.trim_end(), "")).unwrap();
+    d.send(Cmd::CancelSignIn);
+    d.wait("the message", |e| match e {
+        Ev::Error(e) => e
+            .starts_with("Sign in to \"Work\" again first")
+            .then_some(()),
+        _ => None,
+    });
+    assert!(folder.exists());
 }
 
 /// The new rclone for MEGA does not start (it cannot write its session file).

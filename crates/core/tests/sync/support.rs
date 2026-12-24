@@ -532,15 +532,19 @@ impl Drive {
         (id, local_dir)
     }
 
-    /// A OneDrive account with the drive `drive`, without a session. It never
-    /// syncs. The engine must not run. Gives its ID.
+    /// A OneDrive account with the drive `drive` and a false session. It never
+    /// syncs. Gives its ID. The engine must not run. Start it with an
+    /// `HTTPS_PROXY` that does not answer: no request must go to OneDrive.
     #[cfg(unix)] // The case that needs it replaces the browser.
     pub fn add_onedrive(&mut self, drive: &str) -> String {
         let id = "onedrive-test".to_string();
         let conf = self.settings_path("rclone.conf");
         let text = fs::read_to_string(&conf).unwrap();
-        let section =
-            format!("[{id}]\ntype = onedrive\ndrive_id = {drive}\ndrive_type = business\n");
+        let token = r#"{"access_token":"a","refresh_token":"r","expiry":"2099-01-01T00:00:00Z"}"#;
+        let section = format!(
+            "[{id}]\ntype = onedrive\ntoken = {token}\n\
+             drive_id = {drive}\ndrive_type = business\n"
+        );
         fs::write(&conf, format!("{text}\n{section}")).unwrap();
         let file = self.settings_path("settings.toml");
         let mut settings: Settings = toml::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
