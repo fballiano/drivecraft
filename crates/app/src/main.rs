@@ -1913,6 +1913,25 @@ mod preview {
         image.save(dir.join(format!("{name}.png"))).unwrap();
     }
 
+    /// About in the tray menu opens the dialog, not only the window: with a
+    /// window, and without one (Wayland, after a close).
+    #[test]
+    fn about_in_the_tray_opens_the_dialog() {
+        let (tx, rx) = channel();
+        let mut app = demo_app(Page::Overview);
+        app.tray_rx = rx;
+        app.window_visible = false;
+        tx.send(TrayAction::About).unwrap();
+        app.handle_tray(&egui::Context::default());
+        assert_eq!(app.about, Some(about::AboutTab::About));
+        assert!(app.window_visible);
+
+        app.about = None;
+        tx.send(TrayAction::About).unwrap();
+        assert!(app.run_without_window(), "a new window opens");
+        assert_eq!(app.about, Some(about::AboutTab::About));
+    }
+
     /// Issue #7: on the welcome page, an open sign-in form is lower than
     /// the window. The mouse wheel must bring its buttons into view.
     #[test]
