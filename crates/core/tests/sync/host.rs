@@ -10,7 +10,6 @@
 //! also because the test process stopped, the host stops the engine and its
 //! rclone.
 
-use serde_json::json;
 use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -51,8 +50,6 @@ pub enum Cmd {
     SignOutKeep(String),
     /// Another folder for the account.
     SetFolder(String, PathBuf),
-    SignInAgain(String),
-    CancelSignIn,
 }
 
 impl From<Cmd> for Command {
@@ -60,8 +57,6 @@ impl From<Cmd> for Command {
         match cmd {
             Cmd::Confirm(id) => Command::ConfirmSelection(id),
             Cmd::Sync(id) => Command::SyncAccount(id),
-            Cmd::SignInAgain(id) => Command::SignInAgain(id),
-            Cmd::CancelSignIn => Command::CancelSignIn,
             Cmd::Resync(id) => Command::ForceResync(id),
             Cmd::Download(files) => Command::DownloadFiles(files),
             Cmd::Open(file) => Command::OpenPlaceholder(file),
@@ -249,14 +244,9 @@ impl Host {
     }
 
     pub fn send(&mut self, cmd: Cmd) {
-        self.try_send(cmd).unwrap();
-    }
-
-    /// An error when the engine process ended.
-    pub fn try_send(&mut self, cmd: Cmd) -> std::io::Result<()> {
         let input = self.input.as_mut().unwrap();
-        writeln!(input, "{}", serde_json::to_string(&cmd).unwrap())?;
-        input.flush()
+        writeln!(input, "{}", serde_json::to_string(&cmd).unwrap()).unwrap();
+        input.flush().unwrap();
     }
 
     /// Waits for an event for which `wanted` gives a value. `seen` gets all
@@ -293,23 +283,17 @@ impl Host {
 
     /// The process ID of the rclone of this engine.
     pub fn rclone_pid(&self) -> Option<u32> {
-        let v = self.rclone_call("core/pid", json!({}))?;
+        let v = self.rclone_call("core/pid")?;
         v["pid"].as_u64().map(|pid| pid as u32)
     }
 
     /// True while rclone copies a file.
     pub fn transfers(&self) -> bool {
-        let stats = self.rclone_call("core/stats", json!({}));
+        let stats = self.rclone_call("core/stats");
         stats.is_some_and(|s| s["transferring"].as_array().is_some_and(|t| !t.is_empty()))
     }
 
-    /// Ends the effect of `RCLONE_BWLIMIT`, also for a copy that runs.
-    pub fn lift_transfer_limit(&self) {
-        let done = self.rclone_call("core/bwlimit", json!({ "rate": "off" }));
-        assert!(done.is_some_and(|v| v["rate"] == "off"));
-    }
-
-    fn rclone_call(&self, method: &str, params: serde_json::Value) -> Option<serde_json::Value> {
+    fn rclone_call(&self, method: &str) -> Option<serde_json::Value> {
         use base64::Engine as _;
         let session: serde_json::Value =
             serde_json::from_slice(&std::fs::read(&self.session_file).ok()?).ok()?;
@@ -317,7 +301,7 @@ impl Host {
         let login = base64::engine::general_purpose::STANDARD.encode(login);
         ureq::post(format!("http://127.0.0.1:{}/{method}", session["port"]))
             .header("Authorization", format!("Basic {login}"))
-            .send_json(params)
+            .send_json(serde_json::json!({}))
             .ok()?
             .body_mut()
             .read_json()
@@ -352,7 +336,7 @@ impl Drop for Host {
         let _ = self.child.kill();
         let _ = self.child.wait();
         // After a normal end, the session file is gone, and this does nothing.
-        let _ = self.rclone_call("core/quit", json!({}));
+        let _ = self.rclone_call("core/quit");
     }
 }
 

@@ -1,6 +1,5 @@
 //! Starts `rclone rcd` and sends requests to its remote control API.
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::net::TcpListener;
@@ -234,12 +233,7 @@ struct Session {
 pub struct Rclone {
     child: Child,
     client: Client,
-    /// The same with a short time limit, for the start and the end: an rclone
-    /// that does not answer must not block DriveCraft.
-    quick: Client,
     session_file: PathBuf,
-    /// True at the end of the engine (`hurry`).
-    ends: bool,
     /// True after `stop`. Then `Drop` does nothing.
     stopped: bool,
 }
@@ -283,13 +277,6 @@ impl Rclone {
 
         let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
         let pass = random_token();
-        // Before the start: after a crash, the next start of DriveCraft finds
-        // this rclone and stops it.
-        let session = Session {
-            port,
-            pass: pass.clone(),
-        };
-        write_private(session_file, &serde_json::to_vec(&session)?)?;
         let child = command(binary)
             .arg("rcd")
             .arg("--config")
@@ -316,9 +303,7 @@ impl Rclone {
         let mut rc = Rclone {
             child,
             client: Client::new(port, &pass, Duration::from_secs(300)),
-            quick: Client::new(port, &pass, Duration::from_secs(2)),
             session_file: session_file.to_path_buf(),
-            ends: false,
             stopped: false,
         };
 
@@ -333,15 +318,10 @@ impl Rclone {
                     ],
                 )));
             }
-            if rc.quick.call("rc/noop", json!({})).is_ok() {
+            if rc.call("rc/noop", json!({})).is_ok() {
                 break;
             }
             if Instant::now() > deadline {
-                // Not `stop`, which asks rclone first.
-                rc.stopped = true;
-                let _ = rc.child.kill();
-                let _ = rc.child.wait();
-                let _ = fs::remove_file(session_file);
                 bail!(tf(
                     "rclone did not answer in 15 seconds. See {file}",
                     &[("file", &log_file.display().to_string())]
@@ -349,38 +329,13 @@ impl Rclone {
             }
             sleep(Duration::from_millis(100));
         }
+        write_private(session_file, &serde_json::to_vec(&Session { port, pass })?)?;
         Ok(Ok(rc))
     }
 
     /// Sends one request to the rclone API and returns the JSON response.
     pub fn call(&self, method: &str, params: Value) -> Result<Value> {
-        if self.ends {
-            return self.quick_call(method, params);
-        }
         self.client.call(method, params)
-    }
-
-    /// From now on, each request has the time limit of `quick_call`: an rclone
-    /// that does not answer must not hold the end of DriveCraft.
-    pub fn hurry(&mut self) {
-        self.ends = true;
-    }
-
-    /// The same with a time limit of two seconds: the engine waits for it.
-    pub fn quick_call(&self, method: &str, params: Value) -> Result<Value> {
-        self.quick.call(method, params)
-    }
-
-    pub fn session_file(&self) -> &Path {
-        &self.session_file
-    }
-
-    /// Moves the session file. If that fails, the old path stays: DriveCraft
-    /// looks at both paths at its next start.
-    pub fn move_session_file(&mut self, to: &Path) {
-        if fs::rename(&self.session_file, to).is_ok() {
-            self.session_file = to.to_path_buf();
-        }
     }
 
     /// The process ID of rclone.
@@ -414,8 +369,8 @@ impl Rclone {
             return;
         }
         self.stopped = true;
-        let _ = self.quick.call("mount/unmountall", json!({}));
-        let _ = self.quick.call("core/quit", json!({}));
+        let _ = self.call("mount/unmountall", json!({}));
+        let _ = self.call("core/quit", json!({}));
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline {
             if let Ok(Some(_)) = self.child.try_wait() {
@@ -438,7 +393,7 @@ impl Drop for Rclone {
 }
 
 /// Stops an rclone that a previous DriveCraft run did not stop.
-pub fn stop_previous(session_file: &Path) {
+fn stop_previous(session_file: &Path) {
     let Ok(data) = fs::read(session_file) else {
         return;
     };
@@ -475,15 +430,10 @@ pub fn default_config_file(binary: &Path) -> Option<PathBuf> {
     Some(PathBuf::from(path))
 }
 
-/// True for an rclone configuration file with a password.
-pub fn is_encrypted(text: &str) -> bool {
-    text.starts_with("# Encrypted rclone configuration File")
-}
-
 /// The `[name]` section of an rclone configuration file, with its header.
 /// None if the file is encrypted or has no such section.
 pub fn config_section(text: &str, name: &str) -> Option<String> {
-    if is_encrypted(text) {
+    if text.starts_with("# Encrypted rclone configuration File") {
         return None;
     }
     let header = format!("[{name}]");
@@ -494,14 +444,6 @@ pub fn config_section(text: &str, name: &str) -> Option<String> {
         out.push('\n');
     }
     Some(out)
-}
-
-/// True when the section (`config_section`) has each option with its value.
-pub fn has_options(section: &str, options: &BTreeMap<String, String>) -> bool {
-    options.iter().all(|(name, value)| {
-        let mut lines = section.lines().filter_map(|l| l.split_once('='));
-        lines.any(|(k, v)| k.trim() == name && v.trim() == value)
-    })
 }
 
 /// Writes a file that only the current user can read.
@@ -546,16 +488,6 @@ fn random_token() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_section_has_the_options() {
-        let text = "[a]\ndrive_id = old\ndrive_type = business\n\n[b]\ndrive_id = other\n";
-        let options = |id: &str| BTreeMap::from([("drive_id".to_string(), id.to_string())]);
-        let section = config_section(text, "a").unwrap();
-        assert!(has_options(&section, &options("old")));
-        assert!(!has_options(&section, &options("other")));
-        assert!(!has_options(&section, &options("ol")));
-    }
 
     #[cfg(unix)]
     #[test]

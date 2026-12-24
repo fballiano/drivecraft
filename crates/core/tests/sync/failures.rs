@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use crate::host::{Cmd, Ev, kill};
+use crate::host::{Cmd, Ev};
 use crate::support::{Drive, Online};
 
 const SIDES: [&str; 2] = ["path1", "path2"];
@@ -23,11 +23,6 @@ fn fail(d: &Drive, old: Option<&[String; 2]>) {
             None => drop(fs::remove_file(d.list_path(side, "lst-old"))),
         }
     }
-}
-
-/// The process ID of rclone. An rclone that does not answer is no new one.
-fn pid(d: &mut Drive) -> u32 {
-    d.host().rclone_pid().expect("rclone answers")
 }
 
 /// The backups still have the lines of the files that DriveCraft freed.
@@ -639,9 +634,9 @@ fn mega_an_edit_during_the_upload_before_a_resync() {
     assert!(d.online()["Docs/big.txt"] != new, "the upload ended");
     d.wait_sync().ok();
     // The edit during the sync is a local change for the next one.
-    let before = pid(&mut d);
+    let before = d.host().rclone_pid();
     d.sync().ok();
-    assert_ne!(pid(&mut d), before);
+    assert_ne!(d.host().rclone_pid(), before);
     assert_eq!(d.online()["Docs/a.txt"], "six");
     assert!(d.online()["Docs/big.txt"] == new);
     d.check_settled();
@@ -1066,127 +1061,27 @@ fn mega_reads_the_file_tree_again_before_an_upload() {
         d.put_online("Docs/b.txt", "b", 10_000);
         d.first_sync();
         d.sync().ok();
-        let first = pid(&mut d);
+        let first = d.host().rclone_pid();
         d.put_online("Docs/c.txt", "c", 5_000);
         d.sync().ok();
-        assert_eq!(pid(&mut d), first, "{kind:?}: no local change");
+        assert_eq!(d.host().rclone_pid(), first, "{kind:?}: no local change");
         d.put_here("Docs/b.txt", "edited", 100);
         d.sync().ok();
-        let second = pid(&mut d);
+        let second = d.host().rclone_pid();
         assert_eq!(first != second, new, "{kind:?}: an edit");
         assert_eq!(d.online()["Docs/b.txt"], "edited");
         d.delete_here("Docs/c.txt");
         d.sync().ok();
-        let third = pid(&mut d);
+        let third = d.host().rclone_pid();
         assert_eq!(second != third, new, "{kind:?}: a delete");
         d.download(&["P/a.txt"]);
+        assert_eq!(d.host().rclone_pid(), third, "{kind:?}: a download");
         d.sync().ok();
-        assert_eq!(pid(&mut d), third, "{kind:?}: a download");
         d.check_settled();
     }
 }
 
-/// The same for the other local changes: a deleted placeholder, and a folder
-/// with files that the user switches on.
-#[test]
-fn mega_other_local_changes_get_a_new_rclone() {
-    let mut d = Drive::new(Online::Mega, |_| {});
-    for file in ["P/a.txt", "P/b.txt", "Docs/c.txt", "Off/d.txt"] {
-        d.put_online(file, "old", 10_000);
-    }
-    d.put_online("P/e.txt", "e", 10_000);
-    d.first_sync();
-    d.sync().ok();
-    let mut last = pid(&mut d);
-    d.sync().ok();
-    assert_eq!(pid(&mut d), last, "no change");
-    fs::remove_file(d.here_path("P/a.txt.drivecraft")).unwrap();
-    d.sync().ok();
-    assert_ne!(pid(&mut d), last, "a deleted placeholder");
-    assert!(!d.online().contains_key("P/a.txt"));
-    d.sync().ok();
-    // Two placeholders change places. Nothing changes online, but DriveCraft
-    // must see that with the current tree.
-    last = pid(&mut d);
-    let path = |name: &str| d.here_path(&format!("P/{name}.txt.drivecraft"));
-    let (b, e, other) = (path("b"), path("e"), path("other"));
-    fs::rename(&b, &other).unwrap();
-    fs::rename(&e, &b).unwrap();
-    fs::rename(&other, &e).unwrap();
-    d.sync().ok();
-    assert_ne!(pid(&mut d), last, "two placeholders");
-    assert_eq!(d.online()["P/e.txt"], "e");
-    // An empty folder that the user opened gets another name.
-    fs::create_dir_all(d.online_path("P/open")).unwrap();
-    d.sync().ok();
-    let folder = d.here_path("P/open.drivecraft");
-    d.send(Cmd::Open(folder));
-    d.sync().ok();
-    d.sync().ok();
-    assert!(d.here_path("P/open").is_dir());
-    last = pid(&mut d);
-    d.sync().ok();
-    assert_eq!(pid(&mut d), last, "an open folder");
-    fs::rename(d.here_path("P/open"), d.here_path("P/renamed")).unwrap();
-    d.sync().ok();
-    assert_ne!(pid(&mut d), last, "a renamed folder");
-    assert!(d.online_path("P/renamed").is_dir());
-    d.sync().ok();
-    last = pid(&mut d);
-    // Empty folders.
-    fs::create_dir(d.here_path("Docs/empty")).unwrap();
-    d.sync().ok();
-    assert_ne!(pid(&mut d), last, "a new empty folder");
-    assert!(d.online_path("Docs/empty").is_dir());
-    last = pid(&mut d);
-    d.sync().ok();
-    assert_eq!(pid(&mut d), last, "the same empty folder");
-    fs::remove_dir(d.here_path("Docs/empty")).unwrap();
-    d.sync().ok();
-    assert_ne!(pid(&mut d), last, "a deleted empty folder");
-    assert!(!d.online_path("Docs/empty").exists());
-    d.sync().ok();
-    last = pid(&mut d);
-    d.put_here("Off/new.txt", "new", 100);
-    let id = d.id();
-    d.sync_after(Cmd::SetKeep(id, "Off".into(), true)).ok();
-    assert_ne!(pid(&mut d), last, "a folder with files");
-    d.sync().ok();
-    assert_eq!(d.online()["Off/new.txt"], "new");
-    assert_eq!(d.here()["Off/d.txt"], "old");
-    d.check_settled();
-}
-
-/// Only a folder in a folder syncs. Without a change, rclone stays.
-#[test]
-fn mega_a_selected_folder_in_a_folder() {
-    let mut d = Drive::new(Online::Mega, |a| {
-        a.pinned = ["Docs/sub".to_string()].into();
-        a.online_only = [].into();
-    });
-    d.put_online("Docs/sub/a.txt", "a", 10_000);
-    d.put_online("Docs/other/b.txt", "b", 10_000);
-    d.first_sync();
-    d.sync().ok();
-    let last = pid(&mut d);
-    d.sync().ok();
-    assert_eq!(pid(&mut d), last, "no change");
-    // An empty folder in a folder whose name has two Unicode forms.
-    let folder = "Docs/sub/Caf\u{e9}/Re\u{301}sume\u{301}";
-    fs::create_dir_all(d.here_path(folder)).unwrap();
-    d.sync().ok();
-    d.sync().ok();
-    d.sync().ok();
-    let last = pid(&mut d);
-    fs::create_dir(d.here_path(folder).join("new")).unwrap();
-    d.sync().ok();
-    assert_ne!(pid(&mut d), last, "a new folder");
-    d.sync().ok();
-    d.check_settled();
-}
-
-/// A sync of MEGA that needs a new rclone waits for the end of a running
-/// download, and then starts.
+/// A sync of MEGA waits for the end of a running download, and then starts.
 #[test]
 fn a_mega_sync_waits_for_a_download() {
     let mut d = Drive::new(Online::Mega, |_| {});
@@ -1194,411 +1089,13 @@ fn a_mega_sync_waits_for_a_download() {
     d.put_online("Docs/b.txt", "b", 10_000);
     d.first_sync();
     drop(d.take_host());
-    // About eight seconds.
-    d.start_engine(&[("RCLONE_BWLIMIT", "500k")]);
+    // About two seconds.
+    d.start_engine(&[("RCLONE_BWLIMIT", "2M")]);
     d.sync().ok();
-    d.sync().ok();
-    let last = pid(&mut d);
     let id = d.id();
     let file = d.here_path("P/big.bin.drivecraft");
     d.send(Cmd::Download(vec![file]));
-    // Without a local change, it does not wait.
-    d.sync_after(Cmd::Sync(id.clone())).ok();
-    assert_eq!(pid(&mut d), last);
-    assert!(!d.here().contains_key("P/big.bin"), "the download ended");
-    d.put_here("Docs/b.txt", "edited", 100);
     d.sync_after(Cmd::Sync(id)).ok();
     assert_eq!(d.here()["P/big.bin"].len(), 4_000_000);
-    assert_ne!(pid(&mut d), last);
-    assert_eq!(d.online()["Docs/b.txt"], "edited");
-    d.sync().ok();
     d.check_settled();
-}
-
-/// The last sync before a sign-out waits for a download. The folder of the
-/// account cannot change then: another folder would go to the Trash.
-#[test]
-fn the_folder_stays_while_a_sign_out_waits() {
-    let mut d = Drive::new(Online::Mega, |_| {});
-    d.put_online("P/big.bin", &"x".repeat(20_000_000), 10_000);
-    d.put_online("Docs/b.txt", "b", 10_000);
-    d.first_sync();
-    drop(d.take_host());
-    d.start_engine(&[("RCLONE_BWLIMIT", "200k")]);
-    d.sync().ok();
-    let id = d.id();
-    let old = d.here_path("");
-    let other = old.with_file_name("Other");
-    fs::create_dir(&other).unwrap();
-    d.put_here("Docs/b.txt", "edited", 100);
-    let file = d.here_path("P/big.bin.drivecraft");
-    d.send(Cmd::Download(vec![file]));
-    d.send(Cmd::SignOut(id.clone(), vec![]));
-    d.send(Cmd::SetFolder(id, other.clone()));
-    d.wait("the refusal", |ev| match ev {
-        Ev::Error(e) => e
-            .starts_with("Wait until the sync is complete")
-            .then_some(()),
-        _ => None,
-    });
-    d.host().lift_transfer_limit();
-    d.wait("end of the sign-out", |ev| {
-        matches!(ev, Ev::Accounts(0)).then_some(())
-    });
-    assert!(other.exists());
-    assert!(!old.exists());
-    assert_eq!(d.online()["Docs/b.txt"], "edited");
-}
-
-/// Two accounts sign out, one just after the other. The second request does
-/// not replace the first one.
-#[test]
-fn two_accounts_sign_out() {
-    let mut d = Drive::new(Online::Mega, |_| {});
-    d.put_online("Docs/b.txt", "b", 10_000);
-    d.put_online("Second/Docs/x.txt", "x", 10_000);
-    d.first_sync();
-    drop(d.take_host());
-    let (second, folder) = d.add_account("Second");
-    d.start_engine(&[]);
-    d.wait_sync().ok();
-    d.wait_sync().ok();
-    d.sync_after(Cmd::Sync(second.clone())).ok();
-    let first = d.id();
-    let old = d.here_path("");
-    d.put_here("Docs/b.txt", "edited", 100);
-    fs::write(folder.join("Docs/x.txt"), "edited too").unwrap();
-    d.send(Cmd::SignOut(first, vec![]));
-    d.send(Cmd::SignOut(second, vec![]));
-    d.wait("end of both sign-outs", |ev| {
-        matches!(ev, Ev::Accounts(0)).then_some(())
-    });
-    assert!(!old.exists());
-    assert!(!folder.exists());
-    assert_eq!(d.online()["Docs/b.txt"], "edited");
-    assert_eq!(d.online()["Second/Docs/x.txt"], "edited too");
-}
-
-/// Only the account that needs a new rclone waits for the download. Another
-/// MEGA account without a local change syncs in that time.
-#[test]
-fn another_mega_account_does_not_wait() {
-    let mut d = Drive::new(Online::Mega, |_| {});
-    d.put_online("P/big.bin", &"x".repeat(20_000_000), 10_000);
-    d.put_online("Docs/b.txt", "b", 10_000);
-    d.put_online("Second/Docs/x.txt", "x", 10_000);
-    d.first_sync();
-    drop(d.take_host());
-    let (second, folder) = d.add_account("Second");
-    // The download needs more than a minute, until the case lifts the limit.
-    d.start_engine(&[("RCLONE_BWLIMIT", "200k")]);
-    d.wait_sync().ok();
-    d.wait_sync().ok();
-    d.sync().ok();
-    assert!(folder.join("Docs/x.txt").exists());
-    let first = d.id();
-    d.sync_after(Cmd::Sync(second.clone())).ok();
-    d.forget_events();
-    let file = d.here_path("P/big.bin.drivecraft");
-    d.send(Cmd::Download(vec![file]));
-    d.put_here("Docs/b.txt", "edited", 100);
-    d.put_online("Second/Docs/y.txt", "y", 100);
-    d.send(Cmd::Sync(first));
-    d.send(Cmd::Sync(second));
-    d.wait_sync().ok();
-    assert!(folder.join("Docs/y.txt").exists());
-    assert_eq!(d.online()["Docs/b.txt"], "b");
-    assert!(!d.here().contains_key("P/big.bin"), "the download ended");
-    d.host().lift_transfer_limit();
-    d.wait_sync().ok();
-    assert_eq!(d.online()["Docs/b.txt"], "edited");
-    assert_eq!(d.here()["P/big.bin"].len(), 20_000_000);
-}
-
-/// No browser opens in a test: these programs only show that rclone waits for
-/// it. Gives the `PATH` for the engine, and the file that they make.
-#[cfg(unix)]
-fn no_browser(d: &Drive) -> (String, std::path::PathBuf) {
-    use std::os::unix::fs::PermissionsExt;
-    let bin = d.settings_path("bin");
-    let opened = d.settings_path("opened");
-    fs::create_dir(&bin).unwrap();
-    for name in ["open", "xdg-open", "x-www-browser", "www-browser"] {
-        let file = bin.join(name);
-        fs::write(&file, format!("#!/bin/sh\n: > '{}'\n", opened.display())).unwrap();
-        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    let path = std::env::var("PATH").unwrap();
-    (format!("{}:{path}", bin.display()), opened)
-}
-
-/// A sign-in again does not end, but rclone wrote another drive before. With
-/// that drive, the next sync deletes the local copies.
-#[cfg(unix)]
-#[test]
-fn a_sign_in_that_does_not_end_keeps_the_drive() {
-    use std::process::Command;
-    use std::time::{Duration, Instant};
-    fn wait(what: &str, done: impl Fn() -> bool) {
-        let end = Instant::now() + Duration::from_secs(30);
-        while !done() {
-            assert!(Instant::now() < end, "no end: {what}");
-            std::thread::sleep(Duration::from_millis(100));
-        }
-    }
-    let mut d = Drive::new(Online::OneDrive, |_| {});
-    d.first_sync();
-    drop(d.take_host());
-    let id = d.add_onedrive("old-drive");
-    let (path, opened) = no_browser(&d);
-    let env = [
-        ("PATH", path.as_str()),
-        ("HTTPS_PROXY", "http://127.0.0.1:9"),
-        ("NO_PROXY", "127.0.0.1,localhost"),
-    ];
-    let conf = d.settings_path("rclone.conf");
-    let has = |drive: &str| fs::read_to_string(&conf).unwrap().contains(drive);
-    // The rclone of the sign-in, of this test only.
-    let sign_in = format!("{}.*config reconnect", conf.display());
-    let runs = || {
-        let found = Command::new("pgrep").args(["-f", &sign_in]).output();
-        !found.unwrap().stdout.is_empty()
-    };
-    // Without the old drive on the disk, no sign-in starts.
-    let settings = d.settings_path("settings.toml");
-    let text = fs::read_to_string(&settings).unwrap();
-    d.start_engine(&env);
-    d.sync().ok(); // The engine writes nothing more by itself.
-    fs::remove_file(&settings).unwrap();
-    fs::create_dir(&settings).unwrap();
-    d.send(Cmd::SignInAgain(id.clone()));
-    d.wait("the error", |e| match e {
-        Ev::Error(e) => e.starts_with("Cannot sign in again").then_some(()),
-        _ => None,
-    });
-    assert!(!runs(), "no sign-in");
-    d.take_host().quit();
-    fs::remove_dir(&settings).unwrap();
-    fs::write(&settings, text).unwrap();
-    for end in ["cancel", "quit", "crash"] {
-        // rclone can still use the account: only a crash changes that.
-        let text = fs::read_to_string(&settings).unwrap();
-        assert!(!text.contains("needs_sign_in = true"), "{end}");
-        d.start_engine(&env);
-        d.send(Cmd::SignInAgain(id.clone()));
-        wait("rclone waits for the browser", || opened.exists());
-        fs::remove_file(&opened).unwrap();
-        assert!(runs(), "{end}");
-        // As `config reconnect` does just before its end.
-        let text = fs::read_to_string(&conf).unwrap();
-        assert!(text.contains("old-drive"), "{end}");
-        fs::write(&conf, text.replace("old-drive", "other-drive")).unwrap();
-        match end {
-            "cancel" => {
-                d.send(Cmd::CancelSignIn);
-                wait("the old drive is back", || has("old-drive"));
-                d.take_host().quit();
-            }
-            "quit" => d.take_host().quit(),
-            _ => {
-                d.take_host().crash();
-                let stop = Command::new("pkill").args(["-f", &sign_in]).status();
-                assert!(stop.unwrap().success());
-                assert!(has("other-drive"));
-                // That rclone could still write: no sync before a new sign-in,
-                // which knows the old drive.
-                d.start_engine(&env);
-                d.sync().ok();
-                let text = fs::read_to_string(&settings).unwrap();
-                assert!(text.contains("old-drive"), "still saved");
-                assert!(text.contains("needs_sign_in = true"));
-                d.send(Cmd::SignInAgain(id.clone()));
-                wait("rclone waits for the browser", || opened.exists());
-                fs::remove_file(&opened).unwrap();
-                d.send(Cmd::CancelSignIn);
-                wait("the old drive is back", || has("old-drive"));
-                d.take_host().quit();
-            }
-        }
-        assert!(has("old-drive"), "{end}");
-        wait("the rclone of the sign-in stops", || !runs());
-    }
-    // A sign-out waits for the sign-in. When that fails and the account needs
-    // a new one, the sign-out ends with a message, and the folder stays.
-    let folder = d.here_path("").with_file_name("Work");
-    fs::create_dir_all(&folder).unwrap();
-    let text = fs::read_to_string(&settings).unwrap();
-    let mut new: drivecraft_core::settings::Settings = toml::from_str(&text).unwrap();
-    let work = new.accounts.iter_mut().find(|a| a.id == id).unwrap();
-    work.awaiting_selection = false;
-    work.needs_sign_in = false;
-    work.kept_drive.clear();
-    fs::write(&settings, toml::to_string(&new).unwrap()).unwrap();
-    d.start_engine(&env);
-    d.send(Cmd::SignInAgain(id.clone()));
-    d.send(Cmd::SignOut(id.clone(), vec![]));
-    wait("rclone waits for the browser", || opened.exists());
-    // rclone cannot write the drive back.
-    let text = fs::read_to_string(&conf).unwrap();
-    let section = drivecraft_core::rclone::config_section(&text, &id).unwrap();
-    fs::write(&conf, text.replace(section.trim_end(), "")).unwrap();
-    d.send(Cmd::CancelSignIn);
-    d.wait("the message", |e| match e {
-        Ev::Error(e) => e
-            .starts_with("Sign in to \"Work\" again first")
-            .then_some(()),
-        _ => None,
-    });
-    assert!(folder.exists());
-}
-
-/// DriveCraft crashed during a sign-in again, so the account can use another
-/// drive. It does not sync, delete, or download there.
-#[test]
-fn an_account_with_an_open_drive_does_nothing_online() {
-    let mut d = Drive::new(Online::OneDrive, |_| {});
-    d.put_online("P/a.txt", "a", 10_000);
-    d.put_online("P/sub/x.txt", "x", 10_000);
-    d.put_online("P/other/y.txt", "y", 10_000);
-    d.put_online("Docs/b.txt", "b", 10_000);
-    d.first_sync();
-    d.sync().ok();
-    d.delete_here("P/sub.drivecraft");
-    d.sync().ok();
-    let waiting = d.saved_account().pending_deletes;
-    assert_eq!(waiting.len(), 1);
-    drop(d.take_host());
-    let settings = d.settings_path("settings.toml");
-    let text = fs::read_to_string(&settings).unwrap();
-    let mut new: drivecraft_core::settings::Settings = toml::from_str(&text).unwrap();
-    let kept = ("drive_id".to_string(), "old-drive".to_string());
-    new.accounts[0].kept_drive = [kept].into();
-    fs::write(&settings, toml::to_string(&new).unwrap()).unwrap();
-    d.put_online("Docs/new.txt", "new", 100);
-
-    d.start_engine(&[]);
-    let id = d.id();
-    d.send(Cmd::Sync(id.clone()));
-    let file = d.here_path("P/a.txt.drivecraft");
-    let folder = d.here_path("P/other.drivecraft");
-    assert!(folder.exists());
-    for cmd in [
-        Cmd::ConfirmDeletes(id, waiting, true),
-        Cmd::Download(vec![file]),
-        Cmd::Open(folder),
-    ] {
-        d.send(cmd);
-        d.wait("the refusal", |e| match e {
-            Ev::Error(e) => e.contains("Sign in again. The sync waits.").then_some(()),
-            _ => None,
-        });
-    }
-    // The engine looks for due accounts two times in each second.
-    std::thread::sleep(std::time::Duration::from_secs(3));
-    assert!(!d.here().contains_key("Docs/new.txt"), "a sync");
-    assert!(d.online().contains_key("P/sub/x.txt"), "a delete");
-    assert!(!d.here().contains_key("P/a.txt"), "a download");
-    assert_eq!(d.saved_account().pending_deletes.len(), 1);
-}
-
-/// The new rclone for MEGA does not start (it cannot write its session file).
-/// Only that sync fails: the old rclone still runs, and the next sync works.
-#[test]
-fn a_new_rclone_does_not_start() {
-    let mut d = Drive::new(Online::Mega, |_| {});
-    d.put_online("Docs/a.txt", "old", 10_000);
-    d.first_sync();
-    let session = d.settings_path("rclone-session-next.json");
-    fs::create_dir_all(session.join("in the way")).unwrap();
-    let old = pid(&mut d);
-    d.put_here("Docs/a.txt", "edited", 100);
-    let synced = d.sync();
-    assert!(!synced.ok, "{synced:?}");
-    assert_eq!(d.online()["Docs/a.txt"], "old");
-    assert_eq!(pid(&mut d), old);
-    fs::remove_dir_all(&session).unwrap();
-    d.sync().ok();
-    assert_ne!(pid(&mut d), old);
-    assert!(!session.exists());
-    assert_eq!(d.online()["Docs/a.txt"], "edited");
-    d.sync().ok();
-    d.check_settled();
-}
-
-/// The new rclone could not take the usual session file. The next new one must
-/// not take the file of the running one: that stops it, before the new one runs.
-#[test]
-fn a_new_rclone_keeps_the_session_file_of_the_old_one() {
-    let mut d = Drive::new(Online::Mega, |_| {});
-    d.put_online("Docs/a.txt", "old", 10_000);
-    d.first_sync();
-    let usual = d.settings_path("rclone-session.json");
-    let next = d.settings_path("rclone-session-next.json");
-    fs::remove_file(&usual).unwrap();
-    fs::create_dir_all(usual.join("in the way")).unwrap();
-    d.put_here("Docs/a.txt", "one", 300);
-    d.sync().ok();
-    let running = fs::read(&next).unwrap();
-    d.put_here("Docs/a.txt", "two", 200);
-    assert!(!d.sync().ok);
-    assert_eq!(fs::read(&next).unwrap(), running);
-    fs::remove_dir_all(&usual).unwrap();
-    d.sync().ok();
-    assert!(usual.is_file() && !next.exists());
-    assert_eq!(d.online()["Docs/a.txt"], "two");
-    d.sync().ok();
-    d.check_settled();
-}
-
-/// Many edits waited for an answer, and then the user deleted the files. The
-/// lines of these files are not in the lists.
-#[test]
-fn mega_deletes_after_the_answer_get_a_new_rclone() {
-    let mut d = Drive::new(Online::Mega, |_| {});
-    let names: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
-    let names: Vec<&str> = names.iter().map(String::as_str).collect();
-    for name in &names {
-        d.put_online(name, "old", 10_000);
-    }
-    d.ready(&names);
-    for name in &names {
-        d.put_here(name, "edited here", 100);
-    }
-    d.sync().ok();
-    let waiting = d.saved_account().pending_changes;
-    assert_eq!(waiting.len(), 25);
-    d.sync().ok();
-    let last = pid(&mut d);
-    d.sync().ok();
-    assert_eq!(pid(&mut d), last, "it waits");
-    for name in &names {
-        d.delete_here(name);
-    }
-    let id = d.id();
-    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
-    assert_ne!(pid(&mut d), last);
-}
-
-/// rclone stops too often, and DriveCraft shows its error page. Behind it, a
-/// sync of MEGA must not start a new rclone.
-#[test]
-fn no_sync_runs_after_a_fatal_error() {
-    let mut d = Drive::new(Online::Mega, |_| {});
-    d.put_online("Docs/a.txt", "old", 10_000);
-    d.first_sync();
-    for _ in 0..3 {
-        kill(d.host().rclone_pid().unwrap());
-        // DriveCraft starts it again, and syncs.
-        d.wait_sync().ok();
-    }
-    d.forget_events();
-    kill(d.host().rclone_pid().unwrap());
-    d.wait("fatal error", |e| matches!(e, Ev::Fatal(_)).then_some(()));
-    d.put_here("Docs/a.txt", "edited", 100);
-    let id = d.id();
-    // The engine can have ended already.
-    let _ = d.host().try_send(Cmd::Sync(id));
-    std::thread::sleep(std::time::Duration::from_secs(3));
-    assert_eq!(d.online()["Docs/a.txt"], "old");
-    assert_eq!(d.host().rclone_pid(), None);
 }

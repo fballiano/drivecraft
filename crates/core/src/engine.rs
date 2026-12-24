@@ -438,9 +438,6 @@ struct Runtime {
     /// rclone starts again: the job can still run without a lock file that
     /// DriveCraft sees, so no fast switch-off (`drop_unpins`) runs.
     job_lost: bool,
-    /// Until then, the account waits for a new rclone
-    /// (`Engine::rclone_is_busy`).
-    waits_until: Option<Instant>,
     /// True after `Command::SyncAccount`, until its sync starts. `tick`
     /// starts such an account before the other accounts that are due.
     requested: bool,
@@ -462,7 +459,6 @@ impl Runtime {
             new_folders: None,
             lock_released: false,
             job_lost: false,
-            waits_until: None,
             requested: false,
             downloaded: Vec::new(),
             list_times: HashMap::new(),
@@ -592,17 +588,20 @@ struct Engine {
     /// True when rclone must restart with new options (`rclone_env`),
     /// as soon as no sync runs.
     restart_rclone: bool,
-    rclone_started: Instant,
-    /// The first time that rclone did not answer the question about its jobs.
-    silent_since: Option<Instant>,
-    /// True after `Event::Fatal`: no sync runs behind the error page.
-    stopped: bool,
     last_folder_check: Instant,
-    /// The accounts that sign out with the folder to the Trash, in the order
-    /// of the requests. Each one waits for its last sync.
-    removing: Vec<Removal>,
+    /// The account that signs out after its last sync, and moves its folder
+    /// to the Trash. See `Command::RemoveAccount`.
+    removing: Option<String>,
+    /// The `only_here` folders of the sign-out of `removing`. Only that
+    /// sign-out sets them, so a command for another account cannot change
+    /// them.
+    removing_seen: Vec<String>,
     /// The sign-in that runs. Only one runs at a time.
     signing_in: Option<SignInRun>,
+    /// The drive options that a sign-in again could not write back
+    /// (`keep_drive`), for each account. The next sign-in again restores
+    /// them, not the drive that `config reconnect` selected.
+    lost_drives: HashMap<String, Vec<(&'static str, String)>>,
     /// When rclone stopped by itself, in the last `RCLONE_EXIT_WINDOW`.
     rclone_exits: Vec<Instant>,
     /// The result of the test of each file type (`koofr::refusal`), by the
@@ -627,32 +626,6 @@ const KEPT_OPTIONS: &[&str] = &["drive_id", "drive_type"];
 
 /// The rclone options of the OAuth app of the user (`SignIn::OwnClient`).
 const CLIENT_OPTIONS: [&str; 2] = ["client_id", "client_secret"];
-
-/// An error while the remote can use another drive (`Account::kept_drive`): a
-/// delete or a download would use the files there. A sync does not start.
-fn check_drive(a: &Account) -> Result<()> {
-    if !a.kept_drive.is_empty() {
-        bail!(t("Sign in again. The sync waits."));
-    }
-    Ok(())
-}
-
-/// The message when an account that needs a sign-in cannot sign out with its
-/// folder to the Trash.
-fn sign_in_first(name: &str) -> String {
-    tf(
-        "Sign in to \"{name}\" again first: the last sync before the sign-out needs it. \
-         Or keep the folder on this computer when you sign out.",
-        &[("name", name)],
-    )
-}
-
-/// A sign-out that moves the folder of the account to the Trash.
-struct Removal {
-    account: String,
-    /// The folders that the sign-out window listed as only on this computer.
-    seen: Vec<String>,
-}
 
 /// A drive in `SignInStep::Choose`, with the rclone options that select it:
 /// `drive_id` (kDrive), and also `drive_type` (OneDrive).
@@ -685,6 +658,12 @@ struct SignInRun {
     /// sign-in as a different user must not change it: bisync would see
     /// different files and delete the local copies.
     webdav_url: Option<String>,
+    /// The drive options of an account that signs in again in the browser,
+    /// with their values before the sign-in. `config reconnect` answers
+    /// the drive question again with the first drive of the list (OneDrive
+    /// for work or school can have more). A different drive makes bisync
+    /// see different files and delete the local copies.
+    kept: Vec<(&'static str, String)>,
     /// The drives in `SignInStep::Choose`, while the sign-in waits for the
     /// choice of the user. Else empty.
     drives: Vec<DriveChoice>,
@@ -720,7 +699,6 @@ impl Engine {
         let private = make_private(&config);
         crate::settings::create_private_dir(&Settings::data_dir())?;
         let move_listings = !Settings::bisync_dir().exists();
-        crate::rclone::stop_previous(&Settings::next_session_file());
         let rc = Rclone::start(
             &binary,
             &config,
@@ -789,12 +767,11 @@ impl Engine {
             downloads: Vec::new(),
             runtimes,
             restart_rclone: false,
-            rclone_started: Instant::now(),
-            silent_since: None,
-            stopped: false,
             last_folder_check: Instant::now(),
-            removing: Vec::new(),
+            removing: None,
+            removing_seen: Vec::new(),
             signing_in: None,
+            lost_drives: HashMap::new(),
             rclone_exits: Vec::new(),
             refused_types: HashMap::new(),
             update_wanted: crate::update::wanted(),
@@ -832,15 +809,6 @@ impl Engine {
             self.save();
         }
         self.forget_stale_passwords();
-        // DriveCraft crashed during a sign-in again. The rclone of that sign-in
-        // can still run and write another drive at any time, so the account
-        // waits for a new sign-in, which writes the old drive back.
-        let open = |a: &&mut Account| !a.kept_drive.is_empty() && !a.needs_sign_in;
-        let open: Vec<_> = self.settings.accounts.iter_mut().filter(open).collect();
-        if !open.is_empty() {
-            open.into_iter().for_each(|a| a.needs_sign_in = true);
-            self.save();
-        }
         self.refresh_about_all();
         self.check_all_local_folders();
         loop {
@@ -850,36 +818,11 @@ impl Engine {
                 Err(RecvTimeoutError::Timeout) => {}
             }
             self.tick();
-            if self.stopped {
-                break; // `Event::Fatal`.
-            }
         }
-        self.rc.hurry();
-        if self.stopped && !self.downloads.is_empty() {
-            self.poll_downloads(); // They fail: the placeholders stay.
-        }
-        self.end_sign_in(&rx);
         if let Some(sync) = &self.sync {
             let _ = self.rc.call("job/stop", json!({ "jobid": sync.job }));
         }
         // Dropping `self.rc` stops rclone.
-    }
-
-    /// Cancels a sign-in at the end of the engine, and handles its result: the
-    /// thread of a sign-in in the browser stops its rclone, a new account
-    /// leaves no remote, and an old account keeps its drive.
-    fn end_sign_in(&mut self, rx: &Receiver<Command>) {
-        self.cancel_sign_in();
-        let end = Instant::now() + SIGN_IN_END;
-        while self.signing_in.as_ref().is_some_and(|r| r.stop.is_some()) {
-            match rx.recv_timeout(end.saturating_duration_since(Instant::now())) {
-                Ok(cmd @ (Command::BrowserSignInResult(_) | Command::LoginFlowResult(_))) => {
-                    self.handle(cmd)
-                }
-                Ok(_) => {}
-                Err(_) => break,
-            }
-        }
     }
 
     fn handle(&mut self, cmd: Command) {
@@ -1183,6 +1126,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1324,6 +1268,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1351,38 +1296,26 @@ impl Engine {
             return self.login_flow(run, server);
         }
         // Without the drive of the account, the reconnect could select
-        // another drive (`Account::kept_drive`). An older sign-in that did not
-        // end can have left the drive there: rclone can have another one.
-        let kept = if account.kept_drive.is_empty() {
-            let remote = self.rc.call("config/get", json!({ "name": id }));
-            remote.map(|remote| {
-                let kept = KEPT_OPTIONS.iter();
-                kept.filter_map(|&k| Some((k.to_string(), remote[k].as_str()?.to_string())))
-                    .collect()
-            })
-        } else {
-            Ok(account.kept_drive.clone())
+        // another drive (`SignInRun::kept`).
+        run.kept = match self.lost_drives.get(id) {
+            Some(kept) => kept.clone(),
+            None => match self.rc.call("config/get", json!({ "name": id })) {
+                Ok(remote) => KEPT_OPTIONS
+                    .iter()
+                    .filter_map(|&k| remote[k].as_str().map(|v| (k, v.to_string())))
+                    .collect(),
+                Err(e) => {
+                    self.error(
+                        Some(id),
+                        tf(
+                            "Cannot sign in again: {error}",
+                            &[("error", &format!("{e:#}"))],
+                        ),
+                    );
+                    return;
+                }
+            },
         };
-        // Without the drive on the disk, the sign-in does not start.
-        let saved = kept.and_then(|kept| {
-            if let Some(a) = self.settings.account_mut(id) {
-                a.kept_drive = kept;
-            }
-            self.settings.save()
-        });
-        if let Err(e) = saved {
-            if let Some(a) = self.settings.account_mut(id) {
-                a.kept_drive = account.kept_drive;
-            }
-            self.error(
-                Some(id),
-                tf(
-                    "Cannot sign in again: {error}",
-                    &[("error", &format!("{e:#}"))],
-                ),
-            );
-            return;
-        }
         if let Some(client) = client {
             // The old app and its token come back if the sign-in fails
             // (`restore_keys`): a token works only with the app that got it.
@@ -1525,6 +1458,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1729,6 +1663,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1905,6 +1840,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
             drives: Vec::new(),
             remote_path: remote_path.clone(),
             old_keys: Vec::new(),
@@ -2404,6 +2340,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
             drives: Vec::new(),
             remote_path,
             old_keys,
@@ -2578,9 +2515,6 @@ impl Engine {
         self.emit.send(Event::SignIn(SignInStep::Idle));
         if run.again {
             self.restore_keys(&run);
-            // rclone can have written another drive before it stopped. The
-            // error of the sign-in is the one that the user sees.
-            let _ = self.keep_drive(&run.id);
             self.forget_password(&run);
             self.error(
                 Some(&run.id),
@@ -2639,7 +2573,7 @@ impl Engine {
             return self.sign_in_failed(e);
         }
         // A new kDrive or OneDrive account needs its drive first. A sign-in
-        // again keeps the drive of the account (`Account::kept_drive`).
+        // again keeps the drive of the account (`SignInRun::kept`).
         if !run.again && matches!(run.provider.as_str(), "kdrive" | "onedrive") {
             return self.find_drives(run);
         }
@@ -2831,7 +2765,14 @@ impl Engine {
         if run.restart && self.sync.is_none() {
             self.restart_rclone();
         }
-        if let Err(e) = self.keep_drive(&run.id) {
+        if let Err(e) = self.keep_drive(&run) {
+            // The remote can use another drive now: no sync until a sign-in
+            // again restores the drive.
+            self.lost_drives.insert(run.id.clone(), run.kept.clone());
+            if let Some(a) = self.settings.account_mut(&run.id) {
+                a.needs_sign_in = true;
+                self.save();
+            }
             self.forget_password(&run);
             self.error(
                 Some(&run.id),
@@ -2860,7 +2801,6 @@ impl Engine {
             return;
         };
         a.needs_sign_in = false;
-        a.kept_drive.clear();
         if !run.remote_user.is_empty() {
             a.remote_user = run.remote_user.clone();
         }
@@ -2878,51 +2818,22 @@ impl Engine {
     }
 
     /// Writes back the drive options that `config reconnect` changed
-    /// (`Account::kept_drive`). After an error, the remote can use another
-    /// drive: no sync until a sign-in again restores the drive.
-    fn keep_drive(&mut self, id: &str) -> Result<()> {
-        let kept = self.write_kept_drive(id);
-        if let Some(a) = self.settings.account_mut(id) {
-            match kept {
-                // Until a sign-in is complete, they stay (`sign_in_accepted`).
-                Ok(()) if a.kept_drive.is_empty() || a.needs_sign_in => return kept,
-                Ok(()) => a.kept_drive.clear(),
-                Err(_) => a.needs_sign_in = true,
-            }
-            self.save();
-        }
-        kept
-    }
-
-    fn write_kept_drive(&self, id: &str) -> Result<()> {
-        let kept = self.settings.account(id).map(|a| a.kept_drive.clone());
-        let Some(kept) = kept.filter(|k| !k.is_empty()) else {
-            return Ok(());
-        };
-        let file = Settings::rclone_config_file();
-        // rclone reports no error when it cannot save its file, so its answer
-        // proves nothing. An encrypted file cannot be checked.
-        let on_disk = || -> Result<bool> {
-            let text = fs::read_to_string(&file)?;
-            let section = crate::rclone::config_section(&text, id);
-            Ok(crate::rclone::is_encrypted(&text)
-                || section.is_some_and(|s| crate::rclone::has_options(&s, &kept)))
-        };
-        let remote = self.rc.call("config/get", json!({ "name": id }))?;
-        let in_memory = kept.iter().all(|(k, v)| remote[k].as_str() == Some(v));
-        if in_memory && on_disk()? {
+    /// (`SignInRun::kept`).
+    fn keep_drive(&mut self, run: &SignInRun) -> Result<()> {
+        if run.kept.is_empty() {
             return Ok(());
         }
-        let options: Vec<(&str, String)> =
-            kept.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
-        self.set_options(id, &options)?;
-        if !on_disk()? {
-            let file = file.display().to_string();
-            bail!(tf(
-                "cannot write {file}: {error}",
-                &[("file", &file), ("error", "drive_id")]
-            ));
+        let remote = self.rc.call("config/get", json!({ "name": run.id }))?;
+        let changed: Vec<(&str, String)> = run
+            .kept
+            .iter()
+            .filter(|(k, v)| remote[*k].as_str() != Some(v.as_str()))
+            .map(|(k, v)| (*k, v.clone()))
+            .collect();
+        if !changed.is_empty() {
+            self.set_options(&run.id, &changed)?;
         }
+        self.lost_drives.remove(&run.id);
         Ok(())
     }
 
@@ -3234,7 +3145,11 @@ impl Engine {
             return self.remove_account(id, false, &[]);
         }
         if account.needs_sign_in && !account.awaiting_selection {
-            bail!(sign_in_first(&account.name));
+            bail!(tf(
+                "Sign in to \"{name}\" again first: the last sync before the sign-out needs it. \
+                 Or keep the folder on this computer when you sign out.",
+                &[("name", &account.name)]
+            ));
         }
         if account.awaiting_selection {
             // Never synced: files in the folder are not online.
@@ -3251,12 +3166,8 @@ impl Engine {
             }
             return self.remove_account(id, true, &only_here);
         }
-        // A second request for the account has a newer list.
-        self.removing.retain(|r| r.account != id);
-        self.removing.push(Removal {
-            account: id.to_string(),
-            seen: only_here,
-        });
+        self.removing = Some(id.to_string());
+        self.removing_seen = only_here;
         self.log(
             Some(id),
             tf(
@@ -3337,8 +3248,6 @@ impl Engine {
         self.remove_device_key(&account);
         self.settings.accounts.retain(|a| a.id != id);
         self.runtimes.remove(id);
-        // A new account can get the same ID: the old approval is not for it.
-        self.removing.retain(|r| r.account != id);
         let filters = Settings::filters_file(id);
         let mut md5 = filters.clone().into_os_string();
         md5.push(".md5");
@@ -3510,10 +3419,7 @@ impl Engine {
 
     fn update_account(&mut self, id: &str, name: String, local_dir: PathBuf) -> Result<()> {
         let others = self.settings.other_account_dirs(id);
-        // Also a sign-out that waits for its last sync: the user saw this
-        // folder, and no other one goes to the Trash.
-        let syncing = self.sync.as_ref().is_some_and(|s| s.account == id)
-            || self.removing.iter().any(|r| r.account == id);
+        let syncing = self.sync.as_ref().is_some_and(|s| s.account == id);
         let Some(account) = self.settings.account(id).cloned() else {
             return Ok(());
         };
@@ -3593,7 +3499,8 @@ impl Engine {
     /// Finds an rclone that stopped by itself, and starts it again (after
     /// the running sync fails), or stops the engine when it stops too often.
     fn check_rclone(&mut self) {
-        if self.restart_rclone {
+        // After too many stops, the engine reported a fatal error once.
+        if self.restart_rclone || self.rclone_exits.len() > MAX_RCLONE_EXITS {
             return;
         }
         let Some(status) = self.rc.exited() else {
@@ -3615,7 +3522,6 @@ impl Engine {
                     ("file", &log.display().to_string()),
                 ],
             )));
-            self.stopped = true;
             return;
         }
         self.error(
@@ -3707,56 +3613,39 @@ impl Engine {
     /// Starts rclone again with the options of the settings, and then syncs all
     /// accounts. Only call it while no sync runs.
     fn restart_rclone(&mut self) {
+        if self.new_rclone() {
+            for r in self.runtimes.values_mut() {
+                r.last_sync = None;
+            }
+        }
+    }
+
+    /// Stops rclone and starts a new one. False when it does not start: the
+    /// engine then stops.
+    fn new_rclone(&mut self) -> bool {
         self.restart_rclone = false;
         self.rc.stop();
-        match self.start_rclone(&Settings::session_file()) {
-            Ok(rc) => {
-                self.rc = rc;
-                self.rclone_started = Instant::now();
-                self.silent_since = None;
-                // The old rclone and its jobs stopped.
-                for r in self.runtimes.values_mut() {
-                    r.last_sync = None;
-                    r.job_lost = false;
-                }
-            }
-            Err(e) => {
-                self.emit.send(Event::Fatal(format!("{e:#}")));
-                self.stopped = true;
-            }
-        }
-    }
-
-    /// A new rclone takes the place of the running one, which stops only when
-    /// the new one answers. After an error, the old one still runs. Only call
-    /// it while no sync and no download runs.
-    fn new_rclone(&mut self) -> Result<()> {
-        // Not the file of the running one: `Rclone::start` stops its owner.
-        let mut file = Settings::next_session_file();
-        if self.rc.session_file() == file {
-            file = Settings::session_file();
-        }
-        let mut rc = self.start_rclone(&file)?;
-        self.rc.stop();
-        rc.move_session_file(&Settings::session_file());
-        self.rc = rc;
-        self.rclone_started = Instant::now();
-        self.silent_since = None;
-        for r in self.runtimes.values_mut() {
-            r.job_lost = false;
-        }
-        Ok(())
-    }
-
-    fn start_rclone(&self, session_file: &Path) -> Result<Rclone> {
-        Rclone::start(
+        match Rclone::start(
             &self.binary,
             &Settings::rclone_config_file(),
             &Settings::rclone_cache_dir(),
             &Settings::log_file(),
-            session_file,
+            &Settings::session_file(),
             &rclone_env(&self.settings),
-        )
+        ) {
+            Ok(rc) => {
+                self.rc = rc;
+                // The old rclone and its jobs stopped.
+                for r in self.runtimes.values_mut() {
+                    r.job_lost = false;
+                }
+                true
+            }
+            Err(e) => {
+                self.emit.send(Event::Fatal(format!("{e:#}")));
+                false
+            }
+        }
     }
 
     fn refresh_about_all(&mut self) {
@@ -5719,9 +5608,6 @@ impl Engine {
         let paths: Vec<&String> = a.pending_deletes.intersection(paths).collect();
         let file = OnDemand::file(id);
         let loaded = OnDemand::load(&file).and_then(|state| {
-            if delete {
-                check_drive(&a)?;
-            }
             let known = paths
                 .iter()
                 .copied()
@@ -5814,7 +5700,6 @@ impl Engine {
         {
             return Ok(());
         }
-        check_drive(a)?;
         let online = self.file_online(a, path);
         let before = self
             .stat_file(&a.remote_fs(), &online)
@@ -6051,7 +5936,6 @@ impl Engine {
             &home(),
             &self.settings.other_account_dirs(&id),
         )?;
-        check_drive(&a)?;
         let target = rel
             .strip_suffix(ondemand::SUFFIX)
             .filter(|_| ondemand::local_kind(&a.local_dir, &rel) == Local::Placeholder)
@@ -6520,9 +6404,6 @@ impl Engine {
 
     fn tick(&mut self) {
         self.check_rclone();
-        if self.stopped {
-            return;
-        }
         self.check_update();
         if !self.downloads.is_empty() {
             self.poll_downloads();
@@ -6539,32 +6420,24 @@ impl Engine {
             self.check_all_local_folders();
         }
         // An account that signs out syncs first, before the others.
-        // start_sync does nothing for these, so do not wait for ever.
-        let (wait, stop): (Vec<_>, Vec<_>) = std::mem::take(&mut self.removing)
-            .into_iter()
-            .partition(|r| {
-                let a = self.settings.account(&r.account);
-                a.is_some_and(|a| !a.awaiting_selection && !a.needs_sign_in)
-            });
-        self.removing = wait;
-        for r in stop {
-            if let Some(a) = self.settings.account(&r.account) {
-                self.error(Some(&r.account), sign_in_first(&a.name));
+        if let Some(id) = self.removing.clone() {
+            // start_sync does nothing for these, so do not wait for ever.
+            if self
+                .settings
+                .account(&id)
+                .is_none_or(|a| a.awaiting_selection || a.needs_sign_in)
+            {
+                self.removing = None;
+            } else if self.signs_in_again(&id) || self.waits_for_download(&id) {
+                return; // It waits for the end of the sign-in or download.
+            } else {
+                self.start_sync(&id);
+                return;
             }
         }
-        let ids = || self.removing.iter().map(|r| &r.account);
-        let ready = ids().find(|id| !self.signs_in_again(id) && !self.waits_for_rclone(id));
-        if let Some(id) = ready.cloned() {
-            self.start_sync(&id);
-            return;
-        }
-        if ids().any(|id| self.signs_in_again(id)) {
-            return; // It waits for the end of the sign-in.
-        }
-        // Else the other accounts sync until the download or job ends.
         let interval = Duration::from_secs(self.settings.sync_interval_minutes.max(1) * 60);
         let due = next_due(&self.settings.accounts, &self.runtimes, interval, |id| {
-            self.signs_in_again(id) || self.waits_for_rclone(id)
+            self.signs_in_again(id) || self.waits_for_download(id)
         });
         if let Some(id) = due.map(|a| a.id.clone()) {
             self.start_sync(&id);
@@ -6585,134 +6458,28 @@ impl Engine {
     /// with a real account), and a sync that uploads in that time overwrites a
     /// newer file online. A new rclone reads the tree again; `fscache/clear`
     /// does not clear it. For a large account that is much data, so only a sync
-    /// with local changes does it, and a sync with an old rclone.
+    /// with local changes does it. An edit during the last sync is one too, so
+    /// this compares with the lists of bisync, not with `last_files`.
     fn needs_new_rclone(&self, id: &str) -> bool {
-        self.settings.account(id).is_some_and(|a| {
-            keeps_tree(a)
-                && (self.rclone_started.elapsed() >= MAX_TREE_AGE || self.has_local_changes(a))
-        })
-    }
-
-    /// True when the next sync can change something online: a file, a
-    /// placeholder, or a selection that changed here. It compares with the
-    /// lists of bisync, not with the snapshot for Activity (`last_files`): that
-    /// one also has an edit during the last sync, which did not upload yet.
-    fn has_local_changes(&self, a: &Account) -> bool {
-        if a.needs_resync || a.has_pending() || !a.pending_free.is_empty() {
-            return true;
-        }
-        let Ok(state) = OnDemand::load(&OnDemand::file(&a.id)) else {
-            return true;
+        let Some(a) = self.settings.account(id).filter(|a| keeps_tree(a)) else {
+            return false;
         };
-        let [listed, _] = listed_files(a);
-        // The lists get these lines when the sync starts: of files that
-        // downloaded, and of files that waited for an answer.
-        let downloaded = self.runtimes.get(&a.id).map(|r| r.downloaded.iter());
-        let lines = downloaded.into_iter().flatten().map(|(here, _)| here);
-        let lines = state.held_lines[0].iter().chain(lines);
-        let listed = crate::listings::with_lines(listed, lines);
-        let syncs = |path: &str| {
-            self.has_line(a, path)
-                && !a.no_download.contains(path)
-                && !a.pending_changes.contains(path)
-        };
-        let files = take_files(a).files;
-        let files: HashMap<String, _> = files.into_iter().map(|(p, s)| (nfc(&p), s)).collect();
-        let changed = files.iter().any(|(path, (size, secs, nanos))| {
-            let time = jiff::Timestamp::new(*secs, *nanos as i32);
-            syncs(path)
-                && match (listed.get(path), time) {
-                    (Some(last), Ok(time)) => reconcile::changed_here((*size, time), *last),
-                    _ => true,
-                }
+        let [mut listed, _] = last_files_known(a);
+        let changed = take_files(a).files.iter().any(|(path, version)| {
+            let (size, secs, nanos) = *version;
+            let now = jiff::Timestamp::new(secs, nanos as i32);
+            match (listed.remove(&nfc(path)), now) {
+                (Some(last), Ok(now)) => reconcile::changed_here((size, now), last),
+                _ => true,
+            }
         });
-        changed
-            || listed.keys().any(|p| syncs(p) && !files.contains_key(p))
-            || self.has_changed_folders(a)
-            || {
-                let placeholder = |p: &String| (p.clone(), format!("{p}{}", ondemand::SUFFIX));
-                let entries = state.online_files.iter().chain(&state.closed_folders);
-                let open = state.open_folders.iter().filter(|p| !p.is_empty());
-                let open = open.map(|p| (p.clone(), p.clone()));
-                // Another ID: two entries changed places.
-                entries.map(placeholder).chain(open).any(|(path, here)| {
-                    let id = ondemand::file_id(&a.local_dir, &here);
-                    id.is_none() || state.ids.get(&path).is_some_and(|known| id != Some(*known))
-                })
-            }
+        changed || listed.keys().any(|path| a.is_synced_path(path))
     }
 
-    /// True for a short time after `rclone_is_busy`. The other accounts sync in
-    /// that time.
-    fn waits_for_rclone(&self, id: &str) -> bool {
-        let until = self.runtimes.get(id).and_then(|r| r.waits_until);
-        until.is_some_and(|t| Instant::now() < t)
-    }
-
-    /// True while something runs that a new rclone would stop: a download, or a
-    /// job that DriveCraft lost (`Runtime::job_lost`, or a download with an
-    /// error). Only for an account that needs a new rclone now.
-    fn rclone_is_busy(&mut self, id: &str) -> bool {
-        let busy = !self.downloads.is_empty()
-            || match self
-                .rc
-                .quick_call("job/list", json!({}))
-                .map(|v| other_jobs_run(&v))
-            {
-                Ok(Some(run)) => {
-                    self.silent_since = None;
-                    run
-                }
-                // rclone does not answer. A lost job can still run, but not
-                // for ever: then only a new rclone helps.
-                _ => {
-                    let since = *self.silent_since.get_or_insert_with(Instant::now);
-                    self.runtimes.values().any(|r| r.job_lost) && since.elapsed() < MAX_SILENCE
-                }
-            };
-        if let Some(r) = self.runtimes.get_mut(id) {
-            r.waits_until = busy.then(|| Instant::now() + BUSY_PAUSE);
-        }
-        busy
-    }
-
-    /// True when a folder is new here, or gone, since the last sync. bisync
-    /// makes and deletes empty folders online too.
-    fn has_changed_folders(&self, a: &Account) -> bool {
-        let session = session_name(&a.local_dir, &a.remote_fs());
-        let [list, _] = crate::listings::prior(&Settings::bisync_dir(), &session);
-        let mut listed = crate::listings::folders(&list);
-        // A selected folder can be in a folder that does not sync.
-        let leads_to_one = |path: &str| {
-            let mut selected = a.pinned.iter().chain(&a.online_only);
-            selected.any(|p| {
-                nfc(p)
-                    .strip_prefix(path)
-                    .is_some_and(|r| r.starts_with('/'))
-            })
-        };
-        // The path on the disk, with its exact names, and the NFC form.
-        let mut queue = vec![(a.local_dir.clone(), String::new())];
-        while let Some((dir, parent)) = queue.pop() {
-            // `file_type` does not follow a link.
-            let entries = fs::read_dir(dir).into_iter().flatten().flatten();
-            for entry in entries.filter(|e| e.file_type().is_ok_and(|t| t.is_dir())) {
-                let (name, syncs) = ondemand::synced_name(&entry.file_name());
-                let path = match parent.as_str() {
-                    "" => nfc(&name),
-                    parent => format!("{parent}/{}", nfc(&name)),
-                };
-                if syncs && self.has_line(a, &format!("{path}/")) {
-                    if !listed.remove(&path) {
-                        return true;
-                    }
-                    queue.push((entry.path(), path));
-                } else if leads_to_one(&path) {
-                    queue.push((entry.path(), path));
-                }
-            }
-        }
-        listed.iter().any(|p| self.has_line(a, &format!("{p}/")))
+    /// True while a download runs that a new rclone for this account would
+    /// stop.
+    fn waits_for_download(&self, id: &str) -> bool {
+        !self.downloads.is_empty() && self.settings.account(id).is_some_and(keeps_tree)
     }
 
     fn start_sync(&mut self, id: &str) {
@@ -6725,22 +6492,11 @@ impl Engine {
         if a.awaiting_selection {
             return; // The first sync waits for `Command::ConfirmSelection`.
         }
-        if a.needs_sign_in || self.signs_in_again(id) || self.waits_for_rclone(id) {
+        if a.needs_sign_in || self.signs_in_again(id) || self.waits_for_download(id) {
             return; // It waits for `Command::SignInAgain`, or for an end.
         }
-        if self.needs_new_rclone(id) {
-            if self.rclone_is_busy(id) {
-                return; // The account stays due.
-            }
-            if let Err(e) = self.new_rclone() {
-                // Only this sync fails. The next one tries again.
-                if let Some(r) = self.runtimes.get_mut(id) {
-                    r.requested = false;
-                    r.last_sync = Some(Instant::now());
-                }
-                self.finish(id, false, format!("{e:#}"));
-                return;
-            }
+        if self.needs_new_rclone(id) && !self.new_rclone() {
+            return;
         }
         let Some(a) = self.settings.account(id) else {
             return;
@@ -7904,8 +7660,9 @@ impl Engine {
             message,
         });
         self.emit.send(Event::Settings(self.settings.clone()));
-        if let Some(i) = self.removing.iter().position(|r| r.account == id) {
-            let seen = self.removing.remove(i).seen;
+        if self.removing.as_deref() == Some(id) {
+            self.removing = None;
+            let seen = std::mem::take(&mut self.removing_seen);
             let name = self
                 .settings
                 .account(id)
@@ -8262,23 +8019,6 @@ fn last_files_known(a: &Account) -> [HashMap<String, SizeTime>; 2] {
     files
 }
 
-/// The age of an rclone that gets a new start before a sync of MEGA, also
-/// without local changes (`Engine::needs_new_rclone`).
-const MAX_TREE_AGE: Duration = Duration::from_secs(6 * 60 * 60);
-
-/// The pause before DriveCraft asks a busy rclone again
-/// (`Engine::rclone_is_busy`).
-const BUSY_PAUSE: Duration = Duration::from_secs(5);
-/// After this time without an answer, a new rclone takes the place of the old
-/// one, also when a lost job can still run.
-const MAX_SILENCE: Duration = Duration::from_secs(60);
-
-/// True when more than this `job/list` runs: rclone lists the question too.
-/// None for an answer without the list.
-fn other_jobs_run(jobs: &Value) -> Option<bool> {
-    Some(jobs["runningIds"].as_array()?.len() > 1)
-}
-
 /// True when rclone keeps the online files of this account in memory.
 fn keeps_tree(a: &Account) -> bool {
     a.provider == "mega"
@@ -8595,10 +8335,6 @@ fn has_drive(remote: &Value) -> bool {
 /// (for example behind a proxy) shows "Finish the sign-in" forever.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
-/// The time that the engine waits at its end for a sign-in in the browser to
-/// stop. Its thread looks each half second (`wait_for_sign_in`).
-const SIGN_IN_END: Duration = Duration::from_secs(3);
-
 /// rclone can exit with success after a config error. If rclone still
 /// runs this long after an error, DriveCraft stops it.
 const CONFIG_ERROR_GRACE: Duration = Duration::from_secs(10);
@@ -8816,17 +8552,6 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_question_about_jobs_is_a_job_too() {
-        // The answers of rclone v1.76.0 with one running copy, and after it.
-        let running = json!({ "finishedIds": [], "jobids": [1, 2], "runningIds": [1, 2] });
-        assert_eq!(other_jobs_run(&running), Some(true));
-        let ended = json!({ "finishedIds": [1, 2, 3], "jobids": [1, 2, 3, 4], "runningIds": [4] });
-        assert_eq!(other_jobs_run(&ended), Some(false));
-        // The answer stopped in the middle (`Client::call` gives null).
-        assert_eq!(other_jobs_run(&Value::Null), None);
-    }
-
     /// The runtime of an account that synced `ago` before now.
     fn synced(ago: Duration) -> Runtime {
         Runtime {
@@ -8836,7 +8561,6 @@ mod tests {
             new_folders: None,
             lock_released: false,
             job_lost: false,
-            waits_until: None,
             requested: false,
             downloaded: Vec::new(),
             list_times: HashMap::new(),
@@ -8885,7 +8609,7 @@ mod tests {
         assert!(may_find_drive_after_error("onedrive", false, false));
         // The user cancelled.
         assert!(!may_find_drive_after_error("onedrive", false, true));
-        // A sign-in again keeps its drive (`Account::kept_drive`).
+        // A sign-in again keeps its drive (`SignInRun::kept`).
         assert!(!may_find_drive_after_error("onedrive", true, false));
         // Other providers.
         assert!(!may_find_drive_after_error("dropbox", false, false));

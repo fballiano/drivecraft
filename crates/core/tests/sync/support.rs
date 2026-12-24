@@ -120,18 +120,8 @@ impl Drive {
         let root = test_folder();
         let (image, disk) = (root.join("disk.sparseimage"), root.join("disk"));
         let hdiutil = |args: &[&str]| {
-            // macOS refuses some of many images at the same time.
-            static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-            let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-            for last in [false, false, false, false, true] {
-                let output = Process::new("hdiutil").args(args).output().unwrap();
-                if output.status.success() {
-                    return;
-                }
-                let error = String::from_utf8_lossy(&output.stderr);
-                assert!(!last && error.contains("Resource busy"), "{output:?}");
-                std::thread::sleep(Duration::from_secs(1));
-            }
+            let output = Process::new("hdiutil").args(args).output().unwrap();
+            assert!(output.status.success(), "{output:?}");
         };
         let (image, folder) = (image.to_str().unwrap(), disk.to_str().unwrap());
         let kind_of_disk = ["-type", "SPARSE", "-fs", "Case-sensitive APFS"];
@@ -504,60 +494,6 @@ impl Drive {
         self.events = events;
         self.send(cmd);
         self.wait_sync()
-    }
-
-    /// A second account on the same server, for its folder `folder`. The engine
-    /// must not run. Gives its ID and its local folder.
-    pub fn add_account(&mut self, folder: &str) -> (String, PathBuf) {
-        let id = format!("{}2", self.account.id);
-        let conf = self.settings_path("rclone.conf");
-        let text = fs::read_to_string(&conf).unwrap();
-        let section = drivecraft_core::rclone::config_section(&text, &self.account.id).unwrap();
-        let header = format!("[{}]", self.account.id);
-        let second = section.replacen(&header, &format!("[{id}]"), 1);
-        fs::write(&conf, format!("{text}\n{second}")).unwrap();
-        let file = self.settings_path("settings.toml");
-        let mut settings: Settings = toml::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
-        let local_dir = self.root.join("DriveCraft/Second");
-        settings.accounts.push(Account {
-            id: id.clone(),
-            name: "Second".into(),
-            provider: self.account.provider.clone(),
-            local_dir: local_dir.clone(),
-            remote_path: folder.into(),
-            pinned: ["Docs".to_string()].into(),
-            ..Default::default()
-        });
-        fs::write(&file, toml::to_string(&settings).unwrap()).unwrap();
-        (id, local_dir)
-    }
-
-    /// A OneDrive account with the drive `drive` and a false session. It never
-    /// syncs. Gives its ID. The engine must not run. Start it with an
-    /// `HTTPS_PROXY` that does not answer: no request must go to OneDrive.
-    #[cfg(unix)] // The case that needs it replaces the browser.
-    pub fn add_onedrive(&mut self, drive: &str) -> String {
-        let id = "onedrive-test".to_string();
-        let conf = self.settings_path("rclone.conf");
-        let text = fs::read_to_string(&conf).unwrap();
-        let token = r#"{"access_token":"a","refresh_token":"r","expiry":"2099-01-01T00:00:00Z"}"#;
-        let section = format!(
-            "[{id}]\ntype = onedrive\ntoken = {token}\n\
-             drive_id = {drive}\ndrive_type = business\n"
-        );
-        fs::write(&conf, format!("{text}\n{section}")).unwrap();
-        let file = self.settings_path("settings.toml");
-        let mut settings: Settings = toml::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
-        settings.accounts.push(Account {
-            id: id.clone(),
-            name: "Work".into(),
-            provider: "onedrive".into(),
-            local_dir: self.root.join("DriveCraft/Work"),
-            awaiting_selection: true,
-            ..Default::default()
-        });
-        fs::write(&file, toml::to_string(&settings).unwrap()).unwrap();
-        id
     }
 
     /// Starts the engine and makes the first sync.
