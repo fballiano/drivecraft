@@ -438,6 +438,9 @@ struct Runtime {
     /// rclone starts again: the job can still run without a lock file that
     /// DriveCraft sees, so no fast switch-off (`drop_unpins`) runs.
     job_lost: bool,
+    /// Until then, the account waits for a new rclone
+    /// (`Engine::rclone_is_busy`).
+    waits_until: Option<Instant>,
     /// True after `Command::SyncAccount`, until its sync starts. `tick`
     /// starts such an account before the other accounts that are due.
     requested: bool,
@@ -459,6 +462,7 @@ impl Runtime {
             new_folders: None,
             lock_released: false,
             job_lost: false,
+            waits_until: None,
             requested: false,
             downloaded: Vec::new(),
             list_times: HashMap::new(),
@@ -589,9 +593,6 @@ struct Engine {
     /// as soon as no sync runs.
     restart_rclone: bool,
     rclone_started: Instant,
-    /// Until then, no new rclone takes the place of this one
-    /// (`Engine::rclone_is_busy`).
-    busy_until: Option<Instant>,
     /// The first time that rclone did not answer the question about its jobs.
     silent_since: Option<Instant>,
     /// True after `Event::Fatal`: no sync runs behind the error page.
@@ -777,7 +778,6 @@ impl Engine {
             runtimes,
             restart_rclone: false,
             rclone_started: Instant::now(),
-            busy_until: None,
             silent_since: None,
             stopped: false,
             last_folder_check: Instant::now(),
@@ -3635,6 +3635,7 @@ impl Engine {
             Ok(rc) => {
                 self.rc = rc;
                 self.rclone_started = Instant::now();
+                self.silent_since = None;
                 // The old rclone and its jobs stopped.
                 for r in self.runtimes.values_mut() {
                     r.last_sync = None;
@@ -6554,14 +6555,14 @@ impl Engine {
     /// True for a short time after `rclone_is_busy`. The other accounts sync in
     /// that time.
     fn waits_for_rclone(&self, id: &str) -> bool {
-        self.busy_until.is_some_and(|t| Instant::now() < t)
-            && self.settings.account(id).is_some_and(keeps_tree)
+        let until = self.runtimes.get(id).and_then(|r| r.waits_until);
+        until.is_some_and(|t| Instant::now() < t)
     }
 
     /// True while something runs that a new rclone would stop: a download, or a
     /// job that DriveCraft lost (`Runtime::job_lost`, or a download with an
     /// error). Only for an account that needs a new rclone now.
-    fn rclone_is_busy(&mut self) -> bool {
+    fn rclone_is_busy(&mut self, id: &str) -> bool {
         let busy = !self.downloads.is_empty()
             || match self.rc.call("job/list", json!({})) {
                 Ok(jobs) => {
@@ -6575,7 +6576,9 @@ impl Engine {
                     self.runtimes.values().any(|r| r.job_lost) && since.elapsed() < MAX_SILENCE
                 }
             };
-        self.busy_until = busy.then(|| Instant::now() + BUSY_PAUSE);
+        if let Some(r) = self.runtimes.get_mut(id) {
+            r.waits_until = busy.then(|| Instant::now() + BUSY_PAUSE);
+        }
         busy
     }
 
@@ -6632,7 +6635,7 @@ impl Engine {
             return; // It waits for `Command::SignInAgain`, or for an end.
         }
         if self.needs_new_rclone(id) {
-            if self.rclone_is_busy() {
+            if self.rclone_is_busy(id) {
                 return; // The account stays due.
             }
             if let Err(e) = self.new_rclone() {
@@ -8735,6 +8738,7 @@ mod tests {
             new_folders: None,
             lock_released: false,
             job_lost: false,
+            waits_until: None,
             requested: false,
             downloaded: Vec::new(),
             list_times: HashMap::new(),

@@ -233,6 +233,9 @@ struct Session {
 pub struct Rclone {
     child: Child,
     client: Client,
+    /// The same with a short time limit, for the start and the end: an rclone
+    /// that does not answer must not block DriveCraft.
+    quick: Client,
     session_file: PathBuf,
     /// True after `stop`. Then `Drop` does nothing.
     stopped: bool,
@@ -310,12 +313,11 @@ impl Rclone {
         let mut rc = Rclone {
             child,
             client: Client::new(port, &pass, Duration::from_secs(300)),
+            quick: Client::new(port, &pass, Duration::from_secs(2)),
             session_file: session_file.to_path_buf(),
             stopped: false,
         };
 
-        // The client of `rc` waits up to 5 minutes for an answer.
-        let quick = Client::new(port, &pass, Duration::from_secs(2));
         let deadline = Instant::now() + Duration::from_secs(15);
         loop {
             if let Some(status) = rc.child.try_wait()? {
@@ -327,7 +329,7 @@ impl Rclone {
                     ],
                 )));
             }
-            if quick.call("rc/noop", json!({})).is_ok() {
+            if rc.quick.call("rc/noop", json!({})).is_ok() {
                 break;
             }
             if Instant::now() > deadline {
@@ -394,8 +396,8 @@ impl Rclone {
             return;
         }
         self.stopped = true;
-        let _ = self.call("mount/unmountall", json!({}));
-        let _ = self.call("core/quit", json!({}));
+        let _ = self.quick.call("mount/unmountall", json!({}));
+        let _ = self.quick.call("core/quit", json!({}));
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline {
             if let Ok(Some(_)) = self.child.try_wait() {
