@@ -832,7 +832,12 @@ impl Engine {
             }
             self.tick();
             if self.stopped {
-                break; // `Event::Fatal`.
+                // `Event::Fatal`. The result of a sign-in comes first: a failed
+                // sign-in again protects the drive of its account.
+                self.cancel_sign_in();
+                if self.signing_in.is_none() {
+                    break;
+                }
             }
         }
         if let Some(sync) = &self.sync {
