@@ -838,6 +838,11 @@ impl Engine {
         if let Some(sync) = &self.sync {
             let _ = self.rc.call("job/stop", json!({ "jobid": sync.job }));
         }
+        // Nobody gets the result of a sign-in in the browser any more: its
+        // thread stops its rclone.
+        if let Some(stop) = self.signing_in.as_ref().and_then(|r| r.stop.as_ref()) {
+            stop.store(true, Ordering::Relaxed);
+        }
         // Dropping `self.rc` stops rclone.
     }
 
@@ -6564,14 +6569,18 @@ impl Engine {
     /// error). Only for an account that needs a new rclone now.
     fn rclone_is_busy(&mut self, id: &str) -> bool {
         let busy = !self.downloads.is_empty()
-            || match self.rc.quick_call("job/list", json!({})) {
-                Ok(jobs) => {
+            || match self
+                .rc
+                .quick_call("job/list", json!({}))
+                .map(|v| other_jobs_run(&v))
+            {
+                Ok(Some(run)) => {
                     self.silent_since = None;
-                    other_jobs_run(&jobs)
+                    run
                 }
                 // rclone does not answer. A lost job can still run, but not
                 // for ever: then only a new rclone helps.
-                Err(_) => {
+                _ => {
                     let since = *self.silent_since.get_or_insert_with(Instant::now);
                     self.runtimes.values().any(|r| r.job_lost) && since.elapsed() < MAX_SILENCE
                 }
@@ -8181,10 +8190,9 @@ const BUSY_PAUSE: Duration = Duration::from_secs(5);
 const MAX_SILENCE: Duration = Duration::from_secs(60);
 
 /// True when more than this `job/list` runs: rclone lists the question too.
-fn other_jobs_run(jobs: &Value) -> bool {
-    jobs["runningIds"]
-        .as_array()
-        .is_some_and(|ids| ids.len() > 1)
+/// None for an answer without the list.
+fn other_jobs_run(jobs: &Value) -> Option<bool> {
+    Some(jobs["runningIds"].as_array()?.len() > 1)
 }
 
 /// True when rclone keeps the online files of this account in memory.
@@ -8724,9 +8732,11 @@ mod tests {
     fn the_question_about_jobs_is_a_job_too() {
         // The answers of rclone v1.76.0 with one running copy, and after it.
         let running = json!({ "finishedIds": [], "jobids": [1, 2], "runningIds": [1, 2] });
-        assert!(other_jobs_run(&running));
+        assert_eq!(other_jobs_run(&running), Some(true));
         let ended = json!({ "finishedIds": [1, 2, 3], "jobids": [1, 2, 3, 4], "runningIds": [4] });
-        assert!(!other_jobs_run(&ended));
+        assert_eq!(other_jobs_run(&ended), Some(false));
+        // The answer stopped in the middle (`Client::call` gives null).
+        assert_eq!(other_jobs_run(&Value::Null), None);
     }
 
     /// The runtime of an account that synced `ago` before now.
