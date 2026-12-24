@@ -1452,6 +1452,51 @@ fn a_sign_in_that_does_not_end_keeps_the_drive() {
     assert!(folder.exists());
 }
 
+/// DriveCraft crashed during a sign-in again, so the account can use another
+/// drive. It does not sync, delete, or download there.
+#[test]
+fn an_account_with_an_open_drive_does_nothing_online() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("P/a.txt", "a", 10_000);
+    d.put_online("P/sub/x.txt", "x", 10_000);
+    d.put_online("Docs/b.txt", "b", 10_000);
+    d.first_sync();
+    d.sync().ok();
+    d.delete_here("P/sub.drivecraft");
+    d.sync().ok();
+    let waiting = d.saved_account().pending_deletes;
+    assert_eq!(waiting.len(), 1);
+    drop(d.take_host());
+    let settings = d.settings_path("settings.toml");
+    let text = fs::read_to_string(&settings).unwrap();
+    let mut new: drivecraft_core::settings::Settings = toml::from_str(&text).unwrap();
+    let kept = ("drive_id".to_string(), "old-drive".to_string());
+    new.accounts[0].kept_drive = [kept].into();
+    fs::write(&settings, toml::to_string(&new).unwrap()).unwrap();
+    d.put_online("Docs/new.txt", "new", 100);
+
+    d.start_engine(&[]);
+    let id = d.id();
+    d.send(Cmd::Sync(id.clone()));
+    let file = d.here_path("P/a.txt.drivecraft");
+    for cmd in [
+        Cmd::ConfirmDeletes(id, waiting, true),
+        Cmd::Download(vec![file]),
+    ] {
+        d.send(cmd);
+        d.wait("the refusal", |e| match e {
+            Ev::Error(e) => e.contains("Sign in again. The sync waits.").then_some(()),
+            _ => None,
+        });
+    }
+    // The engine looks for due accounts two times in each second.
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    assert!(!d.here().contains_key("Docs/new.txt"), "a sync");
+    assert!(d.online().contains_key("P/sub/x.txt"), "a delete");
+    assert!(!d.here().contains_key("P/a.txt"), "a download");
+    assert_eq!(d.saved_account().pending_deletes.len(), 1);
+}
+
 /// The new rclone for MEGA does not start (it cannot write its session file).
 /// Only that sync fails: the old rclone still runs, and the next sync works.
 #[test]

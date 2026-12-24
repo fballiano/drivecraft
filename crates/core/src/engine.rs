@@ -628,6 +628,15 @@ const KEPT_OPTIONS: &[&str] = &["drive_id", "drive_type"];
 /// The rclone options of the OAuth app of the user (`SignIn::OwnClient`).
 const CLIENT_OPTIONS: [&str; 2] = ["client_id", "client_secret"];
 
+/// An error while the remote can use another drive (`Account::kept_drive`): a
+/// delete or a download would use the files there. A sync does not start.
+fn check_drive(a: &Account) -> Result<()> {
+    if !a.kept_drive.is_empty() {
+        bail!(t("Sign in again. The sync waits."));
+    }
+    Ok(())
+}
+
 /// The message when an account that needs a sign-in cannot sign out with its
 /// folder to the Trash.
 fn sign_in_first(name: &str) -> String {
@@ -5710,6 +5719,9 @@ impl Engine {
         let paths: Vec<&String> = a.pending_deletes.intersection(paths).collect();
         let file = OnDemand::file(id);
         let loaded = OnDemand::load(&file).and_then(|state| {
+            if delete {
+                check_drive(&a)?;
+            }
             let known = paths
                 .iter()
                 .copied()
@@ -5802,6 +5814,7 @@ impl Engine {
         {
             return Ok(());
         }
+        check_drive(a)?;
         let online = self.file_online(a, path);
         let before = self
             .stat_file(&a.remote_fs(), &online)
