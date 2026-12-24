@@ -485,3 +485,12 @@ unit	{n} TB	{n} To
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} de vos fichiers a été modifié ou supprimé en même temps dans {name}|{n} de vos fichiers ont été modifiés ou supprimés en même temps dans {name}
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Si vous avez fait ces changements, synchronisez-les. Sinon, un programme a peut-être endommagé vos fichiers : regardez-les d'abord. Les nouveaux fichiers et tous les autres fichiers se synchronisent comme d'habitude.
 	I made these changes: sync them	J'ai fait ces changements : les synchroniser
+	About DriveCraft	À propos de DriveCraft
+	About	À propos
+	Contributors	Contributeurs
+	Licenses	Licences
+	An open source client for your cloud storage, written in Rust.	Un client open source pour votre stockage cloud, écrit en Rust.
+	Website	Site web
+	Report a problem	Signaler un problème
+	Sponsor	Soutenir
+	All contributors on GitHub	Tous les contributeurs sur GitHub

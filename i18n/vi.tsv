@@ -485,3 +485,12 @@ unit	{n} TB	{n} TB
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} tệp của bạn đã bị thay đổi hoặc xóa cùng lúc trong {name}
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Nếu bạn đã thực hiện các thay đổi này, hãy đồng bộ chúng. Nếu không, có thể một chương trình đã làm hỏng tệp của bạn: hãy xem chúng trước. Các tệp mới và mọi tệp khác vẫn đồng bộ như bình thường.
 	I made these changes: sync them	Tôi đã thực hiện các thay đổi này: đồng bộ chúng
+	About DriveCraft	Giới thiệu về DriveCraft
+	About	Giới thiệu
+	Contributors	Người đóng góp
+	Licenses	Giấy phép
+	An open source client for your cloud storage, written in Rust.	Ứng dụng khách mã nguồn mở cho bộ nhớ đám mây của bạn, viết bằng Rust.
+	Website	Trang web
+	Report a problem	Báo cáo sự cố
+	Sponsor	Tài trợ
+	All contributors on GitHub	Tất cả người đóng góp trên GitHub

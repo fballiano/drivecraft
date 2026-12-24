@@ -17,6 +17,7 @@ use eframe::egui::{
     RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2,
 };
 
+use crate::about::AboutTab;
 use crate::bidi;
 use crate::theme::{RADIUS, RADIUS_LG, Tokens, icon_font, medium, regular, semibold};
 use crate::widgets::{self, card, card_title, list_card, page_header, primary, secondary};
@@ -1378,7 +1379,6 @@ fn accounts_folder_row(app: &mut App, ui: &mut Ui, s: &drivecraft_core::Settings
 }
 
 fn settings(app: &mut App, ui: &mut Ui) {
-    let tk = Tokens::of(ui);
     page_header(
         ui,
         t("Settings"),
@@ -1553,19 +1553,8 @@ fn settings(app: &mut App, ui: &mut Ui) {
             );
         });
         ui.add_space(10.0);
-        if let Some((version, _)) = &app.rclone {
-            ui.label(
-                RichText::new(format!(
-                    "{}{}",
-                    tf(
-                        "DriveCraft {version} · bundled rclone {rclone}",
-                        &[("version", env!("CARGO_PKG_VERSION")), ("rclone", version)],
-                    ),
-                    app.gpu_name.map(|g| format!(" · {g}")).unwrap_or_default()
-                ))
-                .font(regular(11.5))
-                .color(tk.text_faint),
-            );
+        if secondary(ui, true, t("About DriveCraft")).clicked() {
+            app.about = Some(AboutTab::About);
         }
     });
 }

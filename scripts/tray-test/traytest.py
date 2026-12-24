@@ -192,8 +192,8 @@ def main():
     labels = [label for _, label, _ in entries]
     log(f"menu: {labels}")
     check(labels[:2] == ["Open DriveCraft", "---"], "the menu starts with Open DriveCraft and a separator")
-    check(labels[3:] == ["Sync now", "Open DriveCraft folder", "---", "Quit DriveCraft"],
-          "the menu has Sync now, Open DriveCraft folder, and Quit DriveCraft")
+    check(labels[3:] == ["Sync now", "Open DriveCraft folder", "---", "About DriveCraft", "Quit DriveCraft"],
+          "the menu has Sync now, Open DriveCraft folder, About DriveCraft, and Quit DriveCraft")
     check([enabled for _, _, enabled in entries].count(False) == 1, "one menu item (the status) is disabled")
     ids = {label: cid for cid, label, _ in entries}
 
@@ -251,6 +251,18 @@ def main():
     time.sleep(1)
     check(proc.poll() is None, "DriveCraft runs after Sync now")
     screenshot("end")
+
+    # About shows the window again after a close, with its dialog.
+    if MODE == "x11":
+        subprocess.run(["wmctrl", "-c", "DriveCraft"], check=False)
+        check(wait(lambda: not visible(), 10), "the window is hidden before About")
+    else:
+        subprocess.run(["swaymsg", f'[app_id="{APP_ID}"] kill'], check=False, capture_output=True)
+        check(wait(gone, 10), "the window is closed before About")
+    click(svc, menu, ids["About DriveCraft"])
+    check(wait(visible, 15), "the menu item About DriveCraft shows the window")
+    time.sleep(1)
+    screenshot("about")
 
     click(svc, menu, ids["Quit DriveCraft"])
     try:
