@@ -329,6 +329,7 @@ DriveCraft has no server. Your files and your sign-in go only between your compu
 - Koofr has no session too: rclone sends your email and the app password with each request. DriveCraft keeps the app password (not the password of your Koofr account) in the rclone file, in the obscured form of rclone, as for Nextcloud.
 - Google Drive: rclone needs the client ID and the client secret of your Google app each time it renews the sign-in. DriveCraft gives them to rclone through the rclone API, and keeps them in the rclone file, in plain text. Without your sign-in token, they give no access to your files.
 - The settings folder has mode 700. `rclone.conf` and `rclone-session.json` have mode 600. At each start, DriveCraft sets mode 600 on `rclone.conf` again, if other users can read it.
+- **Sign in again** in the browser uses a separate file, `sign-in.conf`, with mode 600. DriveCraft deletes it after the sign-in, and also at the next start after a crash.
 - DriveCraft has its own `rclone.conf`. It does not read or change the accounts of your own rclone.
 - The build downloads one fixed rclone version from rclone.org and compares it with the SHA-256 list of that release. DriveCraft never uses a different rclone from your computer.
 - The update check uses the GitHub API. It never downloads or installs code.
