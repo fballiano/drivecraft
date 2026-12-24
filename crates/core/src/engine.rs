@@ -3645,7 +3645,12 @@ impl Engine {
     /// the new one answers. After an error, the old one still runs. Only call
     /// it while no sync and no download runs.
     fn new_rclone(&mut self) -> Result<()> {
-        let mut rc = self.start_rclone(&Settings::next_session_file())?;
+        // Not the file of the running one: `Rclone::start` stops its owner.
+        let mut file = Settings::next_session_file();
+        if self.rc.session_file() == file {
+            file = Settings::session_file();
+        }
+        let mut rc = self.start_rclone(&file)?;
         self.rc.stop();
         rc.move_session_file(&Settings::session_file());
         self.rc = rc;
@@ -6497,10 +6502,15 @@ impl Engine {
         if a.needs_resync || a.has_pending() || !a.pending_free.is_empty() {
             return true;
         }
+        let Ok(state) = OnDemand::load(&OnDemand::file(&a.id)) else {
+            return true;
+        };
         let [listed, _] = listed_files(a);
-        // The lists get the lines of these downloads when the sync starts.
+        // The lists get these lines when the sync starts: of files that
+        // downloaded, and of files that waited for an answer.
         let downloaded = self.runtimes.get(&a.id).map(|r| r.downloaded.iter());
         let lines = downloaded.into_iter().flatten().map(|(here, _)| here);
+        let lines = state.held_lines[0].iter().chain(lines);
         let listed = crate::listings::with_lines(listed, lines);
         let syncs = |path: &str| {
             self.has_line(a, path)
@@ -6517,15 +6527,17 @@ impl Engine {
                     _ => true,
                 }
         });
-        changed
-            || listed.keys().any(|p| syncs(p) && !files.contains_key(p))
-            || OnDemand::load(&OnDemand::file(&a.id)).map_or(true, |state| {
-                let placeholder = |p: &String| format!("{p}{}", ondemand::SUFFIX);
-                let entries = state.online_files.iter().chain(&state.closed_folders);
-                let open = state.open_folders.iter().filter(|p| !p.is_empty());
-                let mut paths = entries.map(placeholder).chain(open.cloned());
-                paths.any(|p| ondemand::file_id(&a.local_dir, &p).is_none())
+        changed || listed.keys().any(|p| syncs(p) && !files.contains_key(p)) || {
+            let placeholder = |p: &String| (p.clone(), format!("{p}{}", ondemand::SUFFIX));
+            let entries = state.online_files.iter().chain(&state.closed_folders);
+            let open = state.open_folders.iter().filter(|p| !p.is_empty());
+            let open = open.map(|p| (p.clone(), p.clone()));
+            // Another ID: two entries changed places.
+            entries.map(placeholder).chain(open).any(|(path, here)| {
+                let id = ondemand::file_id(&a.local_dir, &here);
+                id.is_none() || state.ids.get(&path).is_some_and(|known| id != Some(*known))
             })
+        }
     }
 
     /// True while a download runs that a new rclone for this account would

@@ -972,7 +972,8 @@ mod tests {
         let entries = with_lines(entries_of(&line("a.txt", 1)), lines.iter());
         assert_eq!((entries["a.txt"].0, entries["b.txt"].0), (1, 3));
         // The same as in the list.
-        let file = std::env::temp_dir().join(format!("drivecraft-lines-{}", std::process::id()));
+        let name = format!("drivecraft-new-line-{}", std::process::id());
+        let file = std::env::temp_dir().join(name);
         fs::write(&file, line("a.txt", 1) + "\n").unwrap();
         add_lines(&file, &lines).unwrap();
         assert_eq!(super::entries(&file), entries);

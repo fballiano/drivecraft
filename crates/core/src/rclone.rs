@@ -338,6 +338,10 @@ impl Rclone {
         self.client.call(method, params)
     }
 
+    pub fn session_file(&self) -> &Path {
+        &self.session_file
+    }
+
     /// Moves the session file. If that fails, the old path stays: DriveCraft
     /// looks at both paths at its next start.
     pub fn move_session_file(&mut self, to: &Path) {

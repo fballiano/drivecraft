@@ -1089,6 +1089,7 @@ fn mega_other_local_changes_get_a_new_rclone() {
     for file in ["P/a.txt", "P/b.txt", "Docs/c.txt", "Off/d.txt"] {
         d.put_online(file, "old", 10_000);
     }
+    d.put_online("P/e.txt", "e", 10_000);
     d.first_sync();
     d.sync().ok();
     let mut last = d.host().rclone_pid();
@@ -1098,6 +1099,18 @@ fn mega_other_local_changes_get_a_new_rclone() {
     d.sync().ok();
     assert_ne!(d.host().rclone_pid(), last, "a deleted placeholder");
     assert!(!d.online().contains_key("P/a.txt"));
+    d.sync().ok();
+    // Two placeholders change places. Nothing changes online, but DriveCraft
+    // must see that with the current tree.
+    last = d.host().rclone_pid();
+    let path = |name: &str| d.here_path(&format!("P/{name}.txt.drivecraft"));
+    let (b, e, other) = (path("b"), path("e"), path("other"));
+    fs::rename(&b, &other).unwrap();
+    fs::rename(&e, &b).unwrap();
+    fs::rename(&other, &e).unwrap();
+    d.sync().ok();
+    assert_ne!(d.host().rclone_pid(), last, "two placeholders");
+    assert_eq!(d.online()["P/e.txt"], "e");
     // An empty folder that the user opened gets another name.
     fs::create_dir_all(d.online_path("P/open")).unwrap();
     d.sync().ok();
@@ -1167,6 +1180,60 @@ fn a_new_rclone_does_not_start() {
     assert_eq!(d.online()["Docs/a.txt"], "edited");
     d.sync().ok();
     d.check_settled();
+}
+
+/// The new rclone could not take the usual session file. The next new one must
+/// not take the file of the running one: that stops it, before the new one runs.
+#[test]
+fn a_new_rclone_keeps_the_session_file_of_the_old_one() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("Docs/a.txt", "old", 10_000);
+    d.first_sync();
+    let usual = d.settings_path("rclone-session.json");
+    let next = d.settings_path("rclone-session-next.json");
+    fs::remove_file(&usual).unwrap();
+    fs::create_dir_all(usual.join("in the way")).unwrap();
+    d.put_here("Docs/a.txt", "one", 300);
+    d.sync().ok();
+    let running = fs::read(&next).unwrap();
+    d.put_here("Docs/a.txt", "two", 200);
+    assert!(!d.sync().ok);
+    assert_eq!(fs::read(&next).unwrap(), running);
+    fs::remove_dir_all(&usual).unwrap();
+    d.sync().ok();
+    assert!(usual.is_file() && !next.exists());
+    assert_eq!(d.online()["Docs/a.txt"], "two");
+    d.sync().ok();
+    d.check_settled();
+}
+
+/// Many edits waited for an answer, and then the user deleted the files. The
+/// lines of these files are not in the lists.
+#[test]
+fn mega_deletes_after_the_answer_get_a_new_rclone() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    let names: Vec<String> = (0..25).map(|i| format!("P/m{i:02}.txt")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    for name in &names {
+        d.put_online(name, "old", 10_000);
+    }
+    d.ready(&names);
+    for name in &names {
+        d.put_here(name, "edited here", 100);
+    }
+    d.sync().ok();
+    let waiting = d.saved_account().pending_changes;
+    assert_eq!(waiting.len(), 25);
+    d.sync().ok();
+    let last = d.host().rclone_pid();
+    d.sync().ok();
+    assert_eq!(d.host().rclone_pid(), last, "it waits");
+    for name in &names {
+        d.delete_here(name);
+    }
+    let id = d.id();
+    d.sync_after(Cmd::ConfirmChanges(id, waiting)).ok();
+    assert_ne!(d.host().rclone_pid(), last);
 }
 
 /// rclone stops too often, and DriveCraft shows its error page. Behind it, a
