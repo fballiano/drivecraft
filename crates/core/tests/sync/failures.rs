@@ -1185,7 +1185,8 @@ fn mega_a_selected_folder_in_a_folder() {
     d.check_settled();
 }
 
-/// A sync of MEGA waits for the end of a running download, and then starts.
+/// A sync of MEGA that needs a new rclone waits for the end of a running
+/// download, and then starts.
 #[test]
 fn a_mega_sync_waits_for_a_download() {
     let mut d = Drive::new(Online::Mega, |_| {});
@@ -1193,14 +1194,24 @@ fn a_mega_sync_waits_for_a_download() {
     d.put_online("Docs/b.txt", "b", 10_000);
     d.first_sync();
     drop(d.take_host());
-    // About two seconds.
-    d.start_engine(&[("RCLONE_BWLIMIT", "2M")]);
+    // About eight seconds.
+    d.start_engine(&[("RCLONE_BWLIMIT", "500k")]);
     d.sync().ok();
+    d.sync().ok();
+    let last = pid(&mut d);
     let id = d.id();
     let file = d.here_path("P/big.bin.drivecraft");
     d.send(Cmd::Download(vec![file]));
+    // Without a local change, it does not wait.
+    d.sync_after(Cmd::Sync(id.clone())).ok();
+    assert_eq!(pid(&mut d), last);
+    assert!(!d.here().contains_key("P/big.bin"), "the download ended");
+    d.put_here("Docs/b.txt", "edited", 100);
     d.sync_after(Cmd::Sync(id)).ok();
     assert_eq!(d.here()["P/big.bin"].len(), 4_000_000);
+    assert_ne!(pid(&mut d), last);
+    assert_eq!(d.online()["Docs/b.txt"], "edited");
+    d.sync().ok();
     d.check_settled();
 }
 

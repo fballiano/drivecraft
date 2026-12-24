@@ -277,6 +277,13 @@ impl Rclone {
 
         let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
         let pass = random_token();
+        // Before the start: after a crash, the next start of DriveCraft finds
+        // this rclone and stops it.
+        let session = Session {
+            port,
+            pass: pass.clone(),
+        };
+        write_private(session_file, &serde_json::to_vec(&session)?)?;
         let child = command(binary)
             .arg("rcd")
             .arg("--config")
@@ -307,6 +314,8 @@ impl Rclone {
             stopped: false,
         };
 
+        // The client of `rc` waits up to 5 minutes for an answer.
+        let quick = Client::new(port, &pass, Duration::from_secs(2));
         let deadline = Instant::now() + Duration::from_secs(15);
         loop {
             if let Some(status) = rc.child.try_wait()? {
@@ -318,10 +327,15 @@ impl Rclone {
                     ],
                 )));
             }
-            if rc.call("rc/noop", json!({})).is_ok() {
+            if quick.call("rc/noop", json!({})).is_ok() {
                 break;
             }
             if Instant::now() > deadline {
+                // Not `stop`, which asks rclone first.
+                rc.stopped = true;
+                let _ = rc.child.kill();
+                let _ = rc.child.wait();
+                let _ = fs::remove_file(session_file);
                 bail!(tf(
                     "rclone did not answer in 15 seconds. See {file}",
                     &[("file", &log_file.display().to_string())]
@@ -329,7 +343,6 @@ impl Rclone {
             }
             sleep(Duration::from_millis(100));
         }
-        write_private(session_file, &serde_json::to_vec(&Session { port, pass })?)?;
         Ok(Ok(rc))
     }
 

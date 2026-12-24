@@ -592,6 +592,8 @@ struct Engine {
     /// Until then, no new rclone takes the place of this one
     /// (`Engine::rclone_is_busy`).
     busy_until: Option<Instant>,
+    /// The first time that rclone did not answer the question about its jobs.
+    silent_since: Option<Instant>,
     /// True after `Event::Fatal`: no sync runs behind the error page.
     stopped: bool,
     last_folder_check: Instant,
@@ -776,6 +778,7 @@ impl Engine {
             restart_rclone: false,
             rclone_started: Instant::now(),
             busy_until: None,
+            silent_since: None,
             stopped: false,
             last_folder_check: Instant::now(),
             removing: None,
@@ -3659,6 +3662,7 @@ impl Engine {
         rc.move_session_file(&Settings::session_file());
         self.rc = rc;
         self.rclone_started = Instant::now();
+        self.silent_since = None;
         for r in self.runtimes.values_mut() {
             r.job_lost = false;
         }
@@ -6547,21 +6551,30 @@ impl Engine {
             }
     }
 
-    /// True while something runs that a new rclone for this account would stop:
-    /// a download, or another job (`rclone_is_busy`).
+    /// True for a short time after `rclone_is_busy`. The other accounts sync in
+    /// that time.
     fn waits_for_rclone(&self, id: &str) -> bool {
-        let busy = self.busy_until.is_some_and(|t| Instant::now() < t);
-        (busy || !self.downloads.is_empty()) && self.settings.account(id).is_some_and(keeps_tree)
+        self.busy_until.is_some_and(|t| Instant::now() < t)
+            && self.settings.account(id).is_some_and(keeps_tree)
     }
 
-    /// Asks rclone for running jobs, just before a new one takes its place. No
-    /// sync runs then, but DriveCraft can have lost a job (`Runtime::job_lost`,
-    /// or a download with an error). The accounts that need a new rclone wait
-    /// for some seconds, and the others sync.
+    /// True while something runs that a new rclone would stop: a download, or a
+    /// job that DriveCraft lost (`Runtime::job_lost`, or a download with an
+    /// error). Only for an account that needs a new rclone now.
     fn rclone_is_busy(&mut self) -> bool {
-        // After an error, rclone does not answer: a new one is right.
-        let jobs = self.rc.call("job/list", json!({}));
-        let busy = jobs.is_ok_and(|v| other_jobs_run(&v));
+        let busy = !self.downloads.is_empty()
+            || match self.rc.call("job/list", json!({})) {
+                Ok(jobs) => {
+                    self.silent_since = None;
+                    other_jobs_run(&jobs)
+                }
+                // rclone does not answer. A lost job can still run, but not
+                // for ever: then only a new rclone helps.
+                Err(_) => {
+                    let since = *self.silent_since.get_or_insert_with(Instant::now);
+                    self.runtimes.values().any(|r| r.job_lost) && since.elapsed() < MAX_SILENCE
+                }
+            };
         self.busy_until = busy.then(|| Instant::now() + BUSY_PAUSE);
         busy
     }
@@ -8160,6 +8173,9 @@ const MAX_TREE_AGE: Duration = Duration::from_secs(6 * 60 * 60);
 /// The pause before DriveCraft asks a busy rclone again
 /// (`Engine::rclone_is_busy`).
 const BUSY_PAUSE: Duration = Duration::from_secs(5);
+/// After this time without an answer, a new rclone takes the place of the old
+/// one, also when a lost job can still run.
+const MAX_SILENCE: Duration = Duration::from_secs(60);
 
 /// True when more than this `job/list` runs: rclone lists the question too.
 fn other_jobs_run(jobs: &Value) -> bool {
@@ -8703,10 +8719,10 @@ mod tests {
 
     #[test]
     fn the_question_about_jobs_is_a_job_too() {
-        // The answers of rclone v1.76.0 with a running copy, and after it.
-        let running = json!({ "jobids": [1, 2, 3], "runningIds": [1, 3] });
+        // The answers of rclone v1.76.0 with one running copy, and after it.
+        let running = json!({ "finishedIds": [], "jobids": [1, 2], "runningIds": [1, 2] });
         assert!(other_jobs_run(&running));
-        let ended = json!({ "finishedIds": [1, 2, 3], "runningIds": [4] });
+        let ended = json!({ "finishedIds": [1, 2, 3], "jobids": [1, 2, 3, 4], "runningIds": [4] });
         assert!(!other_jobs_run(&ended));
     }
 
