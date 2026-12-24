@@ -238,6 +238,8 @@ pub struct Rclone {
     /// that does not answer must not block DriveCraft.
     quick: Client,
     session_file: PathBuf,
+    /// True at the end of the engine (`hurry`).
+    ends: bool,
     /// True after `stop`. Then `Drop` does nothing.
     stopped: bool,
 }
@@ -316,6 +318,7 @@ impl Rclone {
             client: Client::new(port, &pass, Duration::from_secs(300)),
             quick: Client::new(port, &pass, Duration::from_secs(2)),
             session_file: session_file.to_path_buf(),
+            ends: false,
             stopped: false,
         };
 
@@ -351,7 +354,16 @@ impl Rclone {
 
     /// Sends one request to the rclone API and returns the JSON response.
     pub fn call(&self, method: &str, params: Value) -> Result<Value> {
+        if self.ends {
+            return self.quick_call(method, params);
+        }
         self.client.call(method, params)
+    }
+
+    /// From now on, each request has the time limit of `quick_call`: an rclone
+    /// that does not answer must not hold the end of DriveCraft.
+    pub fn hurry(&mut self) {
+        self.ends = true;
     }
 
     /// The same with a time limit of two seconds: the engine waits for it.
@@ -463,10 +475,15 @@ pub fn default_config_file(binary: &Path) -> Option<PathBuf> {
     Some(PathBuf::from(path))
 }
 
+/// True for an rclone configuration file with a password.
+pub fn is_encrypted(text: &str) -> bool {
+    text.starts_with("# Encrypted rclone configuration File")
+}
+
 /// The `[name]` section of an rclone configuration file, with its header.
 /// None if the file is encrypted or has no such section.
 pub fn config_section(text: &str, name: &str) -> Option<String> {
-    if text.starts_with("# Encrypted rclone configuration File") {
+    if is_encrypted(text) {
         return None;
     }
     let header = format!("[{name}]");
@@ -530,7 +547,6 @@ fn random_token() -> String {
 mod tests {
     use super::*;
 
-    #[cfg(unix)]
     #[test]
     fn a_section_has_the_options() {
         let text = "[a]\ndrive_id = old\ndrive_type = business\n\n[b]\ndrive_id = other\n";
@@ -541,6 +557,7 @@ mod tests {
         assert!(!has_options(&section, &options("ol")));
     }
 
+    #[cfg(unix)]
     #[test]
     fn make_private_removes_the_access_of_others() {
         use std::os::unix::fs::PermissionsExt;

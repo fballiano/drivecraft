@@ -1288,6 +1288,22 @@ fn a_sign_in_that_does_not_end_keeps_the_drive() {
         let found = Command::new("pgrep").args(["-f", &sign_in]).output();
         !found.unwrap().stdout.is_empty()
     };
+    // Without the old drive on the disk, no sign-in starts.
+    let settings = d.settings_path("settings.toml");
+    let text = fs::read_to_string(&settings).unwrap();
+    d.start_engine(&[("PATH", &path)]);
+    d.sync().ok(); // The engine writes nothing more by itself.
+    fs::remove_file(&settings).unwrap();
+    fs::create_dir(&settings).unwrap();
+    d.send(Cmd::SignInAgain(id.clone()));
+    d.wait("the error", |e| match e {
+        Ev::Error(e) => e.starts_with("Cannot sign in again").then_some(()),
+        _ => None,
+    });
+    assert!(!runs(), "no sign-in");
+    d.take_host().quit();
+    fs::remove_dir(&settings).unwrap();
+    fs::write(&settings, text).unwrap();
     for end in ["cancel", "quit", "crash"] {
         d.start_engine(&[("PATH", &path)]);
         d.send(Cmd::SignInAgain(id.clone()));

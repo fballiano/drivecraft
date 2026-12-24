@@ -834,6 +834,7 @@ impl Engine {
                 break; // `Event::Fatal`.
             }
         }
+        self.rc.hurry();
         if self.stopped && !self.downloads.is_empty() {
             self.poll_downloads(); // They fail: the placeholders stay.
         }
@@ -1332,29 +1333,35 @@ impl Engine {
         // Without the drive of the account, the reconnect could select
         // another drive (`Account::kept_drive`). An older sign-in that did not
         // end can have left the drive there: rclone can have another one.
-        if account.kept_drive.is_empty() {
-            match self.rc.call("config/get", json!({ "name": id })) {
-                Ok(remote) => {
-                    let kept = KEPT_OPTIONS
-                        .iter()
-                        .filter_map(|&k| Some((k.to_string(), remote[k].as_str()?.to_string())))
-                        .collect();
-                    if let Some(a) = self.settings.account_mut(id) {
-                        a.kept_drive = kept;
-                        self.save();
-                    }
-                }
-                Err(e) => {
-                    self.error(
-                        Some(id),
-                        tf(
-                            "Cannot sign in again: {error}",
-                            &[("error", &format!("{e:#}"))],
-                        ),
-                    );
-                    return;
-                }
+        let kept = if account.kept_drive.is_empty() {
+            let remote = self.rc.call("config/get", json!({ "name": id }));
+            remote.map(|remote| {
+                let kept = KEPT_OPTIONS.iter();
+                kept.filter_map(|&k| Some((k.to_string(), remote[k].as_str()?.to_string())))
+                    .collect()
+            })
+        } else {
+            Ok(account.kept_drive.clone())
+        };
+        // Without the drive on the disk, the sign-in does not start.
+        let saved = kept.and_then(|kept| {
+            if let Some(a) = self.settings.account_mut(id) {
+                a.kept_drive = kept;
             }
+            self.settings.save()
+        });
+        if let Err(e) = saved {
+            if let Some(a) = self.settings.account_mut(id) {
+                a.kept_drive = account.kept_drive;
+            }
+            self.error(
+                Some(id),
+                tf(
+                    "Cannot sign in again: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
+            return;
         }
         if let Some(client) = client {
             // The old app and its token come back if the sign-in fails
@@ -2872,10 +2879,12 @@ impl Engine {
         };
         let file = Settings::rclone_config_file();
         // rclone reports no error when it cannot save its file, so its answer
-        // proves nothing. None: the file is encrypted.
+        // proves nothing. An encrypted file cannot be checked.
         let on_disk = || -> Result<bool> {
-            let section = crate::rclone::config_section(&fs::read_to_string(&file)?, id);
-            Ok(section.is_none_or(|s| crate::rclone::has_options(&s, &kept)))
+            let text = fs::read_to_string(&file)?;
+            let section = crate::rclone::config_section(&text, id);
+            Ok(crate::rclone::is_encrypted(&text)
+                || section.is_some_and(|s| crate::rclone::has_options(&s, &kept)))
         };
         let remote = self.rc.call("config/get", json!({ "name": id }))?;
         let in_memory = kept.iter().all(|(k, v)| remote[k].as_str() == Some(v));
