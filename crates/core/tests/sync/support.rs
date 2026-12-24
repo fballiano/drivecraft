@@ -496,22 +496,22 @@ impl Drive {
         self.wait_sync()
     }
 
-    /// A OneDrive account with the drive `drive`, without a session. It never
-    /// syncs. The engine must not run. Gives its ID.
+    /// An account that never syncs, with the drive "old-drive" and more
+    /// rclone options (`name = value` lines). The engine must not run. Gives
+    /// its ID.
     #[cfg(unix)]
-    pub fn add_onedrive(&mut self, drive: &str) -> String {
-        let id = "onedrive-test".to_string();
+    pub fn add_browser_account(&mut self, provider: &str, options: &str) -> String {
+        let id = format!("{provider}-test");
         let conf = self.settings_path("rclone.conf");
         let text = fs::read_to_string(&conf).unwrap();
-        let section =
-            format!("[{id}]\ntype = onedrive\ndrive_id = {drive}\ndrive_type = business\n");
+        let section = format!("[{id}]\ntype = {provider}\ndrive_id = old-drive\n{options}\n");
         fs::write(&conf, format!("{text}\n{section}")).unwrap();
         let file = self.settings_path("settings.toml");
         let mut settings: Settings = toml::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
         settings.accounts.push(Account {
             id: id.clone(),
             name: "Work".into(),
-            provider: "onedrive".into(),
+            provider: provider.into(),
             local_dir: self.root.join("DriveCraft/Work"),
             awaiting_selection: true,
             ..Default::default()

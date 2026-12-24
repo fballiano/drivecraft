@@ -598,10 +598,6 @@ struct Engine {
     removing_seen: Vec<String>,
     /// The sign-in that runs. Only one runs at a time.
     signing_in: Option<SignInRun>,
-    /// The drive options that a sign-in again could not write back
-    /// (`keep_drive`), for each account. The next sign-in again restores
-    /// them, not the drive that `config reconnect` selected.
-    lost_drives: HashMap<String, Vec<(&'static str, String)>>,
     /// When rclone stopped by itself, in the last `RCLONE_EXIT_WINDOW`.
     rclone_exits: Vec<Instant>,
     /// The result of the test of each file type (`koofr::refusal`), by the
@@ -658,12 +654,13 @@ struct SignInRun {
     /// sign-in as a different user must not change it: bisync would see
     /// different files and delete the local copies.
     webdav_url: Option<String>,
-    /// The drive options of an account that signs in again in the browser,
-    /// with their values before the sign-in. `config reconnect` answers
-    /// the drive question again with the first drive of the list (OneDrive
-    /// for work or school can have more). A different drive makes bisync
-    /// see different files and delete the local copies.
-    kept: Vec<(&'static str, String)>,
+    /// True for a sign-in again in the browser: rclone signs in with a
+    /// configuration file of its own (`Settings::sign_in_config_file`).
+    /// `config reconnect` answers the drive question again with the first
+    /// drive of the list (OneDrive for work or school can have more). In
+    /// `rclone.conf`, another drive makes bisync see different files and
+    /// delete the local copies, also after a crash.
+    own_config: bool,
     /// The drives in `SignInStep::Choose`, while the sign-in waits for the
     /// choice of the user. Else empty.
     drives: Vec<DriveChoice>,
@@ -697,6 +694,8 @@ impl Engine {
         let config = Settings::rclone_config_file();
         let copied = copy_old_accounts(&binary, &settings, &config);
         let private = make_private(&config);
+        // A crash during a sign-in again leaves this file, with a token.
+        let _ = fs::remove_file(Settings::sign_in_config_file());
         crate::settings::create_private_dir(&Settings::data_dir())?;
         let move_listings = !Settings::bisync_dir().exists();
         let rc = Rclone::start(
@@ -771,7 +770,6 @@ impl Engine {
             removing: None,
             removing_seen: Vec::new(),
             signing_in: None,
-            lost_drives: HashMap::new(),
             rclone_exits: Vec::new(),
             refused_types: HashMap::new(),
             update_wanted: crate::update::wanted(),
@@ -1126,7 +1124,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
+            own_config: false,
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1202,12 +1200,17 @@ impl Engine {
                 format!("{}:", run.id),
             ],
         };
+        let config = if run.own_config {
+            Settings::sign_in_config_file()
+        } else {
+            Settings::rclone_config_file()
+        };
         // The log file shows where a sign-in stops, for example at a proxy
         // server. Not DEBUG: users attach the log to public issues, and the
         // debug lines of a sign-in can contain the token.
         let mut all: Vec<String> = vec![
             "--config".into(),
-            Settings::rclone_config_file().display().to_string(),
+            config.display().to_string(),
             "--cache-dir".into(),
             Settings::rclone_cache_dir().display().to_string(),
             "--log-file".into(),
@@ -1268,7 +1271,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
+            own_config: false,
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1295,66 +1298,62 @@ impl Engine {
             run.webdav_url = url;
             return self.login_flow(run, server);
         }
-        // Without the drive of the account, the reconnect could select
-        // another drive (`SignInRun::kept`).
-        run.kept = match self.lost_drives.get(id) {
-            Some(kept) => kept.clone(),
-            None => match self.rc.call("config/get", json!({ "name": id })) {
-                Ok(remote) => KEPT_OPTIONS
-                    .iter()
-                    .filter_map(|&k| remote[k].as_str().map(|v| (k, v.to_string())))
-                    .collect(),
-                Err(e) => {
-                    self.error(
-                        Some(id),
-                        tf(
-                            "Cannot sign in again: {error}",
-                            &[("error", &format!("{e:#}"))],
-                        ),
-                    );
-                    return;
-                }
-            },
-        };
-        if let Some(client) = client {
-            // The old app and its token come back if the sign-in fails
-            // (`restore_keys`): a token works only with the app that got it.
-            match self.rc.call("config/get", json!({ "name": id })) {
-                Ok(remote) => {
-                    run.old_keys = CLIENT_OPTIONS
-                        .iter()
-                        .map(|&k| (k, remote[k].as_str().unwrap_or_default().to_string()))
-                        .collect();
-                    if let Some(token) = remote["token"].as_str() {
-                        run.old_keys.push(("token", token.to_string()));
-                    }
-                }
-                Err(e) => {
-                    self.error(
-                        Some(id),
-                        tf(
-                            "Cannot sign in again: {error}",
-                            &[("error", &format!("{e:#}"))],
-                        ),
-                    );
-                    return;
-                }
-            }
-            let new: Vec<_> = CLIENT_OPTIONS.iter().copied().zip(client).collect();
-            if let Err(e) = self.set_options(id, &new) {
-                self.error(
-                    Some(id),
-                    tf(
-                        "Cannot sign in again: {error}",
-                        &[("error", &format!("{e:#}"))],
-                    ),
-                );
-                // The update can fail after it wrote a part of the values.
-                self.restore_keys(&run);
-                return;
-            }
+        run.own_config = true;
+        if let Err(e) = self.write_sign_in_config(id, client) {
+            let _ = fs::remove_file(Settings::sign_in_config_file());
+            self.error(
+                Some(id),
+                tf(
+                    "Cannot sign in again: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
+            return;
         }
         self.browser_sign_in(run, None);
+    }
+
+    /// Writes the file for a sign-in again (`SignInRun::own_config`): only
+    /// the remote of the account, with the new `client`, if any.
+    fn write_sign_in_config(&self, id: &str, client: Option<[String; 2]>) -> Result<()> {
+        let mut remote = self.rc.call("config/get", json!({ "name": id }))?;
+        for (k, v) in CLIENT_OPTIONS.iter().zip(client.into_iter().flatten()) {
+            remote[*k] = v.into();
+        }
+        let file = Settings::sign_in_config_file();
+        // `write_private` keeps the mode of a file that exists.
+        let _ = fs::remove_file(&file);
+        write_private(&file, remote_section(id, &remote).as_bytes())
+    }
+
+    /// Copies the result of a sign-in again (`SignInRun::own_config`) to the
+    /// remote of the account, without another drive (`signed_in_options`).
+    fn take_sign_in_config(&self, run: &mut SignInRun) -> Result<()> {
+        let file = Settings::sign_in_config_file();
+        let out = rclone_command(&self.binary)
+            .arg("--config")
+            .arg(&file)
+            .args(["config", "dump"])
+            .stdin(Stdio::null())
+            .output();
+        let _ = fs::remove_file(&file);
+        let new: Value = serde_json::from_slice(&out?.stdout)?;
+        let old = self.rc.call("config/get", json!({ "name": run.id }))?;
+        let options = signed_in_options(&old, &new[&run.id]);
+        // A token works only with the app that got it. If the new app cannot
+        // read the files, the old one comes back with its token
+        // (`restore_keys`).
+        if options.iter().any(|(k, _)| CLIENT_OPTIONS.contains(k)) {
+            run.old_keys = CLIENT_OPTIONS
+                .into_iter()
+                .chain(["token"])
+                .map(|k| (k, old[k].as_str().unwrap_or_default().to_string()))
+                .collect();
+        }
+        if options.is_empty() {
+            return Ok(());
+        }
+        self.set_options(&run.id, &options)
     }
 
     /// Signs in with an OAuth app of the user (`SignIn::OwnClient`). A new
@@ -1458,7 +1457,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
+            own_config: false,
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1663,7 +1662,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
+            own_config: false,
             drives: Vec::new(),
             remote_path: String::new(),
             old_keys: Vec::new(),
@@ -1840,7 +1839,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
+            own_config: false,
             drives: Vec::new(),
             remote_path: remote_path.clone(),
             old_keys: Vec::new(),
@@ -2340,7 +2339,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
-            kept: Vec::new(),
+            own_config: false,
             drives: Vec::new(),
             remote_path,
             old_keys,
@@ -2515,9 +2514,9 @@ impl Engine {
         self.emit.send(Event::SignIn(SignInStep::Idle));
         if run.again {
             self.restore_keys(&run);
-            // rclone can have written another drive before it stopped. The
-            // error of the sign-in is the one that the user sees.
-            let _ = self.keep_drive(&run);
+            if run.own_config {
+                let _ = fs::remove_file(Settings::sign_in_config_file());
+            }
             self.forget_password(&run);
             self.error(
                 Some(&run.id),
@@ -2576,7 +2575,7 @@ impl Engine {
             return self.sign_in_failed(e);
         }
         // A new kDrive or OneDrive account needs its drive first. A sign-in
-        // again keeps the drive of the account (`SignInRun::kept`).
+        // again keeps the drive of the account (`signed_in_options`).
         if !run.again && matches!(run.provider.as_str(), "kdrive" | "onedrive") {
             return self.find_drives(run);
         }
@@ -2736,7 +2735,7 @@ impl Engine {
         Ok(())
     }
 
-    fn sign_in_finish(&mut self, run: SignInRun) {
+    fn sign_in_finish(&mut self, mut run: SignInRun) {
         if !run.again {
             if let Err(e) = self.add_account(
                 run.id.clone(),
@@ -2768,7 +2767,11 @@ impl Engine {
         if run.restart && self.sync.is_none() {
             self.restart_rclone();
         }
-        if let Err(e) = self.keep_drive(&run) {
+        if run.own_config
+            && let Err(e) = self.take_sign_in_config(&mut run)
+        {
+            // The update can fail after it wrote a part of the values.
+            self.restore_keys(&run);
             self.forget_password(&run);
             self.error(
                 Some(&run.id),
@@ -2811,39 +2814,6 @@ impl Engine {
         );
         self.mark_due(&run.id);
         self.refresh_about(&run.id);
-    }
-
-    /// Writes back the drive options that `config reconnect` changed
-    /// (`SignInRun::kept`). After an error, the remote can use another drive:
-    /// no sync until a sign-in again restores the drive.
-    fn keep_drive(&mut self, run: &SignInRun) -> Result<()> {
-        let kept = self.write_kept_options(run);
-        if kept.is_err() {
-            self.lost_drives.insert(run.id.clone(), run.kept.clone());
-            if let Some(a) = self.settings.account_mut(&run.id) {
-                a.needs_sign_in = true;
-                self.save();
-            }
-        }
-        kept
-    }
-
-    fn write_kept_options(&mut self, run: &SignInRun) -> Result<()> {
-        if run.kept.is_empty() {
-            return Ok(());
-        }
-        let remote = self.rc.call("config/get", json!({ "name": run.id }))?;
-        let changed: Vec<(&str, String)> = run
-            .kept
-            .iter()
-            .filter(|(k, v)| remote[*k].as_str() != Some(v.as_str()))
-            .map(|(k, v)| (*k, v.clone()))
-            .collect();
-        if !changed.is_empty() {
-            self.set_options(&run.id, &changed)?;
-        }
-        self.lost_drives.remove(&run.id);
-        Ok(())
     }
 
     /// Removes the password from the rclone file. rclone continues with
@@ -6453,8 +6423,8 @@ impl Engine {
         }
     }
 
-    /// True while the account signs in again. `config reconnect` can write
-    /// another drive until `keep_drive` restores it, so no sync starts.
+    /// True while the account signs in again. Its remote can change then, so
+    /// no sync starts.
     fn signs_in_again(&self, id: &str) -> bool {
         self.signing_in
             .as_ref()
@@ -8334,6 +8304,32 @@ fn may_find_drive_after_error(provider: &str, again: bool, stopped: bool) -> boo
     provider == "onedrive" && !again && !stopped
 }
 
+/// The section of a remote (the answer of `config/get`) in the format of
+/// `rclone.conf`.
+fn remote_section(id: &str, remote: &Value) -> String {
+    let mut text = format!("[{id}]\n");
+    for (k, v) in remote.as_object().into_iter().flatten() {
+        if let Some(v) = v.as_str() {
+            text.push_str(&format!("{k} = {v}\n"));
+        }
+    }
+    text
+}
+
+/// The options that a sign-in again changed, for the remote of the account.
+/// The account keeps its drive: rclone selects the first one of the list,
+/// and with another drive, bisync deletes the local copies.
+fn signed_in_options<'a>(old: &Value, new: &'a Value) -> Vec<(&'a str, String)> {
+    let kept = |k: &str| KEPT_OPTIONS.contains(&k) && old[k].is_string();
+    new.as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(k, v)| Some((k.as_str(), v.as_str()?)))
+        .filter(|(k, v)| *k != "type" && !kept(k) && old[*k].as_str() != Some(*v))
+        .map(|(k, v)| (k, v.to_string()))
+        .collect()
+}
+
 /// True when the rclone remote (the answer of `config/get`) has a drive.
 /// rclone writes `drive_id` only after it checks the drive.
 fn has_drive(remote: &Value) -> bool {
@@ -8618,11 +8614,30 @@ mod tests {
         assert!(may_find_drive_after_error("onedrive", false, false));
         // The user cancelled.
         assert!(!may_find_drive_after_error("onedrive", false, true));
-        // A sign-in again keeps its drive (`SignInRun::kept`).
+        // A sign-in again keeps its drive (`signed_in_options`).
         assert!(!may_find_drive_after_error("onedrive", true, false));
         // Other providers.
         assert!(!may_find_drive_after_error("dropbox", false, false));
         assert!(!may_find_drive_after_error("kdrive", false, false));
+    }
+
+    #[test]
+    fn a_sign_in_again_keeps_the_drive() {
+        let old = json!({
+            "type": "onedrive", "token": "old", "drive_id": "mine", "drive_type": "business",
+        });
+        let new = json!({
+            "type": "onedrive", "token": "new", "drive_id": "first", "drive_type": "personal",
+            "hostname": "new.example",
+        });
+        let mut options = signed_in_options(&old, &new);
+        options.sort();
+        let expected = [("hostname", "new.example"), ("token", "new")];
+        assert_eq!(options, expected.map(|(k, v)| (k, v.to_string())));
+        // A remote without a drive takes the one of rclone.
+        let options = signed_in_options(&json!({ "token": "new" }), &new);
+        assert!(options.contains(&("drive_id", "first".into())));
+        assert!(signed_in_options(&old, &Value::Null).is_empty());
     }
 
     /// After a config error, the remote has a token but no drive. If

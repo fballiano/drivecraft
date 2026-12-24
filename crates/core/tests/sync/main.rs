@@ -7,6 +7,8 @@
 //! Each change of sync code adds or changes a test here (AGENTS.md).
 
 mod host;
+#[cfg(unix)]
+mod sign_in;
 mod support;
 mod update;
 

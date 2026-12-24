@@ -504,6 +504,13 @@ impl Settings {
         Self::dir().join("rclone.conf")
     }
 
+    /// The rclone configuration file of a sign-in again in the browser. It
+    /// exists only during the sign-in, so that rclone cannot change the
+    /// drive of the account in `rclone_config_file`.
+    pub fn sign_in_config_file() -> PathBuf {
+        Self::dir().join("sign-in.conf")
+    }
+
     pub fn log_file() -> PathBuf {
         Self::dir().join("rclone.log")
     }
