@@ -628,6 +628,16 @@ const KEPT_OPTIONS: &[&str] = &["drive_id", "drive_type"];
 /// The rclone options of the OAuth app of the user (`SignIn::OwnClient`).
 const CLIENT_OPTIONS: [&str; 2] = ["client_id", "client_secret"];
 
+/// The message when an account that needs a sign-in cannot sign out with its
+/// folder to the Trash.
+fn sign_in_first(name: &str) -> String {
+    tf(
+        "Sign in to \"{name}\" again first: the last sync before the sign-out needs it. \
+         Or keep the folder on this computer when you sign out.",
+        &[("name", name)],
+    )
+}
+
 /// A sign-out that moves the folder of the account to the Trash.
 struct Removal {
     account: String,
@@ -3214,11 +3224,7 @@ impl Engine {
             return self.remove_account(id, false, &[]);
         }
         if account.needs_sign_in && !account.awaiting_selection {
-            bail!(tf(
-                "Sign in to \"{name}\" again first: the last sync before the sign-out needs it. \
-                 Or keep the folder on this computer when you sign out.",
-                &[("name", &account.name)]
-            ));
+            bail!(sign_in_first(&account.name));
         }
         if account.awaiting_selection {
             // Never synced: files in the folder are not online.
@@ -3321,6 +3327,8 @@ impl Engine {
         self.remove_device_key(&account);
         self.settings.accounts.retain(|a| a.id != id);
         self.runtimes.remove(id);
+        // A new account can get the same ID: the old approval is not for it.
+        self.removing.retain(|r| r.account != id);
         let filters = Settings::filters_file(id);
         let mut md5 = filters.clone().into_os_string();
         md5.push(".md5");
@@ -6517,11 +6525,18 @@ impl Engine {
         }
         // An account that signs out syncs first, before the others.
         // start_sync does nothing for these, so do not wait for ever.
-        let settings = &self.settings;
-        self.removing.retain(|r| {
-            let a = settings.account(&r.account);
-            a.is_some_and(|a| !a.awaiting_selection && !a.needs_sign_in)
-        });
+        let (wait, stop): (Vec<_>, Vec<_>) = std::mem::take(&mut self.removing)
+            .into_iter()
+            .partition(|r| {
+                let a = self.settings.account(&r.account);
+                a.is_some_and(|a| !a.awaiting_selection && !a.needs_sign_in)
+            });
+        self.removing = wait;
+        for r in stop {
+            if let Some(a) = self.settings.account(&r.account) {
+                self.error(Some(&r.account), sign_in_first(&a.name));
+            }
+        }
         let ids = || self.removing.iter().map(|r| &r.account);
         let ready = ids().find(|id| !self.signs_in_again(id) && !self.waits_for_rclone(id));
         if let Some(id) = ready.cloned() {
