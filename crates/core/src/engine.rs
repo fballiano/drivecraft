@@ -468,19 +468,16 @@ impl Runtime {
 
 /// The account whose sync starts next, if one is due. One sync runs at a
 /// time: an account that the user wants to sync now (`Command::SyncAccount`)
-/// starts first, else the first account that is due. `signs_in_again` is
-/// true for an account that signs in again: it does not sync.
+/// starts first, else the first account that is due. `waits` is true for an
+/// account that must not sync now, for example while it signs in again.
 fn next_due<'a>(
     accounts: &'a [Account],
     runtimes: &HashMap<String, Runtime>,
     interval: Duration,
-    signs_in_again: impl Fn(&str) -> bool,
+    waits: impl Fn(&str) -> bool,
 ) -> Option<&'a Account> {
     let ready = |a: &&Account| {
-        runtimes.contains_key(&a.id)
-            && !a.awaiting_selection
-            && !a.needs_sign_in
-            && !signs_in_again(&a.id)
+        runtimes.contains_key(&a.id) && !a.awaiting_selection && !a.needs_sign_in && !waits(&a.id)
     };
     accounts
         .iter()
@@ -3613,9 +3610,19 @@ impl Engine {
         true
     }
 
-    /// Starts rclone again with the options of the settings. Only call it
-    /// while no sync runs.
+    /// Starts rclone again with the options of the settings, and then syncs all
+    /// accounts. Only call it while no sync runs.
     fn restart_rclone(&mut self) {
+        if self.new_rclone() {
+            for r in self.runtimes.values_mut() {
+                r.last_sync = None;
+            }
+        }
+    }
+
+    /// Stops rclone and starts a new one. False when it does not start: the
+    /// engine then stops.
+    fn new_rclone(&mut self) -> bool {
         self.restart_rclone = false;
         self.rc.stop();
         match Rclone::start(
@@ -3630,11 +3637,14 @@ impl Engine {
                 self.rc = rc;
                 // The old rclone and its jobs stopped.
                 for r in self.runtimes.values_mut() {
-                    r.last_sync = None;
                     r.job_lost = false;
                 }
+                true
             }
-            Err(e) => self.emit.send(Event::Fatal(format!("{e:#}"))),
+            Err(e) => {
+                self.emit.send(Event::Fatal(format!("{e:#}")));
+                false
+            }
         }
     }
 
@@ -6418,8 +6428,8 @@ impl Engine {
                 .is_none_or(|a| a.awaiting_selection || a.needs_sign_in)
             {
                 self.removing = None;
-            } else if self.signs_in_again(&id) {
-                return; // It waits for the end of the sign-in.
+            } else if self.signs_in_again(&id) || self.waits_for_download(&id) {
+                return; // It waits for the end of the sign-in or download.
             } else {
                 self.start_sync(&id);
                 return;
@@ -6427,7 +6437,7 @@ impl Engine {
         }
         let interval = Duration::from_secs(self.settings.sync_interval_minutes.max(1) * 60);
         let due = next_due(&self.settings.accounts, &self.runtimes, interval, |id| {
-            self.signs_in_again(id)
+            self.signs_in_again(id) || self.waits_for_download(id)
         });
         if let Some(id) = due.map(|a| a.id.clone()) {
             self.start_sync(&id);
@@ -6442,6 +6452,36 @@ impl Engine {
             .is_some_and(|r| r.again && r.id == id)
     }
 
+    /// True when the next sync of the account needs a new rclone. rclone keeps
+    /// the file tree of MEGA in memory, and gets the later changes as messages.
+    /// With more than one client they came up to a few seconds late (measured
+    /// with a real account), and a sync that uploads in that time overwrites a
+    /// newer file online. A new rclone reads the tree again; `fscache/clear`
+    /// does not clear it. For a large account that is much data, so only a sync
+    /// with local changes does it. An edit during the last sync is one too, so
+    /// this compares with the lists of bisync, not with `last_files`.
+    fn needs_new_rclone(&self, id: &str) -> bool {
+        let Some(a) = self.settings.account(id).filter(|a| keeps_tree(a)) else {
+            return false;
+        };
+        let [mut listed, _] = last_files_known(a);
+        let changed = take_files(a).files.iter().any(|(path, version)| {
+            let (size, secs, nanos) = *version;
+            let now = jiff::Timestamp::new(secs, nanos as i32);
+            match (listed.remove(&nfc(path)), now) {
+                (Some(last), Ok(now)) => reconcile::changed_here((size, now), last),
+                _ => true,
+            }
+        });
+        changed || listed.keys().any(|path| a.is_synced_path(path))
+    }
+
+    /// True while a download runs that a new rclone for this account would
+    /// stop.
+    fn waits_for_download(&self, id: &str) -> bool {
+        !self.downloads.is_empty() && self.settings.account(id).is_some_and(keeps_tree)
+    }
+
     fn start_sync(&mut self, id: &str) {
         if self.sync.is_some() {
             return; // The running sync sees the new settings when it ends.
@@ -6452,9 +6492,15 @@ impl Engine {
         if a.awaiting_selection {
             return; // The first sync waits for `Command::ConfirmSelection`.
         }
-        if a.needs_sign_in || self.signs_in_again(id) {
-            return; // It waits for `Command::SignInAgain`, or for its end.
+        if a.needs_sign_in || self.signs_in_again(id) || self.waits_for_download(id) {
+            return; // It waits for `Command::SignInAgain`, or for an end.
         }
+        if self.needs_new_rclone(id) && !self.new_rclone() {
+            return;
+        }
+        let Some(a) = self.settings.account(id) else {
+            return;
+        };
         // A folder without local files needs no sync before the switch-off,
         // when that sync is a resync: a resync uploads no deletes, so the
         // change loses nothing. That sync can fail at the folder itself, and
@@ -7971,6 +8017,11 @@ fn last_files_known(a: &Account) -> [HashMap<String, SizeTime>; 2] {
         }
     }
     files
+}
+
+/// True when rclone keeps the online files of this account in memory.
+fn keeps_tree(a: &Account) -> bool {
+    a.provider == "mega"
 }
 
 /// The groups of `paths` whose names differ only in the letter case.

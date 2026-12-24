@@ -633,7 +633,10 @@ fn mega_an_edit_during_the_upload_before_a_resync() {
     d.put_here("Docs/a.txt", "six", 50);
     assert!(d.online()["Docs/big.txt"] != new, "the upload ended");
     d.wait_sync().ok();
+    // The edit during the sync is a local change for the next one.
+    let before = d.host().rclone_pid();
     d.sync().ok();
+    assert_ne!(d.host().rclone_pid(), before);
     assert_eq!(d.online()["Docs/a.txt"], "six");
     assert!(d.online()["Docs/big.txt"] == new);
     d.check_settled();
@@ -1044,4 +1047,55 @@ fn new_files_in_a_folder_with_another_form_online() {
     fs::remove_file(d.here_path("P/Cafe\u{301}/gone.txt.drivecraft")).unwrap();
     d.sync().ok();
     assert!(!d.online().contains_key("P/Caf\u{e9}/gone.txt"));
+}
+
+/// rclone keeps the file tree of MEGA in memory, and sees a change online a few
+/// seconds late (measured with a real account). A sync that uploads then
+/// overwrites a newer file. So such a sync gets a new rclone, which reads the
+/// tree again; a sync without local changes does not.
+#[test]
+fn mega_reads_the_file_tree_again_before_an_upload() {
+    for (kind, new) in [(Online::Mega, true), (Online::Sftp, false)] {
+        let mut d = Drive::new(kind, |_| {});
+        d.put_online("P/a.txt", "a", 10_000);
+        d.put_online("Docs/b.txt", "b", 10_000);
+        d.first_sync();
+        d.sync().ok();
+        let first = d.host().rclone_pid();
+        d.put_online("Docs/c.txt", "c", 5_000);
+        d.sync().ok();
+        assert_eq!(d.host().rclone_pid(), first, "{kind:?}: no local change");
+        d.put_here("Docs/b.txt", "edited", 100);
+        d.sync().ok();
+        let second = d.host().rclone_pid();
+        assert_eq!(first != second, new, "{kind:?}: an edit");
+        assert_eq!(d.online()["Docs/b.txt"], "edited");
+        d.delete_here("Docs/c.txt");
+        d.sync().ok();
+        let third = d.host().rclone_pid();
+        assert_eq!(second != third, new, "{kind:?}: a delete");
+        d.download(&["P/a.txt"]);
+        assert_eq!(d.host().rclone_pid(), third, "{kind:?}: a download");
+        d.sync().ok();
+        d.check_settled();
+    }
+}
+
+/// A sync of MEGA waits for the end of a running download, and then starts.
+#[test]
+fn a_mega_sync_waits_for_a_download() {
+    let mut d = Drive::new(Online::Mega, |_| {});
+    d.put_online("P/big.bin", &"x".repeat(4_000_000), 10_000);
+    d.put_online("Docs/b.txt", "b", 10_000);
+    d.first_sync();
+    drop(d.take_host());
+    // About two seconds.
+    d.start_engine(&[("RCLONE_BWLIMIT", "2M")]);
+    d.sync().ok();
+    let id = d.id();
+    let file = d.here_path("P/big.bin.drivecraft");
+    d.send(Cmd::Download(vec![file]));
+    d.sync_after(Cmd::Sync(id)).ok();
+    assert_eq!(d.here()["P/big.bin"].len(), 4_000_000);
+    d.check_settled();
 }
