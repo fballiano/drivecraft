@@ -494,3 +494,4 @@ unit	{n} TB	{n} TB
 	Report a problem	Sorun bildir
 	Sponsor	Destek ol
 	All contributors on GitHub	GitHub'daki tüm katkıda bulunanlar
+	Fewer safety checks work with {provider} than with other clouds. Keep a backup of your files.	{provider} ile diğer bulut hizmetlerine göre daha az güvenlik denetimi çalışır. Dosyalarınızın bir yedeğini saklayın.

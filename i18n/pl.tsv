@@ -494,3 +494,4 @@ unit	{n} TB	{n} TB
 	Report a problem	Zgłoś problem
 	Sponsor	Wesprzyj
 	All contributors on GitHub	Wszyscy współtwórcy na GitHubie
+	Fewer safety checks work with {provider} than with other clouds. Keep a backup of your files.	Z {provider} działa mniej kontroli bezpieczeństwa niż z innymi chmurami. Zachowaj kopię zapasową swoich plików.

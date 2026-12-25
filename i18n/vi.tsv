@@ -494,3 +494,4 @@ unit	{n} TB	{n} TB
 	Report a problem	Báo cáo sự cố
 	Sponsor	Tài trợ
 	All contributors on GitHub	Tất cả người đóng góp trên GitHub
+	Fewer safety checks work with {provider} than with other clouds. Keep a backup of your files.	Với {provider}, số kiểm tra an toàn hoạt động được ít hơn so với các đám mây khác. Hãy giữ một bản sao lưu các tệp của bạn.

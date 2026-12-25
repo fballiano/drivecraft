@@ -6462,7 +6462,7 @@ impl Engine {
     /// old one. When MEGA refuses that delete, rclone does not see it (go-mega
     /// issue #67). Then two files have one name, and the next sync can replace
     /// the edit with the old one. `rclone dedupe` keeps only the newest one.
-    /// This can go when the bundled rclone has a repair.
+    /// This can go when the bundled rclone has a repair (AGENTS.md: MEGA is frozen).
     fn delete_old_versions(&self, a: &Account, edited: &[String]) -> Result<()> {
         if edited.is_empty() || !keeps_tree(a) {
             return Ok(());
@@ -6837,7 +6837,7 @@ impl Engine {
         }
         if let Some(sync) = self.sync.as_mut() {
             let [last, _] = last_files_known(&a);
-            sync.edited = edited(&files_before, &last);
+            sync.edited = edited(&synced, &last);
         }
         // Without a job ID, rclone can have started the job anyway (for
         // example, the answer did not arrive): the same as a lost job.

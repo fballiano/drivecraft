@@ -2873,10 +2873,18 @@ fn password_form(app: &mut App, ui: &mut Ui) {
                 ui,
                 icons::LAPTOP,
                 t("This computer has priority"),
-                &tf(
-                    "{provider} keeps no modification times. When a file is different on \
-                     this computer and online, the copy on this computer wins.",
-                    &[("provider", &label)],
+                &format!(
+                    "{} {}",
+                    tf(
+                        "{provider} keeps no modification times. When a file is different on \
+                         this computer and online, the copy on this computer wins.",
+                        &[("provider", &label)],
+                    ),
+                    tf(
+                        "Fewer safety checks work with {provider} than with other clouds. Keep \
+                         a backup of your files.",
+                        &[("provider", &label)],
+                    ),
                 ),
             );
         }

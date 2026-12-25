@@ -8,11 +8,6 @@
 #   scripts/test-accounts.sh pack <file>                 # after the build
 #   scripts/test-accounts.sh unpack <file> onedrive koofr  # in another job
 #
-# MEGA refuses requests at times, mostly when many clients use the account. When
-# it refuses all tries, rclone says "unexpected end of JSON input" (go-mega issue
-# #67). A test that stopped only with that error runs one more time. A wrong
-# result never does: it can be a defect of DriveCraft.
-#
 # The packed test program has the path of the repository and of rclone in it:
 # use it only in a repository folder with the same path.
 set -euo pipefail
@@ -28,34 +23,6 @@ build() {
   sed -n 's/.*Executable .*(\(.*\)).*/\1/p' "$output" | tr '\\' '/' | tail -1
   rm "$output"
   return "$result"
-}
-# The failed tests in the output of the test program $1, one on each line. It
-# fails when one of them did not stop because MEGA refused a request: the message
-# of the failure must be a command of rclone or a sync, with that error in it,
-# and a sync must have no other error.
-# The storage use does not count, because a sync does not need it.
-stopped_by_refusal() {
-  tr -d '\r' <"$1" | awk '
-    function finish() {
-      if (name == "") return
-      print name
-      found++
-      if (message !~ /^(rclone |the sync failed: )/ ||
-          message !~ /unexpected end of JSON input/) other = 1
-      name = message = ""
-      inside = error = 0
-    }
-    /^---- .* stdout ----$/ { finish(); name = $2; next }
-    /^failures:$/ { finish() }
-    /^test result: FAILED/ { finish(); failed = $6 }
-    name == "" { next }
-    / panicked at / { message = ""; inside = 1; next }
-    /^here: / { inside = 0 }
-    inside && error && !/unexpected end of JSON input/ { other = 1 }
-    inside { error = /^ *Error\($/ }
-    inside && !/Cannot read the storage use/ { message = message $0 "\n" }
-    END { exit !(found > 0 && found == failed && !other) }
-  '
 }
 case "${1:-}" in
   pack)
@@ -90,16 +57,9 @@ for provider in "$@"; do
   fi
   (
     export "DRIVECRAFT_$name=${!name}"
-    log=$logs/$provider
-    if "$program" "accounts::real_${provider}::" --test-threads=1 >"$log" 2>&1; then
-      touch "$log.ok"
-    elif [ "$provider" = mega ] && names=$(stopped_by_refusal "$log"); then
-      # shellcheck disable=SC2086 # one line
-      echo "::warning::MEGA refused a request. These tests run again:" $names >>"$log"
-      sleep "${REPEAT_AFTER:-60}"
-      # shellcheck disable=SC2086 # one argument for each name
-      "$program" --exact $names --test-threads=1 >>"$log" 2>&1 && touch "$log.ok"
-    fi
+    "$program" "accounts::real_${provider}::" --test-threads=1 \
+      >"$logs/$provider" 2>&1 &&
+      touch "$logs/$provider.ok"
   ) &
   running+=("$provider")
 done

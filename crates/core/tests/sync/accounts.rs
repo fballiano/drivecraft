@@ -510,7 +510,7 @@ fn an_old_version_goes(Case { mut d, .. }: Case) {
     fs::write(&fast, "b").unwrap();
     let (slow, fast) = (slow.to_str().unwrap(), fast.to_str().unwrap());
     let to = remote.path("Docs/a.txt");
-    let mut upload = remote.command(&["copyto", slow, &to, "--bwlimit", "1k"]);
+    let mut upload = remote.command(&["copyto", slow, &to, "--bwlimit-file", "1k"]);
     let mut upload = upload.spawn().unwrap();
     std::thread::sleep(std::time::Duration::from_secs(8));
     remote.rclone(&["copyto", fast, &to]);
