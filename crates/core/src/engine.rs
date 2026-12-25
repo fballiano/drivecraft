@@ -6574,10 +6574,14 @@ impl Engine {
                 bail!("rclone"); // The window shows the cause (`Event::Fatal`).
             }
             for old in &left {
-                self.rc.call(
-                    "operations/deletefile",
-                    json!({ "fs": a.remote_fs(), "remote": old.path }),
-                )?;
+                let file = json!({ "fs": a.remote_fs(), "remote": old.path });
+                // Another device can change the file after the list, and the
+                // delete takes a path. So this rclone must find the old one.
+                let mut found = self.rc.call("operations/stat", file.clone())?;
+                let found = online_files_of(&json!([found["item"].take()]));
+                if found.first().is_some_and(|f| same_file(f, old)) {
+                    self.rc.call("operations/deletefile", file)?;
+                }
             }
         }
         Ok(())
