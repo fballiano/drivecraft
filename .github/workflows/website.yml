@@ -1,0 +1,58 @@
+name: Website
+
+# Publishes docs/ on https://drivecraft.fabrizioballiano.com/. scripts/website.py
+# puts the links of the latest release and the number of GitHub stars in the
+# page, so the visitors send no request to the GitHub API.
+#
+# It runs after a change of the website, after each release (the job
+# `website` in build.yml starts it), and once a day for the stars. If it
+# fails, the old page stays online, and its links still work.
+#
+# The Pages settings of the repository need the source "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "scripts/website.py", ".github/workflows/website.yml"]
+  pull_request:
+    paths: ["docs/**", "scripts/website.py", ".github/workflows/website.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * *"
+
+permissions:
+  contents: read
+
+# A deployment that started must end: the next one waits.
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/website.py target/website
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/website
+
+  deploy:
+    name: Publish
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

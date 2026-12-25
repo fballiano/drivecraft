@@ -95,6 +95,7 @@
   }
   .button.primary { background: var(--primary-bg); color: var(--primary-text); border-color: var(--primary-bg); }
   .button svg { width: 18px; height: 18px; }
+  .stars { color: var(--dim); font-weight: 500; font-size: 14px; white-space: nowrap; }
   .platforms { margin-top: 18px; color: var(--faint); font-size: 14px; }
   .demo { margin: 24px auto 0; max-width: 1080px; }
   .demo img {
@@ -122,6 +123,34 @@
     /* Long commands wrap on screen; a copy still gives one line. */
     white-space: pre-wrap; overflow-wrap: anywhere;
   }
+  /* The tabs are radio buttons, so they work without JavaScript. */
+  .tabs { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .tabs > input { position: absolute; opacity: 0; pointer-events: none; }
+  .tabs > label {
+    display: inline-block; padding: 14px 24px; font-weight: 600; color: var(--dim); cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .tabs > label:hover { color: var(--text); }
+  .tabs > input:checked + label { color: var(--text); border-bottom-color: var(--accent); }
+  .tabs > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 8px; }
+  .panel { display: none; border-top: 1px solid var(--border); padding: 6px 24px; margin: -1px 0 0; list-style: none; }
+  #tab-macos:checked ~ .macos, #tab-windows:checked ~ .windows, #tab-linux:checked ~ .linux { display: block; }
+  /* One row for each format: its name, how to install it, and its files. */
+  .panel li { display: grid; grid-template: "type how files" / 130px 1fr auto; gap: 8px 24px; padding: 18px 0; }
+  .panel li + li { border-top: 1px solid var(--border); }
+  .panel h3 { grid-area: type; margin: 0; font-size: 16px; line-height: 36px; }
+  .how { grid-area: how; min-width: 0; padding-top: 6px; color: var(--dim); font-size: 15px; }
+  .how:last-child { grid-column-end: files; }
+  .how p { margin: 0; }
+  .how pre { background: var(--field); padding: 10px 14px; color: var(--text); }
+  .how pre + p { margin-top: 12px; }
+  .files { grid-area: files; display: flex; gap: 8px; }
+  .files a {
+    height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--field);
+    color: var(--text); font-size: 15px; font-weight: 500; line-height: 34px; text-decoration: none; white-space: nowrap;
+  }
+  .files a:hover { border-color: var(--accent); }
+  #install { scroll-margin-top: 20px; }
   details { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0 22px; margin-bottom: 10px; }
   summary { cursor: pointer; font-weight: 600; padding: 16px 0; }
   details[open] summary { padding-bottom: 6px; }
@@ -136,6 +165,9 @@
     .wrap { padding: 0 16px; }
     header.hero { padding-top: 48px; }
     .topbar .github span { display: none; }
+    .tabs > label { padding: 14px 16px; }
+    .panel { padding: 4px 16px; }
+    .panel li { grid-template: "type files" "how how" / 1fr auto; }
   }
 </style>
 </head>
@@ -145,12 +177,12 @@
 </svg>
 <nav class="topbar" id="topbar">
   <div class="wrap">
-    <a class="brand" href="#"><img src="icon.png" alt="" width="28" height="28">Drive<span class="craft">Craft</span></a>
+    <a class="brand" href="#"><img src="icon.png" alt="" width="28" height="28"><span>Drive<span class="craft">Craft</span></span></a>
     <div class="actions">
       <a class="github" href="https://github.com/fballiano/drivecraft" aria-label="DriveCraft on GitHub">
-        <svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span>
+        <svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span><!-- website:stars -->
       </a>
-      <a class="button primary" href="https://github.com/fballiano/drivecraft/releases/latest">
+      <a class="button primary" href="#install">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
         Download
       </a>
@@ -163,13 +195,13 @@
     <h1>Drive<span class="craft">Craft</span></h1>
     <p class="tagline">Replace the closed source apps of OneDrive, Google Drive, Dropbox, and more with one light, private, open source app.</p>
     <div class="buttons" id="hero-buttons">
-      <a class="button primary" href="https://github.com/fballiano/drivecraft/releases/latest">
+      <a class="button primary" href="#install">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
         Download
       </a>
       <a class="button" href="https://github.com/fballiano/drivecraft">
         <svg aria-hidden="true"><use href="#github"/></svg>
-        View on GitHub
+        View on GitHub<!-- website:stars -->
       </a>
     </div>
     <p class="platforms">Free and open source · macOS, Windows, and Linux · MIT or Apache 2.0</p>
@@ -232,24 +264,119 @@
     </div>
   </section>
 
-  <section>
+  <section id="install">
     <h2>Install</h2>
-    <div class="grid">
-      <div class="card">
-        <h3>macOS</h3>
-        <p>macOS 11 or later. Signed and notarized by Apple.</p>
-        <pre><code>brew install --cask drivecraft</code></pre>
-      </div>
-      <div class="card">
-        <h3>Windows</h3>
-        <p>With <a href="https://scoop.sh">Scoop</a>, or with the installer for x64 or Arm from the <a href="https://github.com/fballiano/drivecraft/releases/latest">latest release</a>. The installer has no signature yet: if Windows shows "Windows protected your PC", click More info, then Run anyway.</p>
-        <pre><code>scoop bucket add fballiano https://github.com/fballiano/scoop-bucket
+    <p class="lead"><!-- website:version --> Select your system, then the format and your processor. <a href="https://github.com/fballiano/drivecraft/releases/latest">All files and the release notes</a> are on GitHub.</p>
+    <!-- scripts/website.py puts the addresses of the latest release in the
+         links with data-file. It removes a row (<li class="format">) when the
+         release does not have its files. -->
+    <div class="tabs">
+      <input type="radio" name="system" id="tab-macos" checked><label for="tab-macos">macOS</label>
+      <input type="radio" name="system" id="tab-windows"><label for="tab-windows">Windows</label>
+      <input type="radio" name="system" id="tab-linux"><label for="tab-linux">Linux</label>
+      <ul class="panel macos">
+        <li class="format">
+          <h3>Disk image</h3>
+          <div class="how">
+            <p>Open it, then drag DriveCraft into Applications. For macOS 11 or later, signed and notarized by Apple.</p>
+          </div>
+          <div class="files">
+            <a data-file="DriveCraft-{v}-macos-aarch64.dmg" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="macOS, Disk image, Apple silicon">Apple silicon</a>
+            <a data-file="DriveCraft-{v}-macos-x86_64.dmg" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="macOS, Disk image, Intel">Intel</a>
+          </div>
+        </li>
+        <li class="format">
+          <h3>Homebrew</h3>
+          <div class="how">
+            <p>With <a href="https://brew.sh">Homebrew</a>, type this command in Terminal:</p>
+            <pre><code>brew install --cask drivecraft</code></pre>
+          </div>
+        </li>
+      </ul>
+      <ul class="panel windows">
+        <li class="format">
+          <h3>Installer</h3>
+          <div class="how">
+            <p>Open it. It needs no administrator rights. It has no signature yet: if Windows shows "Windows protected your PC", click More info, then Run anyway.</p>
+          </div>
+          <div class="files">
+            <a data-file="DriveCraft-{v}-windows-x64-setup.exe" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Installer, x64">x64</a>
+            <a data-file="DriveCraft-{v}-windows-arm64-setup.exe" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Installer, Arm">Arm</a>
+          </div>
+        </li>
+        <li class="format">
+          <h3>Portable zip</h3>
+          <div class="how">
+            <p>Extract it, and start DriveCraft.exe. Keep rclone.exe in the same folder.</p>
+          </div>
+          <div class="files">
+            <a data-file="DriveCraft-{v}-windows-x64-portable.zip" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Portable zip, x64">x64</a>
+            <a data-file="DriveCraft-{v}-windows-arm64-portable.zip" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Portable zip, Arm">Arm</a>
+          </div>
+        </li>
+        <li class="format">
+          <h3>winget</h3>
+          <div class="how">
+            <p>Type this command in a terminal:</p>
+            <pre><code>winget install FabrizioBalliano.DriveCraft</code></pre>
+          </div>
+        </li>
+        <li class="format">
+          <h3>Scoop</h3>
+          <div class="how">
+            <p>With <a href="https://scoop.sh">Scoop</a>, type these commands in a terminal:</p>
+            <pre><code>scoop bucket add fballiano https://github.com/fballiano/scoop-bucket
 scoop install fballiano/drivecraft</code></pre>
-      </div>
-      <div class="card">
-        <h3>Linux</h3>
-        <p>Download the AppImage or the tar.gz file for x64 or Arm from the <a href="https://github.com/fballiano/drivecraft/releases/latest">latest release</a>. Make the AppImage executable, and start it. Or extract the tar.gz file, and start drivecraft.</p>
-      </div>
+          </div>
+        </li>
+      </ul>
+      <ul class="panel linux">
+        <li class="format">
+          <h3>.deb</h3>
+          <div class="how">
+            <p>For Debian 12, Ubuntu 22.04, and newer versions:</p>
+            <pre><code>sudo apt install ./DriveCraft-*.deb</code></pre>
+          </div>
+          <div class="files">
+            <a data-file="DriveCraft-{v}-linux-x86_64.deb" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .deb, x64">x64</a>
+            <a data-file="DriveCraft-{v}-linux-aarch64.deb" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .deb, Arm">Arm</a>
+          </div>
+        </li>
+        <li class="format">
+          <h3>.rpm</h3>
+          <div class="how">
+            <p>For Fedora:</p>
+            <pre><code>sudo dnf install ./DriveCraft-*.rpm</code></pre>
+            <p>For openSUSE:</p>
+            <pre><code>sudo zypper install --allow-unsigned-rpm ./DriveCraft-*.rpm</code></pre>
+          </div>
+          <div class="files">
+            <a data-file="DriveCraft-{v}-linux-x86_64.rpm" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .rpm, x64">x64</a>
+            <a data-file="DriveCraft-{v}-linux-aarch64.rpm" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .rpm, Arm">Arm</a>
+          </div>
+        </li>
+        <li class="format">
+          <h3>AppImage</h3>
+          <div class="how">
+            <p>For systems with glibc 2.35 or newer. Make it executable, then start it:</p>
+            <pre><code>chmod +x DriveCraft-*.AppImage</code></pre>
+          </div>
+          <div class="files">
+            <a data-file="DriveCraft-{v}-x86_64.AppImage" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, AppImage, x64">x64</a>
+            <a data-file="DriveCraft-{v}-aarch64.AppImage" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, AppImage, Arm">Arm</a>
+          </div>
+        </li>
+        <li class="format">
+          <h3>tar.gz</h3>
+          <div class="how">
+            <p>For systems with glibc 2.35 or newer. Extract it, and start drivecraft. Keep rclone in the same folder.</p>
+          </div>
+          <div class="files">
+            <a data-file="DriveCraft-{v}-linux-x64.tar.gz" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, tar.gz, x64">x64</a>
+            <a data-file="DriveCraft-{v}-linux-arm64.tar.gz" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, tar.gz, Arm">Arm</a>
+          </div>
+        </li>
+      </ul>
     </div>
     <p class="note">Do you use the official app of your cloud now? Read <a href="https://github.com/fballiano/drivecraft#change-from-the-official-app">Change from the official app</a> before you start.</p>
   </section>
@@ -292,7 +419,7 @@ scoop install fballiano/drivecraft</code></pre>
     </details>
     <details>
       <summary>How fast does a change sync?</summary>
-      <p>DriveCraft syncs each account every 10 minutes by default. To sync immediately, click <strong>Sync now</strong>. A sync when a local file changes is in the next phase of the <a href="https://github.com/fballiano/drivecraft#plan">plan</a>.</p>
+      <p>DriveCraft syncs each account every 10 minutes by default. To sync immediately, click <strong>Sync now</strong>. A sync at each change of a file is not planned, because each sync lists all the files on this computer and online.</p>
     </details>
     <details>
       <summary>Can DriveCraft see my files or my password?</summary>
@@ -326,6 +453,15 @@ scoop install fballiano/drivecraft</code></pre>
   new IntersectionObserver(([entry]) => {
     bar.classList.toggle("shown", !entry.isIntersecting && entry.boundingClientRect.top < 0);
   }).observe(document.getElementById("hero-buttons"));
+
+  // Open the tab of this system. An iPad says that it is a Mac, and Android
+  // says that it is Linux: DriveCraft does not run on them.
+  const agent = navigator.userAgent;
+  const system = /Android|iPhone|iPad/.test(agent) ? null
+    : /Windows/.test(agent) ? "windows"
+    : /Macintosh/.test(agent) ? (navigator.maxTouchPoints > 1 ? null : "macos")
+    : /Linux/.test(agent) ? "linux" : null;
+  if (system) document.getElementById(`tab-${system}`).checked = true;
 </script>
 </body>
 </html>

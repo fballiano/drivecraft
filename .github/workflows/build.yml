@@ -225,12 +225,13 @@ jobs:
   # preinstalled SDK fails with "Invalid cross-device link".
   flatpak:
     name: Flatpak (test build)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Install flatpak-builder
+        # libarchive-tools: flatpak-builder opens zip files with bsdunzip.
         run: |
-          scripts/ci-apt.sh flatpak flatpak-builder python3-venv
+          scripts/ci-apt.sh flatpak flatpak-builder libarchive-tools python3-venv
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: List the crates for the offline build
         run: scripts/flatpak.sh sources
@@ -272,7 +273,7 @@ jobs:
   aur-check:
     name: AUR package (check)
     needs: build-linux-x64
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -314,7 +315,7 @@ jobs:
       fail-fast: false
       matrix:
         image: ["ubuntu:22.04", "debian:stable", "fedora:latest", "opensuse/tumbleweed:latest"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -333,7 +334,7 @@ jobs:
   tray-test:
     name: Linux tray icon (test)
     needs: build-linux-x64
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -359,7 +360,7 @@ jobs:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build-macos, build-windows-x64, build-windows-arm64, build-linux-x64, build-linux-arm64, windows-installer, aur-check, linux-packages, tray-test]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     # The steps for Scoop, the AUR, and winget run only when their secret is set.
@@ -528,3 +529,20 @@ jobs:
             echo "Close $url (version $old)"
             gh pr close "$url" --comment "Superseded by $NEW_PR (version $VERSION)."
           done
+
+  # The download links of the website. A release that the workflow makes with
+  # its own token does not start another workflow, so this job starts it. The
+  # release is public before the steps for Scoop, the AUR, and winget: a
+  # failure of one of these must not stop this job.
+  website:
+    name: Website
+    needs: release
+    if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.release.result) }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Publish the website again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main
