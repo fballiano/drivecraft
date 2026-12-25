@@ -1,0 +1,107 @@
+# The .deb and .rpm packages (nfpm: https://nfpm.goreleaser.com).
+# scripts/linux-packages.sh runs nfpm in the Linux folder of
+# scripts/package.sh, so each `src` is a path in that folder. The start of
+# this file was packaging/linux/nfpm.yaml of StencilCraft (MIT OR Apache-2.0).
+name: drivecraft
+arch: ${NFPM_ARCH}
+platform: linux
+version: ${NFPM_VERSION}
+# The script gives the version in its final form.
+version_schema: none
+release: "1"
+section: net
+priority: optional
+maintainer: Fabrizio Balliano <https://github.com/fballiano>
+homepage: https://drivecraft.fabrizioballiano.com/
+# DriveCraft, then the bundled rclone, fonts, and Lucide icons.
+license: (MIT OR Apache-2.0) AND MIT AND OFL-1.1 AND ISC
+description: |-
+  Sync your cloud files with a folder
+  DriveCraft keeps real copies of your cloud files in a folder on your
+  computer, and syncs them in both directions. It works with OneDrive,
+  Google Drive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud
+  Drive, MEGA, Nextcloud, SFTP, S3, pixeldrain, and Koofr. It includes rclone.
+
+# nfpm does not read the libraries of the binary. `depends` has the ones that
+# it links, and the ones without which no window opens: winit and wgpu load
+# those at run time. The glibc version comes from the build system (Ubuntu
+# 22.04). `recommends` has the libraries of only one session type (Wayland or
+# X11), and the graphics drivers.
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.35)
+      - libgcc-s1
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libvulkan1 | libegl1
+      - hicolor-icon-theme
+      - desktop-file-utils
+      - shared-mime-info
+      - xdg-utils
+    recommends:
+      - libwayland-client0
+      - libx11-6
+      - libx11-xcb1
+      - libxcursor1
+      - libxi6
+      - mesa-vulkan-drivers
+      - xdg-desktop-portal
+  rpm:
+    # Library names, not package names: Fedora and openSUSE give the packages
+    # different names. libm has the symbols of glibc 2.35 (RHEL 9 has 2.34).
+    depends:
+      - libc.so.6()(64bit)
+      - libm.so.6(GLIBC_2.35)(64bit)
+      - libgcc_s.so.1()(64bit)
+      - libxkbcommon.so.0()(64bit)
+      - libxkbcommon-x11.so.0()(64bit)
+      - (libvulkan.so.1()(64bit) or libEGL.so.1()(64bit))
+      - hicolor-icon-theme
+      - desktop-file-utils
+      - shared-mime-info
+      - xdg-utils
+    recommends:
+      - libwayland-client.so.0()(64bit)
+      - libX11.so.6()(64bit)
+      - libX11-xcb.so.1()(64bit)
+      - libXcursor.so.1()(64bit)
+      - libXi.so.6()(64bit)
+      # The graphics drivers of Fedora, and of openSUSE: each system ignores
+      # the name that it does not have.
+      - mesa-vulkan-drivers
+      - Mesa-dri
+      - xdg-desktop-portal
+
+# /opt/drivecraft, not /usr/lib/drivecraft: that is the folder of the AUR
+# package, where DriveCraft does not check for updates (update.rs). No package
+# manager updates these packages, so here it must check.
+# DriveCraft looks for rclone next to its own binary.
+#
+# No install scripts: the triggers of dpkg and rpm refresh the caches of the
+# desktop files, the file types, and the icons. desktop-file-utils and
+# shared-mime-info bring the triggers, so they are in `depends`: without the
+# caches, a double-click on a placeholder does not start DriveCraft.
+contents:
+  # rpm removes only the folders that the package owns.
+  - dst: /opt/drivecraft
+    type: dir
+    file_info: { mode: 0755 }
+  - dst: /opt/drivecraft/licenses
+    type: dir
+    file_info: { mode: 0755 }
+  - src: drivecraft
+    dst: /opt/drivecraft/drivecraft
+    file_info: { mode: 0755 }
+  - src: rclone
+    dst: /opt/drivecraft/rclone
+    file_info: { mode: 0755 }
+  - src: licenses/*
+    dst: /opt/drivecraft/licenses
+    file_info: { mode: 0644 }
+  - src: /opt/drivecraft/drivecraft
+    dst: /usr/bin/drivecraft
+    type: symlink
+  - src: share/**/*
+    dst: /usr/share
+    file_info: { mode: 0644 }

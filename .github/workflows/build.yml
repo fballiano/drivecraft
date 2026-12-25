@@ -304,6 +304,29 @@ jobs:
             echo "The package has all files."
           '
 
+  # Installs, starts, and removes the .deb and .rpm packages of this run: the
+  # oldest Ubuntu that can run DriveCraft, and the current Debian, Fedora, and
+  # openSUSE.
+  linux-packages:
+    name: Linux packages (test) / ${{ matrix.image }}
+    needs: build-linux-x64
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:22.04", "debian:stable", "fedora:latest", "opensuse/tumbleweed:latest"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: drivecraft-linux-x64
+          path: dist
+      - name: Test
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: scripts/test-linux-packages.sh "$IMAGE" dist
+
   # The tray icon of the Linux package, in a Wayland session (sway) and in
   # an X11 session (Xvfb with Openbox). scripts/tray-test/traytest.py uses
   # the tray item over D-Bus, as a panel does.
@@ -335,7 +358,7 @@ jobs:
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-macos, build-windows-x64, build-windows-arm64, build-linux-x64, build-linux-arm64, windows-installer, aur-check, tray-test]
+    needs: [build-macos, build-windows-x64, build-windows-arm64, build-linux-x64, build-linux-arm64, windows-installer, aur-check, linux-packages, tray-test]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -372,6 +395,8 @@ jobs:
           done
           for arch in x86_64 aarch64; do
             test -f "DriveCraft-$VERSION-macos-$arch.dmg"
+            test -f "DriveCraft-$VERSION-linux-$arch.deb"
+            test -f "DriveCraft-$VERSION-linux-$arch.rpm"
           done
           rm -f SHA256SUMS.txt
           sha256sum -- * > SHA256SUMS.txt
