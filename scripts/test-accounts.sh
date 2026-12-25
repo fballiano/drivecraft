@@ -8,9 +8,10 @@
 #   scripts/test-accounts.sh pack <file>                 # after the build
 #   scripts/test-accounts.sh unpack <file> onedrive koofr  # in another job
 #
-# MEGA sends an empty answer at times, mostly when many clients use the account.
-# A test that stopped only with that error runs one more time. A wrong result
-# never does: it can be a defect of DriveCraft.
+# MEGA refuses requests at times, mostly when many clients use the account. When
+# it refuses all tries, rclone says "unexpected end of JSON input" (go-mega issue
+# #67). A test that stopped only with that error runs one more time. A wrong
+# result never does: it can be a defect of DriveCraft.
 #
 # The packed test program has the path of the repository and of rclone in it:
 # use it only in a repository folder with the same path.
@@ -29,10 +30,10 @@ build() {
   return "$result"
 }
 # The failed tests in the output of the test program $1, one on each line. It
-# fails when one of them did not stop with an empty answer of MEGA: the message
+# fails when one of them did not stop because MEGA refused a request: the message
 # of the failure must be a command of rclone or a sync, with that error in it.
 # The storage use does not count, because a sync does not need it.
-stopped_by_empty_answer() {
+stopped_by_refusal() {
   tr -d '\r' <"$1" | awk '
     function finish() {
       if (name == "") return
@@ -89,9 +90,9 @@ for provider in "$@"; do
     log=$logs/$provider
     if "$program" "accounts::real_${provider}::" --test-threads=1 >"$log" 2>&1; then
       touch "$log.ok"
-    elif [ "$provider" = mega ] && names=$(stopped_by_empty_answer "$log"); then
+    elif [ "$provider" = mega ] && names=$(stopped_by_refusal "$log"); then
       # shellcheck disable=SC2086 # one line
-      echo "::warning::MEGA sent an empty answer. These tests run again:" $names >>"$log"
+      echo "::warning::MEGA refused a request. These tests run again:" $names >>"$log"
       sleep "${REPEAT_AFTER:-60}"
       # shellcheck disable=SC2086 # one argument for each name
       "$program" --exact $names --test-threads=1 >>"$log" 2>&1 && touch "$log.ok"
