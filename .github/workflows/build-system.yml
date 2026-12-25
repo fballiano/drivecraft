@@ -65,6 +65,14 @@ jobs:
           # appimagetool (scripts/package.sh) needs file. The AppImage
           # brings libxkbcommon-x11.
           scripts/ci-apt.sh libxkbcommon-dev libxkbcommon-x11-0 libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev file
+      # The .deb and .rpm packages (scripts/linux-packages.sh). The action of
+      # the Craft apps, which verifies the SHA-256 of nfpm.
+      - name: Install nfpm
+        if: runner.os == 'Linux'
+        uses: storytold/craft-common-actions/actions/install-nfpm@ba64bd016780c46d7f17fdc0538b19d5e443f6ab
+        with:
+          nfpm-version: "2.48.0"
+          deb-arch: ${{ runner.arch == 'ARM64' && 'arm64' || 'amd64' }}
       - name: Install rustup and clang (Windows on Arm)
         if: inputs.targets == 'aarch64-pc-windows-msvc'
         run: |

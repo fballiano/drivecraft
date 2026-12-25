@@ -10,9 +10,11 @@
 #            the names that ArtCraft Launcher reads)
 #   Windows: DriveCraft-<version>-<name>.zip
 #   Linux:   DriveCraft-<version>-<name>.tar.gz (with share/ for the
-#            desktop file, the AppStream metadata, and the icons), and
+#            desktop file, the AppStream metadata, and the icons),
 #            DriveCraft-<version>-<arch>.AppImage (x86_64 or aarch64:
-#            the AppImage catalog wants no "linux" in the name)
+#            the AppImage catalog wants no "linux" in the name), and
+#            DriveCraft-<version>-linux-<arch>.deb and .rpm (they need
+#            nfpm: scripts/linux-packages.sh)
 #
 # macOS signature: with MACOS_SIGN_IDENTITY (a certificate SHA-1 hash or
 # name) and optional MACOS_KEYCHAIN, the app gets a Developer ID signature
@@ -260,6 +262,7 @@ EOF
     cp -R packaging/linux/icons "$dir/share/icons"
     tar -C "$stage" -czf "dist/$package.tar.gz" DriveCraft
     appimage "$dir"
+    scripts/linux-packages.sh "$dir" "${target%%-*}" "$version" dist
     ;;
 *)
     echo "No package format for $target." >&2
