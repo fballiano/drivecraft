@@ -494,3 +494,4 @@ unit	{n} TB	{n} TB
 	Report a problem	Báo cáo sự cố
 	Sponsor	Tài trợ
 	All contributors on GitHub	Tất cả người đóng góp trên GitHub
+	{provider} did not delete "{file}", or an old version of it. DriveCraft tries again at the next sync.	{provider} đã không xóa "{file}" hoặc một phiên bản cũ của tệp này. DriveCraft sẽ thử lại ở lần đồng bộ tiếp theo.

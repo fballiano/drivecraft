@@ -110,6 +110,15 @@ impl Drive {
         Drive::on(root, online, kind, change)
     }
 
+    /// The same, but rclone connects to the port that `proxy` gives. It gets
+    /// the port of the server and the folder of the online side.
+    pub fn new_through(kind: Online, proxy: impl FnOnce(&str, PathBuf) -> u16) -> Drive {
+        let root = test_folder();
+        let online = root.join("online");
+        fs::create_dir_all(&online).unwrap();
+        Drive::served(root, online, kind, |_| {}, proxy)
+    }
+
     /// The same, but the disk of the online side sees the letter case, as a
     /// server on Linux. The disk of this computer does not.
     #[cfg(target_os = "macos")]
@@ -140,10 +149,20 @@ impl Drive {
         kind: Online,
         change: impl FnOnce(&mut Account),
     ) -> Drive {
+        Drive::served(root, online, kind, change, |port, _| port.parse().unwrap())
+    }
+
+    fn served(
+        root: PathBuf,
+        online: PathBuf,
+        kind: Online,
+        change: impl FnOnce(&mut Account),
+        proxy: impl FnOnce(&str, PathBuf) -> u16,
+    ) -> Drive {
         for dir in ["P", "Docs"] {
             fs::create_dir_all(online.join(dir)).unwrap();
         }
-        let server = Server::start(kind, &root, &online);
+        let server = Server::start(kind, &root, &online, proxy);
         let remote = match &server {
             None => format!(
                 "type = union\nupstreams = \"{}\" \"{}:ro\"\n",
@@ -638,7 +657,12 @@ struct Server {
 }
 
 impl Server {
-    fn start(kind: Online, root: &Path, online: &Path) -> Option<Server> {
+    fn start(
+        kind: Online,
+        root: &Path,
+        online: &Path,
+        proxy: impl FnOnce(&str, PathBuf) -> u16,
+    ) -> Option<Server> {
         let protocol = match kind {
             Online::OneDrive => return None,
             Online::Mega => "webdav",
@@ -699,6 +723,7 @@ impl Server {
             server.stop();
             panic!("rclone serve did not start");
         };
+        let port = proxy(&port, online.to_path_buf());
         server.remote = if kind == Online::Mega {
             format!("type = webdav\nurl = http://127.0.0.1:{port}\nvendor = other\n")
         } else {
