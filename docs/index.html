@@ -95,6 +95,7 @@
   }
   .button.primary { background: var(--primary-bg); color: var(--primary-text); border-color: var(--primary-bg); }
   .button svg { width: 18px; height: 18px; }
+  .stars { color: var(--dim); font-weight: 500; font-size: 14px; white-space: nowrap; }
   .platforms { margin-top: 18px; color: var(--faint); font-size: 14px; }
   .demo { margin: 24px auto 0; max-width: 1080px; }
   .demo img {
@@ -122,6 +123,24 @@
     /* Long commands wrap on screen; a copy still gives one line. */
     white-space: pre-wrap; overflow-wrap: anywhere;
   }
+  /* One row for each type of file: the name, then a link for each processor. */
+  .files { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+  .files li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .files .type { flex: 1; min-width: 84px; font-weight: 500; font-size: 15px; }
+  .files a {
+    padding: 4px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--field);
+    color: var(--text); font-size: 14px; font-weight: 500; text-decoration: none;
+  }
+  .files a:hover { border-color: var(--accent); }
+  .card .how { margin-top: 16px; }
+  .card pre { background: var(--field); }
+  /* The system of the visitor (the script at the end of the page). */
+  .card.yours { border-color: var(--accent); }
+  .yours h3::after {
+    content: "Your system"; margin-left: 10px; padding: 2px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-text); font-size: 12px; font-weight: 600; vertical-align: 2px;
+  }
+  #install { scroll-margin-top: 20px; }
   details { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0 22px; margin-bottom: 10px; }
   summary { cursor: pointer; font-weight: 600; padding: 16px 0; }
   details[open] summary { padding-bottom: 6px; }
@@ -148,9 +167,9 @@
     <a class="brand" href="#"><img src="icon.png" alt="" width="28" height="28">Drive<span class="craft">Craft</span></a>
     <div class="actions">
       <a class="github" href="https://github.com/fballiano/drivecraft" aria-label="DriveCraft on GitHub">
-        <svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span>
+        <svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span><!-- website:stars -->
       </a>
-      <a class="button primary" href="https://github.com/fballiano/drivecraft/releases/latest">
+      <a class="button primary" href="#install">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
         Download
       </a>
@@ -163,13 +182,13 @@
     <h1>Drive<span class="craft">Craft</span></h1>
     <p class="tagline">Replace the closed source apps of OneDrive, Google Drive, Dropbox, and more with one light, private, open source app.</p>
     <div class="buttons" id="hero-buttons">
-      <a class="button primary" href="https://github.com/fballiano/drivecraft/releases/latest">
+      <a class="button primary" href="#install">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
         Download
       </a>
       <a class="button" href="https://github.com/fballiano/drivecraft">
         <svg aria-hidden="true"><use href="#github"/></svg>
-        View on GitHub
+        View on GitHub<!-- website:stars -->
       </a>
     </div>
     <p class="platforms">Free and open source · macOS, Windows, and Linux · MIT or Apache 2.0</p>
@@ -232,23 +251,46 @@
     </div>
   </section>
 
-  <section>
+  <section id="install">
     <h2>Install</h2>
+    <p class="lead"><!-- website:version --> Select the file for your system and your processor. <a href="https://github.com/fballiano/drivecraft/releases/latest">All files and the release notes</a> are on GitHub.</p>
+    <!-- scripts/website.py puts the addresses of the latest release in the
+         links with data-file. It removes a line when the release does not
+         have its file, so each of these lines is complete in itself. -->
     <div class="grid">
-      <div class="card">
+      <div class="card" data-system="macos">
         <h3>macOS</h3>
         <p>macOS 11 or later. Signed and notarized by Apple.</p>
+        <ul class="files">
+          <li><span class="type">Disk image</span> <a data-file="DriveCraft-{v}-macos-aarch64.dmg" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="macOS, Disk image, Apple silicon">Apple silicon</a> <a data-file="DriveCraft-{v}-macos-x86_64.dmg" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="macOS, Disk image, Intel">Intel</a></li>
+        </ul>
+        <p class="how">Or with <a href="https://brew.sh">Homebrew</a>:</p>
         <pre><code>brew install --cask drivecraft</code></pre>
       </div>
-      <div class="card">
+      <div class="card" data-system="windows">
         <h3>Windows</h3>
-        <p>With <a href="https://scoop.sh">Scoop</a>, or with the installer for x64 or Arm from the <a href="https://github.com/fballiano/drivecraft/releases/latest">latest release</a>. The installer has no signature yet: if Windows shows "Windows protected your PC", click More info, then Run anyway.</p>
+        <p>The installer has no signature yet: if Windows shows "Windows protected your PC", click More info, then Run anyway.</p>
+        <ul class="files">
+          <li><span class="type">Installer</span> <a data-file="DriveCraft-{v}-windows-x64-setup.exe" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Installer, x64">x64</a> <a data-file="DriveCraft-{v}-windows-arm64-setup.exe" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Installer, Arm">Arm</a></li>
+          <li><span class="type">Portable zip</span> <a data-file="DriveCraft-{v}-windows-x64-portable.zip" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Portable zip, x64">x64</a> <a data-file="DriveCraft-{v}-windows-arm64-portable.zip" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Portable zip, Arm">Arm</a></li>
+        </ul>
+        <p class="how">Or with winget:</p>
+        <pre><code>winget install FabrizioBalliano.DriveCraft</code></pre>
+        <p class="how">Or with <a href="https://scoop.sh">Scoop</a>:</p>
         <pre><code>scoop bucket add fballiano https://github.com/fballiano/scoop-bucket
 scoop install fballiano/drivecraft</code></pre>
       </div>
-      <div class="card">
+      <div class="card" data-system="linux">
         <h3>Linux</h3>
-        <p>Download the AppImage or the tar.gz file for x64 or Arm from the <a href="https://github.com/fballiano/drivecraft/releases/latest">latest release</a>. Make the AppImage executable, and start it. Or extract the tar.gz file, and start drivecraft.</p>
+        <p>For Ubuntu 22.04, Debian 12, Fedora, openSUSE, and other systems with glibc 2.35 or newer.</p>
+        <ul class="files">
+          <li><span class="type">.deb</span> <a data-file="DriveCraft-{v}-linux-x86_64.deb" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .deb, x64">x64</a> <a data-file="DriveCraft-{v}-linux-aarch64.deb" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .deb, Arm">Arm</a></li>
+          <li><span class="type">.rpm</span> <a data-file="DriveCraft-{v}-linux-x86_64.rpm" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .rpm, x64">x64</a> <a data-file="DriveCraft-{v}-linux-aarch64.rpm" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .rpm, Arm">Arm</a></li>
+          <li><span class="type">AppImage</span> <a data-file="DriveCraft-{v}-x86_64.AppImage" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, AppImage, x64">x64</a> <a data-file="DriveCraft-{v}-aarch64.AppImage" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, AppImage, Arm">Arm</a></li>
+          <li><span class="type">tar.gz</span> <a data-file="DriveCraft-{v}-linux-x64.tar.gz" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, tar.gz, x64">x64</a> <a data-file="DriveCraft-{v}-linux-arm64.tar.gz" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, tar.gz, Arm">Arm</a></li>
+        </ul>
+        <p class="how" data-needs="DriveCraft-{v}-linux-x86_64.deb">Install the .deb file with apt, and the .rpm file with dnf or zypper: <a href="https://github.com/fballiano/drivecraft#linux">read the commands</a>.</p>
+        <p class="how">Make the AppImage executable, and start it. Or extract the tar.gz file, and start drivecraft.</p>
       </div>
     </div>
     <p class="note">Do you use the official app of your cloud now? Read <a href="https://github.com/fballiano/drivecraft#change-from-the-official-app">Change from the official app</a> before you start.</p>
@@ -326,6 +368,15 @@ scoop install fballiano/drivecraft</code></pre>
   new IntersectionObserver(([entry]) => {
     bar.classList.toggle("shown", !entry.isIntersecting && entry.boundingClientRect.top < 0);
   }).observe(document.getElementById("hero-buttons"));
+
+  // Mark the card of this system. An iPad says that it is a Mac, and Android
+  // says that it is Linux: DriveCraft does not run on them.
+  const agent = navigator.userAgent;
+  const system = /Android|iPhone|iPad/.test(agent) ? null
+    : /Windows/.test(agent) ? "windows"
+    : /Macintosh/.test(agent) ? (navigator.maxTouchPoints > 1 ? null : "macos")
+    : /Linux/.test(agent) ? "linux" : null;
+  document.querySelector(`[data-system="${system}"]`)?.classList.add("yours");
 </script>
 </body>
 </html>

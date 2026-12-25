@@ -528,3 +528,17 @@ jobs:
             echo "Close $url (version $old)"
             gh pr close "$url" --comment "Superseded by $NEW_PR (version $VERSION)."
           done
+
+  # The download links of the website. A release that the workflow makes with
+  # its own token does not start another workflow, so this job starts it.
+  website:
+    name: Website
+    needs: release
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Publish the website again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main
