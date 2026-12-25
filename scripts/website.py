@@ -8,8 +8,8 @@ latest release. This script writes a copy with these changes:
 
 - A link with data-file="<name>" gets the address of that file. {v} in the
   name is the version.
-- A line with a data-file or a data-needs that the release does not have goes
-  away. So keep each such line complete in itself.
+- A row (<li class="format">) goes away when the release does not have all of
+  its files.
 - <!-- website:version --> becomes the version, and <!-- website:stars -->
   becomes the number of GitHub stars.
 
@@ -28,7 +28,8 @@ from pathlib import Path
 
 REPOSITORY = "fballiano/drivecraft"
 DOCS = Path(__file__).resolve().parent.parent / "docs"
-FILE = re.compile(r'data-(?:file|needs)="([^"]+)"')
+ROW = re.compile(r' *<li class="format">.*?</li>\n', re.DOTALL)
+FILE = re.compile(r'data-file="([^"]+)"')
 LINK = re.compile(r'data-file="([^"]+)" href="[^"]*"')
 
 
@@ -48,22 +49,20 @@ def short(number):
 
 def build(page, version, files, stars):
     """The page with the links. `files` has the address of each file name."""
-    lines = []
-    links = 0
-    for line in page.splitlines(keepends=True):
-        names = [name.replace("{v}", version) for name in FILE.findall(line)]
+    def row(match):
+        names = [name.replace("{v}", version) for name in FILE.findall(match[0])]
         missing = [name for name in names if name not in files]
         if missing:
             print(f"::warning::Release {version} does not have {', '.join(missing)}")
-            continue
-        line, count = LINK.subn(
-            lambda m: f'href="{html.escape(files[m[1].replace("{v}", version)])}"', line
-        )
-        links += count
-        lines.append(line)
+            return ""
+        return match[0]
+
+    page, links = LINK.subn(
+        lambda m: f'href="{html.escape(files[m[1].replace("{v}", version)])}"',
+        ROW.sub(row, page),
+    )
     if links == 0:
         sys.exit(f"Release {version} has no file of the page.")
-    page = "".join(lines)
     count = short(stars)
     for marker, text in {
         "version": f"Version {html.escape(version)}.",
