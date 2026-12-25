@@ -531,10 +531,13 @@ jobs:
           done
 
   # The download links of the website. A release that the workflow makes with
-  # its own token does not start another workflow, so this job starts it.
+  # its own token does not start another workflow, so this job starts it. The
+  # release is public before the steps for Scoop, the AUR, and winget: a
+  # failure of one of these must not stop this job.
   website:
     name: Website
     needs: release
+    if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.release.result) }}
     runs-on: ubuntu-latest
     permissions:
       actions: write

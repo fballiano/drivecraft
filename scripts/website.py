@@ -28,7 +28,8 @@ from pathlib import Path
 
 REPOSITORY = "fballiano/drivecraft"
 DOCS = Path(__file__).resolve().parent.parent / "docs"
-ROW = re.compile(r' *<li class="format">.*?</li>\n', re.DOTALL)
+# From the start of a line: a comment in the page also names this tag.
+ROW = re.compile(r'^ *<li class="format">.*?</li>\n', re.DOTALL | re.MULTILINE)
 FILE = re.compile(r'data-file="([^"]+)"')
 LINK = re.compile(r'data-file="([^"]+)" href="[^"]*"')
 
