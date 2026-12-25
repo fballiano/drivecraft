@@ -150,7 +150,8 @@ Download a package for your computer (x64 or Arm) from the
   folder.
 
 Your system does not update these packages. DriveCraft shows a new version on
-the **Overview** page: download it, and install it in the same way.
+the **Overview** page: download it, and install it in the same way. Then quit
+DriveCraft and start it again: the old version runs until you quit it.
 
 ## Getting started
 

@@ -36,6 +36,8 @@ overrides:
       - libxkbcommon-x11-0
       - libvulkan1 | libegl1
       - hicolor-icon-theme
+      - desktop-file-utils
+      - shared-mime-info
       - xdg-utils
     recommends:
       - libwayland-client0
@@ -56,6 +58,8 @@ overrides:
       - libxkbcommon-x11.so.0()(64bit)
       - (libvulkan.so.1()(64bit) or libEGL.so.1()(64bit))
       - hicolor-icon-theme
+      - desktop-file-utils
+      - shared-mime-info
       - xdg-utils
     recommends:
       - libwayland-client.so.0()(64bit)
@@ -75,7 +79,9 @@ overrides:
 # DriveCraft looks for rclone next to its own binary.
 #
 # No install scripts: the triggers of dpkg and rpm refresh the caches of the
-# desktop files, the file types, and the icons.
+# desktop files, the file types, and the icons. desktop-file-utils and
+# shared-mime-info bring the triggers, so they are in `depends`: without the
+# caches, a double-click on a placeholder does not start DriveCraft.
 contents:
   # rpm removes only the folders that the package owns.
   - dst: /opt/drivecraft

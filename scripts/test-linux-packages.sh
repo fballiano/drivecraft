@@ -40,8 +40,15 @@ fail() {
 . /etc/os-release
 echo "== $PRETTY_NAME, $arch"
 
+# Shows the output of a command only when the command fails.
+quiet() {
+    "$@" >/tmp/quiet.log 2>&1 && return
+    cat /tmp/quiet.log >&2
+    fail "$*"
+}
+
 # The tools of the test, and then the package. The tools that make the caches
-# come first: their triggers must see the files of the package.
+# are not here: the package must bring them.
 one_package() {
     local files=(/dist/DriveCraft-*-linux-"$arch"."$1")
     [ ${#files[@]} -eq 1 ] && [ -f "${files[0]}" ] || fail "expected one .$1 file for $arch in the folder"
@@ -52,29 +59,28 @@ if command -v apt-get >/dev/null; then
     package=$(one_package deb)
     IFS=, read -r -a recommended <<<"$(dpkg-deb -f "$package" Recommends | sed 's/, xdg-desktop-portal//; s/ //g')"
     apt-get -qq update
-    apt-get -qq install -y --no-install-recommends \
-        xvfb x11-utils shared-mime-info desktop-file-utils >/dev/null 2>&1
-    apt-get -qq install -y --no-install-recommends "$package" "${recommended[@]}" >/dev/null 2>&1
-    remove() { apt-get -qq remove -y drivecraft >/dev/null; }
+    install() { quiet apt-get -qq install -y --no-install-recommends "$@"; }
+    remove() { quiet apt-get -qq remove -y drivecraft; }
+    tools=(xvfb x11-utils)
 elif command -v dnf >/dev/null || command -v zypper >/dev/null; then
     package=$(one_package rpm)
     # The graphics drivers have a different name in the other system.
     if command -v dnf >/dev/null; then other=Mesa-dri; else other=mesa-vulkan-drivers; fi
     mapfile -t recommended < <(rpm -qp --recommends "$package" | grep -vx -e xdg-desktop-portal -e "$other")
-    tools=(xorg-x11-server-Xvfb xwininfo shared-mime-info desktop-file-utils)
+    tools=(xorg-x11-server-Xvfb xwininfo)
     if command -v dnf >/dev/null; then
-        install() { dnf -q -y --setopt=install_weak_deps=False install "$@" >/dev/null 2>&1; }
-        remove() { dnf -q -y remove drivecraft >/dev/null 2>&1; }
+        install() { quiet dnf -q -y --setopt=install_weak_deps=False install "$@"; }
+        remove() { quiet dnf -q -y remove drivecraft; }
     else
-        zypper -q -n --gpg-auto-import-keys refresh >/dev/null
-        install() { zypper -q -n install --no-recommends --allow-unsigned-rpm "$@" >/dev/null; }
-        remove() { zypper -q -n remove drivecraft >/dev/null; }
+        quiet zypper -q -n --gpg-auto-import-keys refresh
+        install() { quiet zypper -q -n install --no-recommends --allow-unsigned-rpm "$@"; }
+        remove() { quiet zypper -q -n remove drivecraft; }
     fi
-    install "${tools[@]}"
-    install "$package" "${recommended[@]}"
 else
     fail "no known package manager"
 fi
+install "${tools[@]}"
+install "$package" "${recommended[@]}"
 
 [ "$(readlink -f "$(command -v drivecraft)")" = /opt/drivecraft/drivecraft ] \
     || fail "drivecraft is not in the PATH"

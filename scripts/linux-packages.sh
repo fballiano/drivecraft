@@ -32,8 +32,9 @@ aarch64) NFPM_ARCH=arm64 ;;
     ;;
 esac
 # A "~" sorts before the release: 0.32.0~dev.1234567 is older than 0.32.0.
-# rpm takes no "-" in a version.
+# rpm takes no "-" in a version, so each other one becomes a ".".
 NFPM_VERSION=${version/-/\~}
+NFPM_VERSION=${NFPM_VERSION//-/.}
 export NFPM_ARCH NFPM_VERSION
 
 cd "$folder"
