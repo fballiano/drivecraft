@@ -33,8 +33,8 @@ use crate::rclone::{
 use crate::reconcile::{self, Abilities, Action, BeforeResync, Here, Last, LastHere, SizeTime};
 use crate::settings;
 use crate::settings::{
-    Account, OnlineFile, Settings, check_accounts_folder, check_local_dir, is_safe_relative,
-    link_on_path, new_account_dir, nfc,
+    Account, Settings, check_accounts_folder, check_local_dir, is_safe_relative, link_on_path,
+    new_account_dir, nfc,
 };
 use crate::signin::{ConfigStep, Drive, SignInStep, config_step, expired};
 use crate::snapshot::{ChangeKind, FileChange, Snapshot, added, diff, mark_conflicts};
@@ -529,10 +529,8 @@ struct RunningSync {
     /// Before a resync of a provider without times and hashes: the last
     /// versions here that are online too (`Engine::correct_lists`).
     resync_from: HashMap<String, SizeTime>,
-    /// The online files before the running job, and the paths in the online
-    /// list of bisync (`Engine::remember_deleted`, only MEGA).
-    online_before: Vec<OnlineFile>,
-    listed_before: HashSet<String>,
+    /// The files with an edit here before the job, for `delete_old_versions`.
+    edited: Vec<String>,
 }
 
 impl RunningSync {
@@ -555,8 +553,7 @@ impl RunningSync {
             uploading: false,
             uploaded: HashMap::new(),
             resync_from: HashMap::new(),
-            online_before: Vec::new(),
-            listed_before: HashSet::new(),
+            edited: Vec::new(),
         }
     }
 }
@@ -6461,128 +6458,33 @@ impl Engine {
         changed || listed.keys().any(|path| a.is_synced_path(path))
     }
 
-    /// All online files of an account, in the order of rclone: of two files
-    /// with one name, each command of rclone takes the first one.
-    fn online_files(&self, a: &Account) -> Result<Vec<OnlineFile>> {
-        let v = self.rc.call(
-            "operations/list",
-            json!({
-                "fs": a.remote_fs(),
-                "remote": "",
-                "opt": { "recurse": true, "filesOnly": true, "noMimeType": true },
-            }),
-        )?;
-        Ok(online_files_of(&v["list"]))
-    }
-
-    /// `online_files` with a new rclone, which reads the tree of MEGA again.
-    /// The other one runs on.
-    fn online_files_now(&self, a: &Account) -> Result<Vec<OnlineFile>> {
-        let list = rclone_command(&self.binary)
-            .args(["lsjson", "--recursive", "--files-only", "--no-mimetype"])
+    /// After an edit, rclone uploads the new version to MEGA and deletes the
+    /// old one. When MEGA refuses that delete, rclone does not see it (go-mega
+    /// issue #67). Then two files have one name, and the next sync can replace
+    /// the edit with the old one. `rclone dedupe` keeps only the newest one.
+    /// This can go when the bundled rclone has a repair.
+    fn delete_old_versions(&self, a: &Account, edited: &[String]) -> Result<()> {
+        if edited.is_empty() || !keeps_tree(a) {
+            return Ok(());
+        }
+        let rules = edited.iter().flat_map(|p| ondemand::file_rules(p));
+        let list = Settings::data_dir().join(format!("edited-{}.txt", a.id));
+        fs::write(&list, rules.collect::<Vec<_>>().join("\n"))?;
+        let done = rclone_command(&self.binary)
+            .args(["dedupe", "newest"])
             .arg(a.remote_fs())
+            .arg("--include-from")
+            .arg(&list)
             .arg("--config")
             .arg(Settings::rclone_config_file())
-            .arg("--cache-dir")
-            .arg(Settings::rclone_cache_dir())
-            .args(["--retries", "1", "--contimeout", "10s", "--timeout", "60s"])
+            .args(["--contimeout", "10s", "--timeout", "60s"])
             .stdin(Stdio::null())
-            .output()?;
-        if !list.status.success() {
-            let error = String::from_utf8_lossy(&list.stderr);
-            let last = error.lines().rev().find(|l| !l.trim().is_empty());
-            bail!(last.unwrap_or("rclone lsjson").trim().to_string());
-        }
-        Ok(online_files_of(&serde_json::from_slice(&list.stdout)?))
-    }
-
-    /// After a job for MEGA, also after one that failed: records the versions
-    /// of online files that it deleted or replaced (`Account::deleted_online`).
-    fn remember_deleted(&mut self, id: &str) {
-        let Some(sync) = self.sync.as_mut() else {
-            return;
-        };
-        let before = std::mem::take(&mut sync.online_before);
-        let mut left = std::mem::take(&mut sync.listed_before);
-        let Some(a) = self.settings.account(id).filter(|_| !before.is_empty()) else {
-            return;
-        };
-        let [_, listed] = listed_files(a);
-        left.retain(|path| !listed.contains_key(path));
-        // Without the list, nothing is known: then no file counts as deleted.
-        let Ok(after) = self.online_files(a) else {
-            return;
-        };
-        let deleted = deleted_versions(before, &after, &left);
-        if !deleted.is_empty()
-            && let Some(a) = self.settings.account_mut(id)
-        {
-            a.deleted_online.extend(deleted);
-            self.save();
-        }
-    }
-
-    /// Looks if the versions in `Account::deleted_online` are really gone, and
-    /// deletes them again. When MEGA refuses all tries of a request, its
-    /// library in rclone loses the error (go-mega issue #67): a delete then
-    /// reports success, and also changes the tree in memory. So only a new
-    /// rclone sees the file. After an upload, that old version has the same
-    /// name as the new one, and rclone can find the old one first: the next
-    /// bisync would replace the new version with it.
-    fn delete_again(&mut self, id: &str) -> Result<()> {
-        for again in [true, false] {
-            let Some(a) = self.settings.account(id).cloned() else {
-                return Ok(());
-            };
-            if a.deleted_online.is_empty() {
-                return Ok(());
-            }
-            let online = self.online_files_now(&a)?;
-            let mut left = a.deleted_online.clone();
-            left.retain(|old| {
-                online
-                    .iter()
-                    .any(|f| f.path == old.path && same_file(f, old))
-            });
-            if left != a.deleted_online {
-                if let Some(a) = self.settings.account_mut(id) {
-                    a.deleted_online = left.clone();
-                }
-                self.save();
-            }
-            // Behind a newer version, an old one has no effect, and a delete
-            // would take the newer one.
-            left.retain(|old| {
-                let first = online.iter().find(|f| f.path == old.path);
-                first.is_some_and(|f| same_file(f, old))
-            });
-            let Some(old) = left.first() else {
-                return Ok(());
-            };
-            // The new rclone stops the downloads: then the next sync does it.
-            if !again || !self.downloads.is_empty() {
-                bail!(tf(
-                    "{provider} did not delete \"{file}\", or an old version of it. DriveCraft \
-                     tries again at the next sync.",
-                    &[
-                        ("provider", provider_label(&a.provider)),
-                        ("file", &old.path)
-                    ]
-                ));
-            }
-            if !self.new_rclone() {
-                bail!("rclone"); // The window shows the cause (`Event::Fatal`).
-            }
-            for old in &left {
-                let file = json!({ "fs": a.remote_fs(), "remote": old.path });
-                // Another device can change the file after the list, and the
-                // delete takes a path. So this rclone must find the old one.
-                let mut found = self.rc.call("operations/stat", file.clone())?;
-                let found = online_files_of(&json!([found["item"].take()]));
-                if found.first().is_some_and(|f| same_file(f, old)) {
-                    self.rc.call("operations/deletefile", file)?;
-                }
-            }
+            .output();
+        let _ = fs::remove_file(list);
+        let done = done?;
+        if !done.status.success() {
+            let error = String::from_utf8_lossy(&done.stderr);
+            bail!(error.lines().last().unwrap_or("rclone dedupe").to_string());
         }
         Ok(())
     }
@@ -6605,18 +6507,6 @@ impl Engine {
         }
         if a.needs_sign_in || self.signs_in_again(id) || self.waits_for_download(id) {
             return; // It waits for `Command::SignInAgain`, or for an end.
-        }
-        if !a.deleted_online.is_empty() {
-            // Without this, the next bisync takes an old version that MEGA
-            // kept as a change online.
-            if let Err(e) = self.delete_again(id) {
-                if let Some(r) = self.runtimes.get_mut(id) {
-                    r.requested = false;
-                    r.last_sync = Some(Instant::now());
-                }
-                self.finish(id, false, format!("{e:#}"));
-                return;
-            }
         }
         if self.needs_new_rclone(id) && !self.new_rclone() {
             return;
@@ -6808,12 +6698,6 @@ impl Engine {
         if !locked && !resync {
             self.name_new_folders(&a)?;
         }
-        if keeps_tree(&a) {
-            let online = self.online_files(&a)?;
-            if let Some(sync) = self.sync.as_mut() {
-                sync.online_before = online;
-            }
-        }
         // The placeholders change before the sync, and their rules go in
         // `_filter`: bisync does not compare them with the last resync.
         let ondemand_rules = self.refresh_placeholders(&a, &last, resync, new_folder)?;
@@ -6952,8 +6836,8 @@ impl Engine {
             params["_config"]["Checkers"] = json!(4);
         }
         if let Some(sync) = self.sync.as_mut() {
-            let [_, listed] = listed_files(&a);
-            sync.listed_before = listed.into_keys().collect();
+            let [last, _] = last_files_known(&a);
+            sync.edited = edited(&files_before, &last);
         }
         // Without a job ID, rclone can have started the job anyway (for
         // example, the answer did not arrive): the same as a lost job.
@@ -7227,7 +7111,6 @@ impl Engine {
         if let Some(r) = self.runtimes.get_mut(&id) {
             r.last_sync = Some(Instant::now());
         }
-        self.remember_deleted(&id);
         if !status["success"].as_bool().unwrap_or(false) {
             let error = status["error"].as_str().unwrap_or_default();
             if (error.contains("too many deletes") || error.contains("all files were changed"))
@@ -7374,10 +7257,18 @@ impl Engine {
             );
             return;
         }
-        // At once: later, the user can have such a file back from the rubbish
-        // bin of MEGA.
-        if let Err(e) = self.delete_again(&id) {
-            self.log(Some(&id), format!("{e:#}"));
+        let edited = self.sync.as_mut().map(|s| std::mem::take(&mut s.edited));
+        if let Some(a) = self.settings.account(&id).cloned()
+            && let Err(e) = self.delete_old_versions(&a, &edited.unwrap_or_default())
+        {
+            // In a resync, this computer has priority: the edit stays.
+            if let Some(a) = self.settings.account_mut(&id) {
+                a.needs_resync = true;
+            }
+            self.save();
+            self.sync = None;
+            self.finish(&id, false, format!("{e:#}"));
+            return;
         }
         match phase {
             Phase::Pre => {
@@ -8158,63 +8049,21 @@ fn last_files_known(a: &Account) -> [HashMap<String, SizeTime>; 2] {
     files
 }
 
+/// The files that changed here since the `last` versions, without new files.
+fn edited(files: &Snapshot, last: &HashMap<String, SizeTime>) -> Vec<String> {
+    let changed = |(path, version): &(&String, &(u64, i64, u32))| {
+        let (size, secs, nanos) = **version;
+        let now = jiff::Timestamp::new(secs, nanos as i32);
+        last.get(&nfc(path))
+            .is_some_and(|last| now.is_ok_and(|now| reconcile::changed_here((size, now), *last)))
+    };
+    let files = files.files.iter().filter(changed);
+    files.map(|(path, _)| path.clone()).collect()
+}
+
 /// True when rclone keeps the online files of this account in memory.
 fn keeps_tree(a: &Account) -> bool {
     a.provider == "mega"
-}
-
-/// The files in an answer of `operations/list`, or of `rclone lsjson`.
-fn online_files_of(list: &Value) -> Vec<OnlineFile> {
-    let files = list.as_array().into_iter().flatten();
-    files
-        .filter_map(|e| {
-            Some(OnlineFile {
-                path: e["Path"].as_str()?.to_string(),
-                id: e["ID"].as_str().unwrap_or_default().to_string(),
-                size: e["Size"].as_u64()?,
-                time: e["ModTime"].as_str()?.to_string(),
-            })
-        })
-        .collect()
-}
-
-/// True when `a` and `b` are the same version of an online file.
-fn same_file(a: &OnlineFile, b: &OnlineFile) -> bool {
-    if a.id.is_empty() || b.id.is_empty() {
-        (a.size, &a.time) == (b.size, &b.time)
-    } else {
-        a.id == b.id
-    }
-}
-
-/// The versions of online files that a job deleted or replaced: they are in
-/// `before`, and not at their path in `after`. A file with its ID at another
-/// path was moved: it is perhaps the only copy, so it is never here.
-///
-/// Without IDs (the tests), a file that left the online list of bisync
-/// (`left`, NFC) counts too: such a provider has no tree in memory, so `after`
-/// still has it.
-fn deleted_versions(
-    before: Vec<OnlineFile>,
-    after: &[OnlineFile],
-    left: &HashSet<String>,
-) -> Vec<OnlineFile> {
-    let mut at: HashMap<&str, Vec<&OnlineFile>> = HashMap::new();
-    for f in after {
-        at.entry(&f.path).or_default().push(f);
-    }
-    let ids: HashSet<&str> = after.iter().map(|f| f.id.as_str()).collect();
-    before
-        .into_iter()
-        .filter(|old| {
-            if !old.id.is_empty() {
-                return !ids.contains(old.id.as_str());
-            }
-            let stays = at.get(old.path.as_str());
-            let stays = stays.is_some_and(|files| files.iter().any(|f| same_file(f, old)));
-            !stays || left.contains(&nfc(&old.path))
-        })
-        .collect()
 }
 
 /// The groups of `paths` whose names differ only in the letter case.
@@ -8770,32 +8619,6 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_moved_file_never_counts_as_deleted() {
-        let file = |path: &str, id: &str, size| OnlineFile {
-            path: path.into(),
-            id: id.into(),
-            size,
-            time: "2026-12-25T10:00:00Z".into(),
-        };
-        let before = vec![
-            file("same.txt", "1", 1),
-            file("deleted.txt", "2", 1),
-            file("replaced.txt", "3", 1),
-            file("moved.txt", "4", 1),
-        ];
-        let after = [
-            file("same.txt", "1", 1),
-            file("replaced.txt", "5", 2),
-            file("new/moved.txt", "4", 1),
-        ];
-        // bisync has all of these in its lists no more: the ID decides.
-        let left = ["moved.txt", "same.txt"].map(String::from).into();
-        let deleted = deleted_versions(before, &after, &left);
-        let ids: Vec<&str> = deleted.iter().map(|f| f.id.as_str()).collect();
-        assert_eq!(ids, ["2", "3"]);
-    }
 
     /// The runtime of an account that synced `ago` before now.
     fn synced(ago: Duration) -> Runtime {

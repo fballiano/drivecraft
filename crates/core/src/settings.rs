@@ -55,17 +55,6 @@ impl Default for Settings {
     }
 }
 
-/// One version of an online file.
-#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct OnlineFile {
-    pub path: String,
-    /// Empty when the provider has no IDs.
-    pub id: String,
-    pub size: u64,
-    pub time: String,
-}
-
 /// One cloud account with its own local folder and folder selection.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -139,10 +128,6 @@ pub struct Account {
     /// this list again before each sync (`plan_no_download`). Its rules go in
     /// `_filter`, not in the filter file: a change needs no resync.
     pub no_download: BTreeSet<String>,
-    /// The versions of online files that a sync deleted or replaced. MEGA can
-    /// keep them although rclone reports success: they stay here until a new
-    /// rclone does not find them any more (`Engine::delete_again`).
-    pub deleted_online: Vec<OnlineFile>,
     /// The online files and folders (with a slash at the end) that this
     /// computer cannot have, because another one has the same name in another
     /// letter case (`a.txt` and `A.txt`). They do not sync
@@ -197,7 +182,6 @@ impl Default for Account {
             blocked_files: BTreeSet::new(),
             skipped_files: BTreeSet::new(),
             no_download: BTreeSet::new(),
-            deleted_online: Vec::new(),
             same_names: BTreeSet::new(),
             unreadable: BTreeSet::new(),
             needs_sign_in: false,

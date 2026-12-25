@@ -287,6 +287,7 @@ scenarios!(
     special_names,
     a_full_resync,
     two_names_online,
+    an_old_version_goes,
     known_limits,
 );
 
@@ -494,6 +495,33 @@ fn a_full_resync(Case { mut d, .. }: Case) {
     let id = d.id();
     d.sync_after(Cmd::Resync(id)).ok();
     d.check(&[("Docs/a.txt", "two"), ("Docs/b.txt", "bbb")], &[]);
+    d.check_settled();
+}
+
+/// MEGA has two files with one name after it refused the delete of an old
+/// version (go-mega issue #67). Two uploads at the same time do that too. An
+/// edit replaces only one of them, and the other one must go.
+fn an_old_version_goes(Case { mut d, .. }: Case) {
+    let Some(remote) = d.remote().filter(|r| r.provider == "mega") else {
+        return;
+    };
+    let (slow, fast) = (d.settings_path("slow"), d.settings_path("fast"));
+    fs::write(&slow, "a".repeat(20_000)).unwrap();
+    fs::write(&fast, "b").unwrap();
+    let (slow, fast) = (slow.to_str().unwrap(), fast.to_str().unwrap());
+    let to = remote.path("Docs/a.txt");
+    let mut upload = remote.command(&["copyto", slow, &to, "--bwlimit", "1k"]);
+    let mut upload = upload.spawn().unwrap();
+    std::thread::sleep(std::time::Duration::from_secs(8));
+    remote.rclone(&["copyto", fast, &to]);
+    assert!(upload.wait().unwrap().success());
+    // Without this check, the test passes and tests nothing.
+    assert_eq!(remote.names(), ["Docs/a.txt", "Docs/a.txt"]);
+    d.first_sync();
+    d.put_here("Docs/a.txt", "edited here", 100);
+    d.sync().ok();
+    assert_eq!(d.remote().unwrap().names(), ["Docs/a.txt"]);
+    d.check(&[("Docs/a.txt", "edited here")], &[]);
     d.check_settled();
 }
 

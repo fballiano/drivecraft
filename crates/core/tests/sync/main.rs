@@ -21,5 +21,4 @@ mod interrupted;
 mod issues;
 mod letter_case;
 mod placeholders;
-mod refuse;
 mod resync;

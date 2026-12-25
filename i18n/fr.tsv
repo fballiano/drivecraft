@@ -494,4 +494,3 @@ unit	{n} TB	{n} To
 	Report a problem	Signaler un problème
 	Sponsor	Soutenir
 	All contributors on GitHub	Tous les contributeurs sur GitHub
-	{provider} did not delete "{file}", or an old version of it. DriveCraft tries again at the next sync.	{provider} n’a pas supprimé « {file} » ou une ancienne version de ce fichier. DriveCraft réessaiera à la prochaine synchronisation.

@@ -181,6 +181,9 @@ struct Client {
     agent: ureq::Agent,
 }
 
+/// The largest answer of rclone. It runs on this computer.
+const MAX_ANSWER: u64 = 1 << 30;
+
 impl Client {
     fn new(port: u16, pass: &str, timeout: Duration) -> Client {
         let token = base64::engine::general_purpose::STANDARD.encode(format!("{USER}:{pass}"));
@@ -203,15 +206,20 @@ impl Client {
             .send_json(&params)
             .with_context(|| tf("{method}: no connection to rclone", &[("method", method)]))?;
         let status = resp.status().as_u16();
-        let body: Value = resp.body_mut().read_json().unwrap_or(Value::Null);
+        // Without a limit, ureq stops at 10 MB: a list of about 40,000 files.
+        let body = resp.body_mut().with_config().limit(MAX_ANSWER);
+        let body = body.read_json::<Value>();
         if status != 200 {
+            let body = body.unwrap_or_default();
             let msg = body
                 .get("error")
                 .and_then(Value::as_str)
                 .unwrap_or("unknown error");
             bail!("{method}: {msg}");
         }
-        Ok(body)
+        // Never an empty answer in place of an error: a list without files can
+        // mean that all files are deleted.
+        body.with_context(|| tf("{method}: no connection to rclone", &[("method", method)]))
     }
 }
 
