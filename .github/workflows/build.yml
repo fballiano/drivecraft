@@ -229,8 +229,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install flatpak-builder
+        # libarchive-tools: flatpak-builder opens zip files with bsdunzip.
         run: |
-          scripts/ci-apt.sh flatpak flatpak-builder python3-venv
+          scripts/ci-apt.sh flatpak flatpak-builder libarchive-tools python3-venv
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: List the crates for the offline build
         run: scripts/flatpak.sh sources
