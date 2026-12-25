@@ -494,3 +494,4 @@ unit	{n} TB	{n} Tt
 	Report a problem	Ilmoita ongelmasta
 	Sponsor	Tue projektia
 	All contributors on GitHub	Kaikki tekijät GitHubissa
+	Fewer safety checks work with {provider} than with other clouds. Keep a backup of your files.	Palvelussa {provider} toimii vähemmän turvatarkistuksia kuin muissa pilvipalveluissa. Pidä tiedostoistasi varmuuskopio.

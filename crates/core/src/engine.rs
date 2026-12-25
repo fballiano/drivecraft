@@ -529,6 +529,8 @@ struct RunningSync {
     /// Before a resync of a provider without times and hashes: the last
     /// versions here that are online too (`Engine::correct_lists`).
     resync_from: HashMap<String, SizeTime>,
+    /// The files with an edit here before the job, for `delete_old_versions`.
+    edited: Vec<String>,
 }
 
 impl RunningSync {
@@ -551,6 +553,7 @@ impl RunningSync {
             uploading: false,
             uploaded: HashMap::new(),
             resync_from: HashMap::new(),
+            edited: Vec::new(),
         }
     }
 }
@@ -6455,6 +6458,37 @@ impl Engine {
         changed || listed.keys().any(|path| a.is_synced_path(path))
     }
 
+    /// After an edit, rclone uploads the new version to MEGA and deletes the
+    /// old one. When MEGA refuses that delete, rclone does not see it (go-mega
+    /// issue #67). Then two files have one name, and the next sync can replace
+    /// the edit with the old one. `rclone dedupe` keeps only the newest one.
+    /// This can go when the bundled rclone has a repair (AGENTS.md: MEGA is frozen).
+    fn delete_old_versions(&self, a: &Account, edited: &[String]) -> Result<()> {
+        if edited.is_empty() || !keeps_tree(a) {
+            return Ok(());
+        }
+        let rules = edited.iter().flat_map(|p| ondemand::file_rules(p));
+        let list = Settings::data_dir().join(format!("edited-{}.txt", a.id));
+        fs::write(&list, rules.collect::<Vec<_>>().join("\n"))?;
+        let done = rclone_command(&self.binary)
+            .args(["dedupe", "newest"])
+            .arg(a.remote_fs())
+            .arg("--include-from")
+            .arg(&list)
+            .arg("--config")
+            .arg(Settings::rclone_config_file())
+            .args(["--contimeout", "10s", "--timeout", "60s"])
+            .stdin(Stdio::null())
+            .output();
+        let _ = fs::remove_file(list);
+        let done = done?;
+        if !done.status.success() {
+            let error = String::from_utf8_lossy(&done.stderr);
+            bail!(error.lines().last().unwrap_or("rclone dedupe").to_string());
+        }
+        Ok(())
+    }
+
     /// True while a download runs that a new rclone for this account would
     /// stop.
     fn waits_for_download(&self, id: &str) -> bool {
@@ -6800,6 +6834,10 @@ impl Engine {
             // A Storage Box accepts 10 connections. rclone opens one for each
             // checker and each transfer (8 + 4). Hetzner advises fewer.
             params["_config"]["Checkers"] = json!(4);
+        }
+        if let Some(sync) = self.sync.as_mut() {
+            let [last, _] = last_files_known(&a);
+            sync.edited = edited(&synced, &last);
         }
         // Without a job ID, rclone can have started the job anyway (for
         // example, the answer did not arrive): the same as a lost job.
@@ -7217,6 +7255,19 @@ impl Engine {
                 false,
                 tf("The sync failed: {error}", &[("error", &error)]),
             );
+            return;
+        }
+        let edited = self.sync.as_mut().map(|s| std::mem::take(&mut s.edited));
+        if let Some(a) = self.settings.account(&id).cloned()
+            && let Err(e) = self.delete_old_versions(&a, &edited.unwrap_or_default())
+        {
+            // In a resync, this computer has priority: the edit stays.
+            if let Some(a) = self.settings.account_mut(&id) {
+                a.needs_resync = true;
+            }
+            self.save();
+            self.sync = None;
+            self.finish(&id, false, format!("{e:#}"));
             return;
         }
         match phase {
@@ -7996,6 +8047,18 @@ fn last_files_known(a: &Account) -> [HashMap<String, SizeTime>; 2] {
         }
     }
     files
+}
+
+/// The files that changed here since the `last` versions, without new files.
+fn edited(files: &Snapshot, last: &HashMap<String, SizeTime>) -> Vec<String> {
+    let changed = |(path, version): &(&String, &(u64, i64, u32))| {
+        let (size, secs, nanos) = **version;
+        let now = jiff::Timestamp::new(secs, nanos as i32);
+        last.get(&nfc(path))
+            .is_some_and(|last| now.is_ok_and(|now| reconcile::changed_here((size, now), *last)))
+    };
+    let files = files.files.iter().filter(changed);
+    files.map(|(path, _)| path.clone()).collect()
 }
 
 /// True when rclone keeps the online files of this account in memory.

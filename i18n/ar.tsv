@@ -494,3 +494,4 @@ unit	{n} TB	{n} ت.ب
 	Report a problem	الإبلاغ عن مشكلة
 	Sponsor	ادعم المشروع
 	All contributors on GitHub	جميع المساهمين على GitHub
+	Fewer safety checks work with {provider} than with other clouds. Keep a backup of your files.	عدد فحوصات الأمان التي تعمل مع {provider} أقل مما هو عليه مع الخدمات السحابية الأخرى. احتفظ بنسخة احتياطية من ملفاتك.

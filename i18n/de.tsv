@@ -494,3 +494,4 @@ unit	{n} TB	{n} TB
 	Report a problem	Problem melden
 	Sponsor	Unterstützen
 	All contributors on GitHub	Alle Mitwirkenden auf GitHub
+	Fewer safety checks work with {provider} than with other clouds. Keep a backup of your files.	Mit {provider} funktionieren weniger Sicherheitsprüfungen als mit anderen Clouds. Bewahren Sie eine Sicherungskopie Ihrer Dateien auf.

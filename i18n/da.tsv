@@ -494,3 +494,4 @@ unit	{n} TB	{n} TB
 	Report a problem	Rapportér et problem
 	Sponsor	Støt projektet
 	All contributors on GitHub	Alle bidragydere på GitHub
+	Fewer safety checks work with {provider} than with other clouds. Keep a backup of your files.	Færre sikkerhedstjek virker med {provider} end med andre clouds. Behold en sikkerhedskopi af dine filer.
