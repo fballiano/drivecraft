@@ -123,23 +123,33 @@
     /* Long commands wrap on screen; a copy still gives one line. */
     white-space: pre-wrap; overflow-wrap: anywhere;
   }
+  /* The tabs are radio buttons, so they work without JavaScript. */
+  .tabs { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .tabs > input { position: absolute; opacity: 0; pointer-events: none; }
+  .tabs > label {
+    display: inline-block; padding: 14px 24px; font-weight: 600; color: var(--dim); cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .tabs > label:hover { color: var(--text); }
+  .tabs > input:checked + label { color: var(--text); border-bottom-color: var(--accent); }
+  .tabs > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 8px; }
+  .panel { display: none; border-top: 1px solid var(--border); padding: 24px; margin-top: -1px; }
+  #tab-macos:checked ~ .macos, #tab-windows:checked ~ .windows, #tab-linux:checked ~ .linux { display: grid; }
+  .panel { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px 48px; }
+  .panel > div { min-width: 0; }
+  .panel h3 { margin: 0 0 6px; font-size: 17px; }
+  .panel p { margin: 0; color: var(--dim); font-size: 15px; }
+  .panel pre { background: var(--field); }
+  .panel pre + p { margin-top: 16px; }
   /* One row for each type of file: the name, then a link for each processor. */
-  .files { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
-  .files li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-  .files .type { flex: 1; min-width: 84px; font-weight: 500; font-size: 15px; }
+  .files { display: grid; margin: 12px 0 0; padding: 0; list-style: none; }
+  .files li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .files .type { flex: 1; min-width: 84px; font-weight: 500; }
   .files a {
-    padding: 4px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--field);
-    color: var(--text); font-size: 14px; font-weight: 500; text-decoration: none;
+    padding: 6px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--field);
+    color: var(--text); font-size: 15px; font-weight: 500; text-decoration: none;
   }
   .files a:hover { border-color: var(--accent); }
-  .card .how { margin-top: 16px; }
-  .card pre { background: var(--field); }
-  /* The system of the visitor (the script at the end of the page). */
-  .card.yours { border-color: var(--accent); }
-  .yours h3::after {
-    content: "Your system"; margin-left: 10px; padding: 2px 10px; border-radius: 999px;
-    background: var(--accent-soft); color: var(--accent-text); font-size: 12px; font-weight: 600; vertical-align: 2px;
-  }
   #install { scroll-margin-top: 20px; }
   details { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0 22px; margin-bottom: 10px; }
   summary { cursor: pointer; font-weight: 600; padding: 16px 0; }
@@ -155,6 +165,8 @@
     .wrap { padding: 0 16px; }
     header.hero { padding-top: 48px; }
     .topbar .github span { display: none; }
+    .tabs > label { padding: 14px 16px; }
+    .panel { padding: 20px 16px; }
   }
 </style>
 </head>
@@ -257,40 +269,65 @@
     <!-- scripts/website.py puts the addresses of the latest release in the
          links with data-file. It removes a line when the release does not
          have its file, so each of these lines is complete in itself. -->
-    <div class="grid">
-      <div class="card" data-system="macos">
-        <h3>macOS</h3>
-        <p>macOS 11 or later. Signed and notarized by Apple.</p>
-        <ul class="files">
-          <li><span class="type">Disk image</span> <a data-file="DriveCraft-{v}-macos-aarch64.dmg" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="macOS, Disk image, Apple silicon">Apple silicon</a> <a data-file="DriveCraft-{v}-macos-x86_64.dmg" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="macOS, Disk image, Intel">Intel</a></li>
-        </ul>
-        <p class="how">Or with <a href="https://brew.sh">Homebrew</a>:</p>
-        <pre><code>brew install --cask drivecraft</code></pre>
+    <div class="tabs">
+      <input type="radio" name="system" id="tab-macos" checked><label for="tab-macos">macOS</label>
+      <input type="radio" name="system" id="tab-windows"><label for="tab-windows">Windows</label>
+      <input type="radio" name="system" id="tab-linux"><label for="tab-linux">Linux</label>
+      <div class="panel macos">
+        <div>
+          <h3>Download</h3>
+          <p>For macOS 11 or later. Signed and notarized by Apple.</p>
+          <ul class="files">
+            <li><span class="type">Disk image</span> <a data-file="DriveCraft-{v}-macos-aarch64.dmg" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="macOS, Disk image, Apple silicon">Apple silicon</a> <a data-file="DriveCraft-{v}-macos-x86_64.dmg" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="macOS, Disk image, Intel">Intel</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Or use a package manager</h3>
+          <p>With <a href="https://brew.sh">Homebrew</a>:</p>
+          <pre><code>brew install --cask drivecraft</code></pre>
+        </div>
       </div>
-      <div class="card" data-system="windows">
-        <h3>Windows</h3>
-        <p>The installer has no signature yet: if Windows shows "Windows protected your PC", click More info, then Run anyway.</p>
-        <ul class="files">
-          <li><span class="type">Installer</span> <a data-file="DriveCraft-{v}-windows-x64-setup.exe" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Installer, x64">x64</a> <a data-file="DriveCraft-{v}-windows-arm64-setup.exe" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Installer, Arm">Arm</a></li>
-          <li><span class="type">Portable zip</span> <a data-file="DriveCraft-{v}-windows-x64-portable.zip" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Portable zip, x64">x64</a> <a data-file="DriveCraft-{v}-windows-arm64-portable.zip" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Portable zip, Arm">Arm</a></li>
-        </ul>
-        <p class="how">Or with winget:</p>
-        <pre><code>winget install FabrizioBalliano.DriveCraft</code></pre>
-        <p class="how">Or with <a href="https://scoop.sh">Scoop</a>:</p>
-        <pre><code>scoop bucket add fballiano https://github.com/fballiano/scoop-bucket
+      <div class="panel windows">
+        <div>
+          <h3>Download</h3>
+          <p>The installer has no signature yet: if Windows shows "Windows protected your PC", click More info, then Run anyway.</p>
+          <ul class="files">
+            <li><span class="type">Installer</span> <a data-file="DriveCraft-{v}-windows-x64-setup.exe" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Installer, x64">x64</a> <a data-file="DriveCraft-{v}-windows-arm64-setup.exe" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Installer, Arm">Arm</a></li>
+            <li><span class="type">Portable zip</span> <a data-file="DriveCraft-{v}-windows-x64-portable.zip" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Portable zip, x64">x64</a> <a data-file="DriveCraft-{v}-windows-arm64-portable.zip" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Windows, Portable zip, Arm">Arm</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Or use a package manager</h3>
+          <p>With winget:</p>
+          <pre><code>winget install FabrizioBalliano.DriveCraft</code></pre>
+          <p>With <a href="https://scoop.sh">Scoop</a>:</p>
+          <pre><code>scoop bucket add fballiano https://github.com/fballiano/scoop-bucket
 scoop install fballiano/drivecraft</code></pre>
+        </div>
       </div>
-      <div class="card" data-system="linux">
-        <h3>Linux</h3>
-        <p>For Ubuntu 22.04, Debian 12, Fedora, openSUSE, and other systems with glibc 2.35 or newer.</p>
-        <ul class="files">
-          <li><span class="type">.deb</span> <a data-file="DriveCraft-{v}-linux-x86_64.deb" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .deb, x64">x64</a> <a data-file="DriveCraft-{v}-linux-aarch64.deb" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .deb, Arm">Arm</a></li>
-          <li><span class="type">.rpm</span> <a data-file="DriveCraft-{v}-linux-x86_64.rpm" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .rpm, x64">x64</a> <a data-file="DriveCraft-{v}-linux-aarch64.rpm" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .rpm, Arm">Arm</a></li>
-          <li><span class="type">AppImage</span> <a data-file="DriveCraft-{v}-x86_64.AppImage" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, AppImage, x64">x64</a> <a data-file="DriveCraft-{v}-aarch64.AppImage" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, AppImage, Arm">Arm</a></li>
-          <li><span class="type">tar.gz</span> <a data-file="DriveCraft-{v}-linux-x64.tar.gz" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, tar.gz, x64">x64</a> <a data-file="DriveCraft-{v}-linux-arm64.tar.gz" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, tar.gz, Arm">Arm</a></li>
-        </ul>
-        <p class="how" data-needs="DriveCraft-{v}-linux-x86_64.deb">Install the .deb file with apt, and the .rpm file with dnf or zypper: <a href="https://github.com/fballiano/drivecraft#linux">read the commands</a>.</p>
-        <p class="how">Make the AppImage executable, and start it. Or extract the tar.gz file, and start drivecraft.</p>
+      <div class="panel linux">
+        <div>
+          <h3>Download</h3>
+          <p>For Ubuntu 22.04, Debian 12, Fedora, openSUSE, and other systems with glibc 2.35 or newer.</p>
+          <ul class="files">
+            <li><span class="type">.deb</span> <a data-file="DriveCraft-{v}-linux-x86_64.deb" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .deb, x64">x64</a> <a data-file="DriveCraft-{v}-linux-aarch64.deb" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .deb, Arm">Arm</a></li>
+            <li><span class="type">.rpm</span> <a data-file="DriveCraft-{v}-linux-x86_64.rpm" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .rpm, x64">x64</a> <a data-file="DriveCraft-{v}-linux-aarch64.rpm" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, .rpm, Arm">Arm</a></li>
+            <li><span class="type">AppImage</span> <a data-file="DriveCraft-{v}-x86_64.AppImage" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, AppImage, x64">x64</a> <a data-file="DriveCraft-{v}-aarch64.AppImage" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, AppImage, Arm">Arm</a></li>
+            <li><span class="type">tar.gz</span> <a data-file="DriveCraft-{v}-linux-x64.tar.gz" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, tar.gz, x64">x64</a> <a data-file="DriveCraft-{v}-linux-arm64.tar.gz" href="https://github.com/fballiano/drivecraft/releases/latest" aria-label="Linux, tar.gz, Arm">Arm</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Then install it</h3>
+          <p data-needs="DriveCraft-{v}-linux-x86_64.deb">The .deb file, on Debian and Ubuntu:</p>
+          <pre data-needs="DriveCraft-{v}-linux-x86_64.deb"><code>sudo apt install ./DriveCraft-*.deb</code></pre>
+          <p data-needs="DriveCraft-{v}-linux-x86_64.rpm">The .rpm file, on Fedora:</p>
+          <pre data-needs="DriveCraft-{v}-linux-x86_64.rpm"><code>sudo dnf install ./DriveCraft-*.rpm</code></pre>
+          <p data-needs="DriveCraft-{v}-linux-x86_64.rpm">The .rpm file, on openSUSE:</p>
+          <pre data-needs="DriveCraft-{v}-linux-x86_64.rpm"><code>sudo zypper install --allow-unsigned-rpm ./DriveCraft-*.rpm</code></pre>
+          <p>The AppImage: make it executable, then start it.</p>
+          <pre><code>chmod +x DriveCraft-*.AppImage</code></pre>
+          <p>The tar.gz file: extract it, and start drivecraft.</p>
+        </div>
       </div>
     </div>
     <p class="note">Do you use the official app of your cloud now? Read <a href="https://github.com/fballiano/drivecraft#change-from-the-official-app">Change from the official app</a> before you start.</p>
@@ -369,14 +406,14 @@ scoop install fballiano/drivecraft</code></pre>
     bar.classList.toggle("shown", !entry.isIntersecting && entry.boundingClientRect.top < 0);
   }).observe(document.getElementById("hero-buttons"));
 
-  // Mark the card of this system. An iPad says that it is a Mac, and Android
+  // Open the tab of this system. An iPad says that it is a Mac, and Android
   // says that it is Linux: DriveCraft does not run on them.
   const agent = navigator.userAgent;
   const system = /Android|iPhone|iPad/.test(agent) ? null
     : /Windows/.test(agent) ? "windows"
     : /Macintosh/.test(agent) ? (navigator.maxTouchPoints > 1 ? null : "macos")
     : /Linux/.test(agent) ? "linux" : null;
-  document.querySelector(`[data-system="${system}"]`)?.classList.add("yours");
+  if (system) document.getElementById(`tab-${system}`).checked = true;
 </script>
 </body>
 </html>
