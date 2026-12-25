@@ -88,6 +88,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.32.0" date="2026-12-25">
+      <description>
+        <ul>
+          <li>New packages for Linux: .deb for Debian 12, Ubuntu 22.04, and newer versions, and .rpm for Fedora and openSUSE. Both are available for x64 and Arm.</li>
+          <li>A new About dialog shows the version, the contributors, and the licenses. Open it from Settings, from the tray menu, or from the application menu on macOS.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.31.0" date="2026-12-24">
       <description>
         <ul>
