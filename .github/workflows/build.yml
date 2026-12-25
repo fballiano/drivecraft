@@ -225,7 +225,7 @@ jobs:
   # preinstalled SDK fails with "Invalid cross-device link".
   flatpak:
     name: Flatpak (test build)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Install flatpak-builder
@@ -272,7 +272,7 @@ jobs:
   aur-check:
     name: AUR package (check)
     needs: build-linux-x64
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -314,7 +314,7 @@ jobs:
       fail-fast: false
       matrix:
         image: ["ubuntu:22.04", "debian:stable", "fedora:latest", "opensuse/tumbleweed:latest"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -333,7 +333,7 @@ jobs:
   tray-test:
     name: Linux tray icon (test)
     needs: build-linux-x64
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -359,7 +359,7 @@ jobs:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build-macos, build-windows-x64, build-windows-arm64, build-linux-x64, build-linux-arm64, windows-installer, aur-check, linux-packages, tray-test]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     # The steps for Scoop, the AUR, and winget run only when their secret is set.
@@ -534,7 +534,7 @@ jobs:
   website:
     name: Website
     needs: release
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       actions: write
     steps:
