@@ -31,7 +31,8 @@ build() {
 }
 # The failed tests in the output of the test program $1, one on each line. It
 # fails when one of them did not stop because MEGA refused a request: the message
-# of the failure must be a command of rclone or a sync, with that error in it.
+# of the failure must be a command of rclone or a sync, with that error in it,
+# and a sync must have no other error.
 # The storage use does not count, because a sync does not need it.
 stopped_by_refusal() {
   tr -d '\r' <"$1" | awk '
@@ -42,7 +43,7 @@ stopped_by_refusal() {
       if (message !~ /^(rclone |the sync failed: )/ ||
           message !~ /unexpected end of JSON input/) other = 1
       name = message = ""
-      inside = 0
+      inside = error = 0
     }
     /^---- .* stdout ----$/ { finish(); name = $2; next }
     /^failures:$/ { finish() }
@@ -50,6 +51,8 @@ stopped_by_refusal() {
     name == "" { next }
     / panicked at / { message = ""; inside = 1; next }
     /^here: / { inside = 0 }
+    inside && error && !/unexpected end of JSON input/ { other = 1 }
+    inside { error = /^ *Error\($/ }
     inside && !/Cannot read the storage use/ { message = message $0 "\n" }
     END { exit !(found > 0 && found == failed && !other) }
   '
