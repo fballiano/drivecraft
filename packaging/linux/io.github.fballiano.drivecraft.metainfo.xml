@@ -88,6 +88,15 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.33.0" date="2026-12-25">
+      <description>
+        <ul>
+          <li>MEGA: when MEGA refuses to delete the old version of a file that you changed, the old version does not replace your change any more.</li>
+          <li>MEGA: the sign-in page tells you to keep a backup, because fewer safety checks work with MEGA than with other clouds.</li>
+          <li>When DriveCraft cannot read a complete answer from rclone, it shows an error. Before, it continued with an empty list of files. Lists of more than about 40,000 files work now.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.32.0" date="2026-12-25">
       <description>
         <ul>
