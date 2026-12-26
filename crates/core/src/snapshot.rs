@@ -67,6 +67,32 @@ pub fn is_junk(name: &str) -> bool {
     })
 }
 
+/// More names of system files that never sync with this provider, in lower
+/// case. Dropbox refuses them in each letter case, and rclone then stops the
+/// whole sync (issue #62, `ignoredFiles` in the Dropbox backend of rclone).
+/// Other providers accept them. `.dropbox` is a file of the Dropbox app, and
+/// `Icon\r` is the icon of a folder on macOS, in the form of rclone.
+pub fn refused_names(provider: &str) -> &'static [&'static str] {
+    if provider == "dropbox" {
+        &[
+            ".dropbox",
+            ".dropbox.attr",
+            ".ds_store",
+            "desktop.ini",
+            "icon\u{240d}",
+            "thumbs.db",
+        ]
+    } else {
+        &[]
+    }
+}
+
+/// True for the path of a file whose name is one of `refused_names`.
+pub fn is_refused(provider: &str, path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path).to_lowercase();
+    refused_names(provider).contains(&name.as_str())
+}
+
 impl Snapshot {
     /// The files in the folder `from` are in the folder `to` now.
     pub fn rename_folder(&mut self, from: &str, to: &str) {
@@ -400,6 +426,17 @@ mod tests {
         }
         for name in ["photo.jpg", "DS_Store", "report.docx"] {
             assert!(!is_junk(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn only_dropbox_refuses_its_names() {
+        for path in [".dropbox", "Docs/Desktop.ini", "Docs/Icon\u{240d}"] {
+            assert!(is_refused("dropbox", path), "{path}");
+            assert!(!is_refused("onedrive", path), "{path}");
+        }
+        for path in ["my.dropbox", ".dropbox/a.txt", "Icon", "Docs/.dropbox2"] {
+            assert!(!is_refused("dropbox", path), "{path}");
         }
     }
 

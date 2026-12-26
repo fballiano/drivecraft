@@ -6128,6 +6128,7 @@ impl Engine {
                         && ondemand::local_kind(&a.local_dir, path) == Local::File)
             })
             .flat_map(|path| ondemand::local_files_under(&a.local_dir, path))
+            .filter(|path| !crate::snapshot::is_refused(&a.provider, path))
             .collect();
         for (done, local) in files.iter().enumerate() {
             // The comparison reads each file (a hash), so it can take long.

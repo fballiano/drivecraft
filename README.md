@@ -270,7 +270,7 @@ Each folder syncs to this computer, stays only online, or has [files on demand](
   - **Keep this version**: DriveCraft moves the other versions to the Trash, and the kept version gets the original name. The next sync sends the kept version online and deletes the other versions online.
   - **Keep all**: all versions stay, each with its own name. DriveCraft does not ask again.
   When you delete or rename a conflict copy yourself, DriveCraft does not ask about that file.
-- DriveCraft never syncs system files: `.DS_Store`, `._*`, `Thumbs.db`, `desktop.ini`, and Office lock files (`~$*`, `.~lock.*`).
+- DriveCraft never syncs system files: `.DS_Store`, `._*`, `Thumbs.db`, `desktop.ini`, and Office lock files (`~$*`, `.~lock.*`). Dropbox also refuses `.dropbox`, `.dropbox.attr`, and the folder icons of macOS (`Icon`), so for Dropbox these files stay only on this computer.
 
 DriveCraft refuses a folder that a different cloud app syncs, because two apps that sync the same folder can delete files:
 

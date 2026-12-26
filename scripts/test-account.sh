@@ -4,6 +4,7 @@
 # assistant: you type a password or open a sign-in page.
 #
 #   scripts/test-account.sh onedrive     # again before 90 days end
+#   scripts/test-account.sh dropbox
 #   scripts/test-account.sh mega
 #   scripts/test-account.sh koofr
 #
@@ -18,9 +19,9 @@ umask 077
 
 provider="${1:-}"
 case "$provider" in
-  onedrive | mega | koofr) ;;
+  onedrive | dropbox | mega | koofr) ;;
   *)
-    echo "Use: $0 onedrive|mega|koofr" >&2
+    echo "Use: $0 onedrive|dropbox|mega|koofr" >&2
     exit 2
     ;;
 esac
@@ -54,7 +55,7 @@ fail() {
   exit 1
 }
 
-if [ "$provider" = onedrive ]; then
+if [ "$provider" = onedrive ] || [ "$provider" = dropbox ]; then
   echo
   echo "Open the address below in a PRIVATE browser window, and sign in with the"
   echo "test account. A usual window can take your own account."
@@ -67,13 +68,13 @@ if [ "$provider" = onedrive ]; then
     chmod +x "$work/bin/$name"
   done
   touch "$work/out"
-  PATH="$work/bin:$PATH" "$rclone" config create onedrive onedrive \
+  PATH="$work/bin:$PATH" "$rclone" config create "$provider" "$provider" \
     >"$work/out" </dev/null &
   signin=$!
   disown "$signin" # No message from bash when it stops.
-  # rclone takes the first drive of the account. When that is a wrong one, it
-  # tries again without end, but the token is saved (AGENTS.md, "The OneDrive
-  # drive").
+  # OneDrive: rclone takes the first drive of the account. When that is a
+  # wrong one, it tries again without end, but the token is saved (AGENTS.md,
+  # "The OneDrive drive").
   while kill -0 "$signin" 2>/dev/null; do
     grep -q "^Failed to query" "$work/out" && kill "$signin" 2>/dev/null
     sleep 1
@@ -81,6 +82,8 @@ if [ "$provider" = onedrive ]; then
   signin=
   grep -q '^token = .*"access_token"' "$RCLONE_CONFIG" 2>/dev/null ||
     fail "The sign-in failed."
+fi
+if [ "$provider" = onedrive ]; then
   echo "Looking for the OneDrive of the account..."
   # The token goes through a pipe, not to a command line.
   token=$(sed -n 's/^token = .*"access_token":"\([^"]*\)".*/\1/p' "$RCLONE_CONFIG")
@@ -98,6 +101,10 @@ if [ "$provider" = onedrive ]; then
   sed '/^drive_id = /d; /^drive_type = /d; /^$/d' "$RCLONE_CONFIG" >"$work/new"
   printf 'drive_id = %s\ndrive_type = %s\n' "$drive" "$kind" >>"$work/new"
   mv "$work/new" "$RCLONE_CONFIG"
+elif [ "$provider" = dropbox ]; then
+  # Without it, the sign-in ends after a few hours.
+  grep -q '"refresh_token":"[^"]' "$RCLONE_CONFIG" ||
+    fail "Dropbox gave no token that stays."
 else
   read -rp "Email of the test account: " user
   what="Password"

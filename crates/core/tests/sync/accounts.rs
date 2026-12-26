@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command as Process, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use drivecraft_core::koofr;
+use drivecraft_core::{koofr, snapshot};
 
 use crate::host::Cmd;
 use crate::support::{Drive, Online};
@@ -219,9 +219,9 @@ fn real(provider: &str, scenario: Scenario) {
     scenario(Case {
         d: Drive::real(provider, &config),
         times: provider != "mega",
-        trash: matches!(provider, "onedrive" | "mega"),
+        trash: matches!(provider, "onedrive" | "dropbox" | "mega"),
         letter_case: true,
-        two_names: !matches!(provider, "onedrive" | "koofr"),
+        two_names: !matches!(provider, "onedrive" | "dropbox" | "koofr"),
         emoji: provider != "koofr",
         changes_form: matches!(provider, "koofr" | "nextcloud"),
     });
@@ -244,6 +244,12 @@ macro_rules! scenarios {
             $(#[test]
             fn $name() {
                 super::real("onedrive", super::$name);
+            })+
+        }
+        mod real_dropbox {
+            $(#[test]
+            fn $name() {
+                super::real("dropbox", super::$name);
             })+
         }
         mod real_mega {
@@ -288,6 +294,7 @@ scenarios!(
     a_full_resync,
     two_names_online,
     an_old_version_goes,
+    refused_names,
     known_limits,
 );
 
@@ -525,6 +532,33 @@ fn an_old_version_goes(Case { mut d, .. }: Case) {
     d.check_settled();
 }
 
+/// Dropbox refuses some names of system files, and one of them stopped each
+/// sync (issue #62, `snapshot::refused_names`). They stay on this computer.
+fn refused_names(Case { mut d, .. }: Case) {
+    if d.remote().is_none_or(|r| r.provider != "dropbox") {
+        return; // `issues.rs` has the case without an account.
+    }
+    d.put_all_online(&[("Docs/a.txt", "old"), ("Docs/b.txt", "old")], 10_000);
+    d.put_here(".dropbox", "app", 100);
+    d.first_sync();
+    let mut names = vec!["Docs/.dropbox", "Docs/Desktop.ini", "P/.dropbox.attr"];
+    if cfg!(unix) {
+        names.push("Docs/Icon\r");
+    }
+    for name in &names {
+        d.put_here(name, "system", 100);
+    }
+    d.put_here("Docs/new.txt", "new here", 100);
+    d.delete_here("Docs/a.txt");
+    d.sync().ok();
+    let online: Vec<String> = d.online().into_keys().collect();
+    assert_eq!(online, ["Docs/b.txt", "Docs/new.txt"]);
+    for name in names.iter().chain(&[".dropbox"]) {
+        assert!(d.here_path(name).exists(), "{name} is gone");
+    }
+    d.check_settled();
+}
+
 /// The limits of the providers that DriveCraft or these tests work around. A
 /// failure here is perhaps good news: the provider changed, and the special
 /// handling can go. Then change the texts for the user too.
@@ -566,6 +600,12 @@ fn known_limits(case: Case) {
     let kept = names.lines().any(|name| name == "Cafe\u{301}.txt");
     let changed = names.lines().any(|name| name == "Caf\u{e9}.txt");
     assert_eq!((kept, changed), (!changes_form, changes_form), "{names}");
+    // Dropbox: no system files (`snapshot::refused_names`).
+    for name in snapshot::refused_names(&remote.provider) {
+        let refused = remote.refusal(&["copyto", file, &remote.path(name)]);
+        let refused = refused.unwrap_or_default();
+        assert!(refused.contains("disallowed"), "{name}: {refused}");
+    }
     // Koofr: no download of some file types (`koofr::BLOCKED_TYPES`).
     if remote.provider == "koofr" {
         let folder = d.settings_path("types");
