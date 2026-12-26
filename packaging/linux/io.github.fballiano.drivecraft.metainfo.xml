@@ -88,6 +88,13 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.34.1" date="2026-12-26">
+      <description>
+        <ul>
+          <li>Dropbox: the sync does not stop any more when Dropbox refuses an upload because a different device or app writes at the same time. DriveCraft tries the upload again. Many small files can upload more slowly.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.34.0" date="2026-12-26">
       <description>
         <ul>

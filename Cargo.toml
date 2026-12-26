@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/core", "crates/app", "crates/rclone-bundle"]
 
 [workspace.package]
-version = "0.34.0"
+version = "0.34.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 
