@@ -223,7 +223,7 @@ fn real(provider: &str, scenario: Scenario) {
         letter_case: true,
         two_names: !matches!(provider, "onedrive" | "dropbox" | "koofr"),
         emoji: provider != "koofr",
-        changes_form: matches!(provider, "koofr" | "nextcloud"),
+        changes_form: matches!(provider, "dropbox" | "koofr" | "nextcloud"),
     });
 }
 
@@ -594,7 +594,7 @@ fn known_limits(case: Case) {
     if let Some(error) = refused {
         assert!(error.contains("Got 400"), "another error: {error}");
     }
-    // Koofr and Nextcloud: a name gets the NFC form.
+    // Dropbox, Koofr, and Nextcloud: a name gets the NFC form.
     remote.rclone(&["copyto", file, &remote.path("Cafe\u{301}.txt")]);
     let names = remote.rclone(&["lsf", &remote.path("")]);
     let kept = names.lines().any(|name| name == "Cafe\u{301}.txt");
