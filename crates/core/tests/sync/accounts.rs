@@ -627,30 +627,37 @@ fn known_limits(case: Case) {
             fs::write(folder.join(name), name).unwrap();
         }
         let from = folder.to_str().unwrap();
-        // The errors of four writers at the same time.
-        let write = |mode: &str, round: u32| -> Vec<String> {
+        // Four writers at the same time. For each one: did it upload all
+        // files, and did Dropbox refuse an upload (the log shows each new try).
+        let write = |mode: &str, round: u32| -> Vec<(bool, bool)> {
             let start = |writer| {
                 let to = remote.path(&format!("{mode}{round}-{writer}"));
                 let args = ["copy", from, &to, "--dropbox-batch-mode", mode];
                 let mut command = remote.command(&args);
-                command.args(["--retries", "1"]).stderr(Stdio::piped());
-                command.spawn().unwrap()
+                command.args(["--retries", "1", "-vv"]);
+                command.stderr(Stdio::piped()).spawn().unwrap()
             };
             let writers: Vec<_> = (0..4).map(start).collect();
             let ends = writers.into_iter().map(|w| w.wait_with_output().unwrap());
-            ends.filter(|output| !output.status.success())
-                .map(|output| String::from_utf8_lossy(&output.stderr).into_owned())
-                .collect()
+            ends.map(|output| {
+                let log = String::from_utf8_lossy(&output.stderr);
+                // Only an upload: rclone makes folders too.
+                let refused = log.lines().any(|line| {
+                    line.contains("upload failed") && line.contains("too_many_write_operations")
+                });
+                (output.status.success(), refused)
+            })
+            .collect()
         };
-        let limit = |error: &String| error.contains("too_many_write_operations");
-        // It depends on the time, so it can need more than one try.
-        assert!(
-            (0..10).any(|round| write("sync", round).iter().any(limit)),
-            "Dropbox accepts batches from many writers"
-        );
-        for round in 0..2 {
-            assert_eq!(write("off", round), Vec::<String>::new());
-        }
+        // The limit depends on the time, so it can need more than one round.
+        let fails = |round| write("sync", round).contains(&(false, true));
+        assert!((0..10).any(fails), "batches from many writers work");
+        let tries_again = |round| {
+            let ends = write("off", round);
+            assert!(ends.iter().all(|(done, _)| *done), "{ends:?}");
+            ends.contains(&(true, true))
+        };
+        assert!((0..10).any(tries_again), "no upload was refused");
     }
     // Koofr: no download of some file types (`koofr::BLOCKED_TYPES`).
     if remote.provider == "koofr" {
