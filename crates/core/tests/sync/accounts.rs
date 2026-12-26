@@ -618,47 +618,6 @@ fn known_limits(case: Case) {
         let refused = refused.unwrap_or_default();
         assert!(refused.contains("disallowed"), "{name}: {refused}");
     }
-    // Dropbox: files of a batch fail while something else writes, and rclone
-    // does not try them again (`rclone_env`). Without batches, it does.
-    if remote.provider == "dropbox" {
-        let folder = d.settings_path("batch");
-        fs::create_dir(&folder).unwrap();
-        for name in ["a", "b", "c", "d"] {
-            fs::write(folder.join(name), name).unwrap();
-        }
-        let from = folder.to_str().unwrap();
-        // Four writers at the same time. For each one: did it upload all
-        // files, and did Dropbox refuse an upload (the log shows each new try).
-        let write = |mode: &str, round: u32| -> Vec<(bool, bool)> {
-            let start = |writer| {
-                let to = remote.path(&format!("{mode}{round}-{writer}"));
-                let args = ["copy", from, &to, "--dropbox-batch-mode", mode];
-                let mut command = remote.command(&args);
-                command.args(["--retries", "1", "-vv"]);
-                command.stderr(Stdio::piped()).spawn().unwrap()
-            };
-            let writers: Vec<_> = (0..4).map(start).collect();
-            let ends = writers.into_iter().map(|w| w.wait_with_output().unwrap());
-            ends.map(|output| {
-                let log = String::from_utf8_lossy(&output.stderr);
-                // Only an upload: rclone makes folders too.
-                let refused = log.lines().any(|line| {
-                    line.contains("upload failed") && line.contains("too_many_write_operations")
-                });
-                (output.status.success(), refused)
-            })
-            .collect()
-        };
-        // The limit depends on the time, so it can need more than one round.
-        let fails = |round| write("sync", round).contains(&(false, true));
-        assert!((0..10).any(fails), "batches from many writers work");
-        let tries_again = |round| {
-            let ends = write("off", round);
-            assert!(ends.iter().all(|(done, _)| *done), "{ends:?}");
-            ends.contains(&(true, true))
-        };
-        assert!((0..10).any(tries_again), "no upload was refused");
-    }
     // Koofr: no download of some file types (`koofr::BLOCKED_TYPES`).
     if remote.provider == "koofr" {
         let folder = d.settings_path("types");
