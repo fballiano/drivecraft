@@ -4943,7 +4943,7 @@ impl Engine {
     /// rclone stops at each sync ("nil pointer dereference" with
     /// `createEmptySrcDirs`, tested with v1.76.0).
     ///
-    /// Nextcloud and Koofr give each name the NFC form. So a folder with an NFD
+    /// Nextcloud, Koofr, and Dropbox give each name the NFC form. So a folder with an NFD
     /// name (from a Mac) has another name online after its first sync, and
     /// bisync stops ("bisync aborted"). It gets the name online too, also in
     /// the lists: then nothing counts as deleted. The disk of a Mac sees one
@@ -8557,17 +8557,18 @@ fn log_config_error(log: &Path, level: &str, what: &str, error: &str) {
     }
 }
 
-/// The rclone options that come from the settings, as environment
-/// variables. One switch covers each provider that can block files.
+/// The rclone options for all accounts, also from the settings, as
+/// environment variables. One switch covers each provider that can block files.
 fn rclone_env(settings: &Settings) -> Vec<(&'static str, &'static str)> {
+    // Dropbox refuses single files of a batch while something else writes in
+    // the account (`too_many_write_operations`). rclone v1.76.0 does not try
+    // them again, and bisync stops. Without batches, it tries again.
+    let mut env = vec![("RCLONE_DROPBOX_BATCH_MODE", "off")];
     if settings.download_blocked_files {
-        vec![
-            ("RCLONE_ONEDRIVE_AV_OVERRIDE", "true"),
-            ("RCLONE_DRIVE_ACKNOWLEDGE_ABUSE", "true"),
-        ]
-    } else {
-        Vec::new()
+        env.push(("RCLONE_ONEDRIVE_AV_OVERRIDE", "true"));
+        env.push(("RCLONE_DRIVE_ACKNOWLEDGE_ABUSE", "true"));
     }
+    env
 }
 
 /// The progress text of a sync: `done` of `files` files, `size` of `total` bytes.
