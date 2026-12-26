@@ -88,6 +88,13 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.34.0" date="2026-12-26">
+      <description>
+        <ul>
+          <li>Dropbox: a system file that Dropbox refuses, for example the file ".dropbox" of the old Dropbox app, does not stop the sync any more. DriveCraft skips these files, and they stay on this computer.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.33.0" date="2026-12-25">
       <description>
         <ul>
