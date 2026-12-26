@@ -37,6 +37,7 @@ on:
       NOTARY_KEY_ID:
       NOTARY_ISSUER_ID:
       TEST_ACCOUNT_ONEDRIVE:
+      TEST_ACCOUNT_DROPBOX:
       TEST_ACCOUNT_KOOFR:
       TEST_ACCOUNT_MEGA:
 
@@ -210,6 +211,7 @@ jobs:
         env:
           PROVIDERS: ${{ inputs.accounts }}
           TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
+          TEST_ACCOUNT_DROPBOX: ${{ secrets.TEST_ACCOUNT_DROPBOX }}
           TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
           TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
         run: |

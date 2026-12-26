@@ -170,3 +170,40 @@ fn mega_the_upload_before_a_full_resync_does_not_block() {
     d.wait_sync().ok();
     assert!(d.online()["Docs/a.txt"] == new, "the change is online");
 }
+
+/// Issue #62: Dropbox refuses some names of system files, in each letter case.
+/// The old Dropbox app leaves `.dropbox` in its folder, and one such file
+/// stopped each sync.
+#[test]
+fn dropbox_the_names_that_it_refuses_stay_out() {
+    let mut d = Drive::new(Online::OneDrive, |a| a.provider = "dropbox".into());
+    d.put_online("Docs/a.txt", "old", 10_000);
+    d.put_online("P/b.txt", "old", 10_000);
+    d.put_here(".dropbox", "app", 100);
+    d.first_sync();
+    let mut refused = vec![
+        ".dropbox",
+        "Docs/.dropbox",
+        "Docs/.dropbox.attr",
+        "Docs/Desktop.ini",
+        "Docs/sub/thumbs.db",
+        "P/.dropbox",
+    ];
+    if cfg!(unix) {
+        refused.push("Docs/Icon\r"); // The icon of a folder on macOS.
+    }
+    for name in &refused {
+        d.put_here(name, "system", 100);
+    }
+    d.put_here("Docs/my.dropbox", "new here", 100);
+    d.delete_here("Docs/a.txt");
+    let synced = d.sync().ok();
+    let uploaded: Vec<String> = synced.changed("Uploaded").into_iter().collect();
+    assert_eq!(uploaded, ["Docs/my.dropbox"]);
+    let online: Vec<String> = d.online().into_keys().collect();
+    assert_eq!(online, ["Docs/my.dropbox", "P/b.txt"]);
+    for name in &refused {
+        assert!(d.here_path(name).exists(), "{name} is gone");
+    }
+    d.check_settled();
+}

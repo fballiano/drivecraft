@@ -25,6 +25,7 @@ on:
     # Only these, not the keys of a release.
     secrets:
       TEST_ACCOUNT_ONEDRIVE:
+      TEST_ACCOUNT_DROPBOX:
       TEST_ACCOUNT_KOOFR:
       TEST_ACCOUNT_MEGA:
 
@@ -54,6 +55,7 @@ jobs:
         env:
           PROVIDERS: ${{ matrix.providers }}
           TEST_ACCOUNT_ONEDRIVE: ${{ contains(matrix.providers, 'onedrive') && secrets.TEST_ACCOUNT_ONEDRIVE || '' }}
+          TEST_ACCOUNT_DROPBOX: ${{ contains(matrix.providers, 'dropbox') && secrets.TEST_ACCOUNT_DROPBOX || '' }}
           TEST_ACCOUNT_KOOFR: ${{ contains(matrix.providers, 'koofr') && secrets.TEST_ACCOUNT_KOOFR || '' }}
           TEST_ACCOUNT_MEGA: ${{ contains(matrix.providers, 'mega') && secrets.TEST_ACCOUNT_MEGA || '' }}
         run: |

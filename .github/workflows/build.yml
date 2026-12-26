@@ -95,9 +95,10 @@ jobs:
       # clients use the account (AGENTS.md).
       providers: >-
         ${{ contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
-        && '["onedrive", "koofr", "mega"]' || '["onedrive", "koofr"]' }}
+        && '["onedrive", "dropbox", "koofr", "mega"]' || '["onedrive", "dropbox", "koofr"]' }}
     secrets:
       TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
+      TEST_ACCOUNT_DROPBOX: ${{ secrets.TEST_ACCOUNT_DROPBOX }}
       TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
       TEST_ACCOUNT_MEGA: ${{ secrets.TEST_ACCOUNT_MEGA }}
 
@@ -144,9 +145,10 @@ jobs:
     with:
       name: windows-x64
       os: windows-latest
-      providers: '["onedrive", "koofr"]'
+      providers: '["onedrive", "dropbox", "koofr"]'
     secrets:
       TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
+      TEST_ACCOUNT_DROPBOX: ${{ secrets.TEST_ACCOUNT_DROPBOX }}
       TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
 
   build-macos:
@@ -163,7 +165,7 @@ jobs:
       accounts: >-
         ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request'
         || github.event.pull_request.head.repo.full_name == github.repository)
-        && 'onedrive koofr' || '' }}
+        && 'onedrive dropbox koofr' || '' }}
     secrets:
       DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
       DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
@@ -171,6 +173,7 @@ jobs:
       NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
       NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
       TEST_ACCOUNT_ONEDRIVE: ${{ secrets.TEST_ACCOUNT_ONEDRIVE }}
+      TEST_ACCOUNT_DROPBOX: ${{ secrets.TEST_ACCOUNT_DROPBOX }}
       TEST_ACCOUNT_KOOFR: ${{ secrets.TEST_ACCOUNT_KOOFR }}
 
   build-linux-arm64:
