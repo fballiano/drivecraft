@@ -449,8 +449,20 @@ fn special_names(case: Case) {
     assert_eq!(online["Docs/Caf\u{e9}/nfd.txt"], "nfd");
     assert_eq!(online.len(), 6);
     if changes_form && cfg!(target_os = "macos") {
-        // bisync renames the folder here (`Engine::name_new_folders`).
-        d.sync().ok();
+        // bisync renames the folder here (`Engine::name_new_folders`), and
+        // changes nothing else.
+        let synced = d.sync().ok();
+        for kind in ["Uploaded", "DeletedOnline"] {
+            assert!(synced.changed(kind).is_empty(), "{kind}: {synced:?}");
+        }
+        for kind in ["Downloaded", "DeletedHere"] {
+            let mut paths = synced.changed(kind).into_iter();
+            assert!(
+                paths.all(|p| p == "Docs/Caf\u{e9}/nfd.txt"),
+                "{kind}: {synced:?}"
+            );
+        }
+        assert!(d.placeholders().is_empty());
         assert_eq!((d.here(), d.online()), (online.clone(), online));
     }
     d.check_settled();
@@ -605,6 +617,40 @@ fn known_limits(case: Case) {
         let refused = remote.refusal(&["copyto", file, &remote.path(name)]);
         let refused = refused.unwrap_or_default();
         assert!(refused.contains("disallowed"), "{name}: {refused}");
+    }
+    // Dropbox: files of a batch fail while something else writes, and rclone
+    // does not try them again (`rclone_env`). Without batches, it does.
+    if remote.provider == "dropbox" {
+        let folder = d.settings_path("batch");
+        fs::create_dir(&folder).unwrap();
+        for name in ["a", "b", "c", "d"] {
+            fs::write(folder.join(name), name).unwrap();
+        }
+        let from = folder.to_str().unwrap();
+        // The errors of four writers at the same time.
+        let write = |mode: &str, round: u32| -> Vec<String> {
+            let start = |writer| {
+                let to = remote.path(&format!("{mode}{round}-{writer}"));
+                let args = ["copy", from, &to, "--dropbox-batch-mode", mode];
+                let mut command = remote.command(&args);
+                command.args(["--retries", "1"]).stderr(Stdio::piped());
+                command.spawn().unwrap()
+            };
+            let writers: Vec<_> = (0..4).map(start).collect();
+            let ends = writers.into_iter().map(|w| w.wait_with_output().unwrap());
+            ends.filter(|output| !output.status.success())
+                .map(|output| String::from_utf8_lossy(&output.stderr).into_owned())
+                .collect()
+        };
+        let limit = |error: &String| error.contains("too_many_write_operations");
+        // It depends on the time, so it can need more than one try.
+        assert!(
+            (0..10).any(|round| write("sync", round).iter().any(limit)),
+            "Dropbox accepts batches from many writers"
+        );
+        for round in 0..2 {
+            assert_eq!(write("off", round), Vec::<String>::new());
+        }
     }
     // Koofr: no download of some file types (`koofr::BLOCKED_TYPES`).
     if remote.provider == "koofr" {
