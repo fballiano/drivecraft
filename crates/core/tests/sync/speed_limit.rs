@@ -43,3 +43,15 @@ fn each_rclone_has_the_speed_limits() {
     d.send(Cmd::SetLimits(0, 0));
     wait_limit(&mut d, "off");
 }
+
+/// Without a limit in Settings, rclone keeps the limit of the environment.
+#[test]
+fn a_limit_of_the_environment_stays() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    d.put_online("Docs/a.txt", "a", 10_000);
+    d.first_sync();
+    d.take_host().quit();
+    d.start_engine(&[("RCLONE_BWLIMIT", "300k")]);
+    d.wait_sync().ok(); // The sync of the start.
+    wait_limit(&mut d, "300Ki");
+}

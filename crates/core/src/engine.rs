@@ -8584,12 +8584,13 @@ fn rclone_env(settings: &Settings) -> Vec<(&'static str, String)> {
     // Dropbox refuses single files of a batch while something else writes in
     // the account (`too_many_write_operations`). rclone v1.76.0 does not try
     // them again, and bisync stops. Without batches, it tries again.
-    let mut env = vec![
-        ("RCLONE_DROPBOX_BATCH_MODE", "off".to_string()),
-        // DriveCraft starts rclone again in some cases (`new_rclone`), and
-        // the new one must not transfer without the limits.
-        ("RCLONE_BWLIMIT", settings.speed_limit()),
-    ];
+    let mut env = vec![("RCLONE_DROPBOX_BATCH_MODE", "off".to_string())];
+    // DriveCraft starts rclone again in some cases (`new_rclone`), and the new
+    // one must not transfer without the limits. Without a limit in Settings,
+    // a value of the environment stays.
+    if settings.upload_limit_kib > 0 || settings.download_limit_kib > 0 {
+        env.push(("RCLONE_BWLIMIT", settings.speed_limit()));
+    }
     if settings.download_blocked_files {
         env.push(("RCLONE_ONEDRIVE_AV_OVERRIDE", "true".to_string()));
         env.push(("RCLONE_DRIVE_ACKNOWLEDGE_ABUSE", "true".to_string()));
