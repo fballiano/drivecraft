@@ -88,6 +88,13 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.35.2" date="2026-12-30">
+      <description>
+        <ul>
+          <li>Settings: the upload limit and the download limit each have a switch. The number field, in MB/s, shows only while the limit is on.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.35.1" date="2026-12-30">
       <description>
         <ul>
