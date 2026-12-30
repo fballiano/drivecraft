@@ -31,7 +31,6 @@
 	Appearance	Вигляд
 	Apple ID	Apple ID
 	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple показує код на пристрої iPhone, iPad або Mac. Введіть цей код тут. Якщо у вас немає пристрою, введіть sms, щоб отримати код у текстовому повідомленні.
-	Apply	Застосувати
 	Bucket, and a folder in it if you want	Bucket і, за бажанням, папка в ньому
 	Cancel	Скасувати
 	Cannot change the start at login: {error}	Не вдалося змінити запуск під час входу: {error}

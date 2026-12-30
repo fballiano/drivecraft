@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use drivecraft_core::i18n::{self, t, tc, tf, tn, tnf};
 use drivecraft_core::{
-    Account, ChangeKind, Command, KeepState, MAX_SPEED_LIMIT_KIB, Prefs, SignIn, SignInStep, Step,
+    Account, ChangeKind, Command, KeepState, MAX_SPEED_LIMIT_KIB, SignIn, SignInStep, Step,
     Transfer, available_providers, provider, provider_label,
 };
 use eframe::egui::{
@@ -1392,26 +1392,17 @@ fn settings(app: &mut App, ui: &mut Ui) {
         card(ui, |ui| {
             card_title(ui, icons::REFRESH, tc("heading", "Sync"), None);
             ui.add_space(6.0);
+            let mut edit = Edit::None;
             setting_row(
                 ui,
                 t("Sync every"),
                 t("How often DriveCraft checks each account for changes."),
                 |ui, label| {
                     let value = egui::DragValue::new(&mut app.form_interval).range(1..=1440);
-                    ui.add(with_unit(ui, value, t("min"))).labelled_by(label);
+                    let field = ui.add(with_unit(ui, value, t("min"))).labelled_by(label);
+                    edit.add(ui, &field);
                 },
             );
-            if app.form_interval != s.sync_interval_minutes {
-                match apply_or_cancel(ui) {
-                    Some(true) => {
-                        let mut prefs = Prefs::from_settings(&s);
-                        prefs.sync_interval_minutes = app.form_interval;
-                        app.engine.send(Command::UpdatePrefs(prefs));
-                    }
-                    Some(false) => app.form_interval = s.sync_interval_minutes,
-                    None => {}
-                }
-            }
             widgets::separator(ui);
             let [upload, download] = &mut app.form_limits;
             speed_limit_row(
@@ -1419,6 +1410,7 @@ fn settings(app: &mut App, ui: &mut Ui) {
                 t("Upload limit"),
                 t("The highest upload speed, for all accounts together. 0 is no limit."),
                 upload,
+                &mut edit,
             );
             widgets::separator(ui);
             speed_limit_row(
@@ -1426,18 +1418,12 @@ fn settings(app: &mut App, ui: &mut Ui) {
                 t("Download limit"),
                 t("The highest download speed, for all accounts together. 0 is no limit."),
                 download,
+                &mut edit,
             );
-            let limits = [s.upload_limit_kib, s.download_limit_kib];
-            if app.form_limits != limits {
-                match apply_or_cancel(ui) {
-                    Some(true) => {
-                        let mut prefs = Prefs::from_settings(&s);
-                        [prefs.upload_limit_kib, prefs.download_limit_kib] = app.form_limits;
-                        app.engine.send(Command::UpdatePrefs(prefs));
-                    }
-                    Some(false) => app.form_limits = limits,
-                    None => {}
-                }
+            match edit {
+                Edit::None => {}
+                Edit::Active(field) => app.editing_number = Some(field),
+                Edit::Cancelled => app.reset_numbers(),
             }
             widgets::separator(ui);
             accounts_folder_row(app, ui, &s);
@@ -1468,9 +1454,7 @@ fn settings(app: &mut App, ui: &mut Ui) {
                 )
                 .clicked()
                 {
-                    let mut prefs = Prefs::from_settings(&s);
-                    prefs.download_blocked_files = !on;
-                    app.engine.send(Command::UpdatePrefs(prefs));
+                    app.change_prefs(|p| p.download_blocked_files = !on);
                 }
             });
             // The screenshot tests show the switch too.
@@ -1493,9 +1477,7 @@ fn settings(app: &mut App, ui: &mut Ui) {
                         )
                         .clicked()
                         {
-                            let mut prefs = Prefs::from_settings(&s);
-                            prefs.start_at_login = !on;
-                            app.engine.send(Command::UpdatePrefs(prefs));
+                            app.change_prefs(|p| p.start_at_login = !on);
                         }
                     },
                 );
@@ -1519,9 +1501,7 @@ fn settings(app: &mut App, ui: &mut Ui) {
                     )
                     .clicked()
                     {
-                        let mut prefs = Prefs::from_settings(&s);
-                        prefs.check_updates = !on;
-                        app.engine.send(Command::UpdatePrefs(prefs));
+                        app.change_prefs(|p| p.check_updates = !on);
                     }
                 },
             );
@@ -1624,19 +1604,26 @@ fn with_unit<'a>(ui: &Ui, value: egui::DragValue<'a>, unit: &str) -> egui::DragV
     }
 }
 
-/// The buttons under a changed field: true for **Apply**, false for **Cancel**.
-fn apply_or_cancel(ui: &mut Ui) -> Option<bool> {
-    ui.add_space(8.0);
-    // Without the row, the layout takes all the height that is left.
-    ui.horizontal(|ui| {
-        ui.with_layout(bidi::end_layout(ui, Align::Center), |ui| {
-            let apply = primary(ui, true, t("Apply")).clicked();
-            let cancel = secondary(ui, true, t("Cancel")).clicked();
-            (apply || cancel).then_some(apply)
-        })
-        .inner
-    })
-    .inner
+/// What the user does with the number fields of Settings in this frame. A
+/// number changes at each key and at each step of a drag, so DriveCraft saves
+/// it only after the edit (`App::save_numbers`).
+enum Edit {
+    None,
+    Active(Id),
+    /// Escape: the saved values come back.
+    Cancelled,
+}
+
+impl Edit {
+    fn add(&mut self, ui: &Ui, field: &egui::Response) {
+        // In a different window, the user left the field too.
+        let window = ui.input(|i| i.focused);
+        if field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            *self = Edit::Cancelled;
+        } else if field.dragged() || (field.has_focus() && window) {
+            *self = Edit::Active(field.id);
+        }
+    }
 }
 
 /// A speed limit from MB/s, in steps of 0.1 MB/s. A small number is the
@@ -1649,7 +1636,7 @@ fn limit_kib(mb: f64) -> u64 {
     ((mb * 1024.0).round() as u64).min(MAX_SPEED_LIMIT_KIB)
 }
 
-fn speed_limit_row(ui: &mut Ui, title: &str, description: &str, kib: &mut u64) {
+fn speed_limit_row(ui: &mut Ui, title: &str, description: &str, kib: &mut u64, edit: &mut Edit) {
     setting_row(ui, title, description, |ui, label| {
         let limited = *kib > 0;
         let value = egui::DragValue::from_get_set(|new| {
@@ -1670,7 +1657,8 @@ fn speed_limit_row(ui: &mut Ui, title: &str, description: &str, kib: &mut u64) {
         } else {
             value
         };
-        ui.add(value).labelled_by(label);
+        let field = ui.add(value).labelled_by(label);
+        edit.add(ui, &field);
     });
 }
 

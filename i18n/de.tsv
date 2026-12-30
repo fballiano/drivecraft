@@ -31,7 +31,6 @@
 	Appearance	Darstellung
 	Apple ID	Apple-ID
 	Apple shows a code on your iPhone, iPad, or Mac. Type the code here. If you have no device, type sms to get the code in a text message.	Apple zeigt einen Code auf Ihrem iPhone, iPad oder Mac. Geben Sie den Code hier ein. Wenn Sie kein Gerät haben, geben Sie sms ein, um den Code per SMS zu erhalten.
-	Apply	Anwenden
 	Bucket, and a folder in it if you want	Bucket und optional ein Ordner darin
 	Cancel	Abbrechen
 	Cannot change the start at login: {error}	„Bei Anmeldung starten“ lässt sich nicht ändern: {error}

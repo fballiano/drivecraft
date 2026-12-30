@@ -31,8 +31,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 
 use drivecraft_core::i18n::{self, t, tf, tn};
 use drivecraft_core::{
-    Account, ChangeKind, Command, DownloadProgress, EngineHandle, Event, FileChange, Settings,
-    SignInStep, Transfer,
+    Account, ChangeKind, Command, DownloadProgress, EngineHandle, Event, FileChange, Prefs,
+    Settings, SignInStep, Transfer,
 };
 use eframe::egui::{self, ViewportCommand};
 
@@ -446,6 +446,13 @@ struct App {
     sync_waiting: HashSet<String>,
     activity: VecDeque<Entry>,
 
+    /// The settings that the engine has, with the last change of this page.
+    /// Only the user changes them, so an older answer of the engine cannot
+    /// bring an old value back.
+    prefs: Prefs,
+    /// The number field of Settings that the user edits (in the last frame).
+    editing_number: Option<egui::Id>,
+
     // The forms.
     form_interval: u64,
     /// The upload and the download limit, in KiB for each second.
@@ -574,6 +581,7 @@ impl App {
         tray_rx: Receiver<TrayAction>,
         appearance: Appearance,
     ) -> Self {
+        let prefs = Prefs::from_settings(&Settings::default());
         App {
             engine,
             downloads: Vec::new(),
@@ -614,8 +622,10 @@ impl App {
             syncing: None,
             sync_waiting: HashSet::new(),
             activity: VecDeque::new(),
-            form_interval: 10,
-            form_limits: [0; 2],
+            form_interval: prefs.sync_interval_minutes,
+            form_limits: [prefs.upload_limit_kib, prefs.download_limit_kib],
+            prefs,
+            editing_number: None,
             form_name: None,
             sign_out: None,
             about: None,
@@ -918,8 +928,8 @@ impl App {
             self.account_tab = AccountTab::Folders;
         }
         if first {
-            self.form_interval = s.sync_interval_minutes;
-            self.form_limits = [s.upload_limit_kib, s.download_limit_kib];
+            self.prefs = Prefs::from_settings(&s);
+            self.reset_numbers();
         }
         // Forget the state of removed accounts.
         let ids: HashSet<String> = s.accounts.iter().map(|a| a.id.clone()).collect();
@@ -1055,6 +1065,7 @@ impl App {
     /// cannot hide a window, so there the window closes, and DriveCraft
     /// continues without it (`run_without_window`).
     fn hide_window(&mut self, ctx: &egui::Context) {
+        self.save_numbers();
         if tray::hides_window() {
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
             self.window_visible = false;
@@ -1168,7 +1179,34 @@ impl App {
         }
     }
 
+    /// Changes the settings of the app, and saves them.
+    fn change_prefs(&mut self, change: impl FnOnce(&mut Prefs)) {
+        change(&mut self.prefs);
+        self.engine.send(Command::UpdatePrefs(self.prefs.clone()));
+    }
+
+    /// The number fields of Settings show the saved values again.
+    fn reset_numbers(&mut self) {
+        self.form_interval = self.prefs.sync_interval_minutes;
+        self.form_limits = [self.prefs.upload_limit_kib, self.prefs.download_limit_kib];
+    }
+
+    /// Saves the number fields of Settings, if the user changed them.
+    fn save_numbers(&mut self) {
+        let (interval, [upload, download]) = (self.form_interval, self.form_limits);
+        let mut new = self.prefs.clone();
+        new.sync_interval_minutes = interval;
+        new.upload_limit_kib = upload;
+        new.download_limit_kib = download;
+        if new != self.prefs {
+            self.change_prefs(|p| *p = new);
+        }
+    }
+
     fn draw(&mut self, ui: &mut egui::Ui) {
+        // The Settings page sets it again. So a number is saved when the
+        // user leaves the field, and also when the page changes.
+        let edited = self.editing_number.take();
         bidi::apply(ui);
         if let Some(err) = self.fatal.clone() {
             pages::fatal(self, ui, &err);
@@ -1182,6 +1220,9 @@ impl App {
             pages::main_layout(self, ui);
         }
         about::dialog(self, ui);
+        if self.editing_number.is_none() || (edited.is_some() && edited != self.editing_number) {
+            self.save_numbers();
+        }
     }
 
     fn set_appearance(&mut self, ctx: &egui::Context, a: Appearance) {
@@ -1325,6 +1366,7 @@ impl eframe::App for App {
         if let Some(gpu) = &mut self.gpu {
             gpu.confirm();
         }
+        self.save_numbers();
         // On Wayland, a close ends only the window. On macOS, eframe does
         // not return after Command-Q, so the engine stops here.
         if !self.closed_to_tray() {
@@ -1644,7 +1686,6 @@ mod preview {
             accounts: vec![personal, work, dropbox],
             ..Settings::default()
         });
-        app.form_interval = 10;
         app.page = page;
         app.storage.insert(
             "onedrive".into(),
@@ -1982,39 +2023,128 @@ mod preview {
         );
     }
 
-    /// The user types a speed limit: "No limit" becomes a number, and "Apply"
-    /// comes directly under the two fields.
-    #[test]
-    fn a_speed_limit_from_the_keyboard() {
-        use egui::accesskit::Role;
+    /// The Settings page, and the commands that it sends.
+    fn settings_page() -> (Harness<'static, App>, std::sync::mpsc::Receiver<Command>) {
         english();
-        let size = egui::vec2(980.0, 660.0);
-        let mut harness = Harness::builder().with_size(size).build_ui_state(
-            |ui, app: &mut App| {
-                theme::install(ui.ctx());
-                app.draw(ui);
-            },
-            demo_app(Page::Settings),
-        );
+        let mut app = demo_app(Page::Settings);
+        let (tx, commands) = channel();
+        app.engine.tx = tx;
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(980.0, 660.0))
+            .build_ui_state(
+                |ui, app: &mut App| {
+                    theme::install(ui.ctx());
+                    app.draw(ui);
+                },
+                app,
+            );
         harness.run_steps(5);
-        assert!(harness.query_by_label("Apply").is_none());
-        for (text, kib) in [("0.5", 512), ("0.01", 102), ("9999", 1000 * 1024), ("0", 0)] {
-            harness
-                .get_by_role_and_label(Role::SpinButton, "Upload limit")
-                .click();
-            harness.run_steps(3);
-            harness.event(egui::Event::Text(text.into()));
+        (harness, commands)
+    }
+
+    /// Types `text` in a number field, and stays in the field.
+    fn type_number(harness: &mut Harness<'_, App>, field: &str, text: &str) {
+        harness
+            .get_by_role_and_label(egui::accesskit::Role::SpinButton, field)
+            .click();
+        harness.run_steps(3);
+        for key in text.chars() {
+            harness.event(egui::Event::Text(key.into()));
             harness.run_steps(2);
+        }
+    }
+
+    /// The saved interval, upload limit, and download limit of each command.
+    fn saved(commands: &std::sync::mpsc::Receiver<Command>) -> Vec<[u64; 3]> {
+        commands
+            .try_iter()
+            .filter_map(|c| match c {
+                Command::UpdatePrefs(p) => Some([
+                    p.sync_interval_minutes,
+                    p.upload_limit_kib,
+                    p.download_limit_kib,
+                ]),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// A number of Settings is saved one time, when the user leaves the
+    /// field, and not at each key.
+    #[test]
+    fn a_number_is_saved_after_the_edit() {
+        let (mut harness, commands) = settings_page();
+        let minutes = harness.state().prefs.sync_interval_minutes;
+        for (text, kib) in [("0.5", 512), ("0.01", 102), ("9999", 1000 * 1024), ("0", 0)] {
+            type_number(&mut harness, "Upload limit", text);
+            assert!(saved(&commands).is_empty(), "{text}: saved during the edit");
             harness.key_press(egui::Key::Enter);
             harness.run_steps(3);
-            assert_eq!(harness.state().form_limits, [kib, 0], "{text}");
-            assert_eq!(harness.query_by_label("Apply").is_some(), kib > 0);
-            if kib > 0 {
-                let field = harness.get_by_role_and_label(Role::SpinButton, "Download limit");
-                let gap = harness.get_by_label("Apply").rect().top() - field.rect().bottom();
-                assert!((0.0..60.0).contains(&gap), "Apply is {gap} under the field");
-            }
+            assert_eq!(saved(&commands), [[minutes, kib, 0]], "{text}");
         }
+
+        // Escape brings the saved value back.
+        type_number(&mut harness, "Upload limit", "7");
+        harness.key_press(egui::Key::Escape);
+        harness.run_steps(3);
+        assert_eq!(harness.state().form_limits, [0, 0]);
+        assert!(saved(&commands).is_empty(), "Escape saved the number");
+
+        // The next field, then a different page: both leave the field.
+        type_number(&mut harness, "Sync every", "25");
+        type_number(&mut harness, "Download limit", "15");
+        assert_eq!(saved(&commands), [[25, 0, 0]]);
+        harness.key_press(egui::Key::Escape);
+        harness.run_steps(3);
+        assert_eq!(
+            harness.state().form_interval,
+            25,
+            "Escape in the next field"
+        );
+        type_number(&mut harness, "Download limit", "15");
+        harness.get_by_label("Activity").click();
+        harness.run_steps(3);
+        assert!(harness.state().page == Page::Activity);
+        assert_eq!(saved(&commands), [[25, 0, 15 * 1024]]);
+    }
+
+    /// The close of the window and Quit save a number that the user edits.
+    #[test]
+    fn a_number_is_saved_at_the_close() {
+        let (mut harness, commands) = settings_page();
+        type_number(&mut harness, "Sync every", "25");
+        assert!(saved(&commands).is_empty());
+        let ctx = harness.ctx.clone();
+        harness.state_mut().hide_window(&ctx);
+        assert_eq!(saved(&commands), [[25, 0, 0]]);
+
+        type_number(&mut harness, "Upload limit", "2");
+        assert!(saved(&commands).is_empty());
+        eframe::App::on_exit(harness.state_mut());
+        assert_eq!(saved(&commands), [[25, 2048, 0]]);
+    }
+
+    /// A drag of a number field saves one time, at its end.
+    #[test]
+    fn a_number_is_saved_after_the_drag() {
+        let (mut harness, commands) = settings_page();
+        let start = harness
+            .get_by_role_and_label(egui::accesskit::Role::SpinButton, "Upload limit")
+            .rect()
+            .center();
+        harness.drag_at(start);
+        harness.run_steps(2);
+        for x in [20.0, 40.0, 60.0] {
+            harness.hover_at(start + egui::vec2(x, 0.0));
+            harness.run_steps(2);
+        }
+        let kib = harness.state().form_limits[0];
+        assert!(kib > 0, "the drag did not change the number");
+        assert!(saved(&commands).is_empty(), "saved during the drag");
+        harness.drop_at(start + egui::vec2(60.0, 0.0));
+        harness.run_steps(3);
+        let minutes = harness.state().prefs.sync_interval_minutes;
+        assert_eq!(saved(&commands), [[minutes, kib, 0]]);
     }
 
     /// The frames of `docs/demo.gif`: one more account, from the sign-in to the end of its first sync.
@@ -2214,11 +2344,7 @@ mod preview {
             });
             shoot("activity-syncing", busy, dark);
             shoot("settings", demo_app(Page::Settings), dark);
-            // A new download limit that waits for "Apply".
             let mut limits = demo_app(Page::Settings);
-            if let Some(s) = &mut limits.settings {
-                s.upload_limit_kib = 1536;
-            }
             limits.form_limits = [1536, 10 * 1024];
             shoot("settings-speed-limits", limits, dark);
             // A folder for new accounts on a second disk: "Use default"
