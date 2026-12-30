@@ -88,6 +88,13 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.35.1" date="2026-12-30">
+      <description>
+        <ul>
+          <li>Settings: DriveCraft saves the sync interval and the speed limits directly. The Apply and Cancel buttons are gone. Press Enter or leave the field to save the number, or press Escape to keep the old one.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.35.0" date="2026-12-30">
       <description>
         <ul>
