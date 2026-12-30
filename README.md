@@ -250,7 +250,7 @@ Each folder syncs to this computer, stays only online, or has [files on demand](
   The **Account** tab shows the folders that are only on this computer. You can sync them there later.
   Hidden folders (names that start with ".") are not shown.
 - DriveCraft syncs each account at an interval (10 minutes by default), and when you click **Sync now**. Only one sync runs at a time; the accounts take turns.
-- To keep a part of your connection free for other programs, set **Upload limit** and **Download limit** in **Settings**. Each limit is for all accounts together, and the default is no limit. A change applies at once, also to a sync that runs. 1 MB/s is approximately 8 Mbit/s. After a pause, the first 4 MB can go faster than the limit.
+- To keep a part of your connection free for other programs, set **Upload limit** or **Download limit** to on in **Settings**, then type the speed in MB/s. Each limit is for all accounts together, and both are off by default. A change applies at once, also to a sync that runs. 1 MB/s is approximately 8 Mbit/s. After a pause, the first 4 MB can go faster than the limit.
 - To sync only one account, click **Sync now** in its row on Overview, or on its Account tab. That account syncs next, after the sync that runs now. The other accounts sync at their interval.
 - **Sign out** removes the account from DriveCraft. A dialog asks what happens to its folder:
   - **Keep the folder on this computer**: the folder and its files stay. They do not sync any more.

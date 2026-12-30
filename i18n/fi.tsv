@@ -60,7 +60,6 @@
 	Make an API key	Luo API-avain
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Luo OAuth-asiakas, jonka tyyppi on ”Työpöytäsovellus”. Kopioi sen asiakastunnus ja asiakassalaisuus.
 	MB/s	Mt/s
-	No limit	Ei rajaa
 	Open the page	Avaa sivu
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Liitä ne alle ja napsauta Kirjaudu. Google näyttää, ettei se ole vahvistanut sovellusta: tämä on oikein, koska loit sen itse. Napsauta ”Lisäasetukset” ja sitten sovelluksesi nimeä.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Julkaise sovellus. Jos et julkaise sitä, Google lopettaa kirjautumisen 7 päivän kuluttua.
@@ -76,8 +75,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Käyttöavain ei toimi. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen uudella avaimella.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Tilin "{name}" käyttöavain ei toimi. Jatka synkronointia kirjautumalla uudelleen uudella avaimella.
 	The client ID or the client secret is not valid.	Asiakastunnus tai asiakassalaisuus ei kelpaa.
-	The highest download speed, for all accounts together. 0 is no limit.	Suurin latausnopeus kaikille tileille yhteensä. 0 tarkoittaa, ettei rajaa ole.
-	The highest upload speed, for all accounts together. 0 is no limit.	Suurin lähetysnopeus kaikille tileille yhteensä. 0 tarkoittaa, ettei rajaa ole.
+	The highest download speed in MB/s, for all accounts together.	Suurin latausnopeus (Mt/s) kaikille tileille yhteensä.
+	The highest upload speed in MB/s, for all accounts together.	Suurin lähetysnopeus (Mt/s) kaikille tileille yhteensä.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Palvelin ei hyväksy tämän tietokoneen avainta. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Tilin "{name}" palvelin ei hyväksy tämän tietokoneen avainta. Jatka synkronointia kirjautumalla uudelleen.
 	The sync starts after the sync that runs now.	Synkronointi alkaa käynnissä olevan synkronoinnin jälkeen.

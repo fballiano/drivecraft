@@ -60,7 +60,6 @@
 	Make an API key	API-Schlüssel erstellen
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Erstellen Sie einen OAuth-Client vom Typ „Desktop-App“. Kopieren Sie seine Client-ID und seinen Clientschlüssel.
 	MB/s	MB/s
-	No limit	Kein Limit
 	Open the page	Seite öffnen
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Fügen Sie beide unten ein, und klicken Sie auf Anmelden. Google zeigt, dass es die App nicht bestätigt hat: Das ist richtig, denn Sie haben sie erstellt. Klicken Sie auf „Erweitert“ und dann auf den Namen Ihrer App.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Veröffentlichen Sie die App. Wenn Sie sie nicht veröffentlichen, beendet Google die Anmeldung nach 7 Tagen.
@@ -76,8 +75,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Der Zugriffsschlüssel funktioniert nicht. Die Synchronisierung dieses Kontos wartet, bis Sie sich mit einem neuen Schlüssel erneut anmelden.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Der Zugriffsschlüssel von „{name}“ funktioniert nicht. Melden Sie sich mit einem neuen Schlüssel erneut an, um die Synchronisierung fortzusetzen.
 	The client ID or the client secret is not valid.	Die Client-ID oder der Clientschlüssel ist nicht gültig.
-	The highest download speed, for all accounts together. 0 is no limit.	Die höchste Download-Geschwindigkeit für alle Konten zusammen. 0 bedeutet kein Limit.
-	The highest upload speed, for all accounts together. 0 is no limit.	Die höchste Upload-Geschwindigkeit für alle Konten zusammen. 0 bedeutet kein Limit.
+	The highest download speed in MB/s, for all accounts together.	Die höchste Download-Geschwindigkeit in MB/s für alle Konten zusammen.
+	The highest upload speed in MB/s, for all accounts together.	Die höchste Upload-Geschwindigkeit in MB/s für alle Konten zusammen.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Der Server akzeptiert den Schlüssel dieses Computers nicht. Die Synchronisierung dieses Kontos wartet, bis Sie sich erneut anmelden.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Der Server von „{name}“ akzeptiert den Schlüssel dieses Computers nicht. Melden Sie sich erneut an, um die Synchronisierung fortzusetzen.
 	The sync starts after the sync that runs now.	Die Synchronisierung startet nach der laufenden Synchronisierung.

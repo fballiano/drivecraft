@@ -60,7 +60,6 @@
 	Make an API key	Tạo khóa API
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Tạo một ứng dụng khách OAuth thuộc loại "Ứng dụng dành cho máy tính". Sao chép ID ứng dụng khách và mã bí mật ứng dụng khách.
 	MB/s	MB/s
-	No limit	Không giới hạn
 	Open the page	Mở trang
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Dán chúng vào bên dưới, rồi nhấp vào Đăng nhập. Google cho thấy họ chưa xác minh ứng dụng: điều này đúng, vì bạn đã tạo ứng dụng. Nhấp vào "Nâng cao", rồi nhấp vào tên ứng dụng của bạn.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Xuất bản ứng dụng. Nếu bạn không xuất bản, Google sẽ kết thúc phiên đăng nhập sau 7 ngày.
@@ -76,8 +75,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Khóa truy cập không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một khóa mới.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Khóa truy cập của "{name}" không hoạt động. Đăng nhập lại bằng một khóa mới để tiếp tục đồng bộ.
 	The client ID or the client secret is not valid.	ID ứng dụng khách hoặc mã bí mật ứng dụng khách không hợp lệ.
-	The highest download speed, for all accounts together. 0 is no limit.	Tốc độ tải xuống cao nhất cho tất cả tài khoản cộng lại. 0 là không giới hạn.
-	The highest upload speed, for all accounts together. 0 is no limit.	Tốc độ tải lên cao nhất cho tất cả tài khoản cộng lại. 0 là không giới hạn.
+	The highest download speed in MB/s, for all accounts together.	Tốc độ tải xuống cao nhất (MB/s) cho tất cả tài khoản cộng lại.
+	The highest upload speed in MB/s, for all accounts together.	Tốc độ tải lên cao nhất (MB/s) cho tất cả tài khoản cộng lại.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Máy chủ không chấp nhận khóa của máy tính này. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Máy chủ của "{name}" không chấp nhận khóa của máy tính này. Đăng nhập lại để tiếp tục đồng bộ.
 	The sync starts after the sync that runs now.	Lần đồng bộ bắt đầu sau lần đồng bộ đang chạy.

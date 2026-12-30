@@ -2042,6 +2042,34 @@ mod preview {
         (harness, commands)
     }
 
+    /// Clicks the switch of a speed limit.
+    fn switch_limit(harness: &mut Harness<'_, App>, limit: &str) {
+        harness
+            .get_by_role_and_label(egui::accesskit::Role::Switch, limit)
+            .click();
+        harness.run_steps(3);
+    }
+
+    /// The switch sets a speed limit on or off, and saves it directly. The
+    /// number field shows only while the limit is on.
+    #[test]
+    fn a_switch_sets_a_speed_limit() {
+        let (mut harness, commands) = settings_page();
+        let minutes = harness.state().prefs.sync_interval_minutes;
+        let field = |harness: &Harness<'_, App>| {
+            harness
+                .query_by_role_and_label(egui::accesskit::Role::SpinButton, "Upload limit")
+                .is_some()
+        };
+        assert!(!field(&harness), "a number field without a limit");
+        switch_limit(&mut harness, "Upload limit");
+        assert!(field(&harness), "no number field with a limit");
+        assert_eq!(saved(&commands), [[minutes, 10 * 1024, 0]]);
+        switch_limit(&mut harness, "Upload limit");
+        assert!(!field(&harness));
+        assert_eq!(saved(&commands), [[minutes, 0, 0]]);
+    }
+
     /// Types `text` in a number field, and stays in the field.
     fn type_number(harness: &mut Harness<'_, App>, field: &str, text: &str) {
         harness
@@ -2075,7 +2103,14 @@ mod preview {
     fn a_number_is_saved_after_the_edit() {
         let (mut harness, commands) = settings_page();
         let minutes = harness.state().prefs.sync_interval_minutes;
-        for (text, kib) in [("0.5", 512), ("0.01", 102), ("9999", 1000 * 1024), ("0", 0)] {
+        switch_limit(&mut harness, "Upload limit");
+        assert_eq!(saved(&commands), [[minutes, 10 * 1024, 0]]);
+        for (text, kib) in [
+            ("0.5", 512),
+            ("0", 102),
+            ("9999", 1000 * 1024),
+            ("0.01", 102),
+        ] {
             type_number(&mut harness, "Upload limit", text);
             assert!(saved(&commands).is_empty(), "{text}: saved during the edit");
             harness.key_press(egui::Key::Enter);
@@ -2087,13 +2122,16 @@ mod preview {
         type_number(&mut harness, "Upload limit", "7");
         harness.key_press(egui::Key::Escape);
         harness.run_steps(3);
-        assert_eq!(harness.state().form_limits, [0, 0]);
+        assert_eq!(harness.state().form_limits, [102, 0]);
         assert!(saved(&commands).is_empty(), "Escape saved the number");
+        switch_limit(&mut harness, "Upload limit");
+        switch_limit(&mut harness, "Download limit");
+        assert_eq!(saved(&commands), [[minutes, 0, 0], [minutes, 0, 10 * 1024]]);
 
         // The next field, then a different page: both leave the field.
         type_number(&mut harness, "Sync every", "25");
         type_number(&mut harness, "Download limit", "15");
-        assert_eq!(saved(&commands), [[25, 0, 0]]);
+        assert_eq!(saved(&commands), [[25, 0, 10 * 1024]]);
         harness.key_press(egui::Key::Escape);
         harness.run_steps(3);
         assert_eq!(
@@ -2118,6 +2156,8 @@ mod preview {
         harness.state_mut().hide_window(&ctx);
         assert_eq!(saved(&commands), [[25, 0, 0]]);
 
+        switch_limit(&mut harness, "Upload limit");
+        assert_eq!(saved(&commands), [[25, 10 * 1024, 0]]);
         type_number(&mut harness, "Upload limit", "2");
         assert!(saved(&commands).is_empty());
         eframe::App::on_exit(harness.state_mut());
@@ -2128,6 +2168,8 @@ mod preview {
     #[test]
     fn a_number_is_saved_after_the_drag() {
         let (mut harness, commands) = settings_page();
+        switch_limit(&mut harness, "Upload limit");
+        saved(&commands);
         let start = harness
             .get_by_role_and_label(egui::accesskit::Role::SpinButton, "Upload limit")
             .rect()
@@ -2139,7 +2181,7 @@ mod preview {
             harness.run_steps(2);
         }
         let kib = harness.state().form_limits[0];
-        assert!(kib > 0, "the drag did not change the number");
+        assert!(kib > 10 * 1024, "the drag did not change the number");
         assert!(saved(&commands).is_empty(), "saved during the drag");
         harness.drop_at(start + egui::vec2(60.0, 0.0));
         harness.run_steps(3);

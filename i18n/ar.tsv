@@ -47,14 +47,13 @@
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	يزامن DriveCraft هذا المجلد فقط. إذا لم يكن المجلد موجوداً، سيقوم DriveCraft بإنشائه. اكتب اسم مجلد داخل مجلد المستخدم الخاص بك، مثل Documents، أو مساراً كاملاً يبدأ بـ /.
 	Folder on the server	المجلد على الخادم
 	MB/s	م.ب/ث
-	No limit	بلا حد
 	Region (only if your provider needs it)	المنطقة (فقط إذا كان مزود الخدمة يطلبها)
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	لا يحتوي S3 على جلسة تسجيل دخول، لذا يحتاج rclone إلى المفاتيح في كل مزامنة. تبقى المفاتيح في ملف rclone الخاص بـ DriveCraft، ولا يمكن قراءتها إلا من خلال حساب المستخدم الخاص بك. لا يمتلك DriveCraft أي خادم، لذا لا يُرسل أي شيء إلى DriveCraft.
 	Secret access key	مفتاح الوصول السري
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	مفتاح الوصول لا يعمل. ستنتظر مزامنة هذا الحساب حتى تسجّل الدخول مجدداً بمفتاح جديد.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	مفتاح الوصول الخاص بـ "{name}" لا يعمل. سجّل الدخول مجدداً بمفتاح جديد لمواصلة المزامنة.
-	The highest download speed, for all accounts together. 0 is no limit.	أقصى سرعة للتنزيل لجميع الحسابات معاً. القيمة 0 تعني بلا حد.
-	The highest upload speed, for all accounts together. 0 is no limit.	أقصى سرعة للرفع لجميع الحسابات معاً. القيمة 0 تعني بلا حد.
+	The highest download speed in MB/s, for all accounts together.	أقصى سرعة للتنزيل بوحدة م.ب/ث لجميع الحسابات معاً.
+	The highest upload speed in MB/s, for all accounts together.	أقصى سرعة للرفع بوحدة م.ب/ث لجميع الحسابات معاً.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	الخادم لا يقبل مفتاح هذا الكمبيوتر. ستنتظر مزامنة هذا الحساب حتى تسجّل الدخول مجدداً.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	خادم "{name}" لا يقبل مفتاح هذا الكمبيوتر. سجّل الدخول مجدداً لمواصلة المزامنة.
 	This value is not valid.	هذه القيمة غير صالحة.

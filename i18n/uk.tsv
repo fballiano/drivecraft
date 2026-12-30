@@ -60,7 +60,6 @@
 	Make an API key	Створити ключ API
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Створіть клієнт OAuth типу «Комп’ютерний додаток». Скопіюйте його ідентифікатор клієнта й секрет клієнта.
 	MB/s	МБ/с
-	No limit	Без обмеження
 	Open the page	Відкрити сторінку
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Вставте їх нижче й натисніть Увійти. Google покаже, що не перевірив застосунок: це правильно, бо ви створили його самі. Натисніть «Додатково», а потім назву свого застосунку.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Опублікуйте застосунок. Якщо ви його не опублікуєте, Google завершить вхід через 7 днів.
@@ -76,8 +75,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Ключ доступу не працює. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете з новим ключем.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Ключ доступу «{name}» не працює. Увійдіть знову з новим ключем, щоб продовжити синхронізацію.
 	The client ID or the client secret is not valid.	Ідентифікатор клієнта або секрет клієнта недійсний.
-	The highest download speed, for all accounts together. 0 is no limit.	Найвища швидкість завантаження для всіх облікових записів разом. 0 — без обмеження.
-	The highest upload speed, for all accounts together. 0 is no limit.	Найвища швидкість вивантаження для всіх облікових записів разом. 0 — без обмеження.
+	The highest download speed in MB/s, for all accounts together.	Найвища швидкість завантаження у МБ/с для всіх облікових записів разом.
+	The highest upload speed in MB/s, for all accounts together.	Найвища швидкість вивантаження у МБ/с для всіх облікових записів разом.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Сервер не приймає ключ цього комп’ютера. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Сервер «{name}» не приймає ключ цього комп’ютера. Увійдіть знову, щоб продовжити синхронізацію.
 	The sync starts after the sync that runs now.	Синхронізація почнеться після поточної синхронізації.

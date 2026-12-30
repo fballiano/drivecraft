@@ -60,7 +60,6 @@
 	Make an API key	Utwórz klucz API
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Utwórz klienta OAuth typu „Aplikacja komputerowa”. Skopiuj jego identyfikator klienta i tajny klucz klienta.
 	MB/s	MB/s
-	No limit	Bez limitu
 	Open the page	Otwórz stronę
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Wklej je poniżej i kliknij Zaloguj się. Google pokaże, że nie zweryfikował aplikacji: to prawidłowe, bo utworzyłeś ją sam. Kliknij „Zaawansowane”, a potem nazwę swojej aplikacji.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Opublikuj aplikację. Jeśli jej nie opublikujesz, Google zakończy logowanie po 7 dniach.
@@ -76,8 +75,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Klucz dostępu nie działa. Synchronizacja tego konta czeka, aż zalogujesz się ponownie z nowym kluczem.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Klucz dostępu konta „{name}” nie działa. Zaloguj się ponownie z nowym kluczem, aby kontynuować synchronizację.
 	The client ID or the client secret is not valid.	Identyfikator klienta lub tajny klucz klienta jest nieprawidłowy.
-	The highest download speed, for all accounts together. 0 is no limit.	Najwyższa prędkość pobierania dla wszystkich kont łącznie. 0 oznacza brak limitu.
-	The highest upload speed, for all accounts together. 0 is no limit.	Najwyższa prędkość wysyłania dla wszystkich kont łącznie. 0 oznacza brak limitu.
+	The highest download speed in MB/s, for all accounts together.	Najwyższa prędkość pobierania w MB/s dla wszystkich kont łącznie.
+	The highest upload speed in MB/s, for all accounts together.	Najwyższa prędkość wysyłania w MB/s dla wszystkich kont łącznie.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serwer nie akceptuje klucza tego komputera. Synchronizacja tego konta czeka, aż zalogujesz się ponownie.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serwer konta „{name}” nie akceptuje klucza tego komputera. Zaloguj się ponownie, aby kontynuować synchronizację.
 	The sync starts after the sync that runs now.	Synchronizacja rozpocznie się po trwającej synchronizacji.

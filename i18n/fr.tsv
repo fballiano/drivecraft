@@ -60,7 +60,6 @@
 	Make an API key	Créer une clé API
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Créez un client OAuth de type « Application de bureau ». Copiez son ID client et son code secret.
 	MB/s	Mo/s
-	No limit	Aucune limite
 	Open the page	Ouvrir la page
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Collez-les ci-dessous, puis cliquez sur Se connecter. Google indique qu'il n'a pas validé l'app : c'est normal, car vous l'avez créée. Cliquez sur « Paramètres avancés », puis sur le nom de votre app.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Publiez l'app. Si vous ne la publiez pas, Google met fin à la connexion après 7 jours.
@@ -76,8 +75,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	La clé d'accès ne fonctionne pas. La synchronisation de ce compte attend que vous vous reconnectiez avec une nouvelle clé.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	La clé d'accès de « {name} » ne fonctionne pas. Reconnectez-vous avec une nouvelle clé pour continuer la synchronisation.
 	The client ID or the client secret is not valid.	L'ID client ou le code secret du client n'est pas valide.
-	The highest download speed, for all accounts together. 0 is no limit.	La vitesse de téléchargement maximale pour l’ensemble des comptes. 0 signifie aucune limite.
-	The highest upload speed, for all accounts together. 0 is no limit.	La vitesse d’envoi maximale pour l’ensemble des comptes. 0 signifie aucune limite.
+	The highest download speed in MB/s, for all accounts together.	La vitesse de téléchargement maximale, en Mo/s, pour l’ensemble des comptes.
+	The highest upload speed in MB/s, for all accounts together.	La vitesse d’envoi maximale, en Mo/s, pour l’ensemble des comptes.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Le serveur n'accepte pas la clé de cet ordinateur. La synchronisation de ce compte attend que vous vous reconnectiez.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Le serveur de « {name} » n'accepte pas la clé de cet ordinateur. Reconnectez-vous pour continuer la synchronisation.
 	The sync starts after the sync that runs now.	La synchronisation commence après la synchronisation en cours.

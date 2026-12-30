@@ -60,7 +60,6 @@
 	Make an API key	Een API-sleutel maken
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Maak een OAuth-client van het type "Desktop-app". Kopieer de client-ID en het clientgeheim.
 	MB/s	MB/s
-	No limit	Geen limiet
 	Open the page	De pagina openen
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Plak ze hieronder, en klik op Aanmelden. Google toont dat het de app niet heeft geverifieerd: dat klopt, want u hebt hem gemaakt. Klik op "Geavanceerd" en daarna op de naam van uw app.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Publiceer de app. Als u hem niet publiceert, beëindigt Google de aanmelding na 7 dagen.
@@ -76,8 +75,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	De toegangssleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	De toegangssleutel van "{name}" werkt niet. Meld je opnieuw aan met een nieuwe sleutel om de synchronisatie voort te zetten.
 	The client ID or the client secret is not valid.	De client-ID of het clientgeheim is niet geldig.
-	The highest download speed, for all accounts together. 0 is no limit.	De hoogste downloadsnelheid voor alle accounts samen. 0 is geen limiet.
-	The highest upload speed, for all accounts together. 0 is no limit.	De hoogste uploadsnelheid voor alle accounts samen. 0 is geen limiet.
+	The highest download speed in MB/s, for all accounts together.	De hoogste downloadsnelheid in MB/s voor alle accounts samen.
+	The highest upload speed in MB/s, for all accounts together.	De hoogste uploadsnelheid in MB/s voor alle accounts samen.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	De server accepteert de sleutel van deze computer niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	De server van "{name}" accepteert de sleutel van deze computer niet. Meld je opnieuw aan om de synchronisatie voort te zetten.
 	The sync starts after the sync that runs now.	De synchronisatie start na de synchronisatie die nu loopt.

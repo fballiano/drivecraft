@@ -1408,7 +1408,7 @@ fn settings(app: &mut App, ui: &mut Ui) {
             speed_limit_row(
                 ui,
                 t("Upload limit"),
-                t("The highest upload speed, for all accounts together. 0 is no limit."),
+                t("The highest upload speed in MB/s, for all accounts together."),
                 upload,
                 &mut edit,
             );
@@ -1416,7 +1416,7 @@ fn settings(app: &mut App, ui: &mut Ui) {
             speed_limit_row(
                 ui,
                 t("Download limit"),
-                t("The highest download speed, for all accounts together. 0 is no limit."),
+                t("The highest download speed in MB/s, for all accounts together."),
                 download,
                 &mut edit,
             );
@@ -1626,19 +1626,37 @@ impl Edit {
     }
 }
 
-/// A speed limit from MB/s, in steps of 0.1 MB/s. A small number is the
-/// lowest limit, not 0: 0 is no limit.
+/// The speed limit when the user sets it to on (10 MB/s).
+const FIRST_SPEED_LIMIT_KIB: u64 = 10 * 1024;
+
+/// A speed limit from MB/s, in steps of 0.1 MB/s. A small number, also 0, is
+/// the lowest limit: only the switch removes the limit.
 fn limit_kib(mb: f64) -> u64 {
-    if mb <= 0.0 {
-        return 0;
-    }
     let mb = (mb * 10.0).round().max(1.0) / 10.0;
     ((mb * 1024.0).round() as u64).min(MAX_SPEED_LIMIT_KIB)
 }
 
+/// A switch for the limit, and the number field only while the limit is on.
 fn speed_limit_row(ui: &mut Ui, title: &str, description: &str, kib: &mut u64, edit: &mut Edit) {
     setting_row(ui, title, description, |ui, label| {
-        let limited = *kib > 0;
+        let (rect, _) = ui.allocate_exact_size(vec2(34.0, 20.0), Sense::hover());
+        let on = *kib > 0;
+        if widgets::toggle_at(
+            ui,
+            rect,
+            Id::unique(("speed-limit", title)),
+            on,
+            true,
+            title,
+        )
+        .clicked()
+        {
+            *kib = if on { 0 } else { FIRST_SPEED_LIMIT_KIB };
+        }
+        if *kib == 0 {
+            return;
+        }
+        ui.add_space(8.0);
         let value = egui::DragValue::from_get_set(|new| {
             if let Some(mb) = new {
                 *kib = limit_kib(mb);
@@ -1647,17 +1665,9 @@ fn speed_limit_row(ui: &mut Ui, title: &str, description: &str, kib: &mut u64, e
         })
         .range(0.0..=MAX_SPEED_LIMIT_KIB as f64 / 1024.0)
         .speed(0.1)
-        .custom_formatter(|mb, _| match mb {
-            0.0 => t("No limit").to_string(),
-            mb => i18n::decimal(mb),
-        })
+        .custom_formatter(|mb, _| i18n::decimal(mb))
         .custom_parser(i18n::parse_decimal);
-        let value = if limited {
-            with_unit(ui, value, t("MB/s"))
-        } else {
-            value
-        };
-        let field = ui.add(value).labelled_by(label);
+        let field = ui.add(with_unit(ui, value, t("MB/s"))).labelled_by(label);
         edit.add(ui, &field);
     });
 }

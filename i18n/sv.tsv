@@ -60,7 +60,6 @@
 	Make an API key	Skapa en API-nyckel
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Skapa en OAuth-klient av typen ”Datorapp”. Kopiera dess klient-ID och klienthemlighet.
 	MB/s	MB/s
-	No limit	Ingen gräns
 	Open the page	Öppna sidan
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Klistra in dem nedan och klicka på Logga in. Google visar att den inte har verifierat appen: det är korrekt, eftersom du skapade den. Klicka på ”Avancerat” och sedan på namnet på din app.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Publicera appen. Om du inte publicerar den avslutar Google inloggningen efter 7 dagar.
@@ -76,8 +75,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Åtkomstnyckeln fungerar inte. Synkroniseringen av det här kontot väntar tills du loggar in igen med en ny nyckel.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Åtkomstnyckeln för "{name}" fungerar inte. Logga in igen med en ny nyckel för att fortsätta synkroniseringen.
 	The client ID or the client secret is not valid.	Klient-ID:t eller klienthemligheten är inte giltig.
-	The highest download speed, for all accounts together. 0 is no limit.	Den högsta nedladdningshastigheten för alla konton tillsammans. 0 är ingen gräns.
-	The highest upload speed, for all accounts together. 0 is no limit.	Den högsta uppladdningshastigheten för alla konton tillsammans. 0 är ingen gräns.
+	The highest download speed in MB/s, for all accounts together.	Den högsta nedladdningshastigheten i MB/s för alla konton tillsammans.
+	The highest upload speed in MB/s, for all accounts together.	Den högsta uppladdningshastigheten i MB/s för alla konton tillsammans.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Servern godtar inte nyckeln för den här datorn. Synkroniseringen av det här kontot väntar tills du loggar in igen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Servern för "{name}" godtar inte nyckeln för den här datorn. Logga in igen för att fortsätta synkroniseringen.
 	The sync starts after the sync that runs now.	Synkroniseringen startar efter synkroniseringen som körs nu.

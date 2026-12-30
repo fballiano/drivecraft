@@ -60,7 +60,6 @@
 	Make an API key	Crea una chiave API
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Crea un client OAuth di tipo «App desktop». Copia il suo ID client e il suo client secret.
 	MB/s	MB/s
-	No limit	Nessun limite
 	Open the page	Apri la pagina
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Incollali qui sotto, e fai clic su Accedi. Google mostra che non ha verificato l'app: è corretto, perché l'hai creata tu. Fai clic su «Avanzate», poi sul nome della tua app.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Pubblica l'app. Se non la pubblichi, Google termina l'accesso dopo 7 giorni.
@@ -76,8 +75,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	La chiave di accesso non funziona. La sincronizzazione di questo account attende finché non accedi di nuovo con una nuova chiave.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	La chiave di accesso di "{name}" non funziona. Accedi di nuovo con una nuova chiave per continuare la sincronizzazione.
 	The client ID or the client secret is not valid.	L'ID client o il client secret non è valido.
-	The highest download speed, for all accounts together. 0 is no limit.	La velocità massima di download per tutti gli account insieme. 0 significa nessun limite.
-	The highest upload speed, for all accounts together. 0 is no limit.	La velocità massima di caricamento per tutti gli account insieme. 0 significa nessun limite.
+	The highest download speed in MB/s, for all accounts together.	La velocità massima di download, in MB/s, per tutti gli account insieme.
+	The highest upload speed in MB/s, for all accounts together.	La velocità massima di caricamento, in MB/s, per tutti gli account insieme.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Il server non accetta la chiave di questo computer. La sincronizzazione di questo account attende finché non accedi di nuovo.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Il server di "{name}" non accetta la chiave di questo computer. Accedi di nuovo per continuare la sincronizzazione.
 	The sync starts after the sync that runs now.	La sincronizzazione inizia dopo quella in corso.

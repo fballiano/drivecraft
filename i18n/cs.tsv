@@ -60,7 +60,6 @@
 	Make an API key	Vytvořit klíč API
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Vytvořte klienta OAuth typu „Aplikace pro počítač“. Zkopírujte jeho ID klienta a tajný klíč klienta.
 	MB/s	MB/s
-	No limit	Bez omezení
 	Open the page	Otevřít stránku
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Vložte je níže a klikněte na Přihlásit se. Google ukáže, že aplikaci neověřil: to je správně, protože jste ji vytvořili vy. Klikněte na „Rozšířená nastavení“ a pak na název své aplikace.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Publikujte aplikaci. Pokud ji nepublikujete, Google ukončí přihlášení po 7 dnech.
@@ -76,8 +75,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Přístupový klíč nefunguje. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte s novým klíčem.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Přístupový klíč účtu „{name}“ nefunguje. Chcete-li pokračovat v synchronizaci, přihlaste se znovu s novým klíčem.
 	The client ID or the client secret is not valid.	ID klienta nebo tajný klíč klienta není platný.
-	The highest download speed, for all accounts together. 0 is no limit.	Nejvyšší rychlost stahování pro všechny účty dohromady. 0 znamená bez omezení.
-	The highest upload speed, for all accounts together. 0 is no limit.	Nejvyšší rychlost nahrávání pro všechny účty dohromady. 0 znamená bez omezení.
+	The highest download speed in MB/s, for all accounts together.	Nejvyšší rychlost stahování v MB/s pro všechny účty dohromady.
+	The highest upload speed in MB/s, for all accounts together.	Nejvyšší rychlost nahrávání v MB/s pro všechny účty dohromady.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Server nepřijímá klíč tohoto počítače. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Server účtu „{name}“ nepřijímá klíč tohoto počítače. Chcete-li pokračovat v synchronizaci, znovu se přihlaste.
 	The sync starts after the sync that runs now.	Synchronizace začne po synchronizaci, která právě probíhá.
