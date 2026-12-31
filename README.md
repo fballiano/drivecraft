@@ -396,6 +396,8 @@ DriveCraft syncs each account every 10 minutes by default. To sync immediately, 
 Yes. Use [SFTP](#providers) if your NAS has it: DriveCraft then signs in with a key, and keeps no password. Else use SMB.
 NFS is not planned. The NFS commands of rclone (`rclone nfsmount` and `rclone serve nfs`) work in the other direction: they show a cloud as an NFS share. rclone has no backend that connects to an NFS server.
 
+The folder of an account on this computer can be on an SMB or NFS share that your system mounted. But this syncs your **cloud** with the NAS, not your computer with the NAS. Select a folder in the share, not the share itself: when the share is not mounted, that folder is missing, and DriveCraft stops the sync and deletes nothing. Only one computer must sync that folder. DriveCraft is not tested with a real share there.
+
 ### Does DriveCraft show notifications?
 
 No. The tray icon shows when a sync has a problem or when an account needs a new sign-in. **Overview** shows the questions, for example a file that changed on this computer and online.

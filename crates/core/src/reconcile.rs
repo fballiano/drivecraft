@@ -150,6 +150,27 @@ pub fn same_size_and_time(a: SizeTime, b: SizeTime) -> bool {
     a.0 == b.0 && same_second(a.1, b.1)
 }
 
+/// True when the file here and the file online (`now`) are the ones in the
+/// lists of the last sync (`last`). Then the local copy can go, so the local
+/// comparison is strict: a file that changed a moment later stays. rclone gives
+/// the online time rounded to the precision of the provider (SMB: 1
+/// millisecond), but the list has all digits. Without times, bisync writes the
+/// local time after an upload.
+pub fn same_as_listed(
+    now: (SizeTime, SizeTime),
+    last: (SizeTime, SizeTime),
+    provider: Abilities,
+) -> bool {
+    let same = |a: SizeTime, b: SizeTime, limit: u128| {
+        a.0 == b.0 && a.1.as_nanosecond().abs_diff(b.1.as_nanosecond()) <= limit
+    };
+    let online_limit = match provider.computer_wins {
+        true => u128::MAX,
+        false => 1_000_000,
+    };
+    same(now.0, last.0, 1_000) && same(now.1, last.1, online_limit)
+}
+
 /// True when `a` is newer than `b` for a provider with a precision of up to
 /// one second.
 fn newer(a: SizeTime, b: SizeTime) -> bool {
@@ -342,6 +363,32 @@ mod tests {
 
     fn ms(size: u64, millisecond: i64) -> SizeTime {
         (size, Timestamp::from_millisecond(millisecond).unwrap())
+    }
+
+    /// The time of an SMB file has 100 nanoseconds in the list, and whole
+    /// milliseconds in the answer of rclone. An edit here a half millisecond
+    /// after the listed time is not the file of the last sync.
+    #[test]
+    fn a_local_copy_goes_only_when_it_is_the_listed_file() {
+        let ns = |size: u64, ns: i128| (size, Timestamp::from_nanosecond(ns).unwrap());
+        let listed = ns(3, 5_564_487_000);
+        let rounded = ns(3, 5_564_000_000);
+        let same =
+            |here, online, provider| same_as_listed((here, online), (listed, listed), provider);
+        assert!(same(listed, rounded, TIMES));
+        for here in [
+            ns(3, 5_564_987_000),
+            ns(3, 5_563_987_000),
+            ns(4, 5_564_487_000),
+        ] {
+            assert!(!same(here, rounded, TIMES), "{here:?}");
+            assert!(!same(here, rounded, MEGA), "{here:?}");
+        }
+        assert!(!same(listed, ns(3, 5_566_000_000), TIMES));
+        assert!(!same(listed, ns(4, 5_564_000_000), TIMES));
+        // No times online: only the size counts there.
+        assert!(same(listed, ns(3, 99_000_000_000), MEGA));
+        assert!(!same(listed, ns(4, 5_564_000_000), MEGA));
     }
 
     const KEEP_HERE: Action = Action::KeepBoth {

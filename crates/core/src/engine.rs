@@ -6212,25 +6212,20 @@ impl Engine {
         let file = |side: &str| dir.join(format!("{session}.{side}.lst"));
         let listed_here = crate::listings::entry(&file("path1"), path)?;
         let listed_online = crate::listings::entry(&file("path2"), path)?;
-        let close = |a: jiff::Timestamp, b: jiff::Timestamp, limit: u128| {
-            a.as_nanosecond().abs_diff(b.as_nanosecond()) <= limit
-        };
-        let here = local
-            .modified
-            .and_then(|m| jiff::Timestamp::try_from(m).ok());
-        let online_time = online["ModTime"]
+        let time = online["ModTime"]
             .as_str()
             .and_then(|t| t.parse::<jiff::Timestamp>().ok());
-        Some(
-            listed_here.0 == local.len
-                && here.is_some_and(|t| close(t, listed_here.1, 1_000))
-                && online["Size"].as_u64() == Some(listed_online.0)
-                // Without times, bisync writes the local time after an upload.
-                // rclone gives the online time rounded to the precision of the
-                // provider (SMB: 1 millisecond), but the list has all digits.
-                && (abilities(a).computer_wins
-                    || online_time.is_some_and(|t| close(t, listed_online.1, 1_000_000))),
-        )
+        let provider = abilities(a);
+        let time = time.or(provider.computer_wins.then_some(listed_online.1));
+        let (Some(here), Some(online)) = (local.version(), online["Size"].as_u64().zip(time))
+        else {
+            return Some(false);
+        };
+        Some(reconcile::same_as_listed(
+            (here, online),
+            (listed_here, listed_online),
+            provider,
+        ))
     }
 
     /// "Free up space" (`Account::pending_free`): after a successful sync,
