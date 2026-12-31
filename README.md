@@ -394,7 +394,7 @@ DriveCraft syncs each account every 10 minutes by default. To sync immediately, 
 ### Can I sync a NAS?
 
 Yes. Use [SFTP](#providers) if your NAS has it: DriveCraft then signs in with a key, and keeps no password. Else use SMB.
-NFS is not planned, because rclone cannot connect to an NFS server.
+NFS is not planned. The NFS commands of rclone (`rclone nfsmount` and `rclone serve nfs`) work in the other direction: they show a cloud as an NFS share. rclone has no backend that connects to an NFS server.
 
 ### Does DriveCraft show notifications?
 
@@ -606,7 +606,7 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 - Use SMB only in your own network or through a VPN. By default, the connection has a signature but no encryption, so other people in the network can read your files. When the server requires encryption, the connection has it.
 - If a name such as `nas.local` does not work, type the IP address of the server.
 - When the server is not there, for example when you are away from home, the sync stops with an error. The next sync tries again.
-- The recycle bin, the snapshots, and the system folders of the server do not sync, for example `#recycle` and `System Volume Information`.
+- The recycle bin, the snapshots, and the system folders of the server do not sync, for example `#recycle` and `System Volume Information`. This applies only to the first level of the share, or of the folder that you typed.
 - rclone sets the modification times on the server, so the newer version wins, as for the other providers. SMB has no hashes.
 - DriveCraft is tested with Samba and with Windows, but not yet with a real NAS. Tell us in an [issue](https://github.com/fballiano/drivecraft/issues) if something does not work.
 

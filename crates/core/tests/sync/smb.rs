@@ -44,7 +44,7 @@ fn share() -> Option<Share> {
     Some(Share {
         server: format!("{}:{}", value("host"), value("port")),
         user: value("user"),
-        password: rclone(&["reveal", &value("pass")]),
+        password: rclone(&["reveal", "--", &value("pass")]),
         d: Drive::real("smb", &config),
     })
 }

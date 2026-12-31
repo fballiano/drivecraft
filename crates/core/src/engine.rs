@@ -6212,10 +6212,8 @@ impl Engine {
         let file = |side: &str| dir.join(format!("{session}.{side}.lst"));
         let listed_here = crate::listings::entry(&file("path1"), path)?;
         let listed_online = crate::listings::entry(&file("path2"), path)?;
-        // rclone gives the time of an online file rounded to the precision of
-        // the provider (SMB: 1 millisecond), but the lists have all digits.
-        let close = |a: jiff::Timestamp, b: jiff::Timestamp| {
-            a.as_nanosecond().abs_diff(b.as_nanosecond()) <= 1_000_000
+        let close = |a: jiff::Timestamp, b: jiff::Timestamp, limit: u128| {
+            a.as_nanosecond().abs_diff(b.as_nanosecond()) <= limit
         };
         let here = local
             .modified
@@ -6225,11 +6223,13 @@ impl Engine {
             .and_then(|t| t.parse::<jiff::Timestamp>().ok());
         Some(
             listed_here.0 == local.len
-                && here.is_some_and(|t| close(t, listed_here.1))
+                && here.is_some_and(|t| close(t, listed_here.1, 1_000))
                 && online["Size"].as_u64() == Some(listed_online.0)
                 // Without times, bisync writes the local time after an upload.
+                // rclone gives the online time rounded to the precision of the
+                // provider (SMB: 1 millisecond), but the list has all digits.
                 && (abilities(a).computer_wins
-                    || online_time.is_some_and(|t| close(t, listed_online.1))),
+                    || online_time.is_some_and(|t| close(t, listed_online.1, 1_000_000))),
         )
     }
 
@@ -6669,7 +6669,7 @@ impl Engine {
                 r.requested = false;
                 r.last_sync = Some(Instant::now());
             }
-            self.finish(id, false, format!("{e:#}"));
+            self.end_sync(id, false, format!("{e:#}"));
             return;
         }
         let Some(a) = self.settings.account(id) else {
@@ -7836,6 +7836,15 @@ impl Engine {
     // ----- helpers -----
 
     fn finish(&mut self, id: &str, ok: bool, message: String) {
+        if !ok {
+            self.check_server_sign_in(id, &message);
+        }
+        self.end_sync(id, ok, message);
+    }
+
+    /// `finish` without a new connection to the server, for a sync that stopped
+    /// at `check_connection`: a second try would wait again.
+    fn end_sync(&mut self, id: &str, ok: bool, message: String) {
         if let Some(r) = self.runtimes.get_mut(id) {
             r.last_ok = ok;
             // A successful sync owned the session, so no lost job runs.
@@ -7843,7 +7852,6 @@ impl Engine {
         }
         if !ok {
             self.check_sign_in(id, &message);
-            self.check_server_sign_in(id, &message);
         }
         self.emit.send(Event::SyncFinished {
             account: id.to_string(),

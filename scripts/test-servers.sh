@@ -49,11 +49,14 @@ fi
 server=$1
 work=$(mktemp -d)
 container=
-windows=
+new_share=
+new_user=
 clean() {
-  [ -z "$windows" ] || powershell -NoProfile -Command \
-    'Remove-SmbShare drivecraft-ci -Force; Remove-LocalUser drivecraft-ci' ||
-    echo "::warning::The share and the user drivecraft-ci stay." >&2
+  # Only what this run made.
+  [ -z "$new_share" ] || powershell -NoProfile -Command 'Remove-SmbShare drivecraft-ci -Force' ||
+    echo "::warning::The share drivecraft-ci stays." >&2
+  [ -z "$new_user" ] || powershell -NoProfile -Command 'Remove-LocalUser drivecraft-ci' ||
+    echo "::warning::The user drivecraft-ci stays." >&2
   [ -z "$container" ] || docker rm -f -v "$container" >/dev/null 2>&1 ||
     echo "::warning::The container $container stays. Remove it: docker rm -f -v $container" >&2
   rm -rf "$work"
@@ -130,16 +133,20 @@ END
   smb)
     port=445 user=tester
     if [ "${OS:-}" = Windows_NT ]; then
-      windows=1 user=drivecraft-ci
+      user=drivecraft-ci
       # Windows wants letters of both cases in a password.
       secret="Aa1$secret"
       mkdir "$work/share"
-      SECRET=$secret SHARE=$(cygpath -w "$work/share") powershell -NoProfile -Command '
+      SECRET=$secret powershell -NoProfile -Command '
         $ErrorActionPreference = "Stop"
         $password = ConvertTo-SecureString $env:SECRET -AsPlainText -Force
-        New-LocalUser drivecraft-ci -Password $password | Out-Null
+        New-LocalUser drivecraft-ci -Password $password | Out-Null'
+      new_user=1
+      SHARE=$(cygpath -w "$work/share") powershell -NoProfile -Command '
+        $ErrorActionPreference = "Stop"
         icacls $env:SHARE /grant "drivecraft-ci:(OI)(CI)M" | Out-Null
         New-SmbShare drivecraft-ci -Path $env:SHARE -ChangeAccess drivecraft-ci | Out-Null'
+      new_share=1
     else
       # An image of our own: Debian and its samba package.
       image=$(docker build -q - <<'END'
