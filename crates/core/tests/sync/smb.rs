@@ -4,14 +4,15 @@
 //! nothing.
 
 use std::fs;
-use std::process::Command as Process;
-use std::time::Instant;
 
 use drivecraft_core::Settings;
 
-use crate::accounts::SECRET;
+use crate::accounts::{SECRET, rclone};
 use crate::host::{Cmd, Ev};
 use crate::support::Drive;
+
+/// A share that this user cannot read (`scripts/test-servers.sh`).
+const CLOSED: &str = "drivecraft-ci-closed";
 
 struct Share {
     d: Drive,
@@ -19,16 +20,6 @@ struct Share {
     server: String,
     user: String,
     password: String,
-}
-
-fn rclone(args: &[&str]) -> String {
-    let output = Process::new(drivecraft_rclone_bundle::path())
-        .args(args)
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "rclone {}", args[0]);
-    let text = String::from_utf8(output.stdout).unwrap();
-    text.trim_end().to_string()
 }
 
 fn share() -> Option<Share> {
@@ -54,10 +45,7 @@ impl Share {
     fn refused(&mut self, account: Option<String>, values: [&str; 4], reason: &str) {
         let values = values.map(String::from);
         self.d.send(Cmd::SignInToShare(account, values));
-        self.d.wait(reason, |ev| match ev {
-            Ev::Error(e) => e.contains(reason).then_some(()),
-            _ => None,
-        });
+        self.d.wait_error(reason);
     }
 
     fn settings(&self) -> Settings {
@@ -83,6 +71,7 @@ fn real_sign_in() {
         ([&*server, &*folder, &*user, "wrong"], "is not correct"),
         ([&server, "no-share", &user, &password], "share does not"),
         ([&server, &missing, &user, &password], "folder does not"),
+        ([&server, CLOSED, &user, &password], "no permission"),
         (["localhost:1", &folder, &user, &password], "no connection"),
         ([&server, "a:b", &user, &password], "Check the server"),
         ([&server, &folder, &user, ""], "Type the user name"),
@@ -134,10 +123,7 @@ fn real_password_changes() {
     s.d.start_engine(&[]);
     let id = s.d.id();
     s.d.send(Cmd::Sync(id.clone()));
-    s.d.wait("the request to sign in again", |ev| match ev {
-        Ev::Error(e) => e.contains("does not accept the password").then_some(()),
-        _ => None,
-    });
+    s.d.wait_error("does not accept the password");
     assert!(s.d.saved_account().needs_sign_in);
 
     s.refused(Some(id.clone()), ["", "", "", "wrong"], "is not correct");
@@ -149,58 +135,4 @@ fn real_password_changes() {
     assert!(!s.d.saved_account().needs_sign_in);
     s.d.check(&[("Docs/a.txt", "edited here"), ("Docs/b.txt", "old")], &[]);
     s.d.check_settled();
-}
-
-/// The computer is away from the network of the server. The sync stops soon,
-/// because it blocks the other accounts. rclone alone waits some minutes.
-#[test]
-fn real_server_does_not_answer() {
-    let Some(mut s) = share() else { return };
-    s.d.put_online("Docs/a.txt", "old", 10_000);
-    s.d.first_sync();
-    s.d.take_host().quit();
-    let conf = s.rclone_conf();
-    let host = s.server.split(':').next().unwrap();
-    // An address of a private network that is not there.
-    let away = conf.replace(&format!("host = {host}"), "host = 10.255.255.1");
-    assert_ne!(away, conf);
-    fs::write(s.d.settings_path("rclone.conf"), away).unwrap();
-    s.d.start_engine(&[]);
-    s.d.put_here("Docs/b.txt", "new here", 100);
-    let start = Instant::now();
-    let synced = s.d.sync();
-    let time = start.elapsed();
-    assert!(!synced.ok && time.as_secs() < 40, "{time:?}");
-    let error = synced.errors().join("\n");
-    assert!(error.contains("no connection to the server"), "{error}");
-    assert!(!s.d.saved_account().needs_sign_in);
-
-    s.d.take_host().quit();
-    fs::write(s.d.settings_path("rclone.conf"), conf).unwrap();
-    s.d.start_engine(&[]);
-    s.d.sync().ok();
-    s.d.check(&[("Docs/a.txt", "old"), ("Docs/b.txt", "new here")], &[]);
-    s.d.check_settled();
-}
-
-/// The recycle bin and the other folders of the server never sync, also when
-/// the settings have them.
-#[test]
-fn real_server_folders() {
-    let Some(mut s) = share() else { return };
-    let private = ["#recycle", "@eaDir", "$RECYCLE.BIN"];
-    let id = s.d.id();
-    s.d.put_online("Docs/a.txt", "old", 10_000);
-    for folder in private {
-        s.d.put_online(&format!("{folder}/x.txt"), "old", 10_000);
-    }
-    s.d.start_engine(&[]);
-    for folder in private {
-        s.d.send(Cmd::SetKeep(id.clone(), folder.into(), true));
-    }
-    s.d.send(Cmd::Confirm(id));
-    s.d.wait_sync().ok();
-    assert!(s.d.here().keys().eq(["Docs/a.txt"]));
-    s.d.check_settled();
-    assert_eq!(s.d.online().len(), 4);
 }

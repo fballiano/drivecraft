@@ -53,8 +53,8 @@ new_share=
 new_user=
 clean() {
   # Only what this run made.
-  [ -z "$new_share" ] || powershell -NoProfile -Command 'Remove-SmbShare drivecraft-ci -Force' ||
-    echo "::warning::The share drivecraft-ci stays." >&2
+  [ -z "$new_share" ] || powershell -NoProfile -Command 'Remove-SmbShare drivecraft-ci, drivecraft-ci-closed -Force' ||
+    echo "::warning::A share drivecraft-ci stays." >&2
   [ -z "$new_user" ] || powershell -NoProfile -Command 'Remove-LocalUser drivecraft-ci' ||
     echo "::warning::The user drivecraft-ci stays." >&2
   [ -z "$container" ] || docker rm -f -v "$container" >/dev/null 2>&1 ||
@@ -106,7 +106,12 @@ END
     ;;
   sftp)
     ssh-keygen -q -t ed25519 -N "" -f "$work/key"
-    start 2222 -e USER_NAME=tester -e "PUBLIC_KEY=$(cat "$work/key.pub")" \
+    # A refused key must not stop the other tests: they have the same address.
+    mkdir -m 755 "$work/sshd"
+    echo 'PerSourcePenalties no' >"$work/sshd/tests.conf"
+    chmod 644 "$work/sshd/tests.conf"
+    start 2222 -v "$work/sshd:/config/sshd/sshd_config.d:ro" \
+      -e USER_NAME=tester -e "PUBLIC_KEY=$(cat "$work/key.pub")" \
       linuxserver/openssh-server:latest
     cat >"$work/rclone.conf" <<END
 [sftp]
@@ -145,7 +150,8 @@ END
       SHARE=$(cygpath -w "$work/share") powershell -NoProfile -Command '
         $ErrorActionPreference = "Stop"
         icacls $env:SHARE /grant "drivecraft-ci:(OI)(CI)M" | Out-Null
-        New-SmbShare drivecraft-ci -Path $env:SHARE -ChangeAccess drivecraft-ci | Out-Null'
+        New-SmbShare drivecraft-ci -Path $env:SHARE -ChangeAccess drivecraft-ci | Out-Null
+        New-SmbShare drivecraft-ci-closed -Path $env:SHARE -NoAccess drivecraft-ci | Out-Null'
       new_share=1
     else
       # An image of our own: Debian and its samba package.
@@ -154,7 +160,8 @@ FROM debian:stable-slim
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends samba >/dev/null \
   && useradd -M tester && mkdir /share && chown tester /share \
   && printf '%s\n' '[global]' 'map to guest = Never' '[drivecraft-ci]' 'path = /share' \
-    'read only = no' 'valid users = tester' >/etc/samba/smb.conf
+    'read only = no' 'valid users = tester' \
+    '[drivecraft-ci-closed]' 'path = /share' 'valid users = nobody' >/etc/samba/smb.conf
 CMD printf '%s\n%s\n' "$SECRET" "$SECRET" | smbpasswd -s -a tester && exec smbd -F --no-process-group
 END
       )
@@ -191,6 +198,12 @@ done
   tail -3 "$work/error" >&2
   fail "The server did not start."
 }
+if [ "$server" = nextcloud ]; then
+  # A refused password must not make the other tests wait: they have the same
+  # address.
+  docker exec -u www-data "$container" php occ config:system:set \
+    auth.bruteforce.protection.enabled --value=false --type=boolean >/dev/null
+fi
 [ -z "$container" ] || image=$(docker inspect -f '{{.Config.Image}}' "$container")
 echo "Server $server: ${image:-Windows} is ready."
 

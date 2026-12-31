@@ -3378,7 +3378,7 @@ impl Engine {
     /// then stops the syncs of all accounts for some minutes, and a wrong SMB
     /// password can make the server lock the user.
     fn check_connection(&self, id: &str) -> Result<()> {
-        let servers = ["smb"];
+        let servers = ["nextcloud", "sftp", "s3", "smb"];
         let Some(a) = self
             .settings
             .account(id)
