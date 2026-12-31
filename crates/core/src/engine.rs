@@ -2494,8 +2494,11 @@ impl Engine {
             _ => crate::s3::explain,
         };
         match result {
-            // Koofr and pixeldrain have a text of their own.
-            None => Err(t(explain("dial tcp").unwrap_or(NO_CONNECTION)).into()),
+            None => {
+                // Koofr and pixeldrain have a text of their own.
+                let reason = explain("dial tcp").unwrap_or(NO_CONNECTION);
+                Err(t(reason).into())
+            }
             Some(result) => result.map_err(|e| explain(&e).map_or(e, |r| t(r).into())),
         }
     }
