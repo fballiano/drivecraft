@@ -89,6 +89,16 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.36.0" date="2026-12-31">
+      <description>
+        <ul>
+          <li>New provider: SMB network shares, for example a NAS, a Windows computer, or a Samba server. You type the server, the share, a user name, and a password. DriveCraft keeps the password on your computer, so make a separate user for DriveCraft on the server.</li>
+          <li>Nextcloud, SFTP, and S3: a server that did not answer stopped the syncs of all accounts for minutes. DriveCraft now tests the connection first, for at most 20 seconds.</li>
+          <li>Nextcloud, SFTP, and S3: an account that needs a new sign-in does not try to connect again until you sign in.</li>
+          <li>SMB: the recycle bins, the snapshots, and the system folders of the server do not sync.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.35.2" date="2026-12-30">
       <description>
         <ul>
