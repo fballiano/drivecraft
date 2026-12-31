@@ -423,7 +423,7 @@ scoop install fballiano/drivecraft</code></pre>
     </details>
     <details>
       <summary>Can DriveCraft see my files or my password?</summary>
-      <p>DriveCraft has no server. Your files go directly between your computer and your cloud. For most providers, you sign in in your browser, so DriveCraft never sees your password. For Nextcloud, DriveCraft gets an app password for this device, which you can revoke in Nextcloud. For iCloud Drive and MEGA, DriveCraft gives the password to rclone for the sign-in only, and then removes it. DriveCraft sends no telemetry. The only request that it makes for itself is the daily check for updates, and you can turn it off.</p>
+      <p>DriveCraft has no server. Your files go directly between your computer and your cloud. For most providers, you sign in in your browser, so DriveCraft never sees your password. For Nextcloud, DriveCraft gets an app password for this device, which you can revoke in Nextcloud. For iCloud Drive and MEGA, DriveCraft gives the password to rclone for the sign-in only, and then removes it. For an SMB network share, DriveCraft keeps the password on this computer, because the server asks for it at each connection. DriveCraft sends no telemetry. The only request that it makes for itself is the daily check for updates, and you can turn it off.</p>
     </details>
     <details>
       <summary>Why must I make a Google app for Google Drive?</summary>

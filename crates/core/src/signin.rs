@@ -220,8 +220,7 @@ mod tests {
             "accessDenied: Access denied",
             "pd api: node already exists",
             "couldn't connect SMB: dial tcp 192.168.1.20:445: i/o timeout",
-            "couldn't initialize SMB: response error: {Access Denied} A process has requested \
-             access to an object but has not been granted those access rights.",
+            "error in ListJSON: couldn't initialize SMB: permission denied",
             "Invalid response status! Got 404, expected [200]; headers: map[], content: ",
         ] {
             assert!(!expired(e), "{e}");

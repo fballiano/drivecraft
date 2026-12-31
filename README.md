@@ -304,7 +304,7 @@ A folder can be **On demand**. Its files stay online, and the folder on this com
 - When you delete a downloaded file that synced at least once, the next sync deletes it online too, with the same rules as for placeholders (below). If the file did not sync yet, if it changed online, or after **Full resync**, it gets a placeholder and stays online. When the **On demand** folder itself is missing, DriveCraft deletes nothing online: the files get placeholders.
 - When a downloaded file is deleted online and did not change on this computer, the next sync moves it to the Trash of this computer. If it changed on this computer, it uploads again.
 - When more than 20 files, and more than half of the downloaded files, changed or were deleted at the same time, DriveCraft does not sync these changes. It asks in **Overview** first. The other files sync. This protects your files, for example from a program that changes all files.
-- **To free the space of files**, select **Keep only online**: under the name of the folder in **Folders**, or in the right-click menu of files and folders (**DriveCraft: Keep Only Online** on macOS, **Keep only online** on Windows). The sync starts at once: it uploads your changes first, then each file that is the same as online becomes a placeholder. **Overview** shows the progress. DriveCraft compares each file with the online file by its hash. A provider without hashes (MEGA, iCloud Drive, SFTP without hashes) has no hash to compare, so DriveCraft uses the file lists of the last sync: the file must have the same size and modification time on both sides. A file with changes that did not sync stays on this computer.
+- **To free the space of files**, select **Keep only online**: under the name of the folder in **Folders**, or in the right-click menu of files and folders (**DriveCraft: Keep Only Online** on macOS, **Keep only online** on Windows). The sync starts at once: it uploads your changes first, then each file that is the same as online becomes a placeholder. **Overview** shows the progress. DriveCraft compares each file with the online file by its hash. A provider without hashes (MEGA, iCloud Drive, SMB, SFTP without hashes) has no hash to compare, so DriveCraft uses the file lists of the last sync: the file must have the same size and modification time on both sides. A file with changes that did not sync stays on this computer.
 - When you rename or move a placeholder, the next sync renames or moves the file online.
 - When you delete a placeholder, the next sync deletes the file online. DriveCraft asks first, in **Overview**, when you delete a folder placeholder or more than 20 placeholders at once. It always asks for SFTP, SMB, S3, HiDrive, iCloud Drive, Nextcloud, pixeldrain, and Koofr: these providers have no online trash, or DriveCraft does not know if they have one. Select **Keep online** to get the placeholders back.
 - If you save a file with the name of a file that is only online, DriveCraft gives your file a conflict name, for example `report.conflict1.pdf`, and syncs it. The online file stays.
@@ -394,12 +394,9 @@ DriveCraft syncs each account every 10 minutes by default. To sync immediately, 
 ### Can I sync a NAS?
 
 Yes. Use [SFTP](#providers) if your NAS has it: DriveCraft then signs in with a key, and keeps no password. Else use SMB.
-NFS is not planned. The NFS commands of rclone (`rclone nfsmount` and `rclone serve nfs`) work in the other direction: they show a cloud as an NFS share. rclone has no backend that connects to an NFS server.
+NFS is not planned, because rclone cannot connect to an NFS server.
 
-Do not put the folder of an account on an SMB or NFS share that your system mounted. It syncs your **cloud** with the NAS, not your computer with the NAS, and it is not safe when the share is not mounted:
-
-- Usually the folder is then missing, and DriveCraft stops the sync.
-- But an old copy of the folder can be on this computer at the same path. For example, a **Full resync** makes one while the share is not mounted. DriveCraft then syncs that copy, and deletes each file online that is missing there.
+To only open the files, mount the share in your system. Use DriveCraft when you want a copy that also works offline.
 
 ### Does DriveCraft show notifications?
 
@@ -566,7 +563,7 @@ On Windows, the settings are in `%APPDATA%\drivecraft`, and the file lists of bi
 ## Providers
 
 For most providers, you sign in on their website, in your browser, so DriveCraft never sees your password. For OneDrive and kDrive, DriveCraft finds your drives after the sign-in. If your account has more than one drive, you choose the drive for this computer. For OneDrive, your own OneDrive is first. To sync one more drive, add the account again.
-Each provider has modification times and hashes, which the two-way sync needs.
+The two-way sync needs modification times or hashes. Each provider except MEGA has them.
 
 **iCloud Drive:** you type your Apple ID and your password in DriveCraft, then the code that Apple shows on your devices. DriveCraft gives the password to rclone for the sign-in only, and then removes it. Apple ends the sign-in after 30 days or earlier. Then DriveCraft asks you to sign in again. DriveCraft replaces the iCloud app on Windows: uninstall it first. On macOS, turn off iCloud Drive in **System Settings > Apple Account > iCloud**, else the same files sync twice.
 With Advanced Data Protection, your iPhone asks one time for access to your iCloud data on the web: select "Allow". iCloud gives macOS packages (for example GarageBand and Logic projects) only as archives, so DriveCraft skips them and they stay in iCloud. rclone cannot read the storage use of iCloud, so DriveCraft asks Apple for it with the saved session.
@@ -608,7 +605,7 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 - For a user of a Windows domain, type `DOMAIN\user`.
 - The server asks for the password at each connection, so DriveCraft keeps it in the rclone file. **Make a separate user for DriveCraft on your server**, with access to this share only. To stop the access of DriveCraft, remove that user.
 - When the server does not accept the password any more, DriveCraft stops the sync of the account and asks you to sign in again. The server, the share, and the user stay the same.
-- Use SMB only in your own network or through a VPN. By default, the connection has a signature but no encryption, so other people in the network can read your files. When the server requires encryption, the connection has it.
+- Use SMB only in your own network or through a VPN. By default, the connection has no encryption, so other people in the network can read your files, and possibly change them. When the server requires encryption, the connection has it.
 - If a name such as `nas.local` does not work, type the IP address of the server.
 - When the server is not there, for example when you are away from home, the sync stops with an error. The next sync tries again.
 - The recycle bin, the snapshots, and the system folders of the server do not sync, for example `#recycle` and `System Volume Information`. This applies only to the first level of the share, or of the folder that you typed.
