@@ -93,9 +93,10 @@ pub struct Account {
     /// The rclone backend, for example "onedrive".
     pub provider: String,
     /// The folder of the remote that syncs: for S3, the bucket and an
-    /// optional folder in it ("bucket/folder"). Empty for the root of the
-    /// remote. It never changes, also not at a sign-in again: a different
-    /// path makes bisync see different files and delete the local copies.
+    /// optional folder in it ("bucket/folder"), and for SMB, the share in the
+    /// same way ("share/folder"). Empty for the root of the remote. It never
+    /// changes, also not at a sign-in again: a different path makes bisync see
+    /// different files and delete the local copies.
     pub remote_path: String,
     /// The local folder. It holds real copies of the synced folders and of
     /// the files in the root of the account.
@@ -175,8 +176,8 @@ pub struct Account {
     /// with a key of a different user is possible (pixeldrain). A sign-in
     /// again must give the same user: a different user has different files,
     /// and bisync would delete the local copies or upload them to the wrong
-    /// account. For Koofr, it is the email: a sign-in again changes only the
-    /// app password. Empty for the other providers.
+    /// account. For Koofr, it is the email, and for SMB, the user name: a
+    /// sign-in again changes only the password. Empty for the other providers.
     pub remote_user: String,
     /// The files that changed on this computer and online, whose versions
     /// all stay until the user chooses one (`Command::ResolveConflict`).
@@ -1087,10 +1088,10 @@ impl Account {
             .unwrap_or_default()
     }
 
-    /// The top-level folders that do not sync, have a hidden name (".…") or
-    /// a system-file name, and hold files. The new-folder prompt does not
-    /// ask about them, but their files go to the Trash at a sign-out with
-    /// the Trash, so the sign-out window lists them.
+    /// The top-level folders that do not sync, have a hidden name (".…"), a
+    /// system-file name, or the name of a private folder, and hold files. The
+    /// new-folder prompt does not ask about them, but their files go to the
+    /// Trash at a sign-out with the Trash, so the sign-out window lists them.
     pub fn hidden_folders_with_files(&self) -> Vec<String> {
         self.local_folders(false)
             .map(|(_, hidden)| hidden)
@@ -1121,6 +1122,7 @@ impl Account {
             )
             .map(nfc)
             .collect();
+        let private = self.private_folders();
         let mut out = Vec::new();
         let mut hidden = Vec::new();
         for entry in entries {
@@ -1143,7 +1145,10 @@ impl Account {
             if !is_dir || known.contains(&nfc(&name)) {
                 continue;
             }
-            if !name.starts_with('.') && !crate::snapshot::is_junk(&name) {
+            if !name.starts_with('.')
+                && !crate::snapshot::is_junk(&name)
+                && !private.contains(&name.as_str())
+            {
                 out.push(name);
             } else if holds_files(&entry.path()) {
                 hidden.push(name);
@@ -1152,6 +1157,12 @@ impl Account {
         out.sort_by_key(|n| n.to_lowercase());
         hidden.sort_by_key(|n| n.to_lowercase());
         Ok((out, hidden))
+    }
+
+    /// The folders in the root that never sync (`providers::private_folders`).
+    pub fn private_folders(&self) -> &'static [&'static str] {
+        crate::providers::provider(&self.provider)
+            .map_or(&[], |p| crate::providers::private_folders(p.backend))
     }
 
     /// Removes the `local_only` entries whose local folder no longer exists.
@@ -1232,8 +1243,7 @@ impl Account {
             let name = name.replace('.', r"\.");
             out.push_str(&format!("- {{{{(?i){name}}}}}\n"));
         }
-        let backend = crate::providers::provider(&self.provider).map_or("", |p| p.backend);
-        for folder in crate::sftp::private_folders(backend) {
+        for folder in self.private_folders() {
             out.push_str(&format!("- /{folder}/**\n"));
         }
         let blocked = self
@@ -1903,6 +1913,14 @@ mod tests {
             vec![".hidden", "Fresh", "Kept here", "Mine"]
         );
         assert_eq!(s.new_local_folders(), vec!["Fresh", "Mine"]);
+        // The recycle bin of an SMB server never syncs, so its local copy is
+        // only here.
+        fs::create_dir(dir.join("#recycle")).unwrap();
+        fs::write(dir.join("#recycle/notes.txt"), "1").unwrap();
+        s.provider = "smb".into();
+        assert_eq!(s.new_local_folders(), vec!["Fresh", "Mine"]);
+        assert_eq!(s.hidden_folders_with_files(), vec!["#recycle", ".hidden"]);
+        fs::remove_dir_all(dir.join("#recycle")).unwrap();
         #[cfg(target_os = "linux")]
         {
             // A name that is not UTF-8: the strict scan cannot list it.

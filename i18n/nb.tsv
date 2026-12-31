@@ -34,6 +34,7 @@
 	Bucket, and a folder in it if you want	Bucket, og en mappe i den om du vil
 	Cancel	Avbryt
 	Cannot change the start at login: {error}	Kan ikke endre start ved pålogging: {error}
+	Cannot connect the account. Check the server address and the share.	Kan ikke koble til kontoen. Kontroller serveradressen og den delte mappen.
 	Cannot open the folder selection: {error}	Kan ikke åpne valget av mappe: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Kan ikke koble til kontoen. Kontroller serveradressen, regionen og bucketen.
 	Cannot connect the account. The folder on the server is not valid.	Kan ikke koble til kontoen. Mappen på serveren er ikke gyldig.
@@ -51,6 +52,7 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft lagrer klienthemmeligheten på denne datamaskinen
 	DriveCraft keeps the key on this computer	DriveCraft lagrer nøkkelen på denne datamaskinen
 	DriveCraft keeps the keys on this computer	DriveCraft lagrer nøklene på denne datamaskinen
+	DriveCraft keeps the password on this computer	DriveCraft lagrer passordet på denne datamaskinen
 	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft logger på med din egen Google-app. Lag appen én gang i Google Cloud med disse trinnene. Bare du bruker appen, så Google gjennomgår den ikke.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synkroniserer bare denne mappen. Hvis mappen ikke finnes, oppretter DriveCraft den. Skriv inn en mappe i hjemmemappen din, for eksempel Documents, eller en full bane som starter med /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synkroniserer filsystemet til pixeldrain. Det krever Prepaid-planen eller et Pro-abonnement. Lag en API-nøkkel på nettstedet til pixeldrain, og lim den inn her.
@@ -67,6 +69,7 @@
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 har ingen påloggingsøkt, så rclone trenger nøklene ved hver synkronisering. De blir i rclone-filen til DriveCraft, og bare brukerkontoen din kan lese den. DriveCraft har ingen server, så ingenting går til DriveCraft.
 	Secret access key	Hemmelig tilgangsnøkkel
 	Select the new project at the top of the page. Then enable the Google Drive API.	Velg det nye prosjektet øverst på siden. Aktiver deretter Google Drive API.
+	Share, and a folder in it if you want	Delt mappe, og en mappe i den om du vil
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Start Google Auth Platform. Skriv inn et appnavn og e-posten din, og velg «Ekstern» som målgruppe.
 	Sync only this account now	Synkroniser bare denne kontoen nå
 	Syncs only this account. The other accounts sync at the interval in Settings.	Synkroniserer bare denne kontoen. De andre kontoene synkroniseres med intervallet i Innstillinger.
@@ -77,8 +80,11 @@
 	The client ID or the client secret is not valid.	Klient-ID-en eller klienthemmeligheten er ikke gyldig.
 	The highest download speed in MB/s, for all accounts together.	Den høyeste nedlastingshastigheten i MB/s for alle kontoer til sammen.
 	The highest upload speed in MB/s, for all accounts together.	Den høyeste opplastingshastigheten i MB/s for alle kontoer til sammen.
+	The server asks for the password at each connection, so it stays in the rclone file of DriveCraft. Only your user account can read it. Make a separate user for DriveCraft on the server, with access to this share only. You can remove that user at any time.	Serveren ber om passordet ved hver tilkobling, så det blir i rclone-filen til DriveCraft. Bare brukerkontoen din kan lese den. Lag en egen bruker for DriveCraft på serveren, med tilgang bare til denne delte mappen. Du kan fjerne brukeren når som helst.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serveren godtar ikke nøkkelen til denne datamaskinen. Synkroniseringen av denne kontoen venter til du logger på igjen.
+	The server does not accept the password. The sync of this account waits until you sign in again.	Serveren godtar ikke passordet. Synkroniseringen av denne kontoen venter til du logger på igjen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serveren til "{name}" godtar ikke nøkkelen til denne datamaskinen. Logg på igjen for å fortsette synkroniseringen.
+	The server of "{name}" does not accept the password. Sign in again to continue the sync.	Serveren til "{name}" godtar ikke passordet. Logg på igjen for å fortsette synkroniseringen.
 	The sync starts after the sync that runs now.	Synkroniseringen starter etter synkroniseringen som kjører nå.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Denne API-nøkkelen tilhører pixeldrain-brukeren "{user}", ikke "{old}". Logg på igjen med en nøkkel for "{old}". Legg til en ny konto for å synkronisere filene til "{user}".
 	This value is not valid.	Denne verdien er ikke gyldig.
@@ -87,7 +93,10 @@
 	Type a new access key. The server and the bucket stay the same.	Skriv inn en ny tilgangsnøkkel. Serveren og bucketen forblir de samme.
 	Type the API key.	Skriv inn API-nøkkelen.
 	Type the access key ID and the secret access key.	Skriv inn tilgangsnøkkel-ID-en og den hemmelige tilgangsnøkkelen.
+	Type the password of {user}. The server and the share stay the same.	Skriv inn passordet til {user}. Serveren og den delte mappen forblir de samme.
+	Type the user name and the password.	Skriv inn brukernavnet og passordet.
 	Upload limit	Opplastingsgrense
+	Use a shared folder of a NAS, a Windows computer, or a Samba server. The share must exist: DriveCraft does not make shares.	Bruk en delt mappe på en NAS, en Windows-datamaskin eller en Samba-server. Den delte mappen må finnes: DriveCraft lager ikke delte mapper.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Bruk lagring som fungerer med S3-protokollen, for eksempel Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner eller MinIO. Bucketen må finnes: DriveCraft lager ikke buckets.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	et annet program endrer .ssh/authorized_keys på serveren nå. Prøv igjen senere.
 	bucket/folder	bucket/mappe
@@ -166,6 +175,8 @@
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain gir ikke tilgang til filsystemet. Filsystemet krever Prepaid-planen eller et Pro-abonnement
 	rclone did not keep the key of the server	rclone lagret ikke nøkkelen til serveren
 	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone trenger klient-ID-en og klienthemmeligheten hver gang det fornyer påloggingen. De blir i rclone-filen til DriveCraft, og bare brukerkontoen din kan lese den. DriveCraft har ingen server, så ingenting går til DriveCraft.
+	share/folder	delt-mappe/mappe
+	the folder does not exist in the share. DriveCraft does not make it	mappen finnes ikke i den delte mappen. DriveCraft lager den ikke
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	mappen på serveren er en hjemmemappe eller en .ssh-mappe. Skriv inn en annen mappe.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	serveren godtok ikke nøkkelen til denne datamaskinen. Kontroller at serveren tillater SSH-nøkler.
 	the server did not accept the user name or the password	serveren godtok ikke brukernavnet eller passordet
@@ -291,6 +302,9 @@
 	the DriveCraft binary has no folder	programfilen til DriveCraft har ingen mappe
 	The folder of this account is now {folder}.	Mappen til denne kontoen er nå {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Mappen {folder} mangler. Hvis du flyttet eller ga den nytt navn, velger du den på nytt i innstillingene for denne kontoen. DriveCraft synkroniserer den ikke før da.
+	the share does not exist on the server	den delte mappen finnes ikke på serveren
+	the user name or the password is not correct	brukernavnet eller passordet er ikke riktig
+	this user has no permission to read the share	denne brukeren har ikke tillatelse til å lese den delte mappen
 	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} er en lenke. DriveCraft synkroniserer ikke denne kontoen før det er en ekte mappe der igjen.
 	The installation is not complete. Install DriveCraft again.	Installasjonen er ikke fullstendig. Installer DriveCraft på nytt.
 	the kDrive token is not valid	kDrive-tokenet er ikke gyldig

@@ -10,6 +10,7 @@
 //! pixeldrain signs in with an API key from its website (`SignIn::ApiKey`).
 //! Koofr signs in with an app password from its website
 //! (`SignIn::AppPassword`).
+//! An SMB share signs in with a user name and a password (`SignIn::Share`).
 //! Google Drive signs in in the browser with a Google app of the user
 //! (`SignIn::OwnClient`).
 //! bisync needs modification times that rclone can set, or hashes (see
@@ -119,6 +120,14 @@ pub enum SignIn {
         hint: &'static str,
         /// The page where the user makes an app password.
         page: &'static str,
+    },
+    /// A network share (SMB, `smb.rs`): the server address, the share (with
+    /// an optional folder), a user name, and a password. SMB has no session,
+    /// so the password stays in the rclone file, obscured. A sign-in again
+    /// changes only the password: a different user can see other files.
+    Share {
+        /// What the user must know before the sign-in.
+        hint: &'static str,
     },
     /// A sign-in in the browser with an OAuth app that the user makes
     /// (Google Drive, `google.rs`): the user types its client ID and client
@@ -408,6 +417,22 @@ pub const PROVIDERS: &[Provider] = &[
         },
         computer_wins: false,
     },
+    Provider {
+        id: "smb",
+        // rclone sets modification times. SMB has no hashes.
+        backend: "smb",
+        label: "SMB",
+        options: &[],
+        available: true,
+        field: None,
+        sign_in: SignIn::Share {
+            hint: later(
+                "Use a shared folder of a NAS, a Windows computer, or a Samba server. The share \
+                 must exist: DriveCraft does not make shares.",
+            ),
+        },
+        computer_wins: false,
+    },
 ];
 
 /// The providers that the user can add now.
@@ -430,6 +455,32 @@ pub fn provider_of_remote(backend: &str, vendor: Option<&str>) -> Option<&'stati
                 .map(|(_, v)| *v)
                 == vendor
     })
+}
+
+/// The folders of a server in the root of an account that never sync, and
+/// that the folder list does not show: the SSH keys, the snapshots, and the
+/// recycle bins and system folders of a NAS and of Windows.
+pub fn private_folders(backend: &str) -> &'static [&'static str] {
+    match backend {
+        // `.zfs`: a Storage Box, if the user makes its snapshots visible.
+        "sftp" => &[crate::sftp::SSH_DIR, ".zfs"],
+        "smb" => &[
+            crate::sftp::SSH_DIR,
+            ".zfs",
+            // Samba (`vfs_recycle`), Synology, and QNAP.
+            ".recycle",
+            "#recycle",
+            "#snapshot",
+            "@eaDir",
+            "@Recycle",
+            "@Recently-Snapshot",
+            // Windows, for the share of a complete disk.
+            "$RECYCLE.BIN",
+            "$Recycle.Bin",
+            "System Volume Information",
+        ],
+        _ => &[],
+    }
 }
 
 /// The name that the user sees for a provider.
@@ -475,6 +526,7 @@ mod tests {
         assert_eq!(id("sftp", Some("other")), None);
         assert_eq!(id("pixeldrain", None), Some("pixeldrain"));
         assert_eq!(id("koofr", None), Some("koofr"));
+        assert_eq!(id("smb", None), Some("smb"));
     }
 
     #[test]

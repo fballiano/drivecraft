@@ -3,9 +3,12 @@
 # in Docker. It needs no account.
 #
 #   scripts/test-servers.sh                      # all, at the same time
-#   scripts/test-servers.sh nextcloud|sftp|s3    # one
+#   scripts/test-servers.sh nextcloud|sftp|s3|smb    # one
 #   scripts/test-servers.sh unpack <file> <server>  # with the test program of
 #                                      # scripts/test-accounts.sh pack (CI)
+#
+# On Windows, `smb` uses the SMB server of Windows and not Docker: a new user and
+# a new share (CI, it needs an administrator).
 #
 # Each server is new and empty, listens only on this computer, and goes at the
 # end. The passwords are made for one run. The images have no fixed version: the
@@ -26,12 +29,12 @@ if [ $# -eq 0 ]; then
   cargo test --locked --quiet -p drivecraft-core --test sync --no-run
   logs=$(mktemp -d)
   trap 'rm -rf "$logs"' EXIT
-  for server in nextcloud sftp s3; do
+  for server in nextcloud sftp s3 smb; do
     "$0" "$server" >"$logs/$server" 2>&1 && touch "$logs/$server.ok" &
   done
   wait
   failed=0
-  for server in nextcloud sftp s3; do
+  for server in nextcloud sftp s3 smb; do
     echo "=== $server"
     if [ -e "$logs/$server.ok" ]; then
       grep -E "^test |^Server|^::warning" "$logs/$server"
@@ -46,7 +49,14 @@ fi
 server=$1
 work=$(mktemp -d)
 container=
+new_shares=
+new_user=
 clean() {
+  # Only what this run made.
+  [ -z "$new_shares" ] || powershell -NoProfile -Command "Remove-SmbShare $new_shares -Force" ||
+    echo "::warning::A share drivecraft-ci stays." >&2
+  [ -z "$new_user" ] || powershell -NoProfile -Command 'Remove-LocalUser drivecraft-ci' ||
+    echo "::warning::The user drivecraft-ci stays." >&2
   [ -z "$container" ] || docker rm -f -v "$container" >/dev/null 2>&1 ||
     echo "::warning::The container $container stays. Remove it: docker rm -f -v $container" >&2
   rm -rf "$work"
@@ -68,7 +78,8 @@ bundle_dirs() {
 }
 bundle=target/debug/build
 [ -n "$program" ] || bundle=$(bundle_dirs | tail -1)
-bundled=$(find "$bundle" -path '*rclone-bundle*' -name rclone -type f | head -1)
+bundled=$(find "$bundle" -path '*rclone-bundle*' -type f \
+  \( -name rclone -o -name rclone.exe \) | head -1)
 [ -x "$bundled" ] || fail "The bundled rclone is missing."
 start() {
   # start <port in the container> <arguments of docker run>...
@@ -95,7 +106,12 @@ END
     ;;
   sftp)
     ssh-keygen -q -t ed25519 -N "" -f "$work/key"
-    start 2222 -e USER_NAME=tester -e "PUBLIC_KEY=$(cat "$work/key.pub")" \
+    # A refused key must not stop the other tests: they have the same address.
+    mkdir -m 755 "$work/sshd"
+    echo 'PerSourcePenalties no' >"$work/sshd/tests.conf"
+    chmod 644 "$work/sshd/tests.conf"
+    start 2222 -v "$work/sshd:/config/sshd/sshd_config.d:ro" \
+      -e USER_NAME=tester -e "PUBLIC_KEY=$(cat "$work/key.pub")" \
       linuxserver/openssh-server:latest
     cat >"$work/rclone.conf" <<END
 [sftp]
@@ -119,13 +135,58 @@ secret_access_key = $secret
 no_check_bucket = true
 END
     ;;
+  smb)
+    port=445 user=tester
+    if [ "${OS:-}" = Windows_NT ]; then
+      user=drivecraft-ci
+      # Windows wants letters of both cases in a password.
+      secret="Aa1$secret"
+      mkdir "$work/share"
+      SECRET=$secret powershell -NoProfile -Command '
+        $ErrorActionPreference = "Stop"
+        $password = ConvertTo-SecureString $env:SECRET -AsPlainText -Force
+        New-LocalUser drivecraft-ci -Password $password | Out-Null'
+      new_user=1
+      SHARE=$(cygpath -w "$work/share") powershell -NoProfile -Command '
+        $ErrorActionPreference = "Stop"
+        icacls $env:SHARE /grant "drivecraft-ci:(OI)(CI)M" | Out-Null
+        New-SmbShare drivecraft-ci -Path $env:SHARE -ChangeAccess drivecraft-ci | Out-Null'
+      new_shares=drivecraft-ci
+      SHARE=$(cygpath -w "$work/share") powershell -NoProfile -Command '
+        $ErrorActionPreference = "Stop"
+        New-SmbShare drivecraft-ci-closed -Path $env:SHARE -NoAccess drivecraft-ci | Out-Null'
+      new_shares=drivecraft-ci,drivecraft-ci-closed
+    else
+      # An image of our own: Debian and its samba package.
+      image=$(docker build -q - <<'END'
+FROM debian:stable-slim
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends samba >/dev/null \
+  && useradd -M tester && mkdir /share && chown tester /share \
+  && printf '%s\n' '[global]' 'map to guest = Never' '[drivecraft-ci]' 'path = /share' \
+    'read only = no' 'valid users = tester' \
+    '[drivecraft-ci-closed]' 'path = /share' 'valid users = nobody' >/etc/samba/smb.conf
+CMD printf '%s\n%s\n' "$SECRET" "$SECRET" | smbpasswd -s -a tester && exec smbd -F --no-process-group
+END
+      )
+      start 445 -e "SECRET=$secret" "$image"
+    fi
+    cat >"$work/rclone.conf" <<END
+[smb]
+type = smb
+host = localhost
+port = $port
+user = $user
+pass = $(printf '%s' "$secret" | "$bundled" obscure -)
+END
+    ;;
   *)
-    echo "Use: $0 [nextcloud|sftp|s3]" >&2
+    echo "Use: $0 [nextcloud|sftp|s3|smb]" >&2
     exit 2
     ;;
 esac
 
-# For S3, this is the bucket. DriveCraft never makes one.
+# For S3, this is the bucket, and for SMB the share (it is there already).
+# DriveCraft never makes one.
 ready=
 for _ in $(seq 60); do
   if rclone mkdir --s3-no-check-bucket=false --retries 1 --low-level-retries 1 \
@@ -140,7 +201,14 @@ done
   tail -3 "$work/error" >&2
   fail "The server did not start."
 }
-echo "Server $server: $(docker inspect -f '{{.Config.Image}}' "$container") is ready."
+if [ "$server" = nextcloud ]; then
+  # A refused password must not make the other tests wait: they have the same
+  # address.
+  docker exec -u www-data "$container" php occ config:system:set \
+    auth.bruteforce.protection.enabled --value=false --type=boolean >/dev/null
+fi
+[ -z "$container" ] || image=$(docker inspect -f '{{.Config.Image}}' "$container")
+echo "Server $server: ${image:-Windows} is ready."
 
 name=DRIVECRAFT_TEST_ACCOUNT_$(echo "$server" | tr '[:lower:]' '[:upper:]')
 export "$name=$(cat "$work/rclone.conf")"
@@ -153,7 +221,7 @@ run() {
 }
 # At the same time: each scenario has its own folder, and this server has no
 # limit for requests, as a real account has.
-run "accounts::real_${server}::" --format pretty | tee "$work/output" ||
+run "accounts::real_${server}::" "${server}::real_" --format pretty | tee "$work/output" ||
   fail "A scenario failed."
 # An old test program can have no scenario for this server.
 grep -qE '^test result: ok\. [1-9]' "$work/output" || fail "No scenario ran."

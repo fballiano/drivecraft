@@ -34,6 +34,7 @@
 	Bucket, and a folder in it if you want	Bucket i opcjonalnie folder w nim
 	Cancel	Anuluj
 	Cannot change the start at login: {error}	Nie można zmienić uruchamiania przy logowaniu: {error}
+	Cannot connect the account. Check the server address and the share.	Nie można połączyć konta. Sprawdź adres serwera i udział.
 	Cannot open the folder selection: {error}	Nie można otworzyć wyboru folderu: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Nie można połączyć konta. Sprawdź adres serwera, region i bucket.
 	Cannot connect the account. The folder on the server is not valid.	Nie można połączyć konta. Folder na serwerze jest nieprawidłowy.
@@ -51,6 +52,7 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft przechowuje tajny klucz klienta na tym komputerze
 	DriveCraft keeps the key on this computer	DriveCraft przechowuje klucz na tym komputerze
 	DriveCraft keeps the keys on this computer	DriveCraft przechowuje klucze na tym komputerze
+	DriveCraft keeps the password on this computer	DriveCraft przechowuje hasło na tym komputerze
 	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft loguje się przez Twoją własną aplikację Google. Utwórz aplikację jeden raz w Google Cloud, wykonując te kroki. Tylko Ty używasz aplikacji, więc Google jej nie sprawdza.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchronizuje tylko ten folder. Jeśli folder nie istnieje, DriveCraft go utworzy. Wpisz folder w swoim folderze domowym, na przykład Documents, lub pełną ścieżkę, która zaczyna się od /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchronizuje system plików pixeldrain. Wymaga on planu Prepaid lub subskrypcji Pro. Utwórz klucz API na stronie pixeldrain, a potem wklej go tutaj.
@@ -67,6 +69,7 @@
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 nie ma sesji logowania, więc rclone potrzebuje kluczy przy każdej synchronizacji. Pozostają w pliku rclone programu DriveCraft, który może odczytać tylko Twoje konto użytkownika. DriveCraft nie ma serwera, więc nic nie trafia do DriveCraft.
 	Secret access key	Tajny klucz dostępu
 	Select the new project at the top of the page. Then enable the Google Drive API.	Wybierz nowy projekt u góry strony. Następnie włącz Google Drive API.
+	Share, and a folder in it if you want	Udział i opcjonalnie folder w nim
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Uruchom Google Auth Platform. Wpisz nazwę aplikacji i swój e-mail, a jako odbiorców wybierz „Zewnętrzne”.
 	Sync only this account now	Synchronizuj teraz tylko to konto
 	Syncs only this account. The other accounts sync at the interval in Settings.	Synchronizuje tylko to konto. Pozostałe konta synchronizują się co interwał z Ustawień.
@@ -77,8 +80,11 @@
 	The client ID or the client secret is not valid.	Identyfikator klienta lub tajny klucz klienta jest nieprawidłowy.
 	The highest download speed in MB/s, for all accounts together.	Najwyższa prędkość pobierania w MB/s dla wszystkich kont łącznie.
 	The highest upload speed in MB/s, for all accounts together.	Najwyższa prędkość wysyłania w MB/s dla wszystkich kont łącznie.
+	The server asks for the password at each connection, so it stays in the rclone file of DriveCraft. Only your user account can read it. Make a separate user for DriveCraft on the server, with access to this share only. You can remove that user at any time.	Serwer wymaga hasła przy każdym połączeniu, więc hasło pozostaje w pliku rclone programu DriveCraft. Może go odczytać tylko Twoje konto użytkownika. Utwórz na serwerze osobnego użytkownika dla DriveCraft, z dostępem tylko do tego udziału. Możesz usunąć tego użytkownika w dowolnym momencie.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serwer nie akceptuje klucza tego komputera. Synchronizacja tego konta czeka, aż zalogujesz się ponownie.
+	The server does not accept the password. The sync of this account waits until you sign in again.	Serwer nie akceptuje hasła. Synchronizacja tego konta czeka, aż zalogujesz się ponownie.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serwer konta „{name}” nie akceptuje klucza tego komputera. Zaloguj się ponownie, aby kontynuować synchronizację.
+	The server of "{name}" does not accept the password. Sign in again to continue the sync.	Serwer konta „{name}” nie akceptuje hasła. Zaloguj się ponownie, aby kontynuować synchronizację.
 	The sync starts after the sync that runs now.	Synchronizacja rozpocznie się po trwającej synchronizacji.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Ten klucz API należy do użytkownika pixeldrain „{user}”, a nie „{old}”. Zaloguj się ponownie kluczem użytkownika „{old}”. Aby synchronizować pliki użytkownika „{user}”, dodaj nowe konto.
 	This value is not valid.	Ta wartość jest nieprawidłowa.
@@ -87,7 +93,10 @@
 	Type a new access key. The server and the bucket stay the same.	Wpisz nowy klucz dostępu. Serwer i bucket pozostają bez zmian.
 	Type the API key.	Wpisz klucz API.
 	Type the access key ID and the secret access key.	Wpisz identyfikator klucza dostępu i tajny klucz dostępu.
+	Type the password of {user}. The server and the share stay the same.	Wpisz hasło użytkownika {user}. Serwer i udział pozostają bez zmian.
+	Type the user name and the password.	Wpisz nazwę użytkownika i hasło.
 	Upload limit	Limit wysyłania
+	Use a shared folder of a NAS, a Windows computer, or a Samba server. The share must exist: DriveCraft does not make shares.	Użyj folderu udostępnionego na serwerze NAS, komputerze z systemem Windows lub serwerze Samba. Udział musi istnieć: DriveCraft nie tworzy udziałów.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Użyj magazynu zgodnego z protokołem S3, na przykład Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner lub MinIO. Bucket musi istnieć: DriveCraft nie tworzy bucketów.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	inny program zmienia teraz plik .ssh/authorized_keys na serwerze. Spróbuj ponownie później.
 	bucket/folder	bucket/folder
@@ -166,6 +175,8 @@
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain nie daje dostępu do systemu plików. System plików wymaga planu Prepaid lub subskrypcji Pro
 	rclone did not keep the key of the server	rclone nie zapisał klucza serwera
 	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone potrzebuje identyfikatora klienta i tajnego klucza klienta za każdym razem, gdy odnawia logowanie. Pozostają w pliku rclone programu DriveCraft, który może odczytać tylko Twoje konto użytkownika. DriveCraft nie ma serwera, więc nic nie trafia do DriveCraft.
+	share/folder	udział/folder
+	the folder does not exist in the share. DriveCraft does not make it	folder nie istnieje w udziale. DriveCraft go nie tworzy
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	folder na serwerze jest folderem domowym lub folderem .ssh. Wpisz inny folder.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	serwer nie zaakceptował klucza tego komputera. Upewnij się, że serwer zezwala na klucze SSH.
 	the server did not accept the user name or the password	serwer nie zaakceptował nazwy użytkownika lub hasła
@@ -291,6 +302,9 @@
 	the DriveCraft binary has no folder	plik programu DriveCraft nie ma folderu
 	The folder of this account is now {folder}.	Folder tego konta to teraz {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Brakuje folderu {folder}. Jeśli został przeniesiony lub ma nową nazwę, wybierz go ponownie w ustawieniach tego konta. Do tego czasu DriveCraft go nie synchronizuje.
+	the share does not exist on the server	udział nie istnieje na serwerze
+	the user name or the password is not correct	nazwa użytkownika lub hasło są nieprawidłowe
+	this user has no permission to read the share	ten użytkownik nie ma uprawnień do odczytu udziału
 	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} to dowiązanie. DriveCraft nie synchronizuje tego konta, dopóki nie będzie tam znowu prawdziwego folderu.
 	The installation is not complete. Install DriveCraft again.	Instalacja jest niekompletna. Zainstaluj DriveCraft ponownie.
 	the kDrive token is not valid	token kDrive jest nieprawidłowy

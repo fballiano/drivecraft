@@ -4,6 +4,8 @@
 
 use serde_json::Value;
 
+use crate::i18n::later;
+
 /// The step of a sign-in that the UI shows. `account` is None for a new
 /// account, else the account that signs in again.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -88,6 +90,8 @@ impl SignInStep {
 /// - pixeldrain: the API key does not exist any more
 ///   (`pixeldrain::AUTH_FAILED`).
 /// - Koofr: the user revoked the app password (`koofr::AUTH_FAILED`).
+/// - SMB: the password changed, or the server has no such user any more
+///   (`smb::AUTH_FAILED`). More tries can make the server lock the user.
 /// - Google Drive: the Google app of the user does not exist any more
 ///   (`invalid_client`), the token comes from a different app
 ///   (`unauthorized_client`), or the app is in the "Testing" state and its
@@ -120,10 +124,14 @@ pub fn expired(error: &str) -> bool {
         "api error signaturedoesnotmatch",
         crate::pixeldrain::AUTH_FAILED,
         crate::koofr::AUTH_FAILED,
+        crate::smb::AUTH_FAILED,
     ]
     .iter()
     .any(|p| e.contains(p))
 }
+
+/// The reason for a server that does not answer.
+pub const NO_CONNECTION: &str = later("no connection to the server. Check the server address");
 
 /// What an answer of `config/create` or `config/update` (with
 /// `nonInteractive`) asks for next.
@@ -196,6 +204,8 @@ mod tests {
             "failed to get user data: pd api: authentication failed",
             "about failed: failed to read user info: pd api: authentication failed",
             "Invalid response status! Got 401, expected [200]; headers: map[], content: ",
+            "couldn't connect SMB: response error: The attempted logon is invalid. This is either \
+             due to a bad username or authentication information.",
             "couldn't fetch token: invalid_client: maybe token expired? - try refreshing with \
              \"rclone config reconnect drive:\"",
             "oauth2: \"invalid_client\" \"The OAuth client was not found.\"",
@@ -214,6 +224,8 @@ mod tests {
              AccessDenied: Access Denied.",
             "accessDenied: Access denied",
             "pd api: node already exists",
+            "couldn't connect SMB: dial tcp 192.168.1.20:445: i/o timeout",
+            "error in ListJSON: couldn't initialize SMB: permission denied",
             "Invalid response status! Got 404, expected [200]; headers: map[], content: ",
         ] {
             assert!(!expired(e), "{e}");

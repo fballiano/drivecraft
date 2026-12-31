@@ -34,6 +34,7 @@
 	Bucket, and a folder in it if you want	Bucket a případně složka v něm
 	Cancel	Zrušit
 	Cannot change the start at login: {error}	Nelze změnit spouštění po přihlášení: {error}
+	Cannot connect the account. Check the server address and the share.	Účet nelze připojit. Zkontrolujte adresu serveru a sdílenou složku.
 	Cannot open the folder selection: {error}	Nelze otevřít výběr složky: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Účet nelze připojit. Zkontrolujte adresu serveru, region a bucket.
 	Cannot connect the account. The folder on the server is not valid.	Účet nelze připojit. Složka na serveru není platná.
@@ -51,6 +52,7 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft uchovává tajný klíč klienta v tomto počítači
 	DriveCraft keeps the key on this computer	DriveCraft uchovává klíč v tomto počítači
 	DriveCraft keeps the keys on this computer	DriveCraft uchovává klíče v tomto počítači
+	DriveCraft keeps the password on this computer	DriveCraft uchovává heslo v tomto počítači
 	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft se přihlašuje pomocí vaší vlastní aplikace Google. Vytvořte aplikaci jednou v Google Cloud podle těchto kroků. Aplikaci používáte jen vy, proto ji Google nekontroluje.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synchronizuje jen tuto složku. Pokud složka neexistuje, DriveCraft ji vytvoří. Zadejte složku ve své domovské složce, například Documents, nebo úplnou cestu, která začíná znakem /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synchronizuje souborový systém pixeldrain. Ten potřebuje tarif Prepaid nebo předplatné Pro. Vytvořte klíč API na webu pixeldrain a vložte ho sem.
@@ -67,6 +69,7 @@
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3 nemá relaci přihlášení, proto rclone potřebuje klíče při každé synchronizaci. Zůstávají v souboru rclone aplikace DriveCraft, který může číst jen váš uživatelský účet. DriveCraft nemá žádný server, takže nic neodchází do DriveCraft.
 	Secret access key	Tajný přístupový klíč
 	Select the new project at the top of the page. Then enable the Google Drive API.	Nahoře na stránce vyberte nový projekt. Pak povolte Google Drive API.
+	Share, and a folder in it if you want	Sdílená složka a případně složka v ní
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Spusťte Google Auth Platform. Zadejte název aplikace a svůj e-mail a jako cílovou skupinu vyberte „Externí“.
 	Sync only this account now	Synchronizovat nyní jen tento účet
 	Syncs only this account. The other accounts sync at the interval in Settings.	Synchronizuje jen tento účet. Ostatní účty se synchronizují v intervalu z Nastavení.
@@ -77,8 +80,11 @@
 	The client ID or the client secret is not valid.	ID klienta nebo tajný klíč klienta není platný.
 	The highest download speed in MB/s, for all accounts together.	Nejvyšší rychlost stahování v MB/s pro všechny účty dohromady.
 	The highest upload speed in MB/s, for all accounts together.	Nejvyšší rychlost nahrávání v MB/s pro všechny účty dohromady.
+	The server asks for the password at each connection, so it stays in the rclone file of DriveCraft. Only your user account can read it. Make a separate user for DriveCraft on the server, with access to this share only. You can remove that user at any time.	Server vyžaduje heslo při každém připojení, proto heslo zůstává v souboru rclone aplikace DriveCraft. Může ho číst jen váš uživatelský účet. Vytvořte na serveru pro DriveCraft samostatného uživatele s přístupem jen k této sdílené složce. Tohoto uživatele můžete kdykoli odebrat.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Server nepřijímá klíč tohoto počítače. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte.
+	The server does not accept the password. The sync of this account waits until you sign in again.	Server nepřijímá heslo. Synchronizace tohoto účtu čeká, dokud se znovu nepřihlásíte.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Server účtu „{name}“ nepřijímá klíč tohoto počítače. Chcete-li pokračovat v synchronizaci, znovu se přihlaste.
+	The server of "{name}" does not accept the password. Sign in again to continue the sync.	Server účtu „{name}“ nepřijímá heslo. Chcete-li pokračovat v synchronizaci, znovu se přihlaste.
 	The sync starts after the sync that runs now.	Synchronizace začne po synchronizaci, která právě probíhá.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Tento klíč API patří uživateli pixeldrain „{user}“, ne „{old}“. Přihlaste se znovu s klíčem uživatele „{old}“. Chcete-li synchronizovat soubory uživatele „{user}“, přidejte nový účet.
 	This value is not valid.	Tato hodnota není platná.
@@ -87,7 +93,10 @@
 	Type a new access key. The server and the bucket stay the same.	Zadejte nový přístupový klíč. Server a bucket zůstanou stejné.
 	Type the API key.	Zadejte klíč API.
 	Type the access key ID and the secret access key.	Zadejte ID přístupového klíče a tajný přístupový klíč.
+	Type the password of {user}. The server and the share stay the same.	Zadejte heslo uživatele {user}. Server a sdílená složka zůstanou stejné.
+	Type the user name and the password.	Zadejte uživatelské jméno a heslo.
 	Upload limit	Limit nahrávání
+	Use a shared folder of a NAS, a Windows computer, or a Samba server. The share must exist: DriveCraft does not make shares.	Použijte sdílenou složku na NAS, na počítači s Windows nebo na serveru Samba. Sdílená složka musí existovat: DriveCraft sdílené složky nevytváří.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Použijte úložiště, které podporuje protokol S3, například Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner nebo MinIO. Bucket musí existovat: DriveCraft buckety nevytváří.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	jiný program právě mění .ssh/authorized_keys na serveru. Zkuste to znovu později.
 	bucket/folder	bucket/složka
@@ -166,6 +175,8 @@
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain nedává přístup k souborovému systému. Souborový systém potřebuje tarif Prepaid nebo předplatné Pro
 	rclone did not keep the key of the server	rclone neuložil klíč serveru
 	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone potřebuje ID klienta a tajný klíč klienta pokaždé, když obnovuje přihlášení. Zůstávají v souboru rclone aplikace DriveCraft, který může číst jen váš uživatelský účet. DriveCraft nemá žádný server, takže nic neodchází do DriveCraft.
+	share/folder	sdílená-složka/složka
+	the folder does not exist in the share. DriveCraft does not make it	složka ve sdílené složce neexistuje. DriveCraft ji nevytvoří
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	složka na serveru je domovská složka nebo složka .ssh. Zadejte jinou složku.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	server nepřijal klíč tohoto počítače. Ověřte, že server povoluje klíče SSH.
 	the server did not accept the user name or the password	server nepřijal uživatelské jméno nebo heslo
@@ -291,6 +302,9 @@
 	the DriveCraft binary has no folder	program DriveCraft nemá složku
 	The folder of this account is now {folder}.	Složka tohoto účtu je nyní {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Složka {folder} chybí. Pokud jste ji přesunuli nebo přejmenovali, vyberte ji znovu v nastavení tohoto účtu. Do té doby ji DriveCraft nesynchronizuje.
+	the share does not exist on the server	sdílená složka na serveru neexistuje
+	the user name or the password is not correct	uživatelské jméno nebo heslo není správné
+	this user has no permission to read the share	tento uživatel nemá oprávnění číst sdílenou složku
 	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} je odkaz. DriveCraft tento účet nesynchronizuje, dokud tam znovu nebude skutečná složka.
 	The installation is not complete. Install DriveCraft again.	Instalace není úplná. Nainstalujte DriveCraft znovu.
 	the kDrive token is not valid	token kDrive není platný

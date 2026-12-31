@@ -317,7 +317,9 @@ struct PasswordForm {
 
 /// The form of a sign-in with an access key (`SignIn::Keys`, S3), or with
 /// an API key (`SignIn::ApiKey`, pixeldrain: only `secret`), or with an app
-/// password (`SignIn::AppPassword`, Koofr: `key_id` is the email).
+/// password (`SignIn::AppPassword`, Koofr: `key_id` is the email), or to a
+/// network share (`SignIn::Share`, SMB: `endpoint` is the server, `bucket` is
+/// the share, and `key_id` is the user name).
 struct KeysForm {
     provider: String,
     /// None for a new account, else the account that signs in again. Then
@@ -1531,7 +1533,7 @@ mod preview {
 
     /// The access key form of S3: a new account, a value that is not valid,
     /// and an account that signs in again. The API key form of pixeldrain,
-    /// the app password form of Koofr,
+    /// the app password form of Koofr, the share form of SMB,
     /// and the Google app form of Google Drive: a new account, and an
     /// account that signs in again.
     fn keys_form_demos() -> Vec<(&'static str, App)> {
@@ -1603,6 +1605,36 @@ mod preview {
         }
         app_password_again.account_tab = AccountTab::Account;
         app_password_again.keys_form = Some(KeysForm::new("koofr", Some("koofr".into())));
+        let mut share = demo_app(Page::AddAccount);
+        share.keys_form = Some(KeysForm {
+            endpoint: "nas.local".into(),
+            bucket: "documents/Work".into(),
+            key_id: "drivecraft".into(),
+            secret: "secret".into(),
+            ..KeysForm::new("smb", None)
+        });
+        let mut share_invalid = demo_app(Page::AddAccount);
+        share_invalid.keys_form = Some(KeysForm {
+            endpoint: "smb://nas.local/documents".into(),
+            bucket: r"documents\Work".into(),
+            ..KeysForm::new("smb", None)
+        });
+        let mut share_again = demo_app(Page::Account("smb".into()));
+        if let Some(s) = &mut share_again.settings {
+            s.accounts.push(Account {
+                id: "smb".into(),
+                name: "SMB".into(),
+                provider: "smb".into(),
+                remote_path: "documents/Work".into(),
+                remote_user: "drivecraft".into(),
+                local_dir: PathBuf::from("/home/demo/DriveCraft/SMB"),
+                needs_resync: false,
+                needs_sign_in: true,
+                ..Account::default()
+            });
+        }
+        share_again.account_tab = AccountTab::Account;
+        share_again.keys_form = Some(KeysForm::new("smb", Some("smb".into())));
         let mut client = demo_app(Page::AddAccount);
         client.keys_form = Some(KeysForm {
             key_id: "123456789012-abc123def456.apps.googleusercontent.com".into(),
@@ -1631,6 +1663,9 @@ mod preview {
             ("account-sign-in-pixeldrain", api_key_again),
             ("add-account-koofr", app_password),
             ("account-sign-in-koofr", app_password_again),
+            ("add-account-smb", share),
+            ("add-account-smb-invalid", share_invalid),
+            ("account-sign-in-smb", share_again),
             ("add-account-google-drive", client),
             ("account-sign-in-google-drive", client_again),
         ]

@@ -29,8 +29,8 @@ DriveCraft keeps real copies of your cloud files in a folder on your computer,
 and syncs them in both directions. You select the folders that sync; the
 other folders stay only online. It works with OneDrive, Google Drive, Dropbox,
 Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP
-servers, S3 storage, pixeldrain, and Koofr, and with more than one account at a
-time.
+servers, SMB network shares (a NAS or Windows), S3 storage, pixeldrain, and
+Koofr, and with more than one account at a time.
 
 DriveCraft runs on macOS, Windows, and Linux. For the sync, it uses
 [rclone](https://rclone.org), a tool that people trust with their files for
@@ -304,9 +304,9 @@ A folder can be **On demand**. Its files stay online, and the folder on this com
 - When you delete a downloaded file that synced at least once, the next sync deletes it online too, with the same rules as for placeholders (below). If the file did not sync yet, if it changed online, or after **Full resync**, it gets a placeholder and stays online. When the **On demand** folder itself is missing, DriveCraft deletes nothing online: the files get placeholders.
 - When a downloaded file is deleted online and did not change on this computer, the next sync moves it to the Trash of this computer. If it changed on this computer, it uploads again.
 - When more than 20 files, and more than half of the downloaded files, changed or were deleted at the same time, DriveCraft does not sync these changes. It asks in **Overview** first. The other files sync. This protects your files, for example from a program that changes all files.
-- **To free the space of files**, select **Keep only online**: under the name of the folder in **Folders**, or in the right-click menu of files and folders (**DriveCraft: Keep Only Online** on macOS, **Keep only online** on Windows). The sync starts at once: it uploads your changes first, then each file that is the same as online becomes a placeholder. **Overview** shows the progress. DriveCraft compares each file with the online file by its hash. A provider without hashes (MEGA, iCloud Drive, SFTP without hashes) has no hash to compare, so DriveCraft uses the file lists of the last sync: the file must have the same size and modification time on both sides. A file with changes that did not sync stays on this computer.
+- **To free the space of files**, select **Keep only online**: under the name of the folder in **Folders**, or in the right-click menu of files and folders (**DriveCraft: Keep Only Online** on macOS, **Keep only online** on Windows). The sync starts at once: it uploads your changes first, then each file that is the same as online becomes a placeholder. **Overview** shows the progress. DriveCraft compares each file with the online file by its hash. A provider without hashes (MEGA, iCloud Drive, SMB, SFTP without hashes) has no hash to compare, so DriveCraft uses the file lists of the last sync: the file must have the same size and modification time on both sides. A file with changes that did not sync stays on this computer.
 - When you rename or move a placeholder, the next sync renames or moves the file online.
-- When you delete a placeholder, the next sync deletes the file online. DriveCraft asks first, in **Overview**, when you delete a folder placeholder or more than 20 placeholders at once. It always asks for SFTP, S3, HiDrive, iCloud Drive, Nextcloud, pixeldrain, and Koofr: these providers have no online trash, or DriveCraft does not know if they have one. Select **Keep online** to get the placeholders back.
+- When you delete a placeholder, the next sync deletes the file online. DriveCraft asks first, in **Overview**, when you delete a folder placeholder or more than 20 placeholders at once. It always asks for SFTP, SMB, S3, HiDrive, iCloud Drive, Nextcloud, pixeldrain, and Koofr: these providers have no online trash, or DriveCraft does not know if they have one. Select **Keep online** to get the placeholders back.
 - If you save a file with the name of a file that is only online, DriveCraft gives your file a conflict name, for example `report.conflict1.pdf`, and syncs it. The online file stays.
 - Programs see the name of the placeholder, not the name of the file: an open dialog or a search shows `report.pdf.drivecraft`. Open the placeholder in the file manager first.
 - On macOS, Finder always shows `.drivecraft`. macOS never hides an extension when the rest of the name ends with another extension (`report.pdf`), to stop fake names such as `invoice.pdf.app`. Windows hides `.drivecraft` when "File name extensions" is off in File Explorer.
@@ -320,12 +320,12 @@ When a sync finds a file with different content on the two sides, and there is n
 DriveCraft has no server. Your files and your sign-in go only between your computer and your cloud.
 
 - **rclone does the sync.** DriveCraft has no sync engine of its own. It uses rclone, a tool that many people trust with their files.
-- **Your password stays with your provider.** For most providers, you sign in on the web page of the provider. iCloud Drive and MEGA need your password in DriveCraft. DriveCraft uses it for the sign-in only and does not keep it. Nextcloud gives DriveCraft an app password for this device, which you can revoke in Nextcloud. Koofr uses an app password that you make on its website and can revoke there. pixeldrain uses an API key that you make on its website and can delete there. Google Drive uses a Google app that you make, and only you use it.
+- **Your password stays with your provider.** For most providers, you sign in on the web page of the provider. iCloud Drive and MEGA need your password in DriveCraft. DriveCraft uses it for the sign-in only and does not keep it. Nextcloud gives DriveCraft an app password for this device, which you can revoke in Nextcloud. Koofr uses an app password that you make on its website and can revoke there. SMB network shares are the exception: DriveCraft keeps the password of the user on your server, so make a separate user for DriveCraft. pixeldrain uses an API key that you make on its website and can delete there. Google Drive uses a Google app that you make, and only you use it.
 - **No data about you.** DriveCraft sends no telemetry. It only checks for updates one time each day, and you can turn this off.
 - **Open source.** Anyone can examine the code. GitHub builds the packages in public, and Apple notarizes the macOS app.
 - **Private settings.** On macOS and Linux, other users of this computer cannot open the settings folder.
 
-**One limit:** rclone keeps the sign-in token in a file in the settings folder. Other programs that you run can read this file. If you lose your computer, remove the access of "rclone" in the security settings of your cloud provider. For Nextcloud, remove the device "DriveCraft" in **Settings > Security > Devices & sessions**. For Koofr, revoke the app password on its website. For iCloud Drive and MEGA, change your password. For S3 storage and pixeldrain, delete the key on the website of your provider. For Google Drive, delete the client of your Google app in Google Cloud.
+**One limit:** rclone keeps the sign-in token in a file in the settings folder. Other programs that you run can read this file. If you lose your computer, remove the access of "rclone" in the security settings of your cloud provider. For Nextcloud, remove the device "DriveCraft" in **Settings > Security > Devices & sessions**. For Koofr, revoke the app password on its website. For an SMB share, remove the user on your server, or change its password. For iCloud Drive and MEGA, change your password. For S3 storage and pixeldrain, delete the key on the website of your provider. For Google Drive, delete the client of your Google app in Google Cloud.
 
 <details>
 <summary>Technical details</summary>
@@ -337,6 +337,7 @@ DriveCraft has no server. Your files and your sign-in go only between your compu
 - S3 storage is also different: rclone signs each request with the keys. DriveCraft keeps the access key and the secret key in the rclone file. rclone keeps the secret key in plain text, not obscured.
 - pixeldrain is the same: rclone sends the API key with each request. DriveCraft keeps it in the rclone file, in plain text.
 - Koofr has no session too: rclone sends your email and the app password with each request. DriveCraft keeps the app password (not the password of your Koofr account) in the rclone file, in the obscured form of rclone, as for Nextcloud.
+- An SMB server asks for the password at each connection. DriveCraft keeps the password in the rclone file, in the obscured form of rclone, as for Nextcloud.
 - Google Drive: rclone needs the client ID and the client secret of your Google app each time it renews the sign-in. DriveCraft gives them to rclone through the rclone API, and keeps them in the rclone file, in plain text. Without your sign-in token, they give no access to your files.
 - The settings folder has mode 700. `rclone.conf` and `rclone-session.json` have mode 600. At each start, DriveCraft sets mode 600 on `rclone.conf` again, if other users can read it.
 - **Sign in again** in the browser uses a separate file, `sign-in.conf`, with mode 600. DriveCraft deletes it after the sign-in, and also at the next start after a crash.
@@ -390,6 +391,13 @@ Status icons in Finder and Explorer are not planned either. They need an extensi
 
 DriveCraft syncs each account every 10 minutes by default. To sync immediately, click **Sync now**. The button at the top of Overview syncs all accounts; the button in the row of an account syncs only that account. A sync each time a local file changes is not planned. Each sync reads the list of all files on the two sides, so a sync after each save is slow and makes many requests to the provider. Use a shorter interval or **Sync now**.
 
+### Can I sync a NAS?
+
+Yes. Use [SFTP](#providers) if your NAS has it: DriveCraft then signs in with a key, and keeps no password. Else use SMB.
+NFS is not planned, because rclone cannot connect to an NFS server.
+
+To only open the files, mount the share in your system. Use DriveCraft when you want a copy that also works offline.
+
 ### Does DriveCraft show notifications?
 
 No. The tray icon shows when a sync has a problem or when an account needs a new sign-in. **Overview** shows the questions, for example a file that changed on this computer and online.
@@ -397,7 +405,7 @@ No. The tray icon shows when a sync has a problem or when an account needs a new
 ### Can DriveCraft see my files or my password?
 
 DriveCraft has no server. Your files go directly between your computer and your cloud.
-For most providers, you sign in in your browser, so DriveCraft never sees your password. For Nextcloud, DriveCraft gets an app password for this device, which you can revoke in Nextcloud. For iCloud Drive and MEGA, DriveCraft gives the password to rclone for the sign-in only, and then removes it.
+For most providers, you sign in in your browser, so DriveCraft never sees your password. For Nextcloud, DriveCraft gets an app password for this device, which you can revoke in Nextcloud. For iCloud Drive and MEGA, DriveCraft gives the password to rclone for the sign-in only, and then removes it. For an SMB network share, DriveCraft keeps the password on this computer, because the server asks for it at each connection.
 DriveCraft sends no telemetry. The only request that it makes for itself is the daily check for updates, and you can turn it off.
 For more, see [Security](#security).
 
@@ -555,7 +563,7 @@ On Windows, the settings are in `%APPDATA%\drivecraft`, and the file lists of bi
 ## Providers
 
 For most providers, you sign in on their website, in your browser, so DriveCraft never sees your password. For OneDrive and kDrive, DriveCraft finds your drives after the sign-in. If your account has more than one drive, you choose the drive for this computer. For OneDrive, your own OneDrive is first. To sync one more drive, add the account again.
-Each provider has modification times and hashes, which the two-way sync needs.
+The two-way sync needs modification times or hashes. Each provider except MEGA has them.
 
 **iCloud Drive:** you type your Apple ID and your password in DriveCraft, then the code that Apple shows on your devices. DriveCraft gives the password to rclone for the sign-in only, and then removes it. Apple ends the sign-in after 30 days or earlier. Then DriveCraft asks you to sign in again. DriveCraft replaces the iCloud app on Windows: uninstall it first. On macOS, turn off iCloud Drive in **System Settings > Apple Account > iCloud**, else the same files sync twice.
 With Advanced Data Protection, your iPhone asks one time for access to your iCloud data on the web: select "Allow". iCloud gives macOS packages (for example GarageBand and Logic projects) only as archives, so DriveCraft skips them and they stay in iCloud. rclone cannot read the storage use of iCloud, so DriveCraft asks Apple for it with the saved session.
@@ -590,6 +598,19 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 - rclone sets the modification times on the server, so the newer version wins, as for the other providers. The storage use shows only if the server allows the `df` command.
 - On a Storage Box, DriveCraft does not compare hashes after each upload (Hetzner reports checksum errors at its limit of 10 connections), and uses fewer connections.
 - A Synology NAS is an SFTP server too: turn on SFTP in DSM (**Control Panel > File Services > FTP > SFTP**). On some servers, for example a Synology NAS with an administrator account, the SSH shell shows other paths than SFTP. Then rclone cannot read the hashes of the files, and each upload fails. At the sign-in, DriveCraft uploads a test file, compares its hash, and deletes it. If the hash is not correct, DriveCraft does not compare hashes after each upload, and shows a message in Activity.
+
+**SMB network share:** a shared folder of a NAS, a Windows computer, or a Samba server. You type the address of the server (add the port if it is not 445), the share, a user name, and a password.
+
+- The account syncs the share, or a folder in it (`share/folder`). Both must exist: DriveCraft does not make them. You cannot change them later: sign out and add the account again.
+- For a user of a Windows domain, type `DOMAIN\user`.
+- The server asks for the password at each connection, so DriveCraft keeps it in the rclone file. **Make a separate user for DriveCraft on your server**, with access to this share only. To stop the access of DriveCraft, remove that user.
+- When the server does not accept the password any more, DriveCraft stops the sync of the account and asks you to sign in again. The server, the share, and the user stay the same.
+- Use SMB only in your own network or through a VPN. By default, the connection has no encryption, so other people in the network can read your files, and possibly change them. When the server requires encryption, the connection has it.
+- If a name such as `nas.local` does not work, type the IP address of the server.
+- When the server is not there, for example when you are away from home, the sync stops with an error. The next sync tries again.
+- The recycle bin, the snapshots, and the system folders of the server do not sync, for example `#recycle` and `System Volume Information`. This applies only to the first level of the share, or of the folder that you typed.
+- rclone sets the modification times on the server, so the newer version wins, as for the other providers. SMB has no hashes.
+- DriveCraft is tested with Samba and with Windows, but not yet with a real NAS. Tell us in an [issue](https://github.com/fballiano/drivecraft/issues) if something does not work.
 
 **S3 storage:** storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner Object Storage, Synology C2 Object Storage, or MinIO.
 

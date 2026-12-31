@@ -29,7 +29,7 @@ use crate::rclone::{Rclone, write_private};
 const STORAGE_BOX_DOMAIN: &str = "your-storagebox.de";
 
 /// The folder of `authorized_keys`, from the home folder of the user.
-const SSH_DIR: &str = ".ssh";
+pub const SSH_DIR: &str = ".ssh";
 const AUTHORIZED_KEYS: &str = "authorized_keys";
 
 /// A shorter wait than the default of rclone (1 minute) for a server that
@@ -71,17 +71,6 @@ pub fn is_storage_box(host: &str) -> bool {
     host.strip_suffix(STORAGE_BOX_DOMAIN)
         .and_then(|rest| rest.strip_suffix('.'))
         .is_some_and(|name| !name.is_empty())
-}
-
-/// The folders in the root of an SFTP account that never sync, and that the
-/// folder list does not show: the SSH keys of the server, and the snapshots
-/// of a Storage Box (`.zfs`, if the user makes them visible).
-pub fn private_folders(backend: &str) -> &'static [&'static str] {
-    if backend == "sftp" {
-        &[SSH_DIR, ".zfs"]
-    } else {
-        &[]
-    }
 }
 
 /// The private key of an account, in the settings folder.
@@ -477,7 +466,7 @@ pub fn folder(input: &str) -> Option<String> {
     // "/home/someone/.ssh".
     let first = path.split('/').next().unwrap_or_default();
     let private = path.split('/').any(|part| part == SSH_DIR)
-        || (!full && (first == "~" || private_folders("sftp").contains(&first)));
+        || (!full && (first == "~" || crate::providers::private_folders("sftp").contains(&first)));
     (parts_ok && !private).then(|| {
         if full {
             format!("/{path}")

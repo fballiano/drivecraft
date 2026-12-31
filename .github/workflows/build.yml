@@ -111,7 +111,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        server: [nextcloud, sftp, s3]
+        server: [nextcloud, sftp, s3, smb]
     # The same system as the build: the program has the paths of its folder.
     runs-on: ubuntu-22.04
     timeout-minutes: 30
@@ -134,6 +134,22 @@ jobs:
       targets: x86_64-pc-windows-msvc
       names: windows-x64
       test: true
+
+  # The SMB server of Windows itself, with a new user and a new share.
+  servers-windows:
+    name: windows-x64 servers / smb
+    needs: build-windows-x64
+    if: "!startsWith(github.ref, 'refs/tags/')"
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-program-windows-x64
+      - name: Test
+        shell: bash
+        run: scripts/test-servers.sh unpack test-program.tar.gz smb
 
   accounts-windows:
     name: windows-x64 accounts

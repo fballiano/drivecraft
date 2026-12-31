@@ -24,6 +24,7 @@ pub mod s3;
 pub mod settings;
 pub mod sftp;
 pub mod signin;
+pub mod smb;
 pub mod snapshot;
 pub mod update;
 

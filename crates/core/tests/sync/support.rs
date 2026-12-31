@@ -435,6 +435,14 @@ impl Drive {
         found
     }
 
+    /// Waits for an error with `reason`, and gives its text.
+    pub fn wait_error(&mut self, reason: &str) -> String {
+        self.wait(reason, |ev| match ev {
+            Ev::Error(e) => e.contains(reason).then(|| e.clone()),
+            _ => None,
+        })
+    }
+
     /// Waits for the end of the sync that a command started.
     pub fn wait_sync(&mut self) -> Synced {
         let (ok, message) = self.wait("end of the sync", |ev| match ev {
@@ -563,6 +571,14 @@ impl Drive {
         let text = fs::read_to_string(self.root.join("config/drivecraft/settings.toml")).unwrap();
         let settings: Settings = toml::from_str(&text).unwrap();
         settings.accounts[0].clone()
+    }
+
+    /// Changes the account in the settings file. The engine must not run.
+    pub fn change_saved_account(&self, change: impl FnOnce(&mut Account)) {
+        let file = self.settings_path("settings.toml");
+        let mut settings: Settings = toml::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+        change(&mut settings.accounts[0]);
+        fs::write(&file, toml::to_string(&settings).unwrap()).unwrap();
     }
 
     /// Answers the question about deleted files, and syncs.

@@ -16,17 +16,29 @@ use std::hash::{BuildHasher, RandomState};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command as Process, Stdio};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use drivecraft_core::signin::NO_CONNECTION;
 use drivecraft_core::{koofr, snapshot};
 
-use crate::host::Cmd;
+use crate::host::{Cmd, Ev};
 use crate::support::{Drive, Online};
 
 /// The start of the names of the variables with a sign-in.
 pub const SECRET: &str = "DRIVECRAFT_TEST_ACCOUNT_";
 const PARENT: &str = "drivecraft-ci";
 const DAY: u64 = 24 * 60 * 60;
+
+/// The output of the bundled rclone, for a command without a remote.
+pub fn rclone(args: &[&str]) -> String {
+    let output = Process::new(drivecraft_rclone_bundle::path())
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "rclone {}", args[0]);
+    let text = String::from_utf8(output.stdout).unwrap();
+    text.trim_end().to_string()
+}
 
 /// The folder of one test in a real account, through the bundled rclone.
 pub struct Remote {
@@ -221,7 +233,7 @@ fn real(provider: &str, scenario: Scenario) {
         times: provider != "mega",
         trash: matches!(provider, "onedrive" | "dropbox" | "mega"),
         letter_case: true,
-        two_names: !matches!(provider, "onedrive" | "dropbox" | "koofr"),
+        two_names: !matches!(provider, "onedrive" | "dropbox" | "koofr" | "smb"),
         emoji: provider != "koofr",
         changes_form: matches!(provider, "dropbox" | "koofr" | "nextcloud"),
     });
@@ -282,6 +294,12 @@ macro_rules! scenarios {
                 super::real("s3", super::$name);
             })+
         }
+        mod real_smb {
+            $(#[test]
+            fn $name() {
+                super::real("smb", super::$name);
+            })+
+        }
     };
 }
 
@@ -296,6 +314,9 @@ scenarios!(
     an_old_version_goes,
     refused_names,
     known_limits,
+    private_folders,
+    a_refused_sign_in,
+    a_server_that_does_not_answer,
 );
 
 /// New files, edits, and deletes, in a folder that is on.
@@ -637,4 +658,150 @@ fn known_limits(case: Case) {
             .collect();
         assert!(free.is_empty(), "Koofr lets these types download: {free:?}");
     }
+}
+
+/// The recycle bins and the other folders of a server never sync, also when
+/// the settings have them. DriveCraft does not offer to sync a local folder
+/// with such a name, and the sign-out window lists it: its files are only here.
+fn private_folders(Case { mut d, .. }: Case) {
+    let mut private = d.account.private_folders().to_vec();
+    // Two letter cases of one name are one folder on some disks.
+    private.dedup_by_key(|name| name.to_lowercase());
+    d.put_online("Docs/a.txt", "old", 10_000);
+    d.put_here("Mine/new.txt", "here", 100);
+    d.put_here(".hidden/new.txt", "here", 100);
+    for folder in &private {
+        d.put_online(&format!("{folder}/online.txt"), "old", 10_000);
+        d.put_here(&format!("{folder}/here.txt"), "here", 100);
+    }
+    let online = d.online();
+    assert_eq!(online.len(), 1 + private.len());
+    d.first_sync();
+    let account = d.saved_account();
+    assert_eq!(account.new_local_folders(), ["Mine"]);
+    let mut wanted = [&private[..], &["Mine", ".hidden"]].concat();
+    let mut only_here = account.folders_only_here().unwrap();
+    wanted.sort();
+    only_here.sort();
+    assert_eq!(only_here, wanted);
+    let id = d.id();
+    for folder in &private {
+        d.send(Cmd::SetKeep(id.clone(), folder.to_string(), true));
+    }
+    d.sync().ok();
+    assert_eq!(d.online(), online);
+    for folder in &private {
+        assert!(d.here_path(folder).join("here.txt").exists());
+        assert!(!d.here_path(folder).join("online.txt").exists());
+    }
+}
+
+/// The rclone configuration with a sign-in that the provider refuses.
+fn refused_sign_in(conf: &str, other_key: &Path) -> String {
+    let token = r#"{"access_token":"x","token_type":"Bearer","refresh_token":"x","expiry":"2020-01-01T00:00:00Z"}"#;
+    let mut changed = false;
+    let lines = conf.lines().map(|line| {
+        let name = line.split_once(" = ").map_or("", |(name, _)| name);
+        let value = match name {
+            "pass" | "password" => rclone(&["obscure", "not the password"]),
+            "secret_access_key" => "not-the-secret-key".into(),
+            "key_file" => {
+                drivecraft_core::sftp::device_key(other_key).unwrap();
+                other_key.display().to_string()
+            }
+            "token" => token.into(),
+            _ => return format!("{line}\n"),
+        };
+        changed = true;
+        format!("{name} = {value}\n")
+    });
+    let conf = lines.collect();
+    assert!(changed, "no sign-in in the configuration");
+    conf
+}
+
+/// The provider refuses the sign-in: the user changed the password, or removed
+/// the key. DriveCraft finds it at the start (S3: at the sync). No sync runs
+/// until a new sign-in, a file on demand gives an error, and no change of this
+/// time is lost.
+fn a_refused_sign_in(Case { mut d, .. }: Case) {
+    let provider = d.account.provider.as_str();
+    if provider == "mega" || (provider == "onedrive" && d.remote().is_none()) {
+        return; // MEGA is frozen, and the local folder has no sign-in.
+    }
+    let files = [("Docs/a.txt", "old"), ("Docs/b.txt", "old")];
+    d.put_all_online(&[files[0], files[1], ("P/c.txt", "old")], 10_000);
+    d.first_sync();
+    d.take_host().quit();
+    let file = d.settings_path("rclone.conf");
+    let conf = fs::read_to_string(&file).unwrap();
+    let refused = refused_sign_in(&conf, &d.settings_path("other-key"));
+    fs::write(&file, refused).unwrap();
+    d.put_here("Docs/a.txt", "edited here", 100);
+    d.delete_here("Docs/b.txt");
+    d.start_engine(&[]);
+    let id = d.id();
+    d.send(Cmd::Sync(id));
+    d.wait_error("Sign in again");
+    assert!(d.saved_account().needs_sign_in);
+    d.send(Cmd::Open(d.here_path("P/c.txt.drivecraft")));
+    d.wait_error("c.txt");
+    d.take_host().quit();
+    assert!(d.placeholders().contains("P/c.txt"));
+    assert_eq!(d.online().len(), 3);
+    assert_eq!(d.online()["Docs/a.txt"], "old");
+    // The new sign-in. The one of SMB is in `smb.rs`.
+    fs::write(&file, conf).unwrap();
+    d.change_saved_account(|a| a.needs_sign_in = false);
+    d.start_engine(&[]);
+    d.sync().ok();
+    d.check(&[("Docs/a.txt", "edited here")], &[("P/c.txt", "old")]);
+    d.check_settled();
+}
+
+/// The computer is away from the network of the server. A sync and a file on
+/// demand stop soon, because they block the other accounts, and no change is
+/// lost.
+fn a_server_that_does_not_answer(Case { mut d, .. }: Case) {
+    let servers = ["nextcloud", "sftp", "s3", "smb"];
+    // Not in each local run: it waits for more than one minute.
+    if !servers.contains(&d.account.provider.as_str()) || d.remote().is_none() {
+        return;
+    }
+    d.put_all_online(&[("Docs/a.txt", "old"), ("P/c.txt", "old")], 10_000);
+    d.first_sync();
+    d.take_host().quit();
+    let file = d.settings_path("rclone.conf");
+    let conf = fs::read_to_string(&file).unwrap();
+    // An address of a private network that is not there.
+    let away = conf
+        .replace("localhost", "10.255.255.1")
+        .replace("127.0.0.1", "10.255.255.1");
+    // Not `assert_ne`: it prints the configuration.
+    assert!(away != conf, "the server is not on this computer");
+    fs::write(&file, away).unwrap();
+    d.start_engine(&[]);
+    // rclone alone waits some minutes in each step.
+    d.host().timeout = Duration::from_secs(60);
+    d.send(Cmd::Open(d.here_path("P/c.txt.drivecraft")));
+    let error = d.wait_error("c.txt");
+    assert!(error.ends_with(&format!(": {NO_CONNECTION}")), "{error}");
+    assert!(!error.contains("The sync stopped"), "{error}");
+    d.put_here("Docs/b.txt", "new here", 100);
+    let synced = d.sync();
+    assert!(!synced.ok && !d.saved_account().needs_sign_in);
+    let errors = synced.errors();
+    let wanted = format!("The sync stopped: {NO_CONNECTION}");
+    assert_eq!(errors.last(), Some(&wanted), "{errors:?}");
+    // S3 never reports the storage use, so nothing asks the server for it.
+    let storage = |ev: &Ev| matches!(ev, Ev::Log(text) if text.contains("storage use"));
+    let asked = synced.events.iter().any(storage);
+    assert_eq!(asked, d.account.provider != "s3");
+    d.take_host().quit();
+    fs::write(&file, conf).unwrap();
+    d.start_engine(&[]);
+    d.sync().ok();
+    let both = [("Docs/a.txt", "old"), ("Docs/b.txt", "new here")];
+    d.check(&both, &[("P/c.txt", "old")]);
+    d.check_settled();
 }
