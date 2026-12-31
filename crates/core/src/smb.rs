@@ -91,9 +91,7 @@ pub fn explain(error: &str) -> Option<&'static str> {
             "the folder does not exist in the share. DriveCraft does not make it",
         ))
     } else if e.contains("couldn't connect smb: dial tcp") {
-        Some(later(
-            "no connection to the server. Check the server address",
-        ))
+        Some(crate::signin::NO_CONNECTION)
     } else if e.contains("permission denied") {
         // After "dial tcp": a blocked connection can have these words too.
         Some(later("this user has no permission to read the share"))

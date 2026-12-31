@@ -4,6 +4,8 @@
 
 use serde_json::Value;
 
+use crate::i18n::later;
+
 /// The step of a sign-in that the UI shows. `account` is None for a new
 /// account, else the account that signs in again.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -127,6 +129,9 @@ pub fn expired(error: &str) -> bool {
     .iter()
     .any(|p| e.contains(p))
 }
+
+/// The reason for a server that does not answer.
+pub const NO_CONNECTION: &str = later("no connection to the server. Check the server address");
 
 /// What an answer of `config/create` or `config/update` (with
 /// `nonInteractive`) asks for next.

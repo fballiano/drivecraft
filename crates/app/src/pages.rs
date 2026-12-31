@@ -2721,8 +2721,8 @@ fn start_sign_in_again(app: &mut App, account: &Account) {
 }
 
 /// Why an account must sign in again, for a provider that signs in with a
-/// key or a password that DriveCraft keeps. None for the other providers: they end the
-/// sign-in themselves.
+/// key or a password that DriveCraft keeps. None for the other providers: they
+/// end the sign-in themselves.
 fn key_does_not_work(provider_id: &str) -> Option<&'static str> {
     Some(match provider(provider_id).map(|p| &p.sign_in) {
         Some(SignIn::Keys) => t(

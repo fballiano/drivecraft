@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command as Process, Stdio};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use drivecraft_core::signin::NO_CONNECTION;
 use drivecraft_core::{koofr, snapshot};
 
 use crate::host::{Cmd, Ev};
@@ -695,9 +696,8 @@ fn private_folders(Case { mut d, .. }: Case) {
     }
 }
 
-/// The rclone configuration with a sign-in that the provider refuses. None
-/// for a local server without a sign-in, and for MEGA.
-fn refused_sign_in(conf: &str, other_key: &Path) -> Option<String> {
+/// The rclone configuration with a sign-in that the provider refuses.
+fn refused_sign_in(conf: &str, other_key: &Path) -> String {
     let token = r#"{"access_token":"x","token_type":"Bearer","refresh_token":"x","expiry":"2020-01-01T00:00:00Z"}"#;
     let mut changed = false;
     let lines = conf.lines().map(|line| {
@@ -715,23 +715,27 @@ fn refused_sign_in(conf: &str, other_key: &Path) -> Option<String> {
         changed = true;
         format!("{name} = {value}\n")
     });
-    let conf: String = lines.collect();
-    (changed && !conf.contains("type = mega")).then_some(conf)
+    let conf = lines.collect();
+    assert!(changed, "no sign-in in the configuration");
+    conf
 }
 
 /// The provider refuses the sign-in: the user changed the password, or removed
-/// the key. No sync runs until a new sign-in, a file on demand gives an error,
-/// and no change of this time is lost.
+/// the key. DriveCraft finds it at the start (S3: at the sync). No sync runs
+/// until a new sign-in, a file on demand gives an error, and no change of this
+/// time is lost.
 fn a_refused_sign_in(Case { mut d, .. }: Case) {
+    let provider = d.account.provider.as_str();
+    if provider == "mega" || (provider == "onedrive" && d.remote().is_none()) {
+        return; // MEGA is frozen, and the local folder has no sign-in.
+    }
     let files = [("Docs/a.txt", "old"), ("Docs/b.txt", "old")];
     d.put_all_online(&[files[0], files[1], ("P/c.txt", "old")], 10_000);
     d.first_sync();
     d.take_host().quit();
     let file = d.settings_path("rclone.conf");
     let conf = fs::read_to_string(&file).unwrap();
-    let Some(refused) = refused_sign_in(&conf, &d.settings_path("other-key")) else {
-        return;
-    };
+    let refused = refused_sign_in(&conf, &d.settings_path("other-key"));
     fs::write(&file, refused).unwrap();
     d.put_here("Docs/a.txt", "edited here", 100);
     d.delete_here("Docs/b.txt");
@@ -755,12 +759,15 @@ fn a_refused_sign_in(Case { mut d, .. }: Case) {
     d.check_settled();
 }
 
-const NO_CONNECTION: &str = "no connection to the server. Check the server address";
-
 /// The computer is away from the network of the server. A sync and a file on
 /// demand stop soon, because they block the other accounts, and no change is
 /// lost.
 fn a_server_that_does_not_answer(Case { mut d, .. }: Case) {
+    let servers = ["nextcloud", "sftp", "s3", "smb"];
+    // Not in each local run: it waits for more than one minute.
+    if !servers.contains(&d.account.provider.as_str()) || d.remote().is_none() {
+        return;
+    }
     d.put_all_online(&[("Docs/a.txt", "old"), ("P/c.txt", "old")], 10_000);
     d.first_sync();
     d.take_host().quit();
@@ -770,9 +777,8 @@ fn a_server_that_does_not_answer(Case { mut d, .. }: Case) {
     let away = conf
         .replace("localhost", "10.255.255.1")
         .replace("127.0.0.1", "10.255.255.1");
-    if away == conf || d.account.provider == "mega" {
-        return; // Not a server of the user.
-    }
+    // Not `assert_ne`: it prints the configuration.
+    assert!(away != conf, "the server is not on this computer");
     fs::write(&file, away).unwrap();
     d.start_engine(&[]);
     // rclone alone waits some minutes in each step.

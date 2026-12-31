@@ -183,9 +183,7 @@ pub fn explain(error: &str) -> Option<&'static str> {
             "the region or the server address is not correct for this bucket",
         ))
     } else if error.contains("request send failed") {
-        Some(later(
-            "no connection to the server. Check the server address",
-        ))
+        Some(crate::signin::NO_CONNECTION)
     } else {
         None
     }

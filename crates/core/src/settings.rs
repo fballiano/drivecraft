@@ -94,8 +94,9 @@ pub struct Account {
     pub provider: String,
     /// The folder of the remote that syncs: for S3, the bucket and an
     /// optional folder in it ("bucket/folder"), and for SMB, the share in the
-    /// same way ("share/folder"). Empty for the root of the remote. It never changes, also not at a sign-in again: a different
-    /// path makes bisync see different files and delete the local copies.
+    /// same way ("share/folder"). Empty for the root of the remote. It never
+    /// changes, also not at a sign-in again: a different path makes bisync see
+    /// different files and delete the local copies.
     pub remote_path: String,
     /// The local folder. It holds real copies of the synced folders and of
     /// the files in the root of the account.
@@ -1088,9 +1089,9 @@ impl Account {
     }
 
     /// The top-level folders that do not sync, have a hidden name (".…"), a
-    /// system-file name, or the name of a private folder, and hold files. The new-folder prompt does not
-    /// ask about them, but their files go to the Trash at a sign-out with
-    /// the Trash, so the sign-out window lists them.
+    /// system-file name, or the name of a private folder, and hold files. The
+    /// new-folder prompt does not ask about them, but their files go to the
+    /// Trash at a sign-out with the Trash, so the sign-out window lists them.
     pub fn hidden_folders_with_files(&self) -> Vec<String> {
         self.local_folders(false)
             .map(|(_, hidden)| hidden)

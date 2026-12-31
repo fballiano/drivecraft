@@ -49,11 +49,11 @@ fi
 server=$1
 work=$(mktemp -d)
 container=
-new_share=
+new_shares=
 new_user=
 clean() {
   # Only what this run made.
-  [ -z "$new_share" ] || powershell -NoProfile -Command 'Remove-SmbShare drivecraft-ci, drivecraft-ci-closed -Force' ||
+  [ -z "$new_shares" ] || powershell -NoProfile -Command "Remove-SmbShare $new_shares -Force" ||
     echo "::warning::A share drivecraft-ci stays." >&2
   [ -z "$new_user" ] || powershell -NoProfile -Command 'Remove-LocalUser drivecraft-ci' ||
     echo "::warning::The user drivecraft-ci stays." >&2
@@ -150,9 +150,12 @@ END
       SHARE=$(cygpath -w "$work/share") powershell -NoProfile -Command '
         $ErrorActionPreference = "Stop"
         icacls $env:SHARE /grant "drivecraft-ci:(OI)(CI)M" | Out-Null
-        New-SmbShare drivecraft-ci -Path $env:SHARE -ChangeAccess drivecraft-ci | Out-Null
+        New-SmbShare drivecraft-ci -Path $env:SHARE -ChangeAccess drivecraft-ci | Out-Null'
+      new_shares=drivecraft-ci
+      SHARE=$(cygpath -w "$work/share") powershell -NoProfile -Command '
+        $ErrorActionPreference = "Stop"
         New-SmbShare drivecraft-ci-closed -Path $env:SHARE -NoAccess drivecraft-ci | Out-Null'
-      new_share=1
+      new_shares=drivecraft-ci,drivecraft-ci-closed
     else
       # An image of our own: Debian and its samba package.
       image=$(docker build -q - <<'END'
