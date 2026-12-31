@@ -2494,7 +2494,8 @@ impl Engine {
             _ => crate::s3::explain,
         };
         match result {
-            None => Err(t(NO_CONNECTION).into()),
+            // Koofr and pixeldrain have a text of their own.
+            None => Err(t(explain("dial tcp").unwrap_or(NO_CONNECTION)).into()),
             Some(result) => result.map_err(|e| explain(&e).map_or(e, |r| t(r).into())),
         }
     }
@@ -3399,16 +3400,21 @@ impl Engine {
         // rclone keeps a remote with its limits in memory. With an option in
         // its name, this is a remote of its own, and the syncs keep theirs.
         let fs = crate::settings::remote_fs(&format!("{id},idle_timeout=10s"), &a.remote_path);
-        // A name that is not there is no error. A list of the root can need
-        // minutes: S3 gives 1000 names at a time.
+        // SMB: the list finds a missing folder too. Not for the others: S3 gives
+        // 1000 names at a time, so a list can need minutes. A name that is not
+        // there is no error.
+        let (method, name, only) = match provider.as_str() {
+            "smb" => ("operations/list", "", "dirsOnly"),
+            _ => ("operations/stat", ".drivecraft-check", "filesOnly"),
+        };
         let request = json!({
             "fs": fs,
-            "remote": ".drivecraft-check",
-            "opt": { "filesOnly": true },
+            "remote": name,
+            "opt": { only: true },
             "_config": { "LowLevelRetries": 1 },
         });
         let deadline = Instant::now() + CONNECTION_CHECK_TIME;
-        let text = match self.call_before("operations/stat", request, deadline) {
+        let text = match self.call_before(method, request, deadline) {
             Some(Ok(())) => return Ok(()),
             Some(Err(text)) if !text.contains("dial tcp") => text,
             _ => bail!(t(NO_CONNECTION)),

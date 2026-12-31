@@ -136,3 +136,22 @@ fn real_password_changes() {
     s.d.check(&[("Docs/a.txt", "edited here"), ("Docs/b.txt", "old")], &[]);
     s.d.check_settled();
 }
+
+/// The folder in the share is gone, for example after a new name. The sync
+/// stops with the reason, and the files here stay.
+#[test]
+fn real_folder_is_gone() {
+    let Some(mut s) = share() else { return };
+    s.d.put_online("Docs/a.txt", "old", 10_000);
+    s.d.first_sync();
+    s.d.take_host().quit();
+    s.d.change_saved_account(|a| a.remote_path += "/gone");
+    s.d.start_engine(&[]);
+    let synced = s.d.sync();
+    let errors = synced.errors().join("\n");
+    assert!(
+        !synced.ok && errors.contains("the folder does not exist"),
+        "{errors}"
+    );
+    assert_eq!(s.d.here()["Docs/a.txt"], "old");
+}
