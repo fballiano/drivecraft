@@ -3378,7 +3378,7 @@ impl Engine {
         Ok(())
     }
 
-    /// Asks the server of an account for one name, with one try, before the
+    /// Checks that the server of an account answers, with one try, before the
     /// calls that the engine waits for. Alone, rclone tries each call 10
     /// times. A server that does not answer (a laptop away from home) then
     /// stops the syncs of all accounts for some minutes, and a wrong password
