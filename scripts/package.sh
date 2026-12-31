@@ -170,6 +170,8 @@ case "$target" in
     <key>LSMinimumSystemVersion</key><string>11.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
+    <!-- macOS asks the user before an app connects to the local network. -->
+    <key>NSLocalNetworkUsageDescription</key><string>DriveCraft connects to the servers in your network that you add, for example a NAS.</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key>
     <array>$localizations</array>

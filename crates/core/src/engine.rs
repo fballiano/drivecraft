@@ -221,6 +221,18 @@ pub enum Command {
         user: String,
         password: String,
     },
+    /// Signs in to a network share (`SignIn::Share`, SMB). `account` is None
+    /// for a new account, else the account that signs in again: then only the
+    /// password changes, and DriveCraft ignores `server`, `share`, and `user`.
+    /// `share` can have a folder: "share/folder".
+    SignInToShare {
+        provider: String,
+        account: Option<String>,
+        server: String,
+        share: String,
+        user: String,
+        password: String,
+    },
     /// Signs in in the browser with an OAuth app of the user
     /// (`SignIn::OwnClient`, Google Drive). `account` is None for a new
     /// account, else the account that signs in again: then two empty values
@@ -875,6 +887,14 @@ impl Engine {
                 user,
                 password,
             } => self.sign_in_with_app_password(provider, account, user, password),
+            Command::SignInToShare {
+                provider,
+                account,
+                server,
+                share,
+                user,
+                password,
+            } => self.sign_in_to_share(provider, account, [server, share, user], password),
             Command::SignInWithClient {
                 provider,
                 account,
@@ -2275,6 +2295,68 @@ impl Engine {
         );
     }
 
+    /// Signs in to a network share (`SignIn::Share`, SMB). The password goes
+    /// to rclone through its API, never on a command line, and rclone stores
+    /// it obscured. `sign_in_complete` then lists the share with it.
+    fn sign_in_to_share(
+        &mut self,
+        provider: String,
+        account: Option<String>,
+        [server, share, user]: [String; 3],
+        password: String,
+    ) {
+        let Some(p) = crate::providers::provider(&provider).filter(|p| {
+            matches!(p.sign_in, SignIn::Share { .. }) && (p.available || account.is_some())
+        }) else {
+            self.error(
+                None,
+                tf(
+                    "DriveCraft does not support \"{provider}\".",
+                    &[("provider", &provider)],
+                ),
+            );
+            return;
+        };
+        if !self.may_sign_in_with_keys(account.as_deref()) {
+            return;
+        }
+        let new_user = crate::smb::user(&user);
+        if (account.is_none() && new_user.is_none()) || !crate::smb::password(&password) {
+            self.error(
+                account.as_deref(),
+                t("Type the user name and the password.").into(),
+            );
+            return;
+        }
+        let mut parameters = serde_json::Map::new();
+        let mut place = [String::new(), String::new()];
+        if account.is_none()
+            && let Some((domain, name)) = new_user
+        {
+            let Some(((host, port), share)) =
+                crate::smb::server(&server).zip(crate::smb::share_path(&share))
+            else {
+                self.error(
+                    None,
+                    t("Cannot connect the account. Check the server address and the share.").into(),
+                );
+                return;
+            };
+            for (k, v) in p.options {
+                parameters.insert(k.to_string(), json!(v));
+            }
+            parameters.insert("host".into(), json!(host));
+            parameters.insert("port".into(), json!(port.to_string()));
+            parameters.insert("user".into(), json!(name));
+            if let Some(domain) = domain {
+                parameters.insert("domain".into(), json!(domain));
+            }
+            place = [share, user.trim().to_string()];
+        }
+        parameters.insert("pass".into(), json!(password));
+        self.start_key_sign_in(p, account, parameters, place, &["pass"]);
+    }
+
     /// False when a sign-in with keys cannot start for `account` (None for a
     /// new account): the account does not exist, or it syncs now.
     fn may_sign_in_with_keys(&mut self, account: Option<&str>) -> bool {
@@ -2294,8 +2376,9 @@ impl Engine {
     }
 
     /// Sends the keys of a sign-in with keys (`SignIn::Keys`,
-    /// `SignIn::ApiKey`, `SignIn::AppPassword`) to rclone, with the `Account::remote_path` and the
-    /// `Account::remote_user` of a new account. `key_names` are the rclone
+    /// `SignIn::ApiKey`, `SignIn::AppPassword`, `SignIn::Share`) to rclone,
+    /// with the `Account::remote_path` and the `Account::remote_user` of a new
+    /// account. `key_names` are the rclone
     /// options of the keys: an account that signs in again gets the old
     /// values back if the new keys do not work (`restore_keys`).
     fn start_key_sign_in(
@@ -2356,7 +2439,7 @@ impl Engine {
             account: run.account(),
         }));
         self.signing_in = Some(run);
-        // `obscure` changes only the password options of rclone (Koofr).
+        // `obscure` changes only the password options of rclone (Koofr, SMB).
         // Without it, rclone keeps a password that looks obscured as it is.
         let opt = json!({ "nonInteractive": true, "obscure": true });
         let out = if again {
@@ -2377,7 +2460,8 @@ impl Engine {
     /// sign-in with a clear reason. S3: the bucket (or the folder in it), so
     /// that a wrong region or a missing bucket stops it too. A folder that
     /// does not exist yet is accepted: S3 has no real folders, and the first
-    /// upload makes it. pixeldrain and Koofr: the root.
+    /// upload makes it. SMB: the share, or the folder in it, which must exist.
+    /// pixeldrain and Koofr: the root.
     fn check_keys(&mut self, run: &SignInRun) -> Result<(), String> {
         let remote_path = if run.again {
             self.settings
@@ -2403,6 +2487,7 @@ impl Engine {
         let explain = match crate::providers::provider(&run.provider).map(|p| &p.sign_in) {
             Some(SignIn::ApiKey { .. }) => crate::pixeldrain::explain,
             Some(SignIn::AppPassword { .. }) => crate::koofr::explain,
+            Some(SignIn::Share { .. }) => crate::smb::explain,
             _ => crate::s3::explain,
         };
         result.map(|_| ()).map_err(|e| {
@@ -2570,11 +2655,14 @@ impl Engine {
         };
         // S3: the keys must read the bucket. DriveCraft never makes one.
         // pixeldrain: the API key must read the filesystem. Koofr: the app
-        // password must read the root.
+        // password must read the root. SMB: the user must read the share.
         if crate::providers::provider(&run.provider).is_some_and(|p| {
             matches!(
                 p.sign_in,
-                SignIn::Keys | SignIn::ApiKey { .. } | SignIn::AppPassword { .. }
+                SignIn::Keys
+                    | SignIn::ApiKey { .. }
+                    | SignIn::AppPassword { .. }
+                    | SignIn::Share { .. }
             )
         }) && let Err(e) = self.check_keys(&run)
         {
@@ -2862,13 +2950,15 @@ impl Engine {
             else {
                 continue;
             };
-            // The S3 or pixeldrain keys, the Koofr app password, or the
-            // Google app, of a new account that never connected.
+            // The S3 or pixeldrain keys, the Koofr app password, the SMB
+            // password, or the Google app, of a new account that never
+            // connected.
             if matches!(
                 p.sign_in,
                 SignIn::Keys
                     | SignIn::ApiKey { .. }
                     | SignIn::AppPassword { .. }
+                    | SignIn::Share { .. }
                     | SignIn::OwnClient { .. }
             ) {
                 if self.settings.account(name).is_none()
@@ -2952,6 +3042,11 @@ impl Engine {
             Some(SignIn::AppPassword { .. }) => tf(
                 "The app password of \"{name}\" does not work. Sign in again with a new app \
                  password to continue the sync.",
+                &[("name", &name)],
+            ),
+            Some(SignIn::Share { .. }) => tf(
+                "The server of \"{name}\" does not accept the password. Sign in again to \
+                 continue the sync.",
                 &[("name", &name)],
             ),
             _ => tf(
@@ -3277,17 +3372,49 @@ impl Engine {
         Ok(())
     }
 
-    /// After a failed sync of an SFTP account: bisync reports only "bisync
-    /// aborted" when the server refuses the key on a new connection (the
+    /// Lists the root of an SMB account with one try, before the calls that the
+    /// engine waits for. Alone, rclone tries each call 10 times. A wrong
+    /// password can then make the server lock the user, and a server that does
+    /// not answer (a laptop away from home) stops the syncs of all accounts for
+    /// some minutes.
+    fn check_connection(&self, id: &str) -> Result<()> {
+        let Some(a) = self.settings.account(id).filter(|a| a.provider == "smb") else {
+            return Ok(());
+        };
+        // rclone keeps a remote with its limits in memory. With an option in
+        // its name, this is a remote of its own, and the syncs keep theirs.
+        let fs = crate::settings::remote_fs(&format!("{id},idle_timeout=10s"), &a.remote_path);
+        let result = self.rc.call(
+            "operations/list",
+            json!({
+                "fs": fs,
+                "remote": "",
+                "opt": { "dirsOnly": true },
+                "_config": { "LowLevelRetries": 1, "ConnectTimeout": "10s", "Timeout": "30s" },
+            }),
+        );
+        let Err(e) = result else { return Ok(()) };
+        let text = format!("{e:#}");
+        match crate::smb::explain(&text) {
+            // `check_sign_in` needs the text of rclone.
+            Some(reason) if !expired(&text) => {
+                bail!(tf("The sync stopped: {reason}", &[("reason", t(reason))]))
+            }
+            _ => Err(e),
+        }
+    }
+
+    /// After a failed sync of an SFTP or SMB account: bisync reports only
+    /// "bisync aborted" when the server refuses a new connection (the
     /// rclone log has the reason). A folder list connects again and gives
     /// the reason to `check_sign_in`.
-    fn check_sftp_sign_in(&mut self, id: &str, message: &str) {
-        let sftp = self
+    fn check_server_sign_in(&mut self, id: &str, message: &str) {
+        let server = self
             .settings
             .account(id)
             .and_then(|a| crate::providers::provider(&a.provider))
-            .is_some_and(|p| p.backend == "sftp");
-        if !sftp || expired(message) {
+            .is_some_and(|p| matches!(p.backend, "sftp" | "smb"));
+        if !server || expired(message) {
             return;
         }
         let _ = self.rc.call("fscache/clear", json!({}));
@@ -3667,10 +3794,11 @@ impl Engine {
         let Some(account) = self.settings.account(id).cloned() else {
             return;
         };
-        let e = match self
-            .rc
-            .call("operations/about", json!({ "fs": account.remote_fs() }))
-        {
+        let about = self.check_connection(id).and_then(|()| {
+            self.rc
+                .call("operations/about", json!({ "fs": account.remote_fs() }))
+        });
+        let e = match about {
             Ok(v) => {
                 return self.emit.send(Event::About {
                     account: id.to_string(),
@@ -3733,14 +3861,15 @@ impl Engine {
         let Some(account) = self.settings.account(id) else {
             bail!(t("This account does not exist any more."));
         };
+        self.check_connection(id)?;
         let v = self.rc.call(
             "operations/list",
             json!({ "fs": account.remote_fs(), "remote": path, "opt": { "dirsOnly": true } }),
         )?;
-        // The SSH keys of an SFTP server never sync (`sftp::private_folders`).
+        // Some folders of a server never sync (`providers::private_folders`).
         let private = match path {
             "" => crate::providers::provider(&account.provider)
-                .map_or(&[][..], |p| crate::sftp::private_folders(p.backend)),
+                .map_or(&[][..], |p| crate::providers::private_folders(p.backend)),
             _ => &[],
         };
         let mut names: Vec<String> = v["list"]
@@ -6083,8 +6212,10 @@ impl Engine {
         let file = |side: &str| dir.join(format!("{session}.{side}.lst"));
         let listed_here = crate::listings::entry(&file("path1"), path)?;
         let listed_online = crate::listings::entry(&file("path2"), path)?;
+        // rclone gives the time of an online file rounded to the precision of
+        // the provider (SMB: 1 millisecond), but the lists have all digits.
         let close = |a: jiff::Timestamp, b: jiff::Timestamp| {
-            a.as_nanosecond().abs_diff(b.as_nanosecond()) <= 1_000
+            a.as_nanosecond().abs_diff(b.as_nanosecond()) <= 1_000_000
         };
         let here = local
             .modified
@@ -6531,6 +6662,14 @@ impl Engine {
             return; // It waits for `Command::SignInAgain`, or for an end.
         }
         if self.needs_new_rclone(id) && !self.new_rclone() {
+            return;
+        }
+        if let Err(e) = self.check_connection(id) {
+            if let Some(r) = self.runtimes.get_mut(id) {
+                r.requested = false;
+                r.last_sync = Some(Instant::now());
+            }
+            self.finish(id, false, format!("{e:#}"));
             return;
         }
         let Some(a) = self.settings.account(id) else {
@@ -7704,7 +7843,7 @@ impl Engine {
         }
         if !ok {
             self.check_sign_in(id, &message);
-            self.check_sftp_sign_in(id, &message);
+            self.check_server_sign_in(id, &message);
         }
         self.emit.send(Event::SyncFinished {
             account: id.to_string(),

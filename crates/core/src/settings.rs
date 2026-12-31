@@ -1233,7 +1233,7 @@ impl Account {
             out.push_str(&format!("- {{{{(?i){name}}}}}\n"));
         }
         let backend = crate::providers::provider(&self.provider).map_or("", |p| p.backend);
-        for folder in crate::sftp::private_folders(backend) {
+        for folder in crate::providers::private_folders(backend) {
             out.push_str(&format!("- /{folder}/**\n"));
         }
         let blocked = self

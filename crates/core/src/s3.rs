@@ -63,7 +63,13 @@ pub fn bucket_path(input: &str) -> Option<String> {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
         && !bucket.starts_with(['.', '-'])
         && !bucket.ends_with(['.', '-']);
-    let folder_ok = folder.is_empty()
+    (bucket_ok && folder_in_bucket(folder)).then(|| path.to_string())
+}
+
+/// True for the folder in a bucket, or in an SMB share (`smb::share_path`):
+/// empty, or a path without an empty part, `.`, `..`, `:`, and `\`.
+pub fn folder_in_bucket(folder: &str) -> bool {
+    folder.is_empty()
         || folder.split('/').all(|part| {
             !part.is_empty()
                 && part != "."
@@ -72,8 +78,7 @@ pub fn bucket_path(input: &str) -> Option<String> {
                 && !part
                     .chars()
                     .any(|c| c.is_control() || c == ':' || c == '\\')
-        });
-    (bucket_ok && folder_ok).then(|| path.to_string())
+        })
 }
 
 /// True for an access key ID: not empty, with no white space and no control

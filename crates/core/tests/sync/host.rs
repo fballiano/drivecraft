@@ -52,6 +52,9 @@ pub enum Cmd {
     SetFolder(String, PathBuf),
     SignInAgain(String),
     CancelSignIn,
+    /// The account (None: a new one), the server, the share, the user, and the
+    /// password of an SMB share.
+    SignInToShare(Option<String>, [String; 4]),
     /// The upload and the download limit, in KiB for each second.
     SetLimits(u64, u64),
 }
@@ -63,6 +66,16 @@ impl From<Cmd> for Command {
             Cmd::Sync(id) => Command::SyncAccount(id),
             Cmd::SignInAgain(id) => Command::SignInAgain(id),
             Cmd::CancelSignIn => Command::CancelSignIn,
+            Cmd::SignInToShare(account, [server, share, user, password]) => {
+                Command::SignInToShare {
+                    provider: "smb".into(),
+                    account,
+                    server,
+                    share,
+                    user,
+                    password,
+                }
+            }
             Cmd::SetLimits(upload, download) => Command::UpdatePrefs(Prefs {
                 upload_limit_kib: upload,
                 download_limit_kib: download,

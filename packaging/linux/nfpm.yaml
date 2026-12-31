@@ -20,7 +20,8 @@ description: |-
   DriveCraft keeps real copies of your cloud files in a folder on your
   computer, and syncs them in both directions. It works with OneDrive,
   Google Drive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud
-  Drive, MEGA, Nextcloud, SFTP, S3, pixeldrain, and Koofr. It includes rclone.
+  Drive, MEGA, Nextcloud, SFTP, SMB, S3, pixeldrain, and Koofr. It includes
+  rclone.
 
 # nfpm does not read the libraries of the binary. `depends` has the ones that
 # it links, and the ones without which no window opens: winit and wgpu load

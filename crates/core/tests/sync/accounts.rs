@@ -221,7 +221,7 @@ fn real(provider: &str, scenario: Scenario) {
         times: provider != "mega",
         trash: matches!(provider, "onedrive" | "dropbox" | "mega"),
         letter_case: true,
-        two_names: !matches!(provider, "onedrive" | "dropbox" | "koofr"),
+        two_names: !matches!(provider, "onedrive" | "dropbox" | "koofr" | "smb"),
         emoji: provider != "koofr",
         changes_form: matches!(provider, "dropbox" | "koofr" | "nextcloud"),
     });
@@ -280,6 +280,12 @@ macro_rules! scenarios {
             $(#[test]
             fn $name() {
                 super::real("s3", super::$name);
+            })+
+        }
+        mod real_smb {
+            $(#[test]
+            fn $name() {
+                super::real("smb", super::$name);
             })+
         }
     };

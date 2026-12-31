@@ -2628,6 +2628,7 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
                     SignIn::Keys
                         | SignIn::ApiKey { .. }
                         | SignIn::AppPassword { .. }
+                        | SignIn::Share { .. }
                         | SignIn::OwnClient { .. }
                 ) {
                     app.keys_form = Some(KeysForm::new(p.id, None));
@@ -2699,6 +2700,7 @@ fn start_sign_in_again(app: &mut App, account: &Account) {
             SignIn::Keys
             | SignIn::ApiKey { .. }
             | SignIn::AppPassword { .. }
+            | SignIn::Share { .. }
             | SignIn::OwnClient { .. },
         ) => {
             app.keys_form = Some(KeysForm::new(&account.provider, Some(account.id.clone())));
@@ -2738,6 +2740,10 @@ fn key_does_not_work(provider_id: &str) -> Option<&'static str> {
         Some(SignIn::AppPassword { .. }) => t(
             "The app password does not work. The sync of this account waits \
              until you sign in again with a new app password.",
+        ),
+        Some(SignIn::Share { .. }) => t(
+            "The server does not accept the password. The sync of this account waits \
+             until you sign in again.",
         ),
         _ => return None,
     })
@@ -3103,7 +3109,8 @@ fn keys_field(
 /// (`SignIn::Keys`). An account that signs in again changes only the keys:
 /// a different server or bucket would make bisync delete the local copies.
 /// A provider with `SignIn::ApiKey` gets `api_key_form`, a provider with
-/// `SignIn::AppPassword` gets `app_password_form`, and a provider with
+/// `SignIn::AppPassword` gets `app_password_form`, a provider with
+/// `SignIn::Share` gets `share_form`, and a provider with
 /// `SignIn::OwnClient` gets `client_form`.
 fn keys_form(app: &mut App, ui: &mut Ui) {
     let Some(form) = app.keys_form.as_ref() else {
@@ -3114,6 +3121,7 @@ fn keys_form(app: &mut App, ui: &mut Ui) {
         Some(SignIn::AppPassword { hint, page, .. }) => {
             return app_password_form(app, ui, hint, page);
         }
+        Some(SignIn::Share { hint }) => return share_form(app, ui, hint),
         Some(SignIn::OwnClient { hint, steps }) => return client_form(app, ui, hint, steps),
         _ => {}
     }
@@ -3352,6 +3360,106 @@ fn app_password_form(app: &mut App, ui: &mut Ui, hint: &str, page: &str) {
         app.engine.send(Command::SignInWithAppPassword {
             provider: form.provider,
             account: form.account,
+            user: form.key_id,
+            password: form.secret,
+        });
+    } else if cancel {
+        app.keys_form = None;
+    }
+}
+
+/// The network share of `SignIn::Share` (SMB): the server is in
+/// `KeysForm::endpoint`, the share in `KeysForm::bucket`, the user name in
+/// `KeysForm::key_id`, and the password in `KeysForm::secret`. An account that
+/// signs in again changes only the password.
+fn share_form(app: &mut App, ui: &mut Ui, hint: &str) {
+    let Some(form) = app.keys_form.as_ref() else {
+        return;
+    };
+    let label = provider_label(&form.provider).to_string();
+    let again = form.account.is_some();
+    // The user of the account that signs in again.
+    let user = form
+        .account
+        .as_ref()
+        .and_then(|id| app.accounts().iter().find(|a| &a.id == id))
+        .map(|a| a.remote_user.clone())
+        .unwrap_or_default();
+    let tk = Tokens::of(ui);
+    let mut send = false;
+    let mut cancel = false;
+    form_frame(ui, |ui| {
+        let Some(form) = app.keys_form.as_mut() else {
+            return;
+        };
+        ui.label(
+            RichText::new(tf("Sign in to {provider}", &[("provider", &label)]))
+                .font(semibold(15.0))
+                .color(tk.text),
+        );
+        let hint = if again {
+            tf(
+                "Type the password of {user}. The server and the share stay the same.",
+                &[("user", &user)],
+            )
+        } else {
+            t(hint).to_string()
+        };
+        ui.add(egui::Label::new(RichText::new(hint).font(regular(13.0)).color(tk.text_dim)).wrap());
+        form_note(
+            ui,
+            icons::LOCK,
+            t("DriveCraft keeps the password on this computer"),
+            t(
+                "The server asks for the password at each connection, so it stays in the rclone \
+                 file of DriveCraft. Only your user account can read it. Make a separate user for \
+                 DriveCraft on the server, with access to this share only. You can remove that \
+                 user at any time.",
+            ),
+        );
+        ui.add_space(2.0);
+        let mut enter = false;
+        let mut place_ok = true;
+        if !again {
+            let server = drivecraft_core::smb::server(&form.endpoint).is_some();
+            let share = drivecraft_core::smb::share_path(&form.bucket).is_some();
+            let user = drivecraft_core::smb::user(&form.key_id).is_some();
+            place_ok = server && share && user;
+            enter |= keys_field(
+                ui,
+                t("Server address"),
+                &mut form.endpoint,
+                "192.168.1.20",
+                false,
+                server,
+            );
+            enter |= keys_field(
+                ui,
+                t("Share, and a folder in it if you want"),
+                &mut form.bucket,
+                t("share/folder"),
+                false,
+                share,
+            );
+            enter |= keys_field(ui, t("User name"), &mut form.key_id, "", false, user);
+        }
+        enter |= keys_field(ui, t("Password"), &mut form.secret, "", true, true);
+        let ready = place_ok && drivecraft_core::smb::password(&form.secret);
+        ui.add_space(2.0);
+        ui.horizontal(|ui| {
+            send = primary(ui, ready, t("Sign in")).clicked() || (enter && ready);
+            cancel = secondary(ui, true, t("Cancel")).clicked();
+        });
+    });
+    if send && let Some(form) = app.keys_form.take() {
+        if form.account.is_none() {
+            start_adding(app);
+        }
+        app.engine.send(Command::SignInToShare {
+            provider: form.provider,
+            account: form.account,
+            server: form.endpoint,
+            share: form.bucket,
             user: form.key_id,
             password: form.secret,
         });

@@ -34,6 +34,7 @@
 	Bucket, and a folder in it if you want	Bucket ja halutessasi sen kansio
 	Cancel	Peruuta
 	Cannot change the start at login: {error}	Käynnistystä kirjautuessa ei voi muuttaa: {error}
+	Cannot connect the account. Check the server address and the share.	Tiliä ei voi yhdistää. Tarkista palvelimen osoite ja jaettu kansio.
 	Cannot open the folder selection: {error}	Kansion valintaa ei voi avata: {error}
 	Cannot connect the account. Check the server address, the region, and the bucket.	Tiliä ei voi yhdistää. Tarkista palvelimen osoite, alue ja bucket.
 	Cannot connect the account. The folder on the server is not valid.	Tiliä ei voi yhdistää. Palvelimen kansio ei kelpaa.
@@ -51,6 +52,7 @@
 	DriveCraft keeps the client secret on this computer	DriveCraft säilyttää asiakassalaisuuden tällä tietokoneella
 	DriveCraft keeps the key on this computer	DriveCraft säilyttää avaimen tällä tietokoneella
 	DriveCraft keeps the keys on this computer	DriveCraft säilyttää avaimet tällä tietokoneella
+	DriveCraft keeps the password on this computer	DriveCraft säilyttää salasanan tällä tietokoneella
 	DriveCraft signs in with a Google app of your own. Make the app one time in Google Cloud, with these steps. Only you use the app, so Google does not review it.	DriveCraft kirjautuu omalla Google-sovelluksellasi. Luo sovellus kerran Google Cloudissa näillä vaiheilla. Vain sinä käytät sovellusta, joten Google ei tarkista sitä.
 	DriveCraft syncs only this folder. If the folder does not exist, DriveCraft makes it. Type a folder in your home folder, for example Documents, or a full path that starts with /.	DriveCraft synkronoi vain tämän kansion. Jos kansiota ei ole, DriveCraft luo sen. Kirjoita kansio kotikansiossasi, esimerkiksi Documents, tai koko polku, joka alkaa merkillä /.
 	DriveCraft syncs the filesystem of pixeldrain. It needs the Prepaid plan or a Pro subscription. Make an API key on the website of pixeldrain, then paste it here.	DriveCraft synkronoi pixeldrainin tiedostojärjestelmän. Se vaatii Prepaid-paketin tai Pro-tilauksen. Luo API-avain pixeldrainin verkkosivustolla ja liitä se tähän.
@@ -67,6 +69,7 @@
 	S3 has no sign-in session, so rclone needs the keys for each sync. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	S3:ssa ei ole kirjautumisistuntoa, joten rclone tarvitsee avaimet jokaisessa synkronoinnissa. Ne pysyvät DriveCraftin rclone-tiedostossa, ja vain käyttäjätilisi voi lukea sen. DriveCraftilla ei ole palvelinta, joten mitään ei lähetetä DriveCraftille.
 	Secret access key	Salainen käyttöavain
 	Select the new project at the top of the page. Then enable the Google Drive API.	Valitse uusi projekti sivun yläreunasta. Ota sitten Google Drive API käyttöön.
+	Share, and a folder in it if you want	Jaettu kansio ja halutessasi sen alikansio
 	Start the Google Auth Platform. Type an app name and your email, and select "External" as the audience.	Käynnistä Google Auth Platform. Kirjoita sovelluksen nimi ja sähköpostiosoitteesi, ja valitse yleisöksi ”Ulkoinen”.
 	Sync only this account now	Synkronoi vain tämä tili nyt
 	Syncs only this account. The other accounts sync at the interval in Settings.	Synkronoi vain tämän tilin. Muut tilit synkronoidaan Asetuksissa valitulla välillä.
@@ -77,8 +80,11 @@
 	The client ID or the client secret is not valid.	Asiakastunnus tai asiakassalaisuus ei kelpaa.
 	The highest download speed in MB/s, for all accounts together.	Suurin latausnopeus (Mt/s) kaikille tileille yhteensä.
 	The highest upload speed in MB/s, for all accounts together.	Suurin lähetysnopeus (Mt/s) kaikille tileille yhteensä.
+	The server asks for the password at each connection, so it stays in the rclone file of DriveCraft. Only your user account can read it. Make a separate user for DriveCraft on the server, with access to this share only. You can remove that user at any time.	Palvelin pyytää salasanaa jokaisessa yhteydessä, joten se pysyy DriveCraftin rclone-tiedostossa. Vain käyttäjätilisi voi lukea sen. Luo palvelimelle DriveCraftia varten erillinen käyttäjä, jolla on pääsy vain tähän jaettuun kansioon. Voit poistaa käyttäjän milloin tahansa.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Palvelin ei hyväksy tämän tietokoneen avainta. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen.
+	The server does not accept the password. The sync of this account waits until you sign in again.	Palvelin ei hyväksy salasanaa. Tämän tilin synkronointi odottaa, kunnes kirjaudut uudelleen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Tilin "{name}" palvelin ei hyväksy tämän tietokoneen avainta. Jatka synkronointia kirjautumalla uudelleen.
+	The server of "{name}" does not accept the password. Sign in again to continue the sync.	Tilin "{name}" palvelin ei hyväksy salasanaa. Jatka synkronointia kirjautumalla uudelleen.
 	The sync starts after the sync that runs now.	Synkronointi alkaa käynnissä olevan synkronoinnin jälkeen.
 	This API key is of the pixeldrain user "{user}", not of "{old}". Sign in again with a key of "{old}". To sync the files of "{user}", add a new account.	Tämä API-avain kuuluu pixeldrain-käyttäjälle "{user}", ei käyttäjälle "{old}". Kirjaudu uudelleen käyttäjän "{old}" avaimella. Jos haluat synkronoida käyttäjän "{user}" tiedostot, lisää uusi tili.
 	This value is not valid.	Tämä arvo ei kelpaa.
@@ -87,7 +93,10 @@
 	Type a new access key. The server and the bucket stay the same.	Kirjoita uusi käyttöavain. Palvelin ja bucket pysyvät samoina.
 	Type the API key.	Kirjoita API-avain.
 	Type the access key ID and the secret access key.	Kirjoita käyttöavaimen tunnus ja salainen käyttöavain.
+	Type the password of {user}. The server and the share stay the same.	Kirjoita käyttäjän {user} salasana. Palvelin ja jaettu kansio pysyvät samoina.
+	Type the user name and the password.	Kirjoita käyttäjänimi ja salasana.
 	Upload limit	Lähetysraja
+	Use a shared folder of a NAS, a Windows computer, or a Samba server. The share must exist: DriveCraft does not make shares.	Käytä NAS-laitteen, Windows-tietokoneen tai Samba-palvelimen jaettua kansiota. Jaetun kansion on oltava olemassa: DriveCraft ei luo jaettuja kansioita.
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Käytä tallennustilaa, joka toimii S3-protokollalla, esimerkiksi Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner tai MinIO. Bucketin täytyy olla olemassa: DriveCraft ei luo bucketeja.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	toinen ohjelma muuttaa palvelimen .ssh/authorized_keys-tiedostoa juuri nyt. Yritä myöhemmin uudelleen.
 	bucket/folder	bucket/kansio
@@ -166,6 +175,8 @@
 	pixeldrain does not give access to the filesystem. The filesystem needs the Prepaid plan or a Pro subscription	pixeldrain ei anna pääsyä tiedostojärjestelmään. Tiedostojärjestelmä vaatii Prepaid-paketin tai Pro-tilauksen
 	rclone did not keep the key of the server	rclone ei tallentanut palvelimen avainta
 	rclone needs the client ID and the client secret each time it renews the sign-in. They stay in the rclone file of DriveCraft, and only your user account can read it. DriveCraft has no server, so nothing goes to DriveCraft.	rclone tarvitsee asiakastunnuksen ja asiakassalaisuuden aina, kun se uusii kirjautumisen. Ne pysyvät DriveCraftin rclone-tiedostossa, ja vain käyttäjätilisi voi lukea sen. DriveCraftilla ei ole palvelinta, joten mitään ei lähetetä DriveCraftille.
+	share/folder	jaettu-kansio/kansio
+	the folder does not exist in the share. DriveCraft does not make it	kansiota ei ole jaetussa kansiossa. DriveCraft ei luo sitä
 	the folder on the server is a home folder or a .ssh folder. Type another folder.	palvelimen kansio on kotikansio tai .ssh-kansio. Kirjoita toinen kansio.
 	the server did not accept the key of this computer. Make sure that the server allows SSH keys.	palvelin ei hyväksynyt tämän tietokoneen avainta. Varmista, että palvelin sallii SSH-avaimet.
 	the server did not accept the user name or the password	palvelin ei hyväksynyt käyttäjätunnusta tai salasanaa
@@ -291,6 +302,9 @@
 	the DriveCraft binary has no folder	DriveCraftin ohjelmatiedostolla ei ole kansiota
 	The folder of this account is now {folder}.	Tämän tilin kansio on nyt {folder}.
 	The folder {folder} is missing. If you moved or renamed it, select it again in the settings of this account. DriveCraft does not sync it until then.	Kansio {folder} puuttuu. Jos siirsit tai nimesit sen uudelleen, valitse se uudelleen tämän tilin asetuksista. Siihen asti DriveCraft ei synkronoi sitä.
+	the share does not exist on the server	jaettua kansiota ei ole palvelimella
+	the user name or the password is not correct	käyttäjänimi tai salasana ei ole oikein
+	this user has no permission to read the share	tällä käyttäjällä ei ole oikeutta lukea jaettua kansiota
 	{folder} is a link. DriveCraft does not sync this account until a real folder is there again.	{folder} on linkki. DriveCraft ei synkronoi tätä tiliä, ennen kuin paikalla on taas oikea kansio.
 	The installation is not complete. Install DriveCraft again.	Asennus on puutteellinen. Asenna DriveCraft uudelleen.
 	the kDrive token is not valid	kDrive-tunnus ei ole kelvollinen
