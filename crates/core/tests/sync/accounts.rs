@@ -156,6 +156,9 @@ impl Remote {
             .args(args)
             .arg("--config")
             .arg(&self.config)
+            // As in the engine: rclone does not try a refused batch again, and
+            // other jobs write in the same Dropbox account.
+            .env("RCLONE_DROPBOX_BATCH_MODE", "off")
             .stdin(Stdio::null());
         command
     }
