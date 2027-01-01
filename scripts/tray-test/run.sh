@@ -15,9 +15,17 @@ export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-$(mktemp -d)}
 chmod 700 "$XDG_RUNTIME_DIR"
 
 wayland() {
-    cat > "$out/sway.conf" <<'EOF'
+    # A crash of swaybar leaves no line in the log, so this one writes its end.
+    cat > "$out/swaybar.sh" <<'EOF'
+#!/usr/bin/env bash
+swaybar "$@"
+echo "swaybar stopped with status $?" >&2
+EOF
+    chmod +x "$out/swaybar.sh"
+    cat > "$out/sway.conf" <<EOF
 output HEADLESS-1 resolution 1280x800
 bar {
+    swaybar_command "$out/swaybar.sh"
     position top
     status_command while :; do echo DriveCraft tray test; sleep 60; done
 }
@@ -54,6 +62,11 @@ export -f wayland x11
 
 status=0
 for mode in ${3:-wayland x11}; do
-    dbus-run-session -- bash -c "$mode" || status=1
+    dbus-run-session -- bash -c "$mode" && continue
+    status=1
+    for log in "$out/$mode"-*.log; do
+        echo "== $(basename "$log")"
+        tail -n 50 "$log"
+    done
 done
 exit $status
