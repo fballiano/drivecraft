@@ -13,7 +13,11 @@
 //!   and the name of the provider for each operation;
 //! - checks the version again just before an action that overwrites or deletes.
 
+use std::collections::BTreeMap;
+
 use jiff::Timestamp;
+
+use crate::ondemand::{FileChanges, SideChange};
 
 /// The size and the modification time of a file.
 pub type SizeTime = (u64, Timestamp);
@@ -346,6 +350,72 @@ pub fn before_resync(
     }
 }
 
+/// A file of the last sync, here and online (in this order).
+#[derive(Clone, Copy, Debug)]
+pub struct FileNow<'a> {
+    pub path: &'a str,
+    pub last: [Option<SizeTime>; 2],
+    pub now: [Option<SizeTime>; 2],
+}
+
+/// bisync stopped, because most files changed or were deleted. Gives the
+/// changes that the user must approve, or nothing when the sync can run with
+/// `force`: at most `limit` files without an answer, or no more than half of
+/// them missing and at least one not changed, on each side (the limits of
+/// bisync itself). An answer (`approved`) counts only for the same change.
+pub fn to_approve<'a>(
+    files: impl IntoIterator<Item = FileNow<'a>>,
+    approved: &BTreeMap<String, FileChanges>,
+    provider: Abilities,
+    limit: usize,
+) -> BTreeMap<String, FileChanges> {
+    let mut changes = BTreeMap::new();
+    // The files without an answer on each side: all, missing, and the same.
+    let mut counts = [[0usize; 3]; 2];
+    for FileNow { path, last, now } in files {
+        let side = |i: usize, changed: fn(SizeTime, SizeTime, Abilities) -> bool| {
+            // Without a last version, there is no change to lose.
+            let Some(last) = last[i] else {
+                return SideChange::Same;
+            };
+            SideChange::of(now[i].map(|now| !changed(now, last, provider)))
+        };
+        let change = (
+            side(0, |now, last, _| changed_here(now, last)),
+            side(1, changed_online),
+        );
+        if change != (SideChange::Same, SideChange::Same) {
+            // The sync has nothing to do: gone on both sides, or the same
+            // new version on both sides.
+            let done = match now {
+                [None, None] => true,
+                [Some(here), Some(online)] => same_size_and_time(here, online),
+                _ => false,
+            };
+            if done {
+                continue;
+            }
+            changes.insert(path.to_string(), change);
+            if approved.get(path) == Some(&change) {
+                continue;
+            }
+        }
+        for (i, change) in [change.0, change.1].into_iter().enumerate() {
+            if last[i].is_some() {
+                counts[i][0] += 1;
+                counts[i][1] += usize::from(change == SideChange::Gone);
+                counts[i][2] += usize::from(change == SideChange::Same);
+            }
+        }
+    }
+    let few = counts.iter().all(|[all, ..]| *all <= limit);
+    let fine = |[all, gone, same]: &[usize; 3]| gone * 2 <= *all && *same > 0;
+    if few || counts.iter().all(fine) {
+        changes.clear();
+    }
+    changes
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -363,6 +433,47 @@ mod tests {
 
     fn ms(size: u64, millisecond: i64) -> SizeTime {
         (size, Timestamp::from_millisecond(millisecond).unwrap())
+    }
+
+    /// 30 files of the last sync; `now` gives the two sides of each one.
+    fn asks(
+        now: impl Fn(usize) -> [Option<SizeTime>; 2],
+        approved: &BTreeMap<String, FileChanges>,
+    ) -> BTreeMap<String, FileChanges> {
+        let paths: Vec<String> = (0..30).map(|i| format!("{i:02}")).collect();
+        let files = paths.iter().enumerate().map(|(i, path)| FileNow {
+            path,
+            last: [Some(v(3, 100)); 2],
+            now: now(i),
+        });
+        to_approve(files, approved, TIMES, 20)
+    }
+
+    #[test]
+    fn many_changes_need_an_answer() {
+        use SideChange::{Changed, Gone, Same};
+        let (old, new) = (Some(v(3, 100)), Some(v(4, 200)));
+        let none = BTreeMap::new();
+        // The limits of bisync: more than half are gone, or none is the same.
+        let gone = |n: usize| move |i: usize| [old.filter(|_| i >= n), old];
+        assert!(asks(gone(15), &none).is_empty());
+        let asked = asks(gone(16), &none);
+        assert_eq!(asked.len(), 16);
+        assert!(asked.values().all(|c| *c == (Gone, Same)));
+        assert!(asks(|i| [old, if i < 29 { new } else { old }], &none).is_empty());
+        let edits = asks(|_| [old, new], &none);
+        assert_eq!(edits.len(), 30);
+        assert!(edits.values().all(|c| *c == (Same, Changed)));
+
+        // An answer counts only for the same change of the same file.
+        assert!(asks(gone(16), &asked).is_empty());
+        assert_eq!(asks(gone(30), &asked).len(), 0, "14 files are few files");
+        assert_eq!(asks(|_| [None, old], &edits).len(), 30);
+        assert_eq!(asks(|_| [new, old], &edits).len(), 30);
+
+        // Nothing can get lost: gone on both sides, or the same on both.
+        assert!(asks(|_| [None, None], &none).is_empty());
+        assert!(asks(|_| [new, new], &none).is_empty());
     }
 
     /// The time of an SMB file has 100 nanoseconds in the list, and whole

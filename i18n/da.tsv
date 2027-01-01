@@ -503,6 +503,8 @@ unit	{n} TB	{n} TB
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} fil blev ændret på samme tid. DriveCraft spørger, før den synkroniseres.|{n} filer blev ændret på samme tid. DriveCraft spørger, før de synkroniseres.
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} af dine filer blev ændret eller slettet på samme tid i {name}|{n} af dine filer blev ændret eller slettet på samme tid i {name}
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Hvis du har lavet disse ændringer, så synkroniser dem. Hvis ikke, kan et program have beskadiget dine filer: se på dem først. Nye filer og alle andre filer synkroniseres som normalt.
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. This account does not sync until you answer.	Hvis du har lavet disse ændringer, så synkroniser dem. Hvis ikke, kan et program have beskadiget dine filer: se på dem først. Denne konto synkroniseres ikke, før du svarer.
+	Many files were changed or deleted at the same time. The sync waits for your answer in Overview.	Mange filer blev ændret eller slettet samtidig. Synkroniseringen venter på dit svar i Oversigt.
 	I made these changes: sync them	Jeg har lavet disse ændringer: synkroniser dem
 	About DriveCraft	Om DriveCraft
 	About	Om

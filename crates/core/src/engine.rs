@@ -23,14 +23,16 @@ use crate::koofr;
 use crate::listings::{fold, move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
 use crate::ondemand::{
-    self, Change, Found, Listed, Local, OnDemand, Placeholder, SideChange, Version,
+    self, Change, FileChanges, Found, Listed, Local, OnDemand, Placeholder, SideChange, Version,
 };
 use crate::providers::{Provider, SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
     Rclone, command as rclone_command, config_section, default_config_file, find_binary,
     make_private, write_private,
 };
-use crate::reconcile::{self, Abilities, Action, BeforeResync, Here, Last, LastHere, SizeTime};
+use crate::reconcile::{
+    self, Abilities, Action, BeforeResync, FileNow, Here, Last, LastHere, SizeTime,
+};
 use crate::settings;
 use crate::settings::{
     Account, Settings, check_accounts_folder, check_local_dir, is_safe_relative, link_on_path,
@@ -118,6 +120,12 @@ pub enum Command {
     ConfirmChanges {
         account: String,
         paths: BTreeSet<String>,
+    },
+    /// Syncs the changes that stopped bisync (`Account::stopped_changes`).
+    /// `changes` are the ones that the user saw: another change asks again.
+    SyncStopped {
+        account: String,
+        changes: BTreeMap<String, FileChanges>,
     },
     /// The answer to a conflict (`Account::conflicts`): `path` is its
     /// original path. With `keep`, the path of a version, the other
@@ -1026,6 +1034,18 @@ impl Engine {
                     // Also after a sync that runs now: it did not see the answer.
                     r.requested = true;
                     a.pending_changes.clear();
+                    self.save();
+                    self.mark_due(&account);
+                }
+            }
+            Command::SyncStopped { account, changes } => {
+                if let Some(a) = self.settings.account_mut(&account)
+                    && let Some(r) = self.runtimes.get_mut(&account)
+                {
+                    a.approved_changes = changes;
+                    a.stopped_changes.clear();
+                    // Also after a sync that runs now: it did not see the answer.
+                    r.requested = true;
                     self.save();
                     self.mark_due(&account);
                 }
@@ -3588,6 +3608,9 @@ impl Engine {
                 a.local_dir = local_dir.clone();
                 a.local_only.clear();
                 a.needs_resync = true;
+                // They were in the old folder. A resync deletes nothing.
+                a.stopped_changes.clear();
+                a.approved_changes.clear();
             }
             self.forget_files(id);
             // The file lists of the old folder are of no use now.
@@ -4811,43 +4834,76 @@ impl Engine {
     /// bisync stopped, because most files of one side changed or were deleted.
     /// The files on demand had their own check (`hold_many_changes`), so only
     /// the folders that are on count here. With at most `DELETE_LIMIT` files
-    /// there, this is normal. With more, the stop protects them. Any doubt
-    /// gives false.
-    fn may_force(&self, id: &str) -> bool {
-        let Some(a) = self.settings.account(id) else {
-            return false;
-        };
+    /// there, this is normal. With more, the stop protects them: gives the
+    /// changes that the user must approve (`Account::stopped_changes`), or
+    /// nothing when the sync can run again with `force`. An error is no
+    /// permission.
+    fn changes_to_approve(&self, a: &Account) -> Result<BTreeMap<String, FileChanges>> {
         // The user approved these files (`Command::ConfirmChanges`).
-        let Ok(state) = OnDemand::load(&OnDemand::file(id)) else {
-            return false;
-        };
-        let approved = |p: &String| state.approved.contains_key(p);
+        let state = OnDemand::load(&OnDemand::file(&a.id))?;
         let [here, online] = listed_files(a).map(|mut files| {
-            files.retain(|p, _| !a.is_on_demand_file(p) && !approved(p));
+            files.retain(|p, _| !a.is_on_demand_file(p) && !state.approved.contains_key(p));
             files
         });
         if here.len() <= DELETE_LIMIT && online.len() <= DELETE_LIMIT {
-            return true;
+            return Ok(BTreeMap::new());
         }
         let rules = a.filter_rules(self.settings.download_blocked_files);
         let rules: Vec<&str> = rules.lines().filter(|l| !l.starts_with('#')).collect();
-        let Ok(now_online) = self.list_online(a, json!({ "FilterRule": rules })) else {
-            return false;
-        };
+        let now_online = self.list_online(a, json!({ "FilterRule": rules }))?;
         let now_here: HashMap<String, SizeTime> = take_files(a)
             .files
             .keys()
             .filter_map(|p| Some((nfc(p), ondemand::stamp(&a.local_dir, p)?.version()?)))
             .collect();
-        let fine = |last: &HashMap<String, SizeTime>, now: &HashMap<String, SizeTime>| {
-            let missing = last.keys().filter(|p| !now.contains_key(*p)).count();
-            let same = last.iter().any(|(p, v)| {
-                now.get(p)
-                    .is_some_and(|now| !reconcile::changed_online(*now, *v, abilities(a)))
-            });
-            missing * 2 <= last.len() && same
+        let files = here.keys().chain(online.keys()).collect::<BTreeSet<_>>();
+        let files = files.into_iter().map(|p| FileNow {
+            path: p,
+            last: [here.get(p).copied(), online.get(p).copied()],
+            now: [now_here.get(p).copied(), now_online.get(p).copied()],
+        });
+        Ok(reconcile::to_approve(
+            files,
+            &a.approved_changes,
+            abilities(a),
+            DELETE_LIMIT,
+        ))
+    }
+
+    /// After a stop of bisync at many changes: true when the sync can run
+    /// again with `force`. Else it records the question for the user, if
+    /// there is one.
+    fn may_force(&mut self, id: &str) -> bool {
+        let Some(a) = self.settings.account(id).cloned() else {
+            return false;
         };
-        fine(&here, &now_here) && fine(&online, &now_online)
+        match self.changes_to_approve(&a) {
+            Ok(changes) if changes.is_empty() => true,
+            Ok(changes) => {
+                if let Some(a) = self.settings.account_mut(id) {
+                    a.stopped_changes = changes;
+                    // The question has these changes too.
+                    a.approved_changes.clear();
+                }
+                self.save();
+                false
+            }
+            Err(e) => {
+                self.log(Some(id), format!("{e:#}"));
+                false
+            }
+        }
+    }
+
+    /// A sync is complete, so no change waits for an answer after a stop.
+    fn forget_stop(&mut self, id: &str) {
+        if let Some(a) = self.settings.account_mut(id)
+            && !(a.stopped_changes.is_empty() && a.approved_changes.is_empty())
+        {
+            a.stopped_changes.clear();
+            a.approved_changes.clear();
+            self.save();
+        }
     }
 
     /// Before the account goes or gets another folder: no file of this folder
@@ -7293,10 +7349,9 @@ impl Engine {
         }
         if !status["success"].as_bool().unwrap_or(false) {
             let error = status["error"].as_str().unwrap_or_default();
-            if (error.contains("too many deletes") || error.contains("all files were changed"))
-                && self.sync.as_ref().is_some_and(|s| !s.forced)
-                && self.may_force(&id)
-            {
+            let many =
+                error.contains("too many deletes") || error.contains("all files were changed");
+            if many && self.sync.as_ref().is_some_and(|s| !s.forced) && self.may_force(&id) {
                 if let Some(sync) = self.sync.as_mut() {
                     sync.forced = true;
                 }
@@ -7304,6 +7359,16 @@ impl Engine {
                     self.sync = None;
                     self.finish(&id, false, format!("{e:#}"));
                 }
+                return;
+            }
+            let asks = |a: &Account| !a.stopped_changes.is_empty();
+            if many && self.settings.account(&id).is_some_and(asks) {
+                self.sync = None;
+                let message = t(
+                    "Many files were changed or deleted at the same time. The sync waits for \
+                     your answer in Overview.",
+                );
+                self.finish(&id, false, message.into());
                 return;
             }
             let transfer_limit = self.sync.as_ref().is_some_and(|s| s.transfer_limit);
@@ -7420,6 +7485,7 @@ impl Engine {
             r.lock_released = false;
         }
         self.report_changes();
+        self.forget_stop(&id);
         let corrected = self.correct_lists(&id);
         if let Some(a) = self.settings.account(&id).cloned() {
             // The user can change the folders during the sync.

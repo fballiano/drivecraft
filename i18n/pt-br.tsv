@@ -503,6 +503,8 @@ unit	{n} TB	{n} TB
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} arquivo mudou ao mesmo tempo. O DriveCraft pergunta antes de sincronizá-lo.|{n} arquivos mudaram ao mesmo tempo. O DriveCraft pergunta antes de sincronizá-los.
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} dos seus arquivos foi alterado ou excluído ao mesmo tempo em {name}|{n} dos seus arquivos foram alterados ou excluídos ao mesmo tempo em {name}
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Se você fez estas alterações, sincronize-as. Se não, um programa pode ter danificado seus arquivos: veja-os primeiro. Os arquivos novos e todos os outros são sincronizados normalmente.
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. This account does not sync until you answer.	Se você fez estas alterações, sincronize-as. Se não, um programa pode ter danificado seus arquivos: veja-os primeiro. Esta conta não é sincronizada até você responder.
+	Many files were changed or deleted at the same time. The sync waits for your answer in Overview.	Muitos arquivos foram alterados ou excluídos ao mesmo tempo. A sincronização aguarda sua resposta em Visão geral.
 	I made these changes: sync them	Eu fiz estas alterações: sincronizar
 	About DriveCraft	Sobre o DriveCraft
 	About	Sobre

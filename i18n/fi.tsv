@@ -503,6 +503,8 @@ unit	{n} TB	{n} Tt
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} tiedosto muuttui samaan aikaan. DriveCraft kysyy ennen sen synkronointia.|{n} tiedostoa muuttui samaan aikaan. DriveCraft kysyy ennen niiden synkronointia.
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} tiedostoistasi muuttui tai poistettiin samaan aikaan tilillä {name}|{n} tiedostoistasi muuttui tai poistettiin samaan aikaan tilillä {name}
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Jos teit nämä muutokset, synkronoi ne. Jos et, jokin ohjelma on voinut vahingoittaa tiedostojasi: katso ne ensin. Uudet tiedostot ja kaikki muut tiedostot synkronoidaan tavalliseen tapaan.
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. This account does not sync until you answer.	Jos teit nämä muutokset, synkronoi ne. Jos et, jokin ohjelma on voinut vahingoittaa tiedostojasi: katso ne ensin. Tätä tiliä ei synkronoida, ennen kuin vastaat.
+	Many files were changed or deleted at the same time. The sync waits for your answer in Overview.	Monta tiedostoa muutettiin tai poistettiin samaan aikaan. Synkronointi odottaa vastaustasi Yleiskatsauksessa.
 	I made these changes: sync them	Tein nämä muutokset: synkronoi ne
 	About DriveCraft	Tietoja DriveCraftista
 	About	Tietoja

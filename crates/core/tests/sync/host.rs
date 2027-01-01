@@ -10,7 +10,7 @@
 //! also because the test process stopped, the host stops the engine and its
 //! rclone.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command as Process, Stdio};
@@ -18,6 +18,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 
 use drivecraft_core::base_dirs::TEST_HOME;
+use drivecraft_core::ondemand::FileChanges;
 use drivecraft_core::{Command, Event, Prefs, Settings};
 use serde::{Deserialize, Serialize};
 
@@ -41,6 +42,7 @@ pub enum Cmd {
     FreeUp(String, String),
     ConfirmDeletes(String, BTreeSet<String>, bool),
     ConfirmChanges(String, BTreeSet<String>),
+    SyncStopped(String, BTreeMap<String, FileChanges>),
     SetKeep(String, String, bool),
     SetOnlineOnly(String, String),
     SetRootOnDemand(String, bool),
@@ -91,6 +93,7 @@ impl From<Cmd> for Command {
                 delete,
             },
             Cmd::ConfirmChanges(account, paths) => Command::ConfirmChanges { account, paths },
+            Cmd::SyncStopped(account, changes) => Command::SyncStopped { account, changes },
             Cmd::SetKeep(account, path, keep) => Command::SetKeep {
                 account,
                 path,

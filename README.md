@@ -315,6 +315,11 @@ A folder can be **On demand**. Its files stay online, and the folder on this com
 
 When a sync finds a file with different content on the two sides, and there is no earlier sync to compare with, DriveCraft keeps the newer version. This occurs at the first sync. After **Full resync**, DriveCraft compares the files with the last sync. If both versions changed, both stay (not on MEGA, where this computer has priority).
 
+When more than half of the files in the folders that are **On** were deleted on one side at the same time, the sync of the account stops. This protects your files. It does not occur with 20 files or fewer. **Overview** shows the files and asks you. For example, this occurs when you replace a large folder with a new version.
+
+- If you made these changes, select **I made these changes: sync them**. The next sync sends the deletes and the edits to the other side. If you then delete many more files, DriveCraft asks again.
+- If you want the deleted files back, select **Full resync** on the **Account** tab. It never deletes files. But it syncs the edits, so look at the edited files first.
+
 ## Security
 
 DriveCraft has no server. Your files and your sign-in go only between your computer and your cloud.
@@ -370,6 +375,7 @@ You can. DriveCraft uses the same rclone. It adds these parts:
 A two-way sync also syncs deletes. When you delete a file on this computer, the next sync deletes it online too. DriveCraft has checks against the errors that cause large deletes (see [How it works](#how-it-works)):
 
 - A missing local folder stops the sync.
+- When more than half of your files were deleted at the same time, DriveCraft asks before it syncs the deletes.
 - A full resync never deletes files.
 - Before DriveCraft removes the local copy of a folder that you set to **Off**, it uploads the changes in that folder.
 - DriveCraft refuses the folders of other cloud apps.

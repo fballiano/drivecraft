@@ -503,6 +503,8 @@ unit	{n} TB	{n} TB
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} bestand is tegelijk gewijzigd. DriveCraft vraagt het je voordat het dit bestand synchroniseert.|{n} bestanden zijn tegelijk gewijzigd. DriveCraft vraagt het je voordat het deze bestanden synchroniseert.
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} van je bestanden is tegelijk gewijzigd of verwijderd in {name}|{n} van je bestanden zijn tegelijk gewijzigd of verwijderd in {name}
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Heb je deze wijzigingen zelf gemaakt? Synchroniseer ze dan. Zo niet, dan kan een programma je bestanden hebben beschadigd: bekijk ze eerst. Nieuwe bestanden en alle andere bestanden synchroniseren zoals altijd.
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. This account does not sync until you answer.	Heb je deze wijzigingen zelf gemaakt? Synchroniseer ze dan. Zo niet, dan kan een programma je bestanden hebben beschadigd: bekijk ze eerst. Dit account synchroniseert niet totdat je antwoordt.
+	Many files were changed or deleted at the same time. The sync waits for your answer in Overview.	Veel bestanden zijn tegelijk gewijzigd of verwijderd. De synchronisatie wacht op je antwoord in Overzicht.
 	I made these changes: sync them	Ik heb deze wijzigingen gemaakt: synchroniseren
 	About DriveCraft	Over DriveCraft
 	About	Over

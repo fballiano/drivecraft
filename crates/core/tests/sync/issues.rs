@@ -207,3 +207,119 @@ fn dropbox_the_names_that_it_refuses_stay_out() {
     }
     d.check_settled();
 }
+
+/// Issue #68: the user deletes a folder that is on, and copies a new version
+/// of it. Most files are deleted or changed, so bisync stops. DriveCraft asks,
+/// and the answer syncs them.
+#[test]
+fn many_deletes_in_a_folder_that_is_on_sync_after_the_answer() {
+    for kind in [Online::OneDrive, Online::Mega] {
+        let mut d = Drive::new(kind, |_| {});
+        let names: Vec<String> = (0..30).map(|i| format!("Docs/m{i:02}.txt")).collect();
+        let files: Vec<(&str, &str)> = names.iter().map(|p| (p.as_str(), "old")).collect();
+        d.put_all_online(&files, 10_000);
+        d.first_sync();
+        for name in &names[..25] {
+            d.delete_here(name);
+        }
+        d.put_here(&names[25], "edited here", 0);
+        d.put_here("Docs/new.txt", "new", 0);
+        let online = d.online();
+        // The question stays, and nothing changes without an answer.
+        for _ in 0..2 {
+            let synced = d.sync();
+            assert!(!synced.ok, "no answer yet");
+            assert_eq!(d.online(), online);
+            let asked = d.saved_account().stopped_changes;
+            assert!(asked.keys().eq(&names[..26]), "{asked:?}");
+        }
+        let (id, asked) = (d.id(), d.saved_account().stopped_changes);
+        d.sync_after(Cmd::SyncStopped(id, asked)).ok();
+        let mut wanted: Vec<(&str, &str)> = files[26..].to_vec();
+        wanted.extend([(files[25].0, "edited here"), ("Docs/new.txt", "new")]);
+        d.check(&wanted, &[]);
+        let a = d.saved_account();
+        assert!(a.stopped_changes.is_empty() && a.approved_changes.is_empty());
+        d.check_settled();
+    }
+}
+
+/// The answer is only for the changes that the user saw: more deletes, or a
+/// new change of these files, ask again.
+#[test]
+fn an_answer_about_a_stop_is_only_for_its_changes() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    let names: Vec<String> = (0..90).map(|i| format!("Docs/m{i:02}.txt")).collect();
+    let files: Vec<(&str, &str)> = names.iter().map(|p| (p.as_str(), "old")).collect();
+    d.put_all_online(&files, 10_000);
+    d.first_sync();
+    for name in &names[..50] {
+        d.delete_here(name);
+    }
+    assert!(!d.sync().ok);
+    let asked = d.saved_account().stopped_changes;
+    assert_eq!(asked.len(), 50);
+    for name in &names[50..80] {
+        d.delete_here(name);
+    }
+    let (id, online) = (d.id(), d.online());
+    assert!(!d.sync_after(Cmd::SyncStopped(id.clone(), asked)).ok);
+    assert_eq!(d.online(), online, "the user did not see all deletes");
+    let asked = d.saved_account().stopped_changes;
+    assert_eq!(asked.len(), 80);
+    d.sync_after(Cmd::SyncStopped(id, asked)).ok();
+    d.check(&files[80..], &[]);
+    d.check_settled();
+}
+
+/// The files come back before the answer: the sync works, and the question
+/// goes. The same for a full resync, which brings the files back.
+#[test]
+fn a_question_about_a_stop_goes_when_the_files_are_back() {
+    for resync in [false, true] {
+        let mut d = Drive::new(Online::OneDrive, |_| {});
+        let names: Vec<String> = (0..30).map(|i| format!("Docs/m{i:02}.txt")).collect();
+        let files: Vec<(&str, &str)> = names.iter().map(|p| (p.as_str(), "old")).collect();
+        d.put_all_online(&files, 10_000);
+        d.first_sync();
+        for name in &names[..25] {
+            d.delete_here(name);
+        }
+        assert!(!d.sync().ok);
+        assert_eq!(d.saved_account().stopped_changes.len(), 25);
+        let id = d.id();
+        if resync {
+            d.sync_after(Cmd::Resync(id)).ok();
+        } else {
+            for name in &names[..25] {
+                d.put_here(name, "old", 10_000);
+            }
+            d.sync().ok();
+        }
+        d.check(&files, &[]);
+        assert!(d.saved_account().stopped_changes.is_empty());
+        d.check_settled();
+    }
+}
+
+/// Most files are deleted online: the same question, and the local files go
+/// only after the answer.
+#[test]
+fn many_deletes_online_in_a_folder_that_is_on_sync_after_the_answer() {
+    let mut d = Drive::new(Online::OneDrive, |_| {});
+    let names: Vec<String> = (0..30).map(|i| format!("Docs/m{i:02}.txt")).collect();
+    let files: Vec<(&str, &str)> = names.iter().map(|p| (p.as_str(), "old")).collect();
+    d.put_all_online(&files, 10_000);
+    d.first_sync();
+    for name in &names[..25] {
+        d.delete_online(name);
+    }
+    let here = d.here();
+    assert!(!d.sync().ok);
+    assert_eq!(d.here(), here);
+    let (id, asked) = (d.id(), d.saved_account().stopped_changes);
+    assert!(asked.keys().eq(&names[..25]), "{asked:?}");
+    d.sync_after(Cmd::SyncStopped(id, asked)).ok();
+    d.check(&files[25..], &[]);
+    d.check_settled();
+}
