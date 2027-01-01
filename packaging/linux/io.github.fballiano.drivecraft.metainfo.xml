@@ -89,6 +89,15 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.37.0" date="2027-01-01">
+      <description>
+        <ul>
+          <li>When you delete or replace most files in the folders that are On, the sync does not stop for ever any more. Overview shows the changes, and the button "I made these changes: sync them" continues the sync.</li>
+          <li>DriveCraft asks the same question before it sends many edits: more than 20 files, and more than half of the files in the folders that are On. So a program that damages your files does not change the online files without your answer.</li>
+          <li>Full resync asks about many edits too.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.36.0" date="2026-12-31">
       <description>
         <ul>
