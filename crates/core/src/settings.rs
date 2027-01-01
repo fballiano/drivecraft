@@ -137,8 +137,8 @@ pub struct Account {
     /// computer, and more than 20, were changed or deleted at the same time.
     /// Until then, neither version changes. The other files sync.
     pub pending_changes: BTreeSet<String>,
-    /// The changes in the folders that are on, when bisync stopped because
-    /// most files changed or were deleted (`Engine::may_force`). The
+    /// The changes in the folders that are on, when most files changed or
+    /// were deleted (`Engine::ask_first`, `Engine::may_force`). The
     /// account does not sync until the user answers (`Command::SyncStopped`),
     /// or until a sync works again, for example with the files back.
     pub stopped_changes: BTreeMap<String, FileChanges>,

@@ -358,11 +358,18 @@ pub struct FileNow<'a> {
     pub now: [Option<SizeTime>; 2],
 }
 
-/// bisync stopped, because most files changed or were deleted. Gives the
-/// changes that the user must approve, or nothing when the sync can run with
-/// `force`: at most `limit` files without an answer, or no more than half of
-/// them missing and at least one not changed, on each side (the limits of
-/// bisync itself). An answer (`approved`) counts only for the same change.
+/// More than `limit` changes, and more than half of the files: a program can
+/// have damaged them, so the user must answer first.
+pub fn many_changes(changes: usize, files: usize, limit: usize) -> bool {
+    changes > limit && changes * 2 > files
+}
+
+/// Gives the changes that the user must approve before a sync, or nothing
+/// when it can run, also with the `force` of bisync. The user must answer when
+/// one side has more than `limit` files without an answer, and more than half
+/// of them are missing, or none is the same (the limits of bisync itself), or
+/// there are `many_changes`. An answer (`approved`) counts only for the same
+/// change.
 pub fn to_approve<'a>(
     files: impl IntoIterator<Item = FileNow<'a>>,
     approved: &BTreeMap<String, FileChanges>,
@@ -409,7 +416,9 @@ pub fn to_approve<'a>(
         }
     }
     let few = counts.iter().all(|[all, ..]| *all <= limit);
-    let fine = |[all, gone, same]: &[usize; 3]| gone * 2 <= *all && *same > 0;
+    let fine = |[all, gone, same]: &[usize; 3]| {
+        gone * 2 <= *all && *same > 0 && !many_changes(all - same, *all, limit)
+    };
     if few || counts.iter().all(fine) {
         changes.clear();
     }
@@ -460,7 +469,10 @@ mod tests {
         let asked = asks(gone(16), &none);
         assert_eq!(asked.len(), 16);
         assert!(asked.values().all(|c| *c == (Gone, Same)));
-        assert!(asks(|i| [old, if i < 29 { new } else { old }], &none).is_empty());
+        // Edits: more than 20 files, and more than half.
+        let edited = |n: usize| move |i: usize| [if i < n { new } else { old }, old];
+        assert!(asks(edited(20), &none).is_empty());
+        assert_eq!(asks(edited(21), &none).len(), 21);
         let edits = asks(|_| [old, new], &none);
         assert_eq!(edits.len(), 30);
         assert!(edits.values().all(|c| *c == (Same, Changed)));

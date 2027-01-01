@@ -323,3 +323,47 @@ fn many_deletes_online_in_a_folder_that_is_on_sync_after_the_answer() {
     d.check(&files[25..], &[]);
     d.check_settled();
 }
+
+/// Most files in a folder that is on were edited here. bisync does not stop
+/// at edits, so DriveCraft asks first: a program can have damaged the files.
+/// A full resync asks too, because it uploads the edits.
+#[test]
+fn many_edits_in_a_folder_that_is_on_wait_for_an_answer() {
+    for (kind, resync) in [
+        (Online::OneDrive, false),
+        (Online::OneDrive, true),
+        (Online::Mega, false),
+        (Online::Mega, true),
+    ] {
+        let mut d = Drive::new(kind, |_| {});
+        let names: Vec<String> = (0..30).map(|i| format!("Docs/m{i:02}.txt")).collect();
+        let files: Vec<(&str, &str)> = names.iter().map(|p| (p.as_str(), "old")).collect();
+        d.put_all_online(&files, 10_000);
+        d.first_sync();
+        // At most 20 files: no question.
+        for name in &names[..20] {
+            d.put_here(name, "edited", 1_000);
+        }
+        d.sync().ok();
+        // The same size: only the time shows these edits.
+        for name in &names[..25] {
+            d.put_here(name, "damage", 0);
+        }
+        d.put_here("Docs/new.txt", "new", 0);
+        let online = d.online();
+        let id = d.id();
+        for _ in 0..2 {
+            let cmd = if resync { Cmd::Resync } else { Cmd::Sync };
+            assert!(!d.sync_after(cmd(id.clone())).ok, "no answer yet");
+            assert_eq!(d.online(), online);
+        }
+        let asked = d.saved_account().stopped_changes;
+        assert!(asked.keys().eq(&names[..25]), "{asked:?}");
+        d.sync_after(Cmd::SyncStopped(id, asked)).ok();
+        let mut wanted: Vec<(&str, &str)> = files[25..].to_vec();
+        wanted.extend(names[..25].iter().map(|p| (p.as_str(), "damage")));
+        wanted.push(("Docs/new.txt", "new"));
+        d.check(&wanted, &[]);
+        d.check_settled();
+    }
+}
