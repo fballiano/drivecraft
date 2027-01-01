@@ -503,6 +503,8 @@ unit	{n} TB	{n} TB
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} fil ändrades samtidigt. DriveCraft frågar innan den synkroniseras.|{n} filer ändrades samtidigt. DriveCraft frågar innan de synkroniseras.
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} av dina filer ändrades eller raderades samtidigt i {name}|{n} av dina filer ändrades eller raderades samtidigt i {name}
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Om du har gjort ändringarna, synkronisera dem. Annars kan ett program ha skadat dina filer: titta på dem först. Nya filer och alla andra filer synkroniseras som vanligt.
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. This account does not sync until you answer.	Om du har gjort ändringarna, synkronisera dem. Annars kan ett program ha skadat dina filer: titta på dem först. Kontot synkroniseras inte förrän du svarar.
+	Many files were changed or deleted at the same time. The sync waits for your answer in Overview.	Många filer ändrades eller raderades samtidigt. Synkroniseringen väntar på ditt svar i Översikt.
 	I made these changes: sync them	Jag har gjort ändringarna: synkronisera dem
 	About DriveCraft	Om DriveCraft
 	About	Om

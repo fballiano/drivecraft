@@ -308,6 +308,7 @@ scenarios!(
     both_sides_change,
     placeholders,
     many_changes_ask,
+    a_replaced_folder_asks,
     special_names,
     a_full_resync,
     two_names_online,
@@ -424,6 +425,32 @@ fn many_changes_ask(Case { mut d, .. }: Case) {
     let online = d.online();
     assert_eq!(online.len(), 25);
     assert!(online.values().all(|t| t == "edited here"), "{online:?}");
+    d.check_settled();
+}
+
+/// The user replaces a folder that is on with a newer version: most files are
+/// gone, one has an edit, and one is new. DriveCraft asks first (issue #68).
+fn a_replaced_folder_asks(Case { mut d, .. }: Case) {
+    let names: Vec<String> = (0..25).map(|i| format!("Docs/m{i:02}.txt")).collect();
+    let files: Vec<(&str, &str)> = names.iter().map(|p| (p.as_str(), "old")).collect();
+    d.put_all_online(&files, 10_000);
+    d.first_sync();
+    for name in &names[..20] {
+        d.delete_here(name);
+    }
+    d.put_here(&names[20], "edited here", 100);
+    d.put_here("Docs/new.txt", "new here", 100);
+    assert!(!d.sync().ok, "no answer yet");
+    let waiting = d.saved_account().stopped_changes;
+    assert!(waiting.keys().eq(&names[..21]), "{waiting:?}");
+    let online = d.online();
+    assert_eq!(online.len(), 25);
+    assert!(online.values().all(|t| t == "old"), "{online:?}");
+    let id = d.id();
+    d.sync_after(Cmd::SyncStopped(id, waiting)).ok();
+    let mut wanted = files[21..].to_vec();
+    wanted.extend([(files[20].0, "edited here"), ("Docs/new.txt", "new here")]);
+    d.check(&wanted, &[]);
     d.check_settled();
 }
 

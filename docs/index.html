@@ -403,6 +403,7 @@ scoop install fballiano/drivecraft</code></pre>
       <p>A two-way sync also syncs deletes. When you delete a file on this computer, the next sync deletes it online too. DriveCraft has checks against the errors that cause large deletes:</p>
       <ul>
         <li>A missing local folder stops the sync.</li>
+        <li>When most of your files were changed or deleted on this computer at the same time, DriveCraft asks before it syncs these changes.</li>
         <li>A full resync never deletes files.</li>
         <li>Before DriveCraft removes the local copy of a folder that you set to Off, it uploads the changes in that folder.</li>
         <li>DriveCraft refuses the folders of other cloud apps.</li>

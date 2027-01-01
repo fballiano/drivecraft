@@ -503,6 +503,8 @@ unit	{n} TB	{n} ТБ
 @plural	{n} file changed at the same time. DriveCraft asks before it syncs it.|{n} files changed at the same time. DriveCraft asks before it syncs them.	{n} файл змінився одночасно. DriveCraft запитує перед синхронізацією.|{n} файли змінилися одночасно. DriveCraft запитує перед синхронізацією.|{n} файлів змінилося одночасно. DriveCraft запитує перед синхронізацією.
 @plural	{n} of your files was changed or deleted at the same time in {name}|{n} of your files were changed or deleted at the same time in {name}	{n} із ваших файлів змінено або видалено одночасно в {name}|{n} із ваших файлів змінено або видалено одночасно в {name}|{n} із ваших файлів змінено або видалено одночасно в {name}
 	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. New files and all other files sync as usual.	Якщо ці зміни зробили ви, синхронізуйте їх. Якщо ні, якась програма могла пошкодити ваші файли: спершу перегляньте їх. Нові файли та всі інші файли синхронізуються як завжди.
+	If you made these changes, sync them. If not, a program can have damaged your files: look at them first. This account does not sync until you answer.	Якщо ці зміни зробили ви, синхронізуйте їх. Якщо ні, якась програма могла пошкодити ваші файли: спершу перегляньте їх. Цей обліковий запис не синхронізується, доки ви не дасте відповідь.
+	Many files were changed or deleted at the same time. The sync waits for your answer in Overview.	Багато файлів було змінено або видалено одночасно. Синхронізація чекає на вашу відповідь на сторінці «Огляд».
 	I made these changes: sync them	Це мої зміни: синхронізувати їх
 	About DriveCraft	Про DriveCraft
 	About	Про програму

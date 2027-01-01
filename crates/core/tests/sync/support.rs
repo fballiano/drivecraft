@@ -120,7 +120,7 @@ impl Drive {
         let root = test_folder();
         let (image, disk) = (root.join("disk.sparseimage"), root.join("disk"));
         let hdiutil = |args: &[&str]| {
-            let output = Process::new("hdiutil").args(args).output().unwrap();
+            let output = hdiutil(args);
             assert!(output.status.success(), "{output:?}");
         };
         let (image, folder) = (image.to_str().unwrap(), disk.to_str().unwrap());
@@ -618,7 +618,7 @@ impl Drop for Drive {
                 println!("online: {:#?}", self.online());
             }
             let detach = ["detach", "-force", disk.to_str().unwrap()];
-            let _ = Process::new("hdiutil").args(detach).output();
+            let _ = hdiutil(&detach);
         }
         // The folder in the account goes, and the test folder of a failed test
         // keeps no sign-in.
@@ -752,6 +752,24 @@ fn test_folder() -> PathBuf {
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join(MARKER), "").unwrap();
     folder
+}
+
+/// Runs `hdiutil`, one at a time: with many at once, macOS can refuse one with
+/// "Resource busy". Another program can use the disk images too, so after that
+/// answer it tries again.
+fn hdiutil(args: &[&str]) -> std::process::Output {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut tries = 1;
+    loop {
+        let output = Process::new("hdiutil").args(args).output().unwrap();
+        let busy = String::from_utf8_lossy(&output.stderr).contains("Resource busy");
+        if output.status.success() || !busy || tries == 10 {
+            return output;
+        }
+        tries += 1;
+        std::thread::sleep(Duration::from_secs(1));
+    }
 }
 
 fn write(file: &Path, text: &str, time: SystemTime) {

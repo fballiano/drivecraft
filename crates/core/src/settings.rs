@@ -1,6 +1,6 @@
 //! User settings and the selective sync rules.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -9,6 +9,7 @@ use cap_std::ambient_authority;
 use cap_std::fs::Dir;
 
 use crate::i18n::{t, tf};
+use crate::ondemand::FileChanges;
 use serde::{Deserialize, Serialize};
 
 /// The age of a temporary file of `craft_atomic` that a crash left in the
@@ -136,6 +137,14 @@ pub struct Account {
     /// computer, and more than 20, were changed or deleted at the same time.
     /// Until then, neither version changes. The other files sync.
     pub pending_changes: BTreeSet<String>,
+    /// The changes in the folders that are on, when most files changed or
+    /// were deleted (`Engine::ask_first`, `Engine::may_force`). The
+    /// account does not sync until the user answers (`Command::SyncStopped`),
+    /// or until a sync works again, for example with the files back.
+    pub stopped_changes: BTreeMap<String, FileChanges>,
+    /// The `stopped_changes` that the user wants to sync, until a sync with
+    /// them is complete.
+    pub approved_changes: BTreeMap<String, FileChanges>,
     /// True after a sign-in, until the user confirms the folder selection.
     /// DriveCraft does not sync before that, so it downloads only the
     /// folders that the user wants.
@@ -205,6 +214,8 @@ impl Default for Account {
             local_only: BTreeSet::new(),
             needs_resync: true,
             pending_changes: BTreeSet::new(),
+            stopped_changes: BTreeMap::new(),
+            approved_changes: BTreeMap::new(),
             awaiting_selection: false,
             blocked_files: BTreeSet::new(),
             skipped_files: BTreeSet::new(),

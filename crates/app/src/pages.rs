@@ -206,6 +206,10 @@ fn overview(app: &mut App, ui: &mut Ui) {
                 changes_card(app, ui, a);
                 ui.add_space(14.0);
             }
+            if !a.stopped_changes.is_empty() {
+                stopped_card(app, ui, a);
+                ui.add_space(14.0);
+            }
             if !a.conflicts.is_empty() {
                 conflicts_card(app, ui, a);
                 ui.add_space(14.0);
@@ -687,17 +691,18 @@ fn downloads_card(app: &App, ui: &mut Ui) {
 }
 
 /// The first paths of a question, and the number of the other ones.
-fn path_list(ui: &mut Ui, paths: &std::collections::BTreeSet<String>) {
+fn path_list<'a>(ui: &mut Ui, paths: impl ExactSizeIterator<Item = &'a String>) {
     let tk = Tokens::of(ui);
-    for path in paths.iter().take(5) {
+    let count = paths.len();
+    for path in paths.take(5) {
         let text = RichText::new(path.as_str())
             .font(regular(13.0))
             .color(tk.text);
         ui.add(egui::Label::new(text).truncate());
     }
-    if paths.len() > 5 {
+    if count > 5 {
         ui.label(
-            RichText::new(tn(paths.len() - 5, "and {n} more", "and {n} more"))
+            RichText::new(tn(count - 5, "and {n} more", "and {n} more"))
                 .font(regular(13.0))
                 .color(tk.text_dim),
         );
@@ -707,30 +712,55 @@ fn path_list(ui: &mut Ui, paths: &std::collections::BTreeSet<String>) {
 /// Many files on demand that changed at the same time
 /// (`Account::pending_changes`).
 fn changes_card(app: &mut App, ui: &mut Ui, account: &Account) {
-    let mut sync = false;
-    card(ui, |ui| {
-        let title = tnf(
-            account.pending_changes.len(),
-            "{n} of your files was changed or deleted at the same time in {name}",
-            "{n} of your files were changed or deleted at the same time in {name}",
-            &[("name", &account.name)],
-        );
-        let text = t(
-            "If you made these changes, sync them. If not, a program can have damaged your files: \
-             look at them first. New files and all other files sync as usual.",
-        );
-        card_title(ui, icons::TRIANGLE_ALERT, &title, Some(text));
-        ui.add_space(6.0);
-        path_list(ui, &account.pending_changes);
-        ui.add_space(8.0);
-        sync = widgets::danger(ui, true, t("I made these changes: sync them")).clicked();
-    });
-    if sync {
+    let text = t(
+        "If you made these changes, sync them. If not, a program can have damaged your files: \
+         look at them first. New files and all other files sync as usual.",
+    );
+    if many_changes_card(ui, account, account.pending_changes.iter(), text) {
         app.engine.send(Command::ConfirmChanges {
             account: account.id.clone(),
             paths: account.pending_changes.clone(),
         });
     }
+}
+
+/// Many changes in the folders that are on, which stopped the sync
+/// (`Account::stopped_changes`).
+fn stopped_card(app: &mut App, ui: &mut Ui, account: &Account) {
+    let text = t(
+        "If you made these changes, sync them. If not, a program can have damaged your files: \
+         look at them first. This account does not sync until you answer.",
+    );
+    if many_changes_card(ui, account, account.stopped_changes.keys(), text) {
+        app.engine.send(Command::SyncStopped {
+            account: account.id.clone(),
+            changes: account.stopped_changes.clone(),
+        });
+    }
+}
+
+/// The question about many changes. True when the user wants to sync them.
+fn many_changes_card<'a>(
+    ui: &mut Ui,
+    account: &Account,
+    paths: impl ExactSizeIterator<Item = &'a String>,
+    text: &str,
+) -> bool {
+    let mut sync = false;
+    card(ui, |ui| {
+        let title = tnf(
+            paths.len(),
+            "{n} of your files was changed or deleted at the same time in {name}",
+            "{n} of your files were changed or deleted at the same time in {name}",
+            &[("name", &account.name)],
+        );
+        card_title(ui, icons::TRIANGLE_ALERT, &title, Some(text));
+        ui.add_space(6.0);
+        path_list(ui, paths);
+        ui.add_space(8.0);
+        sync = widgets::danger(ui, true, t("I made these changes: sync them")).clicked();
+    });
+    sync
 }
 
 /// The files that the user deleted, whose online delete waits for an answer
@@ -760,7 +790,7 @@ fn deletes_card(app: &mut App, ui: &mut Ui, account: &Account) {
         };
         card_title(ui, icons::TRASH, &title, Some(&text));
         ui.add_space(6.0);
-        path_list(ui, &account.pending_deletes);
+        path_list(ui, account.pending_deletes.iter());
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             if widgets::danger(ui, true, t("Delete online")).clicked() {
