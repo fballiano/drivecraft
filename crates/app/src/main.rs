@@ -181,6 +181,8 @@ fn main() -> eframe::Result {
 ///   egui-wgpu, which also reads `WGPU_BACKEND`.
 /// - All systems: the GPU with the lower power use. An app in the tray must
 ///   not wake up the discrete GPU of a laptop. `WGPU_POWER_PREF` overrides it.
+/// - No limit is higher than the limit of the GPU. egui-wgpu asks for fixed
+///   limits, and wgpu then gives no device on a Raspberry Pi 5 (issue #70).
 fn wgpu_options(backends: Option<eframe::wgpu::Backends>) -> eframe::WgpuConfiguration {
     use eframe::egui_wgpu::{WgpuSetup, WgpuSetupCreateNew};
     use eframe::wgpu::PowerPreference;
@@ -192,6 +194,14 @@ fn wgpu_options(backends: Option<eframe::wgpu::Backends>) -> eframe::WgpuConfigu
     if PowerPreference::from_env().is_none() {
         setup.power_preference = PowerPreference::LowPower;
     }
+    let describe = setup.device_descriptor.clone();
+    setup.device_descriptor = Arc::new(move |adapter| {
+        let mut device = describe(adapter);
+        device.required_limits = device
+            .required_limits
+            .or_worse_values_from(&adapter.limits());
+        device
+    });
     eframe::WgpuConfiguration {
         wgpu_setup: WgpuSetup::CreateNew(setup),
         ..Default::default()
