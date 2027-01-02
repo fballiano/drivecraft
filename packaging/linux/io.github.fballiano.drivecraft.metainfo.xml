@@ -89,6 +89,13 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.37.1" date="2027-01-02">
+      <description>
+        <ul>
+          <li>DriveCraft did not start on a Raspberry Pi 5, because it asked for more than the GPU has. It now asks only for what the GPU supports. This also helps other computers with a small GPU.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.37.0" date="2027-01-01">
       <description>
         <ul>
